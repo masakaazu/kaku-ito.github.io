@@ -29,7 +29,6 @@
 
   const $ = (sel) => main.querySelector(sel);
   const panel = $(".termmap-panel");
-  const caption = $(".termmap-caption");
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   let T = [];
@@ -183,7 +182,6 @@
 
   const drawFocus = (c, from) => {
     svgEl.classList.remove("has-pick");
-    caption.hidden = true;
     const nb = neighbours(c);
     const ids = [c, ...nb.map(([j]) => j)];
     const origin = (from != null && nodeOf.get(from)) || { x: W / 2, y: H / 2 };
@@ -312,8 +310,6 @@
       sim.on("tick")();
       fit(nodes);
     }
-    caption.textContent = `#${f} ${F[f][0]}：${ids.length}語・線${links.length}本。点をタップすると、つながる用語に寄って浮かび上がる。何もないところをタップすると全体に戻る`;
-    caption.hidden = false;
     highlight(center);
   };
 
@@ -326,8 +322,8 @@
     const y0 = Math.min(...ys);
     const y1 = Math.max(...ys);
     const pad = 40;
-    const k = Math.min(maxScale, (W - pad * 2) / Math.max(1, x1 - x0), (H - pad * 2 - 24) / Math.max(1, y1 - y0));
-    const t = d3.zoomIdentity.translate(W / 2 - (k * (x0 + x1)) / 2, H / 2 + 12 - (k * (y0 + y1)) / 2).scale(k);
+    const k = Math.min(maxScale, (W - pad * 2) / Math.max(1, x1 - x0), (H - pad * 2) / Math.max(1, y1 - y0));
+    const t = d3.zoomIdentity.translate(W / 2 - (k * (x0 + x1)) / 2, H / 2 - (k * (y0 + y1)) / 2).scale(k);
     if (animate && !reduceMotion) svg.transition().duration(600).call(zoom.transform, t);
     else svg.call(zoom.transform, t);
   };
