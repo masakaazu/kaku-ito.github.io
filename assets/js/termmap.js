@@ -362,8 +362,58 @@
       cn.fx = W / 2;
       cn.fy = H / 2;
       sim.alpha(0.4).restart();
+    } else if (refit) {
+      fit(sim.nodes());
     }
+    refit = false;
   }).observe(canvas);
+
+  /* ---------- 全画面 ---------- */
+
+  // マップだけを画面いっぱいに出す。iPhone の Safari は要素の全画面に対応していないので、CSS で画面全体に広げる。
+  // 対応しているブラウザ（PC・Android）では、ブラウザ自体も全画面にする
+  let refit = false;
+  const fullButton = $("[data-full]");
+  const peek = $(".termmap-peek");
+  const isFull = () => main.classList.contains("is-full");
+  const setFull = (on) => {
+    if (on === isFull()) return;
+    main.classList.toggle("is-full", on);
+    document.documentElement.classList.toggle("termmap-locked", on);
+    fullButton.setAttribute("aria-pressed", String(on));
+    fullButton.setAttribute("aria-label", on ? "全画面を閉じる" : "マップを全画面で表示");
+    fullButton.title = on ? "全画面を閉じる" : "全画面";
+    refit = view === "field";
+    if (on) {
+      showPeek(center);
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+    } else {
+      peek.hidden = true;
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+  };
+  fullButton.addEventListener("click", () => setFull(!isFull()));
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && isFull()) setFull(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isFull()) setFull(false);
+  });
+
+  // 全画面では説明パネルが見えないので、選んだ用語の名前と意味を下に小さく出す
+  const showPeek = (c) => {
+    if (!isFull() || c < 0) return;
+    const t = T[c];
+    const s = t.s.find((x) => x.m) || t.s[0];
+    peek.innerHTML = `<p class="termmap-peek-name">${escapeHtml(t.n)}${t.y ? `<small>${escapeHtml(t.y)}</small>` : ""}</p>${
+      s && s.m ? `<p class="termmap-peek-text">${rich(s.m).replace(/<a [^>]*>|<\/a>/g, "")}</p>` : ""
+    }<button type="button" class="termmap-peek-more">説明を全部見る</button>`;
+    peek.hidden = false;
+  };
+  peek.addEventListener("click", (e) => {
+    if (e.target.closest(".termmap-peek-more")) setFull(false);
+  });
 
   /* ---------- 説明パネル ---------- */
 
@@ -404,6 +454,7 @@
     html += "</section>";
 
     panel.innerHTML = html;
+    showPeek(c);
     panel.scrollTop = 0;
   };
 
