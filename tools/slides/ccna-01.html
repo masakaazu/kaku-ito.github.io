@@ -116,6 +116,7 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx th.rowh { background: var(--navy2); }
 </style>
 <style>
+.cli .hl { padding: 0; border-radius: 0; }
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
 </style>
 </head>
@@ -162,6 +163,36 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
     </div>
   </div>
   <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（1.1 Explain the role and function of network components／1.2 Describe characteristics of network topology architectures／1.12 Explain virtualization fundamentals (server virtualization, containers, and VRFs)）</div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>5 つの章と、各章の読み方</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">章立て</div>
+      <table class="mx">
+        <tr><th style="width:16%">章</th><th>中身</th><th style="width:18%">範囲</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">機器：スイッチと<b>ルーターの転送のしくみ</b>、FW・NGFW・IPS の置き方、AP と WLC、PoE の電力</td><td>1.1</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">キャンパス：3 つの層の役割、ディストリビューションの 3 つの設計、2 層と 3 層</td><td>1.2</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">DC・WAN・クラウド：スパイン・リーフと ECMP、SD-WAN の 4 つの面、NIST のクラウド</td><td>1.2</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">仮想化：VM の仮想スイッチ、コンテナ、<b>VRF-Lite の設定と出力</b></td><td>1.12</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">まとめ：トラブルの見方、ひっかけ、狙われやすいポイント 10</td><td>全部</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つの話題の並び</div>
+      <ol class="steps">
+        <li><b>役割</b>：何を見て、何をする機器か（1 枚目）</li>
+        <li><b>しくみ</b>：フレームやパケットが一歩ずつどう動くか（番号つきの図）</li>
+        <li><b>設定と出力</b>：IOS XE のコマンドと <span class="mono">show</span> の読み方</li>
+        <li><b>例題</b>：最長一致・PoE の電力・リンク数・オーバーサブスクリプション</li>
+        <li><b>トラブル</b>：症状 → 見るコマンド → 原因 → 直し方</li>
+        <li><b>発展</b>：VXLAN EVPN・SASE・Kubernetes など、試験の外で実務に効く話（表題に「発展」）</li>
+      </ol>
+      <div class="point"><b>動詞に注意：</b>1.1・1.12 は <b>Explain</b>（しくみを説明できる）、1.2 は <b>Describe</b>（特徴を言える）。設定そのものは別の分野（#07・#10 など）でも問われる。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（1.1 Explain the role and function of network components／1.2 Describe characteristics of network topology architectures／1.12 Explain virtualization fundamentals）。章立ては Claude が決めた</div>
 </section>
 
 <section class="slide chapter">
@@ -211,6 +242,242 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 </section>
 
 <section class="slide">
+  <h1>L2 スイッチの転送：送信元で覚え、宛先で送る</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="300" viewBox="0 0 410 300">
+        <defs><marker id="m21" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker>
+        <marker id="m22" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="110" y="96" width="190" height="40" rx="6" fill="#1f3a68"/><text x="205" y="114" fill="#fff" font-weight="700">L2 スイッチ（VLAN 10）</text><text x="205" y="129" fill="#fff" font-size="10">Gi1/0/1　Gi1/0/2　Gi1/0/3</text>
+          <rect x="240" y="6" width="166" height="74" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="323" y="22" fill="#1f3a68" font-weight="700">MAC アドレステーブル</text>
+          <text x="250" y="42" fill="#1f3a68" text-anchor="start" font-size="10.5">① AAAA → Gi1/0/1</text>
+          <text x="250" y="60" fill="#1f3a68" text-anchor="start" font-size="10.5">③ BBBB → Gi1/0/2</text>
+          <text x="250" y="75" fill="#6e6e73" text-anchor="start" font-size="10">⑤ 使わないと消える</text>
+          <rect x="20" y="226" width="90" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="65" y="241" fill="#1f3a68">PC-A</text><text x="65" y="254" fill="#1f3a68" font-size="10">MAC AAAA</text>
+          <rect x="160" y="226" width="90" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="205" y="241" fill="#1f3a68">PC-B</text><text x="205" y="254" fill="#1f3a68" font-size="10">MAC BBBB</text>
+          <rect x="300" y="226" width="90" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="345" y="241" fill="#1f3a68">PC-C</text><text x="345" y="254" fill="#1f3a68" font-size="10">MAC CCCC</text>
+          <line x1="65" y1="226" x2="150" y2="136" stroke="#1f3a68" stroke-width="1.5"/>
+          <line x1="205" y1="226" x2="205" y2="136" stroke="#1f3a68" stroke-width="1.5"/>
+          <line x1="345" y1="226" x2="260" y2="136" stroke="#1f3a68" stroke-width="1.5"/>
+          <path d="M48,214 L118,144" stroke="#b25000" stroke-width="2" marker-end="url(#m21)"/><text x="58" y="172" fill="#b25000" font-weight="700">①</text>
+          <path d="M190,144 L190,214" stroke="#b25000" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m21)"/>
+          <path d="M290,144 L360,214" stroke="#b25000" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#m21)"/><text x="352" y="168" fill="#b25000" font-weight="700">② 洪水</text>
+          <path d="M222,214 L222,144" stroke="#1f3a68" stroke-width="2" marker-end="url(#m22)"/><text x="238" y="200" fill="#1f3a68" font-weight="700">③</text>
+          <text x="205" y="284" fill="#1f3a68" font-size="10.5">④ 次からは A→B は Gi1/0/2 だけに出る（Claude が作成）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>A→B のフレームが Gi1/0/1 に届く。スイッチは<b>送信元 MAC</b>（AAAA）と入ってきたポートを表に書く</li>
+        <li>宛先 BBBB は表にない。<b>同じ VLAN の、入ってきたポート以外の全部</b>のポートに送る（未知ユニキャストのフラッディング）</li>
+        <li>B が返事をすると、BBBB＝Gi1/0/2 も覚える</li>
+        <li>以後、宛先 BBBB は <b>Gi1/0/2 だけ</b>に送る。C には届かない</li>
+        <li>動的なエントリは使われないと消える。既定の<b>エージングタイムは 300 秒</b></li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>覚えるのは<b>送信元</b>、転送に使うのは<b>宛先</b>。ブロードキャストも同じ VLAN の全ポートに出るので、VLAN が L2 の範囲（ブロードキャストドメイン）を決める。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/administering_the_device.html">Catalyst 9300 System Management CG 17.9「Administering the Device」</a>（learning the source address of packets it receives on each port／forwards the packet only to the port associated with the destination address／The default is 300）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6000-series-switches/23563-143.html">Cisco「Unicast Flooding in Switched Campus Networks」</a>（flooded out of all forwarding ports in its VLAN (except the port it was received on)）</div>
+</section>
+
+<section class="slide">
+  <h1>MAC アドレステーブルを見る<small>show mac address-table</small></h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli">Switch# <b>show mac address-table dynamic</b>
+          Mac Address Table
+-------------------------------------------
+
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+  <span class="hl">10</span>    0050.7966.6800    <span class="hl">DYNAMIC</span>     <span class="hl">Gi1/0/1</span>
+  10    0050.7966.6801    DYNAMIC     Gi1/0/2
+  20    0050.7966.6802    DYNAMIC     Gi1/0/3
+  10    00a0.c9aa.0001    DYNAMIC     Gi1/0/48
+  20    00a0.c9aa.0001    DYNAMIC     Gi1/0/48
+Total Mac Addresses for this criterion: 5
+
+Switch(config)# <b>mac address-table aging-time 600</b>
+Switch# <b>show mac address-table aging-time</b></pre>
+      <div class="mini">値は Claude が作った例。Gi1/0/48 は上のスイッチへのトランク。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">列・行</th><th>読み方</th></tr>
+        <tr><td class="t">Vlan</td><td style="text-align:left">表は <b>VLAN ごと</b>。同じ MAC が VLAN 10 と 20 の両方に出ることもある</td></tr>
+        <tr><td class="t">Type</td><td style="text-align:left"><b>DYNAMIC</b>＝学習したもの（時間で消える）。<b>STATIC</b>＝手で入れたもの（消えない）</td></tr>
+        <tr><td class="t">Ports</td><td style="text-align:left">その MAC に送るときの出口。1 本のトランクに<b>多くの MAC</b>が並ぶのはふつう</td></tr>
+        <tr><td class="t">aging-time</td><td style="text-align:left">既定 <b>300 秒</b>。範囲は <b>10〜1000000 秒</b>、<b>0 で消さない</b></td></tr>
+      </table>
+      <div class="point"><b>使いどころ：</b>「この PC はどのポートにいるか」を MAC から探す。アクセスポートに MAC が出ない ⇒ ケーブル・VLAN の違い・ポートの停止を疑う。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/administering_the_device.html">Catalyst 9300 System Management CG 17.9「Administering the Device」</a>（mac address-table aging-time [0 | 10-1000000] [routed-mac | vlan vlan-id]／The range is 10 to 1000000 seconds／The default is 300／Displays only dynamic MAC address table entries）。0 で消さない・静的なエントリは消えない も同じ資料。出力の値は Claude の例</div>
+</section>
+
+<section class="slide">
+  <h1>ルーターの転送：1 ホップごとに何が起きるか</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="250" viewBox="0 0 410 250">
+        <defs><marker id="m23" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="30" width="80" height="36" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="44" y="46" fill="#1f3a68">PC</text><text x="44" y="60" fill="#1f3a68" font-size="10">10.1.1.10</text>
+          <rect x="160" y="26" width="90" height="44" rx="22" fill="#1f3a68"/><text x="205" y="46" fill="#fff" font-weight="700">R1</text><text x="205" y="61" fill="#fff" font-size="10">表を引く</text>
+          <rect x="326" y="30" width="80" height="36" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="366" y="46" fill="#1f3a68">サーバー</text><text x="366" y="60" fill="#1f3a68" font-size="10">10.2.2.20</text>
+          <path d="M86,48 L156,48" stroke="#b25000" stroke-width="2" marker-end="url(#m23)"/><path d="M252,48 L322,48" stroke="#b25000" stroke-width="2" marker-end="url(#m23)"/>
+          <text x="120" y="20" fill="#1f3a68" font-size="10">Gi0/0</text><text x="290" y="20" fill="#1f3a68" font-size="10">Gi0/1</text>
+          <g font-size="10.5">
+          <rect x="4" y="96" width="196" height="64" rx="5" fill="#fff" stroke="#5b80bf"/>
+          <text x="102" y="112" fill="#1f3a68" font-weight="700">入ってくるフレーム</text>
+          <text x="102" y="130" fill="#1d1d1f">宛先 MAC＝<tspan fill="#b25000">R1 の Gi0/0</tspan></text>
+          <text x="102" y="146" fill="#1d1d1f">宛先 IP＝10.2.2.20　TTL＝64</text>
+          <rect x="210" y="96" width="196" height="64" rx="5" fill="#fff" stroke="#b25000"/>
+          <text x="308" y="112" fill="#b25000" font-weight="700">出ていくフレーム</text>
+          <text x="308" y="130" fill="#1d1d1f">宛先 MAC＝<tspan fill="#b25000">サーバー</tspan>（作り直し）</text>
+          <text x="308" y="146" fill="#1d1d1f">宛先 IP＝10.2.2.20　TTL＝<tspan fill="#b25000">63</tspan></text>
+          </g>
+          <text x="205" y="186" fill="#1f3a68" font-size="10.5">IP アドレスは端から端まで変わらない（NAT がなければ）</text>
+          <text x="205" y="204" fill="#1f3a68" font-size="10.5">MAC アドレスはホップごとに書き換わる</text>
+          <text x="205" y="236" fill="#6e6e73" font-size="10">考え方を示した図（Claude が作成）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>自分の MAC 宛てのフレームを受け取り、中の <b>IP パケット</b>を取り出す</li>
+        <li><b>TTL を 1 以上減らす</b>。0 になったら捨てる（ループしても永遠には回らない）</li>
+        <li>宛先 IP でルーティングテーブルを引く。一致する経路のうち<b>プレフィックスが最も長いもの</b>を選ぶ（最長一致）</li>
+        <li>選んだ経路の出口と次ホップを決め、次ホップの MAC（ARP で調べる）で<b>新しいフレームに入れ直す</b></li>
+        <li>出口のインタフェースから送る。どの経路にも合わなければ捨てる</li>
+      </ol>
+      <div class="point"><b>L2 との違い：</b>スイッチはフレームを<b>そのまま</b>運ぶ。ルーターは<b>フレームを外して作り直す</b>ので、別々の L2 ネットワーク（別のブロードキャストドメイン）をつなげる。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1812">RFC 1812「Requirements for IP Version 4 Routers」</a> 5.3.1（Each router … MUST decrement the TTL by at least one … the TTL is effectively a hop count limit）・2.2.5.2（Routers must use the most specific matching route (the longest matching network prefix) when forwarding traffic）。手順の並べ方は Claude が決めた</div>
+</section>
+
+<section class="slide">
+  <h1>例題：最長一致で出口を選ぶ</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>R1 のルーティングテーブルが右の 4 行のとき、次の宛先へのパケットはどの経路で送られるか。<br>
+      (a) 10.144.2.5　(b) 10.144.9.9　(c) 10.200.1.1　(d) 192.0.2.1</div>
+      <div class="cap" style="margin-top:12px">解き方</div>
+      <ol class="steps">
+        <li>宛先と各経路を<b>プレフィックス長のビットだけ</b>比べ、一致する経路を全部拾う</li>
+        <li>拾った中で<b>/ の数字が最も大きい</b>経路を選ぶ（AD やメトリックより先に効く）</li>
+        <li>どれにも合わなければ<b>デフォルトルート</b>（0.0.0.0/0）。それもなければ捨てる</li>
+      </ol>
+    </div>
+    <div>
+<pre class="cli">S*    0.0.0.0/0 [1/0] via 203.0.113.1
+O     10.0.0.0/8 [110/20] via 10.255.0.1
+O     10.144.0.0/16 [110/30] via 10.255.0.2
+C     10.144.2.0/24 is directly connected, Gi0/1</pre>
+      <table class="mx" style="margin-top:10px">
+        <tr><th style="width:22%">宛先</th><th>一致する経路</th><th style="width:26%">答え</th></tr>
+        <tr><td class="t">(a)</td><td>/0・/8・/16・/24 全部</td><td><b>/24</b>（Gi0/1 へ直接）</td></tr>
+        <tr><td class="t">(b)</td><td>/0・/8・/16（3 つ目のオクテット 9 は /24 に合わない）</td><td><b>/16</b>（10.255.0.2）</td></tr>
+        <tr><td class="t">(c)</td><td>/0・/8（2 つ目が 200 で /16 に合わない）</td><td><b>/8</b>（10.255.0.1）</td></tr>
+        <tr><td class="t">(d)</td><td>/0 だけ</td><td><b>デフォルト</b>（203.0.113.1）</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>(b) の /16 は OSPF のメトリック 30 で /8 の 20 より大きいが、<b>長さが先</b>。メトリック比べは同じプレフィックスどうしだけ。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1812">RFC 1812</a> 5.2.4.3（if a packet's IP Destination Address is 10.144.2.5 and there are network prefixes 10.144.2.0/24, 10.144.0.0/16, and 10.0.0.0/8, then this rule would keep only the first）。(b)〜(d) と表の値は Claude が作った例題</div>
+</section>
+
+<section class="slide">
+  <h1>show ip route の読み方</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">R1# <b>show ip route</b>
+Codes: L - local, C - connected, S - static, R - RIP,
+       M - mobile, B - BGP, D - EIGRP, EX - EIGRP external,
+       O - OSPF, IA - OSPF inter area
+       ...
+       * - candidate default, U - per-user static route
+       ...
+<span class="hl">Gateway of last resort is 10.44.192.2 to network 0.0.0.0</span>
+
+S*    0.0.0.0/0 <span class="hl">[1/0]</span> via 10.44.192.2
+      10.0.0.0/8 is variably subnetted, 4 subnets, 2 masks
+C        10.44.192.0/24 is directly connected, GigabitEthernet0/0
+<span class="hl">L</span>        10.44.192.1/32 is directly connected, GigabitEthernet0/0
+C        10.108.99.0/24 is directly connected, GigabitEthernet0/1
+L        10.108.99.1/32 is directly connected, GigabitEthernet0/1</pre>
+      <div class="mini">Cisco の文書の出力をもとに、行を省き、デフォルトルートを 0.0.0.0/0 だけにした。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">部分</th><th>読み方</th></tr>
+        <tr><td class="t">左の文字</td><td style="text-align:left">経路の出どころ。C＝直結、<b>L＝自分のアドレス（/32）</b>、S＝静的、O＝OSPF、* ＝デフォルトの候補</td></tr>
+        <tr><td class="t">[1/0]</td><td style="text-align:left"><b>[アドミニストレーティブディスタンス/メトリック]</b></td></tr>
+        <tr><td class="t">via</td><td style="text-align:left">次ホップの IP アドレス</td></tr>
+        <tr><td class="t">Gateway of last resort</td><td style="text-align:left">どれにも合わないときの行き先（デフォルトルート）</td></tr>
+      </table>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>経路の種類</th><th>直結</th><th>静的</th><th>eBGP</th><th>EIGRP</th><th>OSPF</th><th>RIP</th></tr>
+        <tr><td class="t">既定の AD</td><td>0</td><td>1</td><td>20</td><td>90</td><td>110</td><td>120</td></tr>
+      </table>
+      <div class="point">AD は<b>違う出どころ</b>の同じ宛先が並んだときに、小さいほうを表に入れる値。詳しくは #10 で。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/16448-default.html">Cisco「Configure a Gateway of Last Resort Using IP Commands」</a>（show ip route の出力例：Codes: L - local, C - connected, S - static …／Gateway of last resort is 10.44.192.2）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">Cisco「What Is Administrative Distance?」</a>（Connected 0／Static 1／External BGP 20／Internal EIGRP 90／OSPF 110／RIP 120／the values in brackets use the format [administrative distance/metric]）</div>
+</section>
+
+<section class="slide">
+  <h1>L3 スイッチで VLAN の間をルーティングする</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">Switch(config)# <b>ip routing</b>          <i>! 既定は無効</i>
+Switch(config)# <b>vlan 10</b>
+Switch(config)# <b>vlan 20</b>
+Switch(config)# <b>interface vlan 10</b>    <i>! SVI</i>
+Switch(config-if)# ip address 10.1.10.1 255.255.255.0
+Switch(config-if)# no shutdown
+Switch(config)# <b>interface vlan 20</b>
+Switch(config-if)# ip address 10.1.20.1 255.255.255.0
+Switch(config-if)# no shutdown
+Switch(config)# <b>interface gi1/0/48</b>   <i>! 上流へ</i>
+Switch(config-if)# <b>no switchport</b>     <i>! ルーテッドポート</i>
+Switch(config-if)# ip address 10.255.0.2 255.255.255.252
+Switch(config)# ip route 0.0.0.0 0.0.0.0 10.255.0.1</pre>
+      <div class="mini">アドレスは Claude が決めた例。PC のデフォルトゲートウェイは、それぞれの SVI（10.1.10.1・10.1.20.1）にする。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">L3 の口</th><th>作り方と向く所</th></tr>
+        <tr><td class="t">SVI</td><td style="text-align:left"><span class="mono">interface vlan 10</span>。<b>VLAN のゲートウェイ</b>。既定で L3 のインタフェース</td></tr>
+        <tr><td class="t">ルーテッドポート</td><td style="text-align:left">物理ポートに <span class="mono">no switchport</span>。<b>ルーターやコアとの 1 対 1 のリンク</b></td></tr>
+        <tr><td class="t">L3 EtherChannel</td><td style="text-align:left"><span class="mono">interface port-channel</span> を L3 にして、複数の物理ポートを束ねる</td></tr>
+      </table>
+      <div class="point warn"><b>つまずき：</b>① <span class="mono">ip routing</span> を忘れると SVI どうしでも転送しない。② SVI は作っても、<b>その VLAN に物理ポートが結び付くまで</b>アクティブにならない。③ Catalyst のポートは<b>既定で L2</b>（switchport）。</div>
+      <div class="point"><b>ルーティングしないとき：</b>管理用には <span class="mono">ip default-gateway</span> でゲートウェイを決める。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ip_unicast_routing.html">Catalyst 9300 IP Routing CG 17.9「Configuring IP Unicast Routing」</a>（By default, IP routing is disabled on the device／no switchport／interface vlan vlan_id／interface port-channel／ip default-gateway ip-address）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">同 Interface and Hardware CG 17.9「Configuring Interface Characteristics」</a>（When you create an SVI, it does not become active until it is associated with a physical port／Layer 2 or switching mode (switchport command)）</div>
+</section>
+
+<section class="slide">
+  <h1>トラブル：VLAN の間で通らない</h1>
+  <table class="mx">
+    <tr><th style="width:22%">症状</th><th style="width:24%">見るコマンド</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td class="t">同じ VLAN は通るが、別の VLAN へ届かない</td><td><span class="mono">show running-config | include ip routing</span><br><span class="mono">show ip route</span></td><td>L3 スイッチで <b>ip routing が無効</b>（既定）。表に C の経路が出ない</td><td><span class="mono">ip routing</span> を入れる</td></tr>
+    <tr><td class="t">SVI が down のまま</td><td><span class="mono">show ip interface brief</span><br><span class="mono">show vlan brief</span></td><td>VLAN を作っていない、その VLAN に<b>動いているポートがない</b>、SVI が shutdown</td><td><span class="mono">vlan 20</span> を作る・ポートを割り当てる・<span class="mono">no shutdown</span></td></tr>
+    <tr><td class="t">PC から自分の SVI には ping が通るが、その先は通らない</td><td>PC の <span class="mono">ipconfig</span>／相手の PC の設定</td><td>相手の PC の<b>デフォルトゲートウェイ</b>が違う・ない</td><td>相手の VLAN の SVI のアドレスにする</td></tr>
+    <tr><td class="t">上流（インターネット）にだけ出られない</td><td><span class="mono">show ip route</span>（Gateway of last resort）</td><td><b>デフォルトルートがない</b>、または上流に戻りの経路がない</td><td><span class="mono">ip route 0.0.0.0 0.0.0.0 …</span>、上流にも内側の経路を入れる</td></tr>
+    <tr><td class="t">ポートに IP が付けられない</td><td><span class="mono">show interfaces gi1/0/48 switchport</span></td><td>まだ <b>L2 ポート</b>（switchport）</td><td><span class="mono">no switchport</span></td></tr>
+  </table>
+  <div class="point"><b>見る順番：</b>L1・L2（ポートと VLAN）→ SVI の状態 → ルーティングテーブル → 端末のゲートウェイ。下の層から上がると早い。</div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ip_unicast_routing.html">Catalyst 9300 IP Routing CG 17.9</a>（By default, IP routing is disabled）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">同 Interface and Hardware CG 17.9</a>（it does not become active until it is associated with a physical port）。症状と見る順番は Claude がまとめた</div>
+</section>
+
+<section class="slide">
   <h1>ファイアウォール・NGFW・IPS</h1>
   <div class="cols">
     <div>
@@ -246,6 +513,120 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 </section>
 
 <section class="slide">
+  <h1>ステートフルなファイアウォールの動き</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="270" viewBox="0 0 410 270">
+        <defs><marker id="m31" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker>
+        <marker id="m32" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="20" width="84" height="40" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="46" y="38" fill="#1f3a68">内の PC</text><text x="46" y="52" fill="#1f3a68" font-size="10">10.1.1.10</text>
+          <rect x="160" y="10" width="90" height="230" rx="8" fill="#1f3a68"/><text x="205" y="30" fill="#fff" font-weight="700">FW</text>
+          <rect x="168" y="40" width="74" height="70" rx="4" fill="#fff"/><text x="205" y="56" fill="#1f3a68" font-size="10" font-weight="700">状態テーブル</text>
+          <text x="205" y="72" fill="#1d1d1f" font-size="10">PC:50001</text><text x="205" y="86" fill="#1d1d1f" font-size="10">→Web:443</text><text x="205" y="100" fill="#1d1d1f" font-size="10">TCP 確立</text>
+          <rect x="322" y="20" width="84" height="40" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="364" y="38" fill="#1f3a68">Web</text><text x="364" y="52" fill="#1f3a68" font-size="10">198.51.100.7</text>
+          <path d="M90,34 L156,34" stroke="#1f3a68" stroke-width="2" marker-end="url(#m31)"/><text x="122" y="28" fill="#1f3a68" font-weight="700">①</text>
+          <path d="M252,34 L318,34" stroke="#1f3a68" stroke-width="2" marker-end="url(#m31)"/><text x="285" y="28" fill="#1f3a68" font-weight="700">②</text>
+          <path d="M318,52 L252,52" stroke="#1f3a68" stroke-width="2" marker-end="url(#m31)"/><path d="M156,52 L90,52" stroke="#1f3a68" stroke-width="2" marker-end="url(#m31)"/><text x="285" y="68" fill="#1f3a68" font-weight="700">③ 戻り</text>
+          <rect x="322" y="150" width="84" height="40" rx="5" fill="#fde9d9" stroke="#b25000"/><text x="364" y="168" fill="#b25000">外の攻撃者</text><text x="364" y="182" fill="#b25000" font-size="10">203.0.113.9</text>
+          <path d="M318,170 L254,170" stroke="#b25000" stroke-width="2" marker-end="url(#m32)"/><text x="285" y="160" fill="#b25000" font-weight="700">④</text>
+          <text x="205" y="166" fill="#fff" font-size="10.5">表にない</text><text x="205" y="182" fill="#fff" font-size="10.5">新しい接続</text><text x="205" y="200" fill="#fde7cf" font-weight="700">→ 拒否</text>
+          <text x="205" y="262" fill="#6e6e73" font-size="10">考え方を示した図（Claude が作成）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>内から外へ新しい接続。ポリシー（ACL）で許可されていれば通す</li>
+        <li>通すときに、5 タプルと TCP の状態を<b>状態テーブル</b>に書く</li>
+        <li>外からの<b>戻りのパケット</b>は、表の接続に合うので通す（戻り用の許可ルールは要らない）</li>
+        <li>外から始まる新しい接続は、許可ルールがなければ<b>拒否</b></li>
+      </ol>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:30%">種類</th><th>見るもの・弱点</th></tr>
+        <tr><td class="t">パケットフィルター</td><td style="text-align:left">1 つずつアドレス・ポート・プロトコルを見る。<b>中身は見られない</b></td></tr>
+        <tr><td class="t">ステートフル</td><td style="text-align:left"><b>接続の開始から終わりまで</b>追い、状態・ポート・プロトコルで判断</td></tr>
+        <tr><td class="t">プロキシ</td><td style="text-align:left">特定のアプリの<b>代理</b>として、ネットワーク間の出入口になる</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-firewall.html">Cisco「What Is a Firewall?」</a>（a stateful inspection firewall allows or blocks traffic based on state, port, and protocol／It monitors all activity from the opening of a connection until it is closed／unable to examine the contents of packets／serving as the gateway from one network to another for a specific application）。アドレスと手順の番号は Claude が作った例</div>
+</section>
+
+<section class="slide">
+  <h1>NGFW は「誰が・どのアプリで・何を」まで見る</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="240" viewBox="0 0 410 240">
+        <g font-size="11" text-anchor="middle">
+          <text x="205" y="14" fill="#1f3a68" font-weight="700">1 本の通信を見る深さ（Claude が作成）</text>
+          <rect x="10" y="26" width="390" height="34" rx="5" fill="#c9daf2"/><text x="205" y="47" fill="#1f3a68">5 タプル＋状態（従来の FW と同じ）　10.1.1.10 → 198.51.100.7:443 TCP</text>
+          <rect x="10" y="66" width="390" height="34" rx="5" fill="#5b80bf"/><text x="205" y="87" fill="#fff">ユーザー：営業部の sato（IP でなく人で決める）</text>
+          <rect x="10" y="106" width="390" height="34" rx="5" fill="#2f5596"/><text x="205" y="127" fill="#fff">アプリ：ファイル共有サービス（ポート 443 でも見分ける）</text>
+          <rect x="10" y="146" width="390" height="34" rx="5" fill="#1f3a68"/><text x="205" y="167" fill="#fff">中身：TLS を復号 → IPS のルール・マルウェアの検査・URL の分類</text>
+          <rect x="10" y="186" width="390" height="34" rx="5" fill="#b25000"/><text x="205" y="207" fill="#fff">判断：許可・ブロック・ログ（脅威インテリジェンスも使う）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">NGFW の機能</th><th>中身</th></tr>
+        <tr><td class="t">アプリの制御</td><td style="text-align:left">ポートとプロトコルでなく、<b>危ないアプリ</b>を見て止める</td></tr>
+        <tr><td class="t">IPS（内蔵）</td><td style="text-align:left">既知と新しいエクスプロイトを見つけて止める</td></tr>
+        <tr><td class="t">URL フィルタリング</td><td style="text-align:left">非常に多くの URL を分類してポリシーをかける</td></tr>
+        <tr><td class="t">マルウェア対策</td><td style="text-align:left">サンドボックスでファイルの振る舞いを見る</td></tr>
+        <tr><td class="t">TLS/SSL の復号</td><td style="text-align:left">暗号化された通信を開けて検査する</td></tr>
+        <tr><td class="t">ユーザーの識別</td><td style="text-align:left">IP アドレスでなく<b>誰か</b>でポリシーを決める</td></tr>
+      </table>
+      <div class="point"><b>置き方：</b>機器（アプライアンス）のほか、<b>仮想のファイアウォール</b>としてオンプレミスやクラウドにも置ける。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-next-generation-firewall.html">Cisco「What Is a Next-Generation Firewall?」</a>（Application control — see and block risky applications, not just ports and protocols／Integrated intrusion prevention (IPS)／URL filtering／Built-in sandboxing and Advanced Malware Protection／TLS/SSL decryption／User and identity awareness — apply policy based on who the user is, not just IP address／Like a traditional firewall, an NGFW tracks connection state and filters traffic on the 5-tuple／Deploy on-premises or in the cloud using a virtual firewall）</div>
+</section>
+
+<section class="slide">
+  <h1>IPS の置き方：インライン・タップ・パッシブ</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="270" viewBox="0 0 410 270">
+        <defs><marker id="m33" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="16" fill="#1f3a68" font-weight="700" text-anchor="start">インラインセット（止められる）</text>
+          <rect x="10" y="26" width="70" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="45" y="44" fill="#1f3a68">外</text>
+          <rect x="160" y="22" width="90" height="36" rx="6" fill="#b25000"/><text x="205" y="38" fill="#fff" font-weight="700">IPS</text><text x="205" y="51" fill="#fff" font-size="9.5">ペアの間で転送</text>
+          <rect x="330" y="26" width="70" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="365" y="44" fill="#1f3a68">内</text>
+          <path d="M80,40 L156,40" stroke="#1f3a68" stroke-width="2" marker-end="url(#m33)"/><path d="M250,40 L326,40" stroke="#1f3a68" stroke-width="2" marker-end="url(#m33)"/>
+          <text x="10" y="94" fill="#1f3a68" font-weight="700" text-anchor="start">タップモード（線の上だが止めない）</text>
+          <rect x="10" y="104" width="70" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="45" y="122" fill="#1f3a68">外</text>
+          <rect x="160" y="100" width="90" height="36" rx="6" fill="#5b80bf"/><text x="205" y="116" fill="#fff" font-weight="700">IPS</text><text x="205" y="129" fill="#fff" font-size="9.5">写しを検査</text>
+          <rect x="330" y="104" width="70" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="365" y="122" fill="#1f3a68">内</text>
+          <path d="M80,118 L156,118" stroke="#1f3a68" stroke-width="2" marker-end="url(#m33)"/><path d="M250,118 L326,118" stroke="#1f3a68" stroke-width="2" marker-end="url(#m33)"/>
+          <text x="10" y="172" fill="#1f3a68" font-weight="700" text-anchor="start">パッシブ（SPAN・ミラーポートから写し）</text>
+          <rect x="10" y="182" width="70" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="45" y="200" fill="#1f3a68">外</text>
+          <rect x="160" y="182" width="90" height="28" rx="5" fill="#1f3a68"/><text x="205" y="200" fill="#fff">スイッチ</text>
+          <rect x="330" y="182" width="70" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="365" y="200" fill="#1f3a68">内</text>
+          <path d="M80,196 L156,196" stroke="#1f3a68" stroke-width="2" marker-end="url(#m33)"/><path d="M250,196 L326,196" stroke="#1f3a68" stroke-width="2" marker-end="url(#m33)"/>
+          <line x1="205" y1="210" x2="205" y2="230" stroke="#5b80bf" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <rect x="160" y="230" width="90" height="30" rx="6" fill="#5b80bf"/><text x="205" y="249" fill="#fff">IPS（IDS 動作）</text>
+          <text x="330" y="250" fill="#6e6e73" font-size="10">Claude が作成</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">置き方</th><th>動き</th><th style="width:20%">止める</th></tr>
+        <tr><td class="t">インライン</td><td style="text-align:left">ペアの片方で受けた通信を、<b>落とさない限り</b>もう片方に出す</td><td><b>できる</b></td></tr>
+        <tr><td class="t">タップ</td><td style="text-align:left">線の上にいるが、通信の流れは<b>そのまま</b>。止めたかもしれないものを知らせる</td><td>しない</td></tr>
+        <tr><td class="t">パッシブ</td><td style="text-align:left">スイッチの <b>SPAN・ミラーポート</b>から写しを受ける</td><td><b>できない</b></td></tr>
+      </table>
+      <div class="point"><b>本番前のならし：</b>まずタップで誤検知を確かめ、問題がなければインラインで止める、という順が取れる。</div>
+      <div class="point warn"><b>止まったら？（発展）</b>インラインは機器が止まると通信も止まる。<b>Hardware Bypass</b> は停電でもペアの間を流し続け、<b>Snort Fail Open</b> の既定は「Snort が落ちたら検査せず通す・忙しいときは落とす」。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/740/management-center-device-config-74/interfaces-settings-ifcs-ips.html">Secure Firewall Management Center Device CG 7.4「Inline Sets and Passive Interfaces」</a>（retransmit all traffic out of the other interface in the inline pair unless traffic is explicitly dropped／With tap mode, the Firewall Threat Defense is deployed inline, but the network traffic flow is undisturbed／Passive interfaces monitor traffic … using a switch SPAN or mirror port … cannot take certain actions such as blocking／Hardware Bypass ensures that traffic continues to flow … during a power outage／By default, traffic passes without inspection when the Snort process is down, and drops when it is busy）</div>
+</section>
+
+<section class="slide">
   <h1>AP・WLC・エンドポイント・サーバー</h1>
   <div class="cols wide-r">
     <div>
@@ -278,6 +659,57 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
     </div>
   </div>
   <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/what-is-an-access-point.html">Cisco「What Is a Wireless Access Point?」</a>（allows wireless-capable devices to connect to a wired network／users can roam from one area of a facility to another）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-a-wireless-lan-controller.html">Cisco「What Is a Wireless LAN Controller?」</a>（A WLAN controller manages wireless network access points／a WLAN controller is embedded in the access point）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html">Cisco「Campus LAN and Wireless LAN Solution Design Guide」</a>（personal computers, IP phones, wireless APs, and IP video surveillance cameras）</div>
+</section>
+
+<section class="slide">
+  <h1>AP と WLC の間：CAPWAP のトンネル</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="250" viewBox="0 0 410 250">
+        <defs><marker id="m41" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="96" width="70" height="30" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="39" y="115" fill="#1f3a68">スマホ</text>
+          <path d="M80,104 q8,-6 16,0" fill="none" stroke="#b25000" stroke-width="1.5"/><path d="M76,112 q12,-10 24,0" fill="none" stroke="#b25000" stroke-width="1.5"/>
+          <rect x="104" y="94" width="70" height="34" rx="17" fill="#b25000"/><text x="139" y="115" fill="#fff">AP</text>
+          <rect x="196" y="94" width="70" height="34" rx="5" fill="#5b80bf"/><text x="231" y="115" fill="#fff">スイッチ</text>
+          <rect x="326" y="88" width="80" height="46" rx="6" fill="#1f3a68"/><text x="366" y="108" fill="#fff" font-weight="700">WLC</text><text x="366" y="123" fill="#fff" font-size="9.5">9800</text>
+          <line x1="174" y1="111" x2="196" y2="111" stroke="#1f3a68" stroke-width="2"/><line x1="266" y1="111" x2="326" y2="111" stroke="#1f3a68" stroke-width="2"/>
+          <path d="M139,90 C160,40 320,40 360,84" fill="none" stroke="#b25000" stroke-width="2.5" stroke-dasharray="6 3" marker-end="url(#m41)"/>
+          <text x="250" y="34" fill="#b25000" font-weight="700">CAPWAP 制御：UDP 5246（DTLS）</text>
+          <path d="M139,132 C160,186 320,186 360,138" fill="none" stroke="#1f3a68" stroke-width="2.5" stroke-dasharray="6 3" marker-end="url(#m41)"/>
+          <text x="250" y="196" fill="#1f3a68" font-weight="700">CAPWAP データ：UDP 5247</text>
+          <text x="205" y="226" fill="#1f3a68" font-size="10.5">集中型では端末のデータもトンネルで WLC まで運ぶ</text>
+          <text x="205" y="244" fill="#6e6e73" font-size="10">考え方を示した図（Claude が作成）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">言葉</th><th>中身</th></tr>
+        <tr><td class="t">CAPWAP</td><td style="text-align:left">AP（RFC では WTP）とコントローラー（AC）の間の標準のプロトコル。<b>制御とデータで UDP のポートが別</b></td></tr>
+        <tr><td class="t">ポート</td><td style="text-align:left">制御 <b>UDP 5246</b>、データ <b>UDP 5247</b></td></tr>
+        <tr><td class="t">暗号</td><td style="text-align:left">制御は <b>DTLS</b> で守る（データは任意）</td></tr>
+        <tr><td class="t">Split MAC</td><td style="text-align:left">無線の L2 のデータと管理のフレームを、<b>全部 CAPWAP で包んで</b>コントローラーへ</td></tr>
+        <tr><td class="t">Local MAC</td><td style="text-align:left">データのフレームを AP で<b>そのまま L2 で流す</b>か、802.3 にしてトンネルで送る</td></tr>
+      </table>
+      <div class="point"><b>自律型 AP と比べると：</b>自律型は 1 台ずつ設定する。コントローラー型（軽量 AP）は WLC が設定と無線の調整を受け持つので、AP が多いほど楽になる。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc5415">RFC 5415「CAPWAP Protocol Specification」</a>（The CAPWAP Data and Control packets are sent over separate UDP ports／capwap-control 5246/udp／capwap-data 5247/udp／CAPWAP Control messages, and optionally CAPWAP Data messages, are secured using Datagram Transport Layer Security／In Split MAC mode, all L2 wireless data and management frames are encapsulated via the CAPWAP protocol／The Local MAC mode … allows for the data frames to be either locally bridged or tunneled as 802.3 frames）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-a-wireless-lan-controller.html">Cisco「What Is a Wireless LAN Controller?」</a></div>
+</section>
+
+<section class="slide">
+  <h1>WLC の置き方：集中型・FlexConnect・EWC・クラウド</h1>
+  <table class="mx">
+    <tr><th style="width:16%">型</th><th style="width:32%">端末のデータの流れ</th><th style="width:28%">向く所</th><th>Cisco の例・目安</th></tr>
+    <tr><td class="t">集中型<br>（ローカルモード）</td><td style="text-align:left">AP から <b>CAPWAP のトンネルで WLC へ</b>運び、そこから有線へ</td><td style="text-align:left">大きなキャンパス。キャンパス全体で<b>速いローミング</b></td><td style="text-align:left">9800-80・9800-40。1 つのサイトタグに AP は <b>400 台まで</b>を勧める</td></tr>
+    <tr><td class="t">FlexConnect</td><td style="text-align:left">AP の有線のポートから<b>その場で</b>流す（ローカルスイッチング）。制御だけ WLC へ</td><td style="text-align:left"><b>小さな支社がたくさん</b>ある形</td><td style="text-align:left">シームレスなローミングは 1 サイトタグ <b>100 台まで</b>。タグをまたぐと認証をやり直す</td></tr>
+    <tr><td class="t">EWC</td><td style="text-align:left">9800 のソフトを<b> AP の中で</b>動かす（コントローラーレスに近い）</td><td style="text-align:left">小さな拠点。FlexConnect の代わり</td><td style="text-align:left">9120AX・9130AX なら <b>AP 100 台・端末 2,000</b> まで</td></tr>
+    <tr><td class="t">9800-CL</td><td style="text-align:left">WLC を<b>仮想マシン</b>として動かす</td><td style="text-align:left">プライベートクラウド・パブリッククラウド</td><td style="text-align:left">パブリッククラウドでは <b>FlexConnect（ローカル）だけ</b></td></tr>
+  </table>
+  <div class="point"><b>オンサイトに WLC を置く目安：</b>データセンターかディストリビューション層がある、AP が 100 台を超える、共有のコントローラーまでの WAN の遅れが 100 ms を超える、のどれかなら、その拠点に集中型の WLC を置く。</div>
+  <div class="point warn"><b>ひっかけ：</b>FlexConnect でも<b>制御（CAPWAP）は WLC へ行く</b>。その場で流すのは端末のデータ。</div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html">Cisco「Campus LAN and Wireless LAN Solution Design Guide」</a>（tunneled by using the control and provisioning of wireless APs (CAPWAP) protocol／Cisco FlexConnect is a wireless solution primarily for deployments that consist of multiple small remote sites／can switch client data traffic out their local wired interface／There is a limit of 100 APs per Cisco FlexConnect site tag for seamless roaming／limit the maximum number of APs per site tag to 400 APs／up to 100 APs and 2,000 clients per site／The Cisco Catalyst 9800-CL deployed within a public cloud only supports Cisco FlexConnect with local termination）</div>
 </section>
 
 <section class="slide">
@@ -320,10 +752,127 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
   <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_poe.html">Catalyst 9300 Interface and Hardware CG 17.9「Configuring Power over Ethernet」</a>（from 15.4 W per port to 30 W per port／Cisco UPOE … up to 60 W／Table 1. IEEE Power Classifications／The initial allocation for Class 0, Class 3, and Class 4 powered devices is 15.4 W／The auto mode is the default setting）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-power-over-ethernet.html">Cisco「What Is Power over Ethernet (PoE)?」</a>（delivering DC power to devices over copper Ethernet cabling／powered devices and power sourcing equipment／IEEE 802.3at, known as PoE+ or Type 2 … 30W／802.3bt … 90W／a maximum length set at 100m）</div>
 </section>
 
+<section class="slide">
+  <h1>PoE のしくみ：見つける → 分ける → 割り当てる → 見張る</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="260" viewBox="0 0 410 260">
+        <defs><marker id="m51" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="6" width="110" height="246" rx="8" fill="#1f3a68"/><text x="59" y="26" fill="#fff" font-weight="700">スイッチ（PSE）</text>
+          <rect x="296" y="6" width="110" height="246" rx="8" fill="#5b80bf"/><text x="351" y="26" fill="#fff" font-weight="700">AP など（PD）</text>
+          <g font-size="10.5">
+          <path d="M116,52 L292,52" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#m51)"/><text x="205" y="46" fill="#1f3a68">① 検出：PD か確かめる</text>
+          <path d="M116,92 L292,92" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#m51)"/><text x="205" y="86" fill="#1f3a68">② 分類：IEEE のクラス</text>
+          <path d="M116,132 L292,132" stroke="#b25000" stroke-width="3" marker-end="url(#m51)"/><text x="205" y="126" fill="#b25000" font-weight="700">③ 予算に空きがあれば給電</text>
+          <path d="M292,172 L116,172" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#m51)"/><text x="205" y="166" fill="#1f3a68">④ CDP・LLDP で必要な電力を伝える</text>
+          <path d="M116,212 L292,212" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#m51)"/><text x="205" y="206" fill="#1f3a68">⑤ 割り当てを直し、使用量を見張る</text>
+          </g>
+          <text x="59" y="244" fill="#c9daf2" font-size="10">電力予算を管理</text>
+          <text x="351" y="244" fill="#fff" font-size="10">Claude が作成</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>ポートの先が Cisco の独自（先行標準）か <b>IEEE 準拠の PD</b> かを<b>検出</b>する。PD でなければ給電しない</li>
+        <li>見つけた IEEE の PD を<b>電力のクラスに分類</b>する</li>
+        <li>電力の要求を記録し、<b>予算に空きがあるときだけ</b>給電する。クラス 0・3・4 にはまず <b>15.4 W</b></li>
+        <li>給電後、<b>CDP</b>（や LLDP）で機器が実際に要る電力を知り、割り当てを直す</li>
+        <li>既定で<b>実際の消費</b>を見張る。電圧・温度などの異常を見つけたらポートの電源を切る</li>
+      </ol>
+      <div class="point"><b>Cisco の工夫：</b>電力の大きい機器は、まず<b>低い電力（7 W 未満）</b>で起動し、CDP のやり取りでスイッチが OK を出してから高い電力に上げる。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_poe.html">Catalyst 9300 Interface and Hardware CG 17.9「Configuring Power over Ethernet」</a>（The switch detects a Cisco prestandard or an IEEE-compliant powered device／The switch classifies the detected IEEE device within a power consumption class／grants power only when it is available／After power is applied to the port, the switch uses CDP to determine the CDP-specific power consumption requirement／By default, the device monitors the real-time power consumption／If the switch detects a fault caused by an undervoltage, overvoltage, overtemperature …）</div>
+</section>
+
+<section class="slide">
+  <h1>PoE の設定と show power inline</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Switch(config)# <b>interface gi1/0/1</b>
+Switch(config-if)# <b>power inline auto</b>        <i>! 既定</i>
+Switch(config)# <b>interface gi1/0/2</b>
+Switch(config-if)# <b>power inline static max 15400</b>
+Switch(config)# <b>interface gi1/0/3</b>
+Switch(config-if)# <b>power inline never</b>
+Switch(config)# <b>interface gi1/0/4</b>
+Switch(config-if)# <b>power inline police</b>       <i>! 超えたら errdisable</i>
+
+Switch# <b>show power inline upoe-plus</b>
+Module   Available     Used     Remaining
+          (Watts)     (Watts)    (Watts)
+------   ---------   --------   ---------
+1          <span class="hl">437.0</span>       75.4       <span class="hl">361.6</span>
+Interface   Admin  Type Oper-State   Power(Watts)     Class   Device Name
+                        (Alt-A,B)  Allocated Utilized (Alt-A,B)
+---------   ------ ---- ---------- --------- -------- ------- -----------
+Gi1/0/1     auto   SS   <span class="hl">on</span>,off       30.0     12.1       <span class="hl">4</span>     Ieee PD
+Gi1/0/2     static SS   on,off       15.4      6.2       3     Ieee PD
+Gi1/0/3     never  n/a  off           0.0      0.0     n/a     n/a
+Gi1/0/4     auto   SS   on,off       30.0      9.8       4     Ieee PD</pre>
+      <div class="mini">形は Cisco の構成ガイドの upoe-plus の出力例に合わせた。値は Claude の例。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">コマンド</th><th>意味</th></tr>
+        <tr><td class="t">auto</td><td style="text-align:left"><b>既定</b>。PD を見つけたら給電。max を書かなければ最大まで</td></tr>
+        <tr><td class="t">static</td><td style="text-align:left">電力を<b>先に取っておく</b>（予算から引かれ続ける）</td></tr>
+        <tr><td class="t">never</td><td style="text-align:left">検出もせず、<b>絶対に給電しない</b></td></tr>
+        <tr><td class="t">police</td><td style="text-align:left">既定は<b>無効</b>。割り当てを超えたら<b>ポートを止めて errdisable</b>。<span class="mono">action log</span> なら syslog だけで給電は続く</td></tr>
+      </table>
+      <div class="point"><b>読む所：</b>上の段の <b>Available／Used／Remaining</b> が電力予算。下の段は Allocated（割り当て）と Utilized（実際の消費）、IEEE の Class。</div>
+      <div class="point warn"><b>単位に注意：</b><span class="mono">max</span> の値は<b>ミリワット</b>（15400＝15.4 W）。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_poe.html">Catalyst 9300 Interface and Hardware CG 17.9「Configuring PoE」</a>（auto : The auto mode is the default setting／If you do not specify a wattage, the device preallocates the maximum value／disables powered-device detection and never powers the PoE port／By default, policing is disabled／show power inline upoe-plus の出力例：Module Available Used Remaining …）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Catalyst 9300 Command Reference 17.9「power inline」</a>（The range is 4000 to 30000 mW）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：PoE の電力予算で何台つなげるか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>C9300-48P に 715 W の電源 1 台。AP（クラス 4、LLDP で 30 W を求める）を 8 台つなぐ。残りに IP 電話（クラス 2）は何台つなげるか。電話には 7 W を割り当てるとする。</div>
+      <div class="cap" style="margin-top:12px">解き方</div>
+      <ol class="steps">
+        <li>データシートで<b>PoE に使える電力</b>を見る：48P＋715 W 1 台 ⇒ <b>437 W</b>（電源の 715 W 全部ではない）</li>
+        <li>AP の分を引く：30 W × 8 ＝ <b>240 W</b> ⇒ 残り 437 − 240 ＝ <b>197 W</b></li>
+        <li>電話 1 台 7 W：197 ÷ 7 ＝ 28.1… ⇒ 切り捨てて <b>28 台</b></li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>C9300-48P の電源</th><th>PoE に使える電力</th></tr>
+        <tr><td class="t">715 W × 1</td><td><b>437 W</b></td></tr>
+        <tr><td class="t">715 W ＋ 350 W</td><td>787 W</td></tr>
+        <tr><td class="t">715 W ＋ 715 W</td><td><b>1,152 W</b></td></tr>
+        <tr><td class="t">715 W ＋ 1,100 W</td><td>1,440 W（48 ポート × 30 W で頭打ち）</td></tr>
+      </table>
+      <div class="ex" style="margin-top:10px"><span class="lbl">続き</span>電話が CDP・LLDP で電力を伝えないクラス 3 の機器なら？ ⇒ 最初の割り当ては 15.4 W。197 ÷ 15.4 ＝ 12.7… ⇒ <b>12 台</b>。電源を 2 台（1,152 W）にすれば、AP 8 台のあと 912 W ÷ 15.4 ＝ <b>59 台分</b>だが、ポートは 40 しか残っていないので <b>40 台</b>。</div>
+      <div class="point warn"><b>ひっかけ：</b>「電源 715 W だから 715 W 配れる」は誤り。本体の分を引いた<b>データシートの値</b>で数える。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html">Cisco Catalyst 9300 Series Switches Data Sheet</a> Table 4（C9300-48P／PWR-C1-715WAC-P: 437W／787W／1152W／1440W*／Limited by port number and port rating）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_poe.html">Catalyst 9300 CG 17.9「Configuring PoE」</a>（The initial allocation for Class 0, Class 3, and Class 4 powered devices is 15.4 W）。台数と割り当ての条件は Claude が作った例題</div>
+</section>
+
+<section class="slide">
+  <h1>トラブル：PoE の機器が動かない</h1>
+  <table class="mx">
+    <tr><th style="width:22%">症状</th><th style="width:22%">見るコマンド</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td class="t">新しく挿した AP だけ電源が入らない</td><td><span class="mono">show power inline</span>（Remaining）</td><td><b>電力予算が足りない</b>。要求が断られ、ポートの電源は切られる</td><td>static で取りすぎているポートを見直す・電源を足す。スイッチは<b>ときどき予算を見直し</b>、空けば給電する</td></tr>
+    <tr><td class="t">しばらく動いた後にポートが止まった</td><td><span class="mono">show power inline police</span><br><span class="mono">show interfaces status err-disabled</span></td><td><b>police</b> で割り当てを超え、errdisable になった</td><td>機器の消費に合わせて max を直す。errdisable の自動回復がなければ<b>手で再び有効に</b>する</td></tr>
+    <tr><td class="t">ポートが fault 状態</td><td><span class="mono">show power inline gi1/0/5 detail</span></td><td>電圧の過不足・温度・短絡などの<b>異常を検出</b></td><td>ケーブルと機器を替えて確かめる</td></tr>
+    <tr><td class="t">PoE のはずが給電されない</td><td><span class="mono">show run interface gi1/0/6</span></td><td><span class="mono">power inline never</span>、または PoE のない機種・光のポート</td><td><span class="mono">power inline auto</span>、PoE のあるポートへ</td></tr>
+    <tr><td class="t">電力の大きい機器が、起動はするが低い電力のまま</td><td><span class="mono">show power inline</span>（Allocated と Class）</td><td>クラスの割り当てのまま、CDP・LLDP で<b>大きい電力を取れていない</b></td><td>CDP・LLDP を有効にする、static で必要な電力を取る</td></tr>
+  </table>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_poe.html">Catalyst 9300 CG 17.9「Configuring PoE」</a>（If the request is denied, the switch ensures that the power to the port is turned off／After power is denied, the device periodically rechecks the power budget／If error recovery is disabled, you can manually re-enable the PoE port／If the switch detects a fault caused by an undervoltage, overvoltage, overtemperature …／disables powered-device detection and never powers the PoE port）。表の組み立ては Claude</div>
+</section>
+
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>キャンパス・データセンター・WAN</h1>
-  <p>規模と場所に合わせた、ネットワークの組み立て方。</p>
+  <h1>キャンパス</h1>
+  <p>建物の中のネットワークを、3 つの層で組み立てる。</p>
   <div class="foot"><span>CCNA #01 ネットワーク機器と構成</span><span>1.2</span></div>
 </section>
 
@@ -378,6 +927,91 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 </section>
 
 <section class="slide">
+  <h1>各層に置く機能</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="250" viewBox="0 0 410 250">
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="8" width="402" height="66" rx="8" fill="#1f3a68"/>
+          <text x="60" y="36" fill="#fff" font-weight="700" font-size="13">コア</text>
+          <text x="250" y="32" fill="#fff">L3 だけ・24 時間 365 日止めない</text><text x="250" y="52" fill="#fff">いちばん単純に（サービスを載せない）</text>
+          <rect x="4" y="88" width="402" height="70" rx="8" fill="#5b80bf"/>
+          <text x="60" y="114" fill="#fff" font-weight="700" font-size="13">ディストリ</text><text x="60" y="132" fill="#fff" font-weight="700" font-size="13">ビューション</text>
+          <text x="250" y="112" fill="#fff">アクセスを集約・STP の境目</text><text x="250" y="132" fill="#fff">HSRP・VRRP（L2 の設計のとき）</text><text x="250" y="150" fill="#fff">WAN・WLC などサービスへつなぐ</text>
+          <rect x="4" y="172" width="402" height="70" rx="8" fill="#c9daf2"/>
+          <text x="60" y="210" fill="#1f3a68" font-weight="700" font-size="13">アクセス</text>
+          <text x="250" y="196" fill="#1f3a68">PoE（最大 90 W）・QoS とアップリンクのキュー</text><text x="250" y="216" fill="#1f3a68">802.1X・DHCP スヌーピング・DAI</text><text x="250" y="234" fill="#1f3a68">人のミスと攻撃からネットワークを守る</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">機能</th><th>何を防ぐ・何をする</th><th style="width:14%">分野</th></tr>
+        <tr><td class="t">802.1X</td><td style="text-align:left">認証されていない端末を<b>つながせない</b>（IEEE の規格）</td><td>#22</td></tr>
+        <tr><td class="t">DHCP スヌーピング</td><td style="text-align:left"><b>不正な DHCP サーバー</b>を止める</td><td>#22</td></tr>
+        <tr><td class="t">DAI</td><td style="text-align:left">ARP のなりすましを止める</td><td>#22</td></tr>
+        <tr><td class="t">アップリンクのキュー</td><td style="text-align:left">ポートの<b>オーバーサブスクリプション</b>で起きる一時的な混雑に備える</td><td>#17</td></tr>
+        <tr><td class="t">HSRP・VRRP</td><td style="text-align:left">ゲートウェイの冗長（L2 をディストリビューションまで伸ばす設計）</td><td>#13</td></tr>
+      </table>
+      <div class="point"><b>覚え方：</b>「入口で<b>守り</b>、真ん中で<b>まとめ</b>、芯は<b>速く単純に</b>」。セキュリティ機能はアクセス層に置く。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html">Cisco「Campus LAN and Wireless LAN Solution Design Guide」</a>（the access layer must help protect the network from human error and from malicious attacks／support power over Ethernet up to 90W per port／implement queuing on switches, where oversubscription of ports can result in transient congestion／802.1X is an IEEE standard used for restricting unauthorized access／DHCP Snooping is a tool used to combat rogue DHCP servers／the distribution layer creates a boundary for spanning tree protocol (STP)／Connectivity to and from the core is Layer 3–only）</div>
+</section>
+
+<section class="slide">
+  <h1>ディストリビューションの 3 つの設計</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">① 従来のマルチレイヤー</div>
+      <svg width="270" height="120" viewBox="0 0 270 120">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="30" y="10" width="80" height="26" rx="4" fill="#5b80bf"/><text x="70" y="27" fill="#fff">D1</text>
+          <rect x="160" y="10" width="80" height="26" rx="4" fill="#5b80bf"/><text x="200" y="27" fill="#fff">D2</text>
+          <line x1="110" y1="23" x2="160" y2="23" stroke="#1f3a68" stroke-width="2"/>
+          <rect x="95" y="80" width="80" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="135" y="97" fill="#1f3a68">A</text>
+          <line x1="70" y1="36" x2="120" y2="80" stroke="#1f3a68" stroke-width="2"/><line x1="200" y1="36" x2="150" y2="80" stroke="#b25000" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="228" y="66" fill="#b25000" font-size="10">STP で</text><text x="228" y="79" fill="#b25000" font-size="10">片方止まる</text>
+          <text x="40" y="66" fill="#1f3a68" font-size="10">L2</text>
+        </g>
+      </svg>
+      <div class="anno"><b>長所：</b>VLAN を複数のアクセススイッチにまたげる<br><b>短所：</b>STP・HSRP/VRRP など<b>プロトコルが増え</b>、設定が複雑</div>
+    </div>
+    <div>
+      <div class="cap">② ルーテッドアクセス</div>
+      <svg width="270" height="120" viewBox="0 0 270 120">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="30" y="10" width="80" height="26" rx="4" fill="#5b80bf"/><text x="70" y="27" fill="#fff">D1</text>
+          <rect x="160" y="10" width="80" height="26" rx="4" fill="#5b80bf"/><text x="200" y="27" fill="#fff">D2</text>
+          <rect x="95" y="80" width="80" height="26" rx="4" fill="#1f3a68"/><text x="135" y="97" fill="#fff">A（L3）</text>
+          <line x1="70" y1="36" x2="120" y2="80" stroke="#1f3a68" stroke-width="2"/><line x1="200" y1="36" x2="150" y2="80" stroke="#1f3a68" stroke-width="2"/>
+          <text x="40" y="66" fill="#1f3a68" font-size="10">L3</text><text x="230" y="66" fill="#1f3a68" font-size="10">L3</text>
+          <text x="135" y="60" fill="#1f3a68" font-size="10">両方使う</text>
+        </g>
+      </svg>
+      <div class="anno"><b>長所：</b>STP のループがなくなり、プロトコルが減る<br><b>短所：</b>L2 の範囲（VLAN）が<b>1 つの配線室に閉じる</b></div>
+    </div>
+    <div>
+      <div class="cap">③ 仮想スイッチ（StackWise Virtual）</div>
+      <svg width="270" height="120" viewBox="0 0 270 120">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="14" y="4" width="242" height="40" rx="8" fill="none" stroke="#b25000" stroke-dasharray="4 3"/>
+          <rect x="20" y="10" width="60" height="26" rx="4" fill="#5b80bf"/><text x="50" y="27" fill="#fff">D1</text>
+          <rect x="190" y="10" width="60" height="26" rx="4" fill="#5b80bf"/><text x="220" y="27" fill="#fff">D2</text>
+          <text x="135" y="27" fill="#b25000" font-size="10">1 台に見える</text>
+          <rect x="95" y="80" width="80" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="135" y="97" fill="#1f3a68">A</text>
+          <line x1="50" y1="44" x2="120" y2="80" stroke="#1f3a68" stroke-width="2"/><line x1="220" y1="44" x2="150" y2="80" stroke="#1f3a68" stroke-width="2"/>
+          <text x="135" y="66" fill="#1f3a68" font-size="10">EtherChannel</text>
+        </g>
+      </svg>
+      <div class="anno"><b>長所：</b><b>ループのない形</b>。HSRP・VRRP・GLBP が要らない<br><b>長所：</b>ディストリビューションの設定と運用が単純になる<br><b>注意：</b>2 台を 1 つの論理スイッチとして扱う前提で設計する</div>
+    </div>
+  </div>
+  <div class="point" style="margin-top:12px"><b>試験の見方：</b>「L2 をどこまで伸ばすか」で 3 つが分かれる。②は STP がいらない代わりに VLAN を広げられない。③は 2 台を 1 台にまとめて STP と FHRP の手間を消す。</div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html">Cisco「Campus LAN and Wireless LAN Solution Design Guide」</a>（Traditional LAN designs use a multi-tier approach with Layer 2 from the access layer to the distribution layer／drive more complex configurations with additional protocols／you eliminate spanning tree loops and reduce protocols／the Layer 2 domains are confined to a single access closet／StackWise Virtual enables the creation of a loop-free topology／reduces complexity of configuring and operating the distribution layer／You no longer need IP gateway redundancy protocols such as HSRP, VRRP, and GLBP）</div>
+</section>
+
+<section class="slide">
   <h1>2 層・3 層・SOHO</h1>
   <div class="cols">
     <div>
@@ -402,6 +1036,60 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
     </div>
   </div>
   <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html">Cisco「Campus LAN and Wireless LAN Solution Design Guide」</a>（This is also referred to as a collapsed core design／a site that occupies a single building might only require the access and distribution layers, while a campus of multiple buildings will most likely require all three layers／As networks grow beyond three distribution layers … should use a core layer／N * 2 redundant links for N distributions, down from N * (N-1) / 2）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/what-is-a-router.html">Cisco「What Is a Router?」</a>（residential gateways, combine the functions of edge routers and distribution routers）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：コアを置くとリンクは何本減るか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>キャンパスに 4 棟ある。各棟にディストリビューションのペアがあり、ペアを 1 つの「ディストリビューション」と数える。あとから 4 棟増えて 8 棟になった。<br>(1) コアなしで全部を互いにつなぐと何本？　(2) 2 台のコアに各ディストリビューションをつなぐと何本？</div>
+      <div class="cap" style="margin-top:12px">解き方</div>
+      <ol class="steps">
+        <li>コアなし（フルメッシュ）：<b>N(N−1)÷2</b>。N＝8 ⇒ 8×7÷2＝<b>28 本</b></li>
+        <li>コアあり：各ディストリビューションから 2 台のコアへ 1 本ずつ ⇒ <b>2N</b>＝<b>16 本</b></li>
+        <li>9 棟目を足すとき、コアなしは <b>8 本</b>増える（全棟とつなぐ）。コアありは <b>2 本</b>だけ</li>
+      </ol>
+    </div>
+    <div>
+      <svg width="410" height="190" viewBox="0 0 410 190">
+        <g font-size="10.5" text-anchor="middle">
+          <text x="100" y="14" fill="#1f3a68" font-weight="700">コアなし（N＝5 で 10 本）</text>
+          <g stroke="#5b80bf" stroke-width="1.2">
+            <line x1="100" y1="34" x2="168" y2="84"/><line x1="100" y1="34" x2="142" y2="160"/><line x1="100" y1="34" x2="58" y2="160"/><line x1="100" y1="34" x2="32" y2="84"/>
+            <line x1="168" y1="84" x2="142" y2="160"/><line x1="168" y1="84" x2="58" y2="160"/><line x1="168" y1="84" x2="32" y2="84"/>
+            <line x1="142" y1="160" x2="58" y2="160"/><line x1="142" y1="160" x2="32" y2="84"/><line x1="58" y1="160" x2="32" y2="84"/>
+          </g>
+          <g fill="#5b80bf"><circle cx="100" cy="34" r="11"/><circle cx="168" cy="84" r="11"/><circle cx="142" cy="160" r="11"/><circle cx="58" cy="160" r="11"/><circle cx="32" cy="84" r="11"/></g>
+          <text x="310" y="14" fill="#1f3a68" font-weight="700">コアあり（N＝5 で 10 本）</text>
+          <rect x="250" y="34" width="50" height="22" rx="4" fill="#1f3a68"/><text x="275" y="49" fill="#fff">C1</text>
+          <rect x="330" y="34" width="50" height="22" rx="4" fill="#1f3a68"/><text x="355" y="49" fill="#fff">C2</text>
+          <g stroke="#5b80bf" stroke-width="1.2">
+            <line x1="235" y1="140" x2="275" y2="56"/><line x1="235" y1="140" x2="355" y2="56"/>
+            <line x1="270" y1="140" x2="275" y2="56"/><line x1="270" y1="140" x2="355" y2="56"/>
+            <line x1="305" y1="140" x2="275" y2="56"/><line x1="305" y1="140" x2="355" y2="56"/>
+            <line x1="340" y1="140" x2="275" y2="56"/><line x1="340" y1="140" x2="355" y2="56"/>
+            <line x1="375" y1="140" x2="275" y2="56"/><line x1="375" y1="140" x2="355" y2="56"/>
+          </g>
+          <g fill="#5b80bf"><circle cx="235" cy="150" r="11"/><circle cx="270" cy="150" r="11"/><circle cx="305" cy="150" r="11"/><circle cx="340" cy="150" r="11"/><circle cx="375" cy="150" r="11"/></g>
+          <text x="205" y="184" fill="#6e6e73" font-size="10">N＝5 で同じ本数。N が 5 を超えるとコアありが少ない（Claude が作成）</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th>N</th><th>3</th><th>4</th><th>5</th><th>6</th><th>8</th><th>10</th></tr>
+        <tr><td class="t">コアなし</td><td>3</td><td>6</td><td>10</td><td>15</td><td>28</td><td>45</td></tr>
+        <tr><td class="t">コアあり</td><td>6</td><td>8</td><td>10</td><td>12</td><td>16</td><td>20</td></tr>
+      </table>
+      <div class="point">本数だけでなく、<b>足すときの手間</b>（どこを設定し直すか）も減るのがコアの効き目。設計ガイドは<b>3 つを超えたら</b>コアを勧める。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html">Cisco「Campus LAN and Wireless LAN Solution Design Guide」</a>（As networks grow beyond three distribution layers … should use a core layer／N * 2 redundant links for N distributions, down from N * (N-1) / 2）。例題の棟の数と表の計算は Claude</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>データセンター・WAN・クラウド</h1>
+  <p>サーバーの集まる所と、拠点をつなぐ所と、借りて使う所。</p>
+  <div class="foot"><span>CCNA #01 ネットワーク機器と構成</span><span>1.2</span></div>
 </section>
 
 <section class="slide">
@@ -446,6 +1134,157 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 </section>
 
 <section class="slide">
+  <h1>なぜスパイン・リーフか：東西の通信と ECMP</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="290" viewBox="0 0 410 290">
+        <g font-size="11" text-anchor="middle">
+          <rect x="20" y="20" width="80" height="28" rx="5" fill="#1f3a68"/><text x="60" y="38" fill="#fff">S1</text>
+          <rect x="120" y="20" width="80" height="28" rx="5" fill="#1f3a68"/><text x="160" y="38" fill="#fff">S2</text>
+          <rect x="220" y="20" width="80" height="28" rx="5" fill="#1f3a68"/><text x="260" y="38" fill="#fff">S3</text>
+          <rect x="320" y="20" width="80" height="28" rx="5" fill="#1f3a68"/><text x="360" y="38" fill="#fff">S4</text>
+          <rect x="40" y="150" width="90" height="30" rx="5" fill="#5b80bf"/><text x="85" y="169" fill="#fff">Leaf 1（ToR）</text>
+          <rect x="280" y="150" width="90" height="30" rx="5" fill="#5b80bf"/><text x="325" y="169" fill="#fff">Leaf 4（ToR）</text>
+          <g stroke="#b25000" stroke-width="2.2">
+            <line x1="85" y1="150" x2="60" y2="48"/><line x1="85" y1="150" x2="160" y2="48"/><line x1="85" y1="150" x2="260" y2="48"/><line x1="85" y1="150" x2="360" y2="48"/>
+          </g>
+          <g stroke="#1f3a68" stroke-width="1.4" stroke-dasharray="4 3">
+            <line x1="325" y1="150" x2="60" y2="48"/><line x1="325" y1="150" x2="160" y2="48"/><line x1="325" y1="150" x2="260" y2="48"/><line x1="325" y1="150" x2="360" y2="48"/>
+          </g>
+          <rect x="45" y="196" width="80" height="22" rx="3" fill="#eef2f8" stroke="#5b80bf"/><text x="85" y="211" fill="#1f3a68" font-size="10">サーバー A</text>
+          <rect x="285" y="196" width="80" height="22" rx="3" fill="#eef2f8" stroke="#5b80bf"/><text x="325" y="211" fill="#1f3a68" font-size="10">サーバー B</text>
+          <line x1="85" y1="180" x2="85" y2="196" stroke="#1f3a68"/><line x1="325" y1="180" x2="325" y2="196" stroke="#1f3a68"/>
+          <text x="205" y="240" fill="#b25000" font-weight="700">A→B の道は 4 本とも同じコスト</text>
+          <text x="205" y="256" fill="#b25000">（どれも リーフ→スパイン→リーフ の 2 ホップ）</text>
+          <text x="205" y="282" fill="#6e6e73" font-size="10">東西＝サーバーどうし、南北＝サーバーと利用者（Claude が作成）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">しくみ</th><th>中身</th></tr>
+        <tr><td class="t">アンダーレイ</td><td style="text-align:left">リーフとスパインの間は <b>L3 の IP ネットワーク</b>。ルーティングプロトコルで経路を作る</td></tr>
+        <tr><td class="t">ECMP</td><td style="text-align:left">同じコストの経路を<b>全部同時に使う</b>。東西（サーバー⇔サーバー）も南北（サーバー⇔利用者）も分散</td></tr>
+        <tr><td class="t">ToR</td><td style="text-align:left">リーフはラックの上に置く 1〜2U の固定型が多い</td></tr>
+        <tr><td class="t">広げ方</td><td style="text-align:left">サーバーを増やす ⇒ <b>リーフ（ポッド）を足す</b>。中の帯域を増やす ⇒ <b>スパインを足す</b></td></tr>
+      </table>
+      <div class="point"><b>発展（大規模 DC）：</b>多くの MSDC は <b>eBGP だけ</b>をルーティングプロトコルに使い、リンクは L3 の 1 対 1。リーフ（ToR のペア）ごとに<b>別の AS 番号</b>を振る設計がある。</div>
+      <div class="point warn"><b>ひっかけ：</b>STP でリンクを止める従来の L2 の形と違い、スパイン・リーフは<b>全部のアップリンクを同時に使う</b>。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743731.pdf">Cisco「Nondisruptive Data Center Network System Maintenance Best Practices」White Paper</a>（The underlay network between the leaf and spine switches is a Layer3 IP network … it provides Equal-Cost Multipath Routing (ECMP) for both east-west and north-south traffic／fixed switches either 1-RU or 2-RU in the leaf layer）／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743245.html">Cisco「Massively Scalable Data Center Network Fabric」White Paper</a>（EBGP has been chosen by many MSDCs as the only routing protocol／a unique ASN is assigned to each leaf or pair of ToR switches／more spine switches can be added）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：リーフのオーバーサブスクリプション</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>リーフに 25G のサーバーポートが 48、スパインへの 100G のアップリンクが 8 本。<br>(1) オーバーサブスクリプション比は？　(2) アップリンクを 4 本にしたら？　(3) (2) で 4 台のスパインのうち 1 台が壊れたら？</div>
+      <div class="cap" style="margin-top:12px">解き方</div>
+      <ol class="steps">
+        <li>下り（サーバー側）の合計：25G × 48 ＝ <b>1,200G</b></li>
+        <li>上り（スパイン側）の合計：100G × 8 ＝ <b>800G</b> ⇒ 1,200：800 ＝ <b>1.5：1</b></li>
+        <li>(2) 100G × 4 ＝ 400G ⇒ 1,200：400 ＝ <b>3：1</b></li>
+        <li>(3) 上りが 300G に減る ⇒ <b>4：1</b>。スパイン層の容量の <b>25％</b> を失うが、通信は残り 3 本に ECMP で分かれて続く</li>
+      </ol>
+    </div>
+    <div>
+      <div class="formula">比 ＝ 下りの帯域の合計 ： 上りの帯域の合計</div>
+      <table class="mx">
+        <tr><th>比</th><th>意味</th></tr>
+        <tr><td class="t">1：1</td><td style="text-align:left"><b>ノンブロッキング</b>。全サーバーが同時に最大で送っても上りが足りる</td></tr>
+        <tr><td class="t">1.5：1</td><td style="text-align:left">Cisco の MSDC の例（48×25G：8×100G）</td></tr>
+        <tr><td class="t">3：1 など</td><td style="text-align:left">全部が同時に最大で送ることは少ない、と見込んで上りを減らす</td></tr>
+      </table>
+      <div class="point"><b>スパインの台数と故障：</b>4 台なら 1 台の故障で <b>25％</b>、8 台なら <b>12.5％</b>。従来の大きな集約スイッチの故障は <b>50％</b>。</div>
+      <div class="point warn"><b>ひっかけ：</b>比は「上り：下り」でなく<b>「下り：上り」</b>。数字が大きいほど混みやすい。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743245.html">Cisco「Massively Scalable Data Center Network Fabric」White Paper</a>（the oversubscription ratio at leaf switch is 1.5:1 (48x25G: 8x100G)／The oversubscription ratio at the fabric switch is 1:1）／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743731.pdf">Cisco Nexus Maintenance White Paper</a>（with four or eight spines … it loses 25 percent or 12.5 percent … 50 percent capacity loss）。(2)(3) は Claude が作った例題</div>
+</section>
+
+<section class="slide">
+  <h1>発展：アンダーレイとオーバーレイ（VXLAN EVPN）</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="250" viewBox="0 0 410 250">
+        <defs><marker id="m61" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="6" width="402" height="56" rx="8" fill="#fde9d9" stroke="#b25000"/>
+          <text x="205" y="26" fill="#b25000" font-weight="700">オーバーレイ：L2 の VNI 10010（同じセグメントに見える）</text>
+          <text x="205" y="46" fill="#b25000">BGP EVPN がホストとサブネットの情報を配る</text>
+          <rect x="4" y="80" width="402" height="112" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="205" y="98" fill="#1f3a68" font-weight="700">アンダーレイ：L3 の IP（ECMP）</text>
+          <rect x="165" y="106" width="80" height="26" rx="5" fill="#1f3a68"/><text x="205" y="123" fill="#fff">スパイン</text>
+          <rect x="20" y="150" width="100" height="30" rx="5" fill="#5b80bf"/><text x="70" y="163" fill="#fff">Leaf 1</text><text x="70" y="176" fill="#fff" font-size="9.5">VTEP 10.0.0.1</text>
+          <rect x="290" y="150" width="100" height="30" rx="5" fill="#5b80bf"/><text x="340" y="163" fill="#fff">Leaf 4</text><text x="340" y="176" fill="#fff" font-size="9.5">VTEP 10.0.0.4</text>
+          <line x1="120" y1="160" x2="165" y2="124" stroke="#1f3a68" stroke-width="1.5"/><line x1="290" y1="160" x2="245" y2="124" stroke="#1f3a68" stroke-width="1.5"/>
+          <path d="M124,174 L286,174" stroke="#b25000" stroke-width="2.5" stroke-dasharray="6 3" marker-end="url(#m61)"/><text x="205" y="166" fill="#b25000" font-size="10">UDP で包んだトンネル</text>
+          <rect x="30" y="210" width="80" height="26" rx="4" fill="#fff" stroke="#5b80bf"/><text x="70" y="227" fill="#1f3a68">VM-A</text>
+          <rect x="300" y="210" width="80" height="26" rx="4" fill="#fff" stroke="#5b80bf"/><text x="340" y="227" fill="#1f3a68">VM-B</text>
+          <line x1="70" y1="180" x2="70" y2="210" stroke="#1f3a68"/><line x1="340" y1="180" x2="340" y2="210" stroke="#1f3a68"/>
+          <text x="205" y="228" fill="#6e6e73" font-size="10">Claude が作成</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">言葉</th><th>中身</th></tr>
+        <tr><td class="t">VXLAN</td><td style="text-align:left">L2 のフレームを <b>UDP で包み</b>、L3 のアンダーレイの上で運ぶオーバーレイ</td></tr>
+        <tr><td class="t">VTEP</td><td style="text-align:left">VXLAN のトンネルを<b>始めて終える</b>もの（多くはリーフ）。外側の IP の送信元は VTEP のアドレス</td></tr>
+        <tr><td class="t">VNI</td><td style="text-align:left"><b>24 ビット</b>のセグメント番号。<b>約 1,600 万</b>（16M）個。VLAN は 4094 で足りない</td></tr>
+        <tr><td class="t">BGP EVPN</td><td style="text-align:left">オーバーレイの<b>制御プレーン</b>。ホストとサブネットの情報を BGP で学び配る</td></tr>
+      </table>
+      <div class="point"><b>うれしい点：</b>VM やベアメタルを<b>ファブリックのどこに置いても</b>同じ L2・L3 のセグメントに入れられる。マルチテナント（L2 と L3）にも対応。</div>
+      <div class="point warn">CCNA の範囲外。CCNP Data Center・Enterprise で深く出る。CCNA では「スパイン・リーフ＝全リーフ×全スパイン」を押さえる。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc7348">RFC 7348「VXLAN」</a>（An entity that originates and/or terminates VXLAN tunnels／This allows up to 16 M VXLAN segments／The current VLAN limit of 4094 is inadequate／the source IP address indicating the IP address of the VTEP）／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743731.pdf">Cisco Nexus Maintenance White Paper</a>（a Layer2 overlay on top of a Layer3 underlay IP network, with any workload anywhere in the fabric／The overlay network runs a multipath Border Gateway Protocol (BGP) EVPN control plane to learn and distribute overlay-host and subnet information）</div>
+</section>
+
+<section class="slide">
+  <h1>発展：VXLAN のヘッダーと 50 バイト</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">VXLAN ヘッダー（8 バイト）RFC 7348 の図を描き直した</div>
+      <svg width="410" height="120" viewBox="0 0 410 120">
+        <g font-size="10.5" text-anchor="middle">
+          <text x="10" y="12" fill="#6e6e73" text-anchor="start" font-size="9.5">ビット 0</text><text x="105" y="12" fill="#6e6e73" font-size="9.5">8</text><text x="392" y="12" fill="#6e6e73" font-size="9.5">31</text>
+          <rect x="10" y="18" width="94" height="36" fill="#b25000"/><text x="57" y="34" fill="#fff" font-weight="700">Flags 8</text><text x="57" y="48" fill="#fff" font-size="9.5">R R R R I R R R</text>
+          <rect x="104" y="18" width="296" height="36" fill="#c9daf2" stroke="#fff"/><text x="252" y="41" fill="#1f3a68">Reserved（24 ビット）</text>
+          <rect x="10" y="54" width="296" height="36" fill="#1f3a68" stroke="#fff"/><text x="158" y="77" fill="#fff" font-weight="700">VNI（24 ビット）</text>
+          <rect x="306" y="54" width="94" height="36" fill="#c9daf2" stroke="#fff"/><text x="353" y="77" fill="#1f3a68">Reserved 8</text>
+          <text x="205" y="110" fill="#1f3a68" font-size="10">I ＝ 1 で VNI が有効。R は 0 で送り、受けたら無視</text>
+        </g>
+      </svg>
+      <div class="cap" style="margin-top:6px">包んだ後のパケット（外側から）</div>
+      <svg width="410" height="64" viewBox="0 0 410 64">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="0" y="6" width="74" height="40" fill="#5b80bf"/><text x="37" y="24" fill="#fff">外 Ethernet</text><text x="37" y="39" fill="#fff">14</text>
+          <rect x="74" y="6" width="70" height="40" fill="#2f5596"/><text x="109" y="24" fill="#fff">外 IPv4</text><text x="109" y="39" fill="#fff">20</text>
+          <rect x="144" y="6" width="56" height="40" fill="#1f3a68"/><text x="172" y="24" fill="#fff">UDP</text><text x="172" y="39" fill="#fff">8</text>
+          <rect x="200" y="6" width="60" height="40" fill="#b25000"/><text x="230" y="24" fill="#fff">VXLAN</text><text x="230" y="39" fill="#fff">8</text>
+          <rect x="260" y="6" width="150" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="335" y="24" fill="#1f3a68">中のフレーム</text><text x="335" y="39" fill="#1f3a68">（元の Ethernet）</text>
+          <text x="130" y="60" fill="#b25000" font-size="10">14＋20＋8＋8＝50 バイト増える（外の VLAN タグなし）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">欄</th><th>決まり</th></tr>
+        <tr><td class="t">UDP 宛先ポート</td><td style="text-align:left">IANA が割り当てた <b>4789</b> を既定で使う</td></tr>
+        <tr><td class="t">UDP 送信元ポート</td><td style="text-align:left">中のフレームのヘッダーの<b>ハッシュ</b>から作る ⇒ <b>ECMP で散らすため</b>。49152〜65535 を勧める</td></tr>
+        <tr><td class="t">UDP チェックサム</td><td style="text-align:left">0 で送るべき（SHOULD）</td></tr>
+        <tr><td class="t">外の IP</td><td style="text-align:left">送信元＝送る側の VTEP、宛先＝相手の VTEP（またはマルチキャスト）</td></tr>
+        <tr><td class="t">外の VLAN タグ</td><td style="text-align:left">任意</td></tr>
+      </table>
+      <div class="point"><b>実務の注意：</b>VTEP は VXLAN のパケットを<b>分割しない</b>。包んで大きくなった分が通るよう、アンダーレイの <b>MTU を大きくする</b>ことが勧められている。50 バイトは Claude が RFC のヘッダーの長さから計算した。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc7348">RFC 7348</a> 5（VXLAN Header: This is an 8-byte field／the I flag MUST be set to 1 for a valid VXLAN Network ID／IANA has assigned the value 4789 for the VXLAN UDP port／calculated using a hash of fields from the inner packet … to enable a level of entropy for the ECMP／range 49152-65535／It SHOULD be transmitted as zero／The outer VLAN tag is optional）・4.3（VTEPs MUST NOT fragment VXLAN packets／it is RECOMMENDED that the MTUs … be set to a value that accommodates the larger frame size）</div>
+</section>
+
+<section class="slide">
   <h1>WAN・ハブアンドスポーク・SD-WAN</h1>
   <div class="cols">
     <div>
@@ -480,6 +1319,149 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
     </div>
   </div>
   <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-a-wan-wide-area-network.html">Cisco「What Is a WAN?」</a>（a collection of local-area networks (LANs) or other networks … the Internet the world's largest WAN／A WAN router, also known as an edge router／SD-WAN … relies on virtualization, application-level policies and overlay networks … moving traffic to lower-cost network links）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-branch-networking.html">Cisco「What Is Branch Networking?」</a>（"hub-and-spoke" model, backhauling all traffic through a central data center／relied heavily on expensive, private MPLS circuits／local internet breakout）</div>
+</section>
+
+<section class="slide">
+  <h1>WAN の形：ポイントツーポイント・ハブアンドスポーク・フルメッシュ</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">ポイントツーポイント</div>
+      <svg width="270" height="100" viewBox="0 0 270 100">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="36" width="70" height="28" rx="5" fill="#1f3a68"/><text x="45" y="54" fill="#fff">本社</text>
+          <rect x="190" y="36" width="70" height="28" rx="5" fill="#5b80bf"/><text x="225" y="54" fill="#fff">支社</text>
+          <line x1="80" y1="50" x2="190" y2="50" stroke="#1f3a68" stroke-width="2"/>
+        </g>
+      </svg>
+      <div class="anno">2 拠点を<b>1 本</b>でつなぐ。いちばん単純</div>
+    </div>
+    <div>
+      <div class="cap">ハブアンドスポーク</div>
+      <svg width="270" height="100" viewBox="0 0 270 100">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="100" y="4" width="70" height="26" rx="5" fill="#1f3a68"/><text x="135" y="21" fill="#fff">ハブ</text>
+          <g stroke="#1f3a68" stroke-width="1.6"><line x1="135" y1="30" x2="35" y2="70"/><line x1="135" y1="30" x2="105" y2="70"/><line x1="135" y1="30" x2="165" y2="70"/><line x1="135" y1="30" x2="235" y2="70"/></g>
+          <g fill="#5b80bf"><rect x="10" y="70" width="50" height="22" rx="4"/><rect x="80" y="70" width="50" height="22" rx="4"/><rect x="140" y="70" width="50" height="22" rx="4"/><rect x="210" y="70" width="50" height="22" rx="4"/></g>
+          <g fill="#fff" font-size="10"><text x="35" y="85">S1</text><text x="105" y="85">S2</text><text x="165" y="85">S3</text><text x="235" y="85">S4</text></g>
+        </g>
+      </svg>
+      <div class="anno">本数は <b>N−1</b>。支社どうしも<b>ハブ経由</b>。ハブが止まると全部止まる</div>
+    </div>
+    <div>
+      <div class="cap">フルメッシュ</div>
+      <svg width="270" height="100" viewBox="0 0 270 100">
+        <g font-size="10.5" text-anchor="middle">
+          <g stroke="#1f3a68" stroke-width="1.4"><line x1="60" y1="20" x2="210" y2="20"/><line x1="60" y1="20" x2="60" y2="80"/><line x1="60" y1="20" x2="210" y2="80"/><line x1="210" y1="20" x2="60" y2="80"/><line x1="210" y1="20" x2="210" y2="80"/><line x1="60" y1="80" x2="210" y2="80"/></g>
+          <g fill="#5b80bf"><circle cx="60" cy="20" r="13"/><circle cx="210" cy="20" r="13"/><circle cx="60" cy="80" r="13"/><circle cx="210" cy="80" r="13"/></g>
+          <g fill="#fff" font-size="10"><text x="60" y="24">A</text><text x="210" y="24">B</text><text x="60" y="84">C</text><text x="210" y="84">D</text></g>
+        </g>
+      </svg>
+      <div class="anno">本数は <b>N(N−1)/2</b>。どこへも直接。拠点が増えると本数が急に増える</div>
+    </div>
+  </div>
+  <table class="mx" style="margin-top:12px">
+    <tr><th style="width:20%">拠点の数 N</th><th>ポイントツーポイント（2 拠点）</th><th>ハブアンドスポーク N−1</th><th>フルメッシュ N(N−1)/2</th></tr>
+    <tr><td class="t">5</td><td>—</td><td>4</td><td>10</td></tr>
+    <tr><td class="t">20</td><td>—</td><td>19</td><td><b>190</b></td></tr>
+  </table>
+  <div class="point"><b>実際は混ぜる：</b>重要な拠点の間だけ直接つなぐ<b>パーシャルメッシュ</b>や、拠点を<b>デュアルホーム</b>（2 本・2 つのハブ）にして止まらないようにする形が多い。SD-WAN はトンネルをソフトで作るので、メッシュを作る手間が小さい。</div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-branch-networking.html">Cisco「What Is Branch Networking?」</a>（"hub-and-spoke" model, backhauling all traffic through a central data center）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html">Cisco SD-WAN Design Guide</a>（The WAN Edge routers securely communicate to other WAN Edge routers using IPsec tunnels over each transport）。形の図と本数の式・計算は Claude（フルメッシュの式はキャンパスの N(N−1)/2 と同じ）</div>
+</section>
+
+<section class="slide">
+  <h1>SD-WAN の 4 つの面</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="270" viewBox="0 0 410 270">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="10" width="120" height="50" rx="6" fill="#1f3a68"/><text x="70" y="30" fill="#fff" font-weight="700">Manager</text><text x="70" y="46" fill="#fff" font-size="10">旧 vManage</text>
+          <rect x="145" y="10" width="120" height="50" rx="6" fill="#2f5596"/><text x="205" y="30" fill="#fff" font-weight="700">Controller</text><text x="205" y="46" fill="#fff" font-size="10">旧 vSmart</text>
+          <rect x="280" y="10" width="120" height="50" rx="6" fill="#5b80bf"/><text x="340" y="30" fill="#fff" font-weight="700">Validator</text><text x="340" y="46" fill="#fff" font-size="10">旧 vBond</text>
+          <rect x="20" y="170" width="120" height="44" rx="6" fill="#b25000"/><text x="80" y="189" fill="#fff" font-weight="700">WAN Edge</text><text x="80" y="204" fill="#fff" font-size="9.5">支社</text>
+          <rect x="270" y="170" width="120" height="44" rx="6" fill="#b25000"/><text x="330" y="189" fill="#fff" font-weight="700">WAN Edge</text><text x="330" y="204" fill="#fff" font-size="9.5">本社・DC</text>
+          <g stroke="#2f5596" stroke-width="1.5" stroke-dasharray="5 3"><line x1="80" y1="170" x2="190" y2="60"/><line x1="330" y1="170" x2="220" y2="60"/></g>
+          <text x="118" y="112" fill="#2f5596" font-size="10">OMP</text><text x="296" y="112" fill="#2f5596" font-size="10">OMP</text>
+          <line x1="140" y1="184" x2="270" y2="184" stroke="#b25000" stroke-width="2.5"/><text x="205" y="178" fill="#b25000" font-size="10">IPsec（MPLS）</text>
+          <line x1="140" y1="202" x2="270" y2="202" stroke="#b25000" stroke-width="2.5" stroke-dasharray="6 3"/><text x="205" y="218" fill="#b25000" font-size="10">IPsec（インターネット）</text>
+          <text x="205" y="246" fill="#1f3a68" font-size="10.5">データは Edge どうしで直接。制御は Controller 経由</text>
+          <text x="205" y="264" fill="#6e6e73" font-size="10">Claude が作成</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">面</th><th style="width:22%">部品</th><th>役割</th></tr>
+        <tr><td class="t">オーケスト<br>レーション</td><td>Validator</td><td style="text-align:left">ルーターを<b>自動でオーバーレイに参加</b>させる（最初の認証とつなぎ）</td></tr>
+        <tr><td class="t">管理</td><td>Manager</td><td style="text-align:left"><b>まとめて設定・監視</b>する GUI</td></tr>
+        <tr><td class="t">制御</td><td>Controller</td><td style="text-align:left">トポロジーを作り、<b>通信の行き先を決める</b>。OMP のルートリフレクター</td></tr>
+        <tr><td class="t">データ</td><td>WAN Edge</td><td style="text-align:left">制御の決定に従って<b>パケットを転送</b></td></tr>
+      </table>
+      <div class="point"><b>OMP：</b>BGP に似た作りのプロトコルで、オーバーレイの経路・鍵・ポリシーを運ぶ。<b>TLOC</b>（トランスポートの出入口）は <b>システム IP・カラー・カプセル化</b>（GRE か IPsec）の 3 つ組で表す。</div>
+      <div class="point warn"><b>ひっかけ：</b>コントローラーは<b>制御だけ</b>。利用者のデータは Edge どうしの IPsec トンネルを通り、コントローラーは通らない。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html">Cisco SD-WAN Design Guide</a>（The orchestration plane assists in the automatic onboarding of the SD-WAN routers into the SD-WAN overlay／The management plane is responsible for central configuration and monitoring／The control plane builds and maintains the network topology and makes decisions on where traffic flows／The data plane is responsible for forwarding packets based on decisions from the control plane／The OMP routing protocol, which has a structure similar to BGP／A TLOC is uniquely identified and represented by a three-tuple）</div>
+</section>
+
+<section class="slide">
+  <h1>SD-WAN のしくみ：参加から、アプリごとの道選びまで</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>参加：</b>新しい WAN Edge が <b>Validator</b> に認証され、Manager と Controller の場所を知る</li>
+        <li><b>設定：</b>Manager から設定とポリシーが届く</li>
+        <li><b>経路：</b>Edge と Controller が <b>OMP</b> で経路・TLOC・鍵を交換する（Controller はルートリフレクター）</li>
+        <li><b>トンネル：</b>Edge どうしが<b>トランスポートごとに IPsec</b> のトンネルを張る</li>
+        <li><b>監視：</b>各トンネルで <b>BFD</b> が既定で動き、損失・遅れ・ジッターを測る</li>
+        <li><b>道選び：</b>アプリの SLA を満たすリンクへ送る（<b>アプリケーション認識型ルーティング</b>）。インターネット行きは支社から直接出せる（DIA）</li>
+      </ol>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>BFD の hello は既定で何秒ごと？ トンネルを down とみなすのは何回続けて失ったとき？ ⇒ hello は <b>1 秒</b>、乗数は既定 <b>7</b> なので <b>7 回</b>（約 7 秒）。</div>
+      <table class="mx" style="margin-top:10px">
+        <tr><th style="width:36%">言葉</th><th>意味</th></tr>
+        <tr><td class="t">DIA</td><td style="text-align:left">Direct Internet Access。インターネット行きを<b>拠点から直接</b>出す（ローカルブレイクアウト）</td></tr>
+        <tr><td class="t">Cloud onRamp for SaaS</td><td style="text-align:left">SaaS ごとに<b>いちばん良い道</b>を選ぶ</td></tr>
+        <tr><td class="t">トランスポート</td><td style="text-align:left">MPLS・インターネットなど、下の回線。TLOC のカラーで区別</td></tr>
+      </table>
+      <div class="point"><b>従来との違い：</b>ルーターを 1 台ずつ CLI で設定する代わりに、Manager のポリシーで<b>全拠点をまとめて</b>動かす（#24 のコントローラー型ネットワークの一つ）。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html">Cisco SD-WAN Design Guide</a>（The Bidirectional Forwarding Detection (BFD) protocol is enabled by default and runs over each of these tunnels／BFD is also used to measure various path characteristics such as loss, latency, and jitter／BFD hello packets are sent every 1000 milliseconds/1 second by default／The default BFD multiplier is 7／The application traffic is directed to WAN links that support the SLAs／Direct Internet Access (DIA)／Cloud onRamp for SaaS）。手順の並べ方は Claude</div>
+</section>
+
+<section class="slide">
+  <h1>発展：SASE と SSE</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="240" viewBox="0 0 410 240">
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="6" width="402" height="190" rx="10" fill="#eef2f8" stroke="#1f3a68" stroke-width="1.5"/>
+          <text x="205" y="26" fill="#1f3a68" font-weight="700" font-size="12">SASE（クラウドから提供）</text>
+          <rect x="16" y="38" width="120" height="146" rx="8" fill="#5b80bf"/><text x="76" y="100" fill="#fff" font-weight="700">SD-WAN</text><text x="76" y="118" fill="#fff" font-size="10">拠点・利用者を</text><text x="76" y="132" fill="#fff" font-size="10">つなぐ網</text>
+          <rect x="148" y="38" width="246" height="146" rx="8" fill="#1f3a68"/><text x="271" y="56" fill="#fff" font-weight="700">SSE（セキュリティの部分）</text>
+          <g font-size="10.5">
+          <rect x="160" y="66" width="112" height="50" rx="5" fill="#2f5596"/><text x="216" y="88" fill="#fff">SWG</text><text x="216" y="104" fill="#fff" font-size="9.5">Web の出口</text>
+          <rect x="280" y="66" width="104" height="50" rx="5" fill="#2f5596"/><text x="332" y="88" fill="#fff">CASB</text><text x="332" y="104" fill="#fff" font-size="9.5">クラウドの利用</text>
+          <rect x="160" y="124" width="112" height="50" rx="5" fill="#2f5596"/><text x="216" y="146" fill="#fff">FWaaS</text><text x="216" y="162" fill="#fff" font-size="9.5">クラウドの FW</text>
+          <rect x="280" y="124" width="104" height="50" rx="5" fill="#2f5596"/><text x="332" y="146" fill="#fff">ZTNA</text><text x="332" y="162" fill="#fff" font-size="9.5">ゼロトラスト</text>
+          </g>
+          <text x="205" y="220" fill="#6e6e73" font-size="10">SASE ＝ SD-WAN ＋ SSE（Cisco の説明をもとに Claude が作成）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">言葉</th><th>中身</th></tr>
+        <tr><td class="t">SASE</td><td style="text-align:left">SD-WAN とセキュリティのサービスを合わせた、<b>クラウドから提供する</b>アーキテクチャ。Gartner が <b>2019 年</b>に作った分類</td></tr>
+        <tr><td class="t">SSE</td><td style="text-align:left">SASE の<b>セキュリティの部分</b>だけ。SASE はこれに SD-WAN の網を足したもの</td></tr>
+        <tr><td class="t">最低限の中身</td><td style="text-align:left"><b>SWG・CASB・FWaaS・ZTNA</b></td></tr>
+      </table>
+      <div class="point"><b>なぜ出てきたか：</b>SaaS とテレワークが増え、通信を本社の FW に戻す（バックホール）と遅い。支社や自宅から<b>近いクラウドの拠点で検査</b>してから直接出す、という流れ。</div>
+      <div class="point warn">CCNA の範囲外。ただし「ローカルブレイクアウトしたら、セキュリティはどこで？」の答えとして実務で必ず出る。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-secure-access-service-edge-sase.html">Cisco「What Is SASE?」</a>（SASE, or secure access service edge, is a cloud-delivered architecture／On the security side, SASE includes at a minimum secure web gateway (SWG), cloud access security broker (CASB), … (FWaaS), and … (ZTNA)／Security service edge (SSE) is the security-services portion of SASE／Gartner introduced the SASE category in 2019）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-branch-networking.html">Cisco「What Is Branch Networking?」</a>（backhauling all traffic through a central data center）</div>
 </section>
 
 <section class="slide">
@@ -523,8 +1505,63 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
   <div class="cite">出典：<a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf">NIST SP 800-145</a>（Cloud computing is a model for enabling ubiquitous, convenient, on-demand network access to a shared pool of configurable computing resources／On-demand self-service／Broad network access／Resource pooling／Rapid elasticity／Measured service／SaaS … the consumer does not manage or control the underlying cloud infrastructure … with the possible exception of limited user-specific application configuration settings／IaaS … has control over operating systems, storage, and deployed applications; and possibly limited control of select networking components (e.g., host firewalls)／Private cloud … may exist on or off premises）</div>
 </section>
 
+<section class="slide">
+  <h1>NIST の定義を細かく読む：サービスと置き方</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">モデル</th><th>利用者に渡るもの</th><th style="width:34%">利用者が扱えるもの</th></tr>
+        <tr><td class="t">SaaS</td><td style="text-align:left">提供者の<b>アプリ</b>をブラウザーなどで使う</td><td style="text-align:left">利用者ごとの<b>少しの設定</b>だけ</td></tr>
+        <tr><td class="t">PaaS</td><td style="text-align:left">提供者の言語・ライブラリ・ツールで作った<b>自分のアプリを載せる</b></td><td style="text-align:left"><b>載せたアプリ</b>と、動かす環境の設定</td></tr>
+        <tr><td class="t">IaaS</td><td style="text-align:left">CPU・ストレージ・<b>ネットワーク</b>などの基本の資源</td><td style="text-align:left"><b>OS</b>・ストレージ・アプリ。ネットワークは一部（ホストの FW など）</td></tr>
+      </table>
+      <div class="point"><b>共通：</b>3 つとも、下のクラウド基盤（ネットワーク・サーバーなど）は<b>利用者が管理しない</b>。違いは「どこから上を任されるか」。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">置き方</th><th>誰のため</th><th style="width:26%">場所</th></tr>
+        <tr><td class="t">プライベート</td><td style="text-align:left"><b>1 つの組織</b>（部門が複数でも）</td><td>社内でも<b>社外でも</b></td></tr>
+        <tr><td class="t">コミュニティ</td><td style="text-align:left">目的や規制が<b>同じ組織の集まり</b></td><td>社内でも社外でも</td></tr>
+        <tr><td class="t">パブリック</td><td style="text-align:left"><b>一般の誰でも</b></td><td><b>提供者の施設</b></td></tr>
+        <tr><td class="t">ハイブリッド</td><td style="text-align:left">2 つ以上を<b>つなぎ</b>、データとアプリを移せる（例：クラウドバースティング）</td><td>—</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「プライベートクラウド＝自社の建物の中」は誤り。<b>社外の事業者が運用</b>していても、1 つの組織専用ならプライベート。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf">NIST SP 800-145</a>（PaaS … deploy onto the cloud infrastructure consumer-created or acquired applications … has control over the deployed applications and possibly configuration settings for the application-hosting environment／Private cloud … exclusive use by a single organization comprising multiple consumers (e.g., business units) … may exist on or off premises／Community cloud … shared concerns (e.g., mission, security requirements, policy, and compliance considerations)／Public cloud … exists on the premises of the cloud provider／Hybrid cloud … (e.g., cloud bursting for load balancing between clouds)）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：どのサービスモデル・どの置き方か</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の 5 つは IaaS・PaaS・SaaS、またはパブリック・プライベート・コミュニティ・ハイブリッドのどれか。</div>
+      <table class="mx" style="margin-top:10px">
+        <tr><th style="width:8%"></th><th>場面</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">Web のメールを契約し、利用者の追加と迷惑メールの設定だけをする</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">仮想マシンを借り、OS のパッチと FW のルールを自分で入れる</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">自分の Python のコードを上げると、実行環境は提供者が用意する</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">いくつかの病院が、同じ規制を守るためだけの基盤を共同で使う</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">ふだんは社内の基盤、混む時期だけパブリックに処理をあふれさせる</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">答えと見分け方</div>
+      <ol class="steps">
+        <li><b>SaaS</b>：アプリを使うだけ。設定は<b>利用者ごとの少し</b></li>
+        <li><b>IaaS</b>：<b>OS から上</b>を利用者が扱う。ホストの FW のようなネットワークの一部も</li>
+        <li><b>PaaS</b>：載せる<b>アプリだけ</b>が利用者のもの</li>
+        <li><b>コミュニティ</b>：同じ関心（規制など）を持つ<b>組織の集まり</b>専用</li>
+        <li><b>ハイブリッド</b>：2 つをつなぎ、負荷で移す＝<b>クラウドバースティング</b></li>
+      </ol>
+      <div class="point"><b>コツ：</b>「OS を誰がいじるか」でまず IaaS を切り分ける。OS を触らないなら、コードを載せるか（PaaS）、使うだけか（SaaS）。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf">NIST SP 800-145</a>（SaaS … with the possible exception of limited user-specific application configuration settings／IaaS … control over operating systems … possibly limited control of select networking components (e.g., host firewalls)／Community cloud／Hybrid cloud … cloud bursting）。場面は Claude が作ったオリジナルの例題</div>
+</section>
+
 <section class="slide chapter">
-  <div class="k">第3章</div>
+  <div class="k">第4章</div>
   <h1>仮想化</h1>
   <p>1 台の上に、たくさんのサーバー・アプリ・ルーティングテーブルを作る。</p>
   <div class="foot"><span>CCNA #01 ネットワーク機器と構成</span><span>1.12</span></div>
@@ -571,6 +1608,41 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 </section>
 
 <section class="slide">
+  <h1>VM はどうネットワークにつながるか：仮想 NIC と仮想スイッチ</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="270" viewBox="0 0 410 270">
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="6" width="402" height="196" rx="10" fill="#f6f8fb" stroke="#1f3a68" stroke-width="1.5"/>
+          <text x="20" y="24" fill="#1f3a68" font-weight="700" text-anchor="start">物理サーバー（ハイパーバイザー）</text>
+          <rect x="20" y="36" width="110" height="44" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="75" y="54" fill="#1f3a68">VM1 Web</text><text x="75" y="70" fill="#1f3a68" font-size="10">vNIC（VLAN 10）</text>
+          <rect x="150" y="36" width="110" height="44" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="205" y="54" fill="#1f3a68">VM2 DB</text><text x="205" y="70" fill="#1f3a68" font-size="10">vNIC（VLAN 20）</text>
+          <rect x="280" y="36" width="110" height="44" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="335" y="54" fill="#1f3a68">VM3 試験用</text><text x="335" y="70" fill="#1f3a68" font-size="10">vNIC（ホストのみ）</text>
+          <rect x="20" y="112" width="370" height="34" rx="6" fill="#b25000"/><text x="205" y="133" fill="#fff" font-weight="700">仮想スイッチ（VLAN を分けられる）</text>
+          <line x1="75" y1="80" x2="75" y2="112" stroke="#1f3a68" stroke-width="2"/><line x1="205" y1="80" x2="205" y2="112" stroke="#1f3a68" stroke-width="2"/><line x1="335" y1="80" x2="335" y2="112" stroke="#1f3a68" stroke-width="2"/>
+          <rect x="120" y="162" width="170" height="30" rx="5" fill="#1f3a68"/><text x="205" y="181" fill="#fff">物理 NIC</text>
+          <line x1="205" y1="146" x2="205" y2="162" stroke="#1f3a68" stroke-width="2"/>
+          <line x1="205" y1="192" x2="205" y2="222" stroke="#1f3a68" stroke-width="3"/>
+          <rect x="110" y="222" width="190" height="30" rx="5" fill="#5b80bf"/><text x="205" y="241" fill="#fff">物理スイッチ（トランク）</text>
+          <text x="345" y="240" fill="#6e6e73" font-size="10">Claude が作成</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">つなぎ方</th><th>中身</th></tr>
+        <tr><td class="t">ブリッジ</td><td style="text-align:left">ゲスト OS がホストの<b>物理 NIC に直接</b>出る（外から見ると 1 台の機器）</td></tr>
+        <tr><td class="t">NAT</td><td style="text-align:left">仮想 NIC がハイパーバイザーの中の <b>NAT</b> につながり、ホスト経由で外へ</td></tr>
+        <tr><td class="t">ホストのみ</td><td style="text-align:left">物理 NIC へ出ない。<b>ゲストどうし（とホスト）だけ</b></td></tr>
+      </table>
+      <div class="point"><b>仮想スイッチ：</b>ハイパーバイザーは仮想のスイッチやハブを作れる。同じホストの VM どうしは<b>物理の機器を通らない</b>ので速い。VLAN で分けることもできる。</div>
+      <div class="point warn"><b>落とし穴：</b>ホストの中だけを流れる通信は、ルーターやスイッチで通信を見る<b>ふつうの監視ツールから見えない</b>。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-125.pdf">NIST SP 800-125</a> 2.3.1 Virtualized Networking（Network Bridging. The guest OS is given direct access to the host's network interface cards／Network Address Translation (NAT) … a simulated NAT inside the hypervisor／Host Only Networking … does not directly route to a physical NIC／The hypervisor may implement virtual switches, hubs, and other network devices／greatly increased speed because the packets never hit physical networking devices／Others use virtual LAN (VLAN) standards／these tools cannot view traffic as it moves in a hypervisor's network）</div>
+</section>
+
+<section class="slide">
   <h1>仮想マシンとコンテナ</h1>
   <div class="cols">
     <div>
@@ -613,6 +1685,118 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 </section>
 
 <section class="slide">
+  <h1>コンテナのしくみ：名前空間・cgroups・イメージの流れ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">イメージが動くまで（NIST SP 800-190 の 5 段をもとに Claude が作図）</div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <defs><marker id="m71" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="0" y="20" width="72" height="50" rx="6" fill="#c9daf2"/><text x="36" y="40" fill="#1f3a68" font-weight="700">開発</text><text x="36" y="56" fill="#1f3a68" font-size="9.5">イメージを作る</text>
+          <rect x="84" y="20" width="72" height="50" rx="6" fill="#5b80bf"/><text x="120" y="40" fill="#fff" font-weight="700">試験</text><text x="120" y="56" fill="#fff" font-size="9.5">確かめて署名</text>
+          <rect x="168" y="20" width="72" height="50" rx="6" fill="#2f5596"/><text x="204" y="40" fill="#fff" font-weight="700">レジストリ</text><text x="204" y="56" fill="#fff" font-size="9.5">置いて配る</text>
+          <rect x="252" y="20" width="76" height="50" rx="6" fill="#1f3a68"/><text x="290" y="40" fill="#fff" font-weight="700">オーケスト</text><text x="290" y="56" fill="#fff" font-weight="700">レーター</text>
+          <rect x="340" y="20" width="70" height="50" rx="6" fill="#b25000"/><text x="375" y="40" fill="#fff" font-weight="700">ホスト</text><text x="375" y="56" fill="#fff" font-size="9.5">動かす・止める</text>
+          <path d="M72,45 L82,45" stroke="#1f3a68" stroke-width="2" marker-end="url(#m71)"/><path d="M156,45 L166,45" stroke="#1f3a68" stroke-width="2" marker-end="url(#m71)"/><path d="M240,45 L250,45" stroke="#1f3a68" stroke-width="2" marker-end="url(#m71)"/><path d="M328,45 L338,45" stroke="#1f3a68" stroke-width="2" marker-end="url(#m71)"/>
+          <text x="290" y="92" fill="#1f3a68" font-size="10">何個・どれだけの資源かを指定するだけで、</text>
+          <text x="290" y="108" fill="#1f3a68" font-size="10">置くホストを決めて動かす（例：Kubernetes）</text>
+          <text x="204" y="136" fill="#6e6e73" font-size="10">イメージは変えず、写しをコンテナとして動かす</text>
+        </g>
+      </svg>
+      <div class="point"><b>オーケストレーターの例：</b>Kubernetes・Mesos・Docker Swarm。小さな環境では省くこともある。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">ホスト OS の機能</th><th>何を分けるか</th></tr>
+        <tr><td class="t">名前空間</td><td style="text-align:left">ファイル・<b>ネットワークのインタフェース</b>・プロセス・ホスト名などを、コンテナごとに見える分だけにする。<b>コンテナごとに自分のネットワークスタックと IP</b> を持つ</td></tr>
+        <tr><td class="t">cgroups</td><td style="text-align:left">CPU・メモリなど<b>使える資源の量</b>を制限する（Linux）</td></tr>
+        <tr><td class="t">ファイルの仮想化</td><td style="text-align:left">同じストレージを共有しても、<b>他のコンテナの領域は触れない</b></td></tr>
+      </table>
+      <div class="point warn"><b>VM との違いの芯：</b>コンテナの分離は<b>同じカーネルの機能</b>（名前空間・cgroups）で作る。だからゲスト OS がなく軽いが、分離はハイパーバイザーほど強くない。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf">NIST SP 800-190</a> 2.2（Namespace isolation … provides each container with its own networking stack, including unique interfaces and IP addresses／On Linux, this is accomplished primarily with control groups (cgroups)／Filesystem virtualization allows multiple containers to share the same physical storage without the ability to access or alter the storage of other containers）・2.3（Registries (store images and distribute images to the orchestrator upon request)／Examples of orchestrators are Kubernetes, Mesos, and Docker Swarm／the image itself is not changed, but instead a copy of it is placed within the container）</div>
+</section>
+
+<section class="slide">
+  <h1>発展：Docker のブリッジとポートの公開</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">$ <b>docker network create app-net</b>      <i># ユーザー定義のブリッジ</i>
+$ <b>docker run -d --name web --network app-net \
+    --publish 8080:80 nginx</b>
+$ <b>docker run -d --name db --network app-net postgres</b>
+$ <b>docker ps</b>
+CONTAINER ID  IMAGE     ...  PORTS                  NAMES
+3f1c...       nginx     ...  <span class="hl">0.0.0.0:8080->80/tcp</span>   web
+9a2e...       postgres  ...  5432/tcp               db</pre>
+      <div class="mini">コマンドは Docker の文書の例（--publish 8080:80）をもとに Claude が組み立てた。出力の ID などは省いた。</div>
+      <svg width="410" height="96" viewBox="0 0 410 96">
+        <defs><marker id="m72" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="0" y="30" width="90" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="45" y="51" fill="#1f3a68">外の利用者</text>
+          <path d="M92,47 L132,47" stroke="#b25000" stroke-width="2" marker-end="url(#m72)"/>
+          <rect x="136" y="6" width="272" height="84" rx="8" fill="#f6f8fb" stroke="#1f3a68"/>
+          <text x="190" y="24" fill="#1f3a68" font-weight="700">ホスト :8080</text>
+          <rect x="150" y="36" width="246" height="20" rx="4" fill="#b25000"/><text x="273" y="50" fill="#fff">ブリッジ app-net</text>
+          <rect x="170" y="62" width="90" height="22" rx="4" fill="#5b80bf"/><text x="215" y="77" fill="#fff">web :80</text>
+          <rect x="286" y="62" width="90" height="22" rx="4" fill="#5b80bf"/><text x="331" y="77" fill="#fff">db :5432</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">ブリッジ</td><td style="text-align:left">ソフトのブリッジで、<b>同じブリッジのコンテナどうし</b>をつなぐ。<b>同じホストの中だけ</b></td></tr>
+        <tr><td class="t">ユーザー定義</td><td style="text-align:left">同じユーザー定義のブリッジのコンテナは、互いに<b>全部のポートが見える</b></td></tr>
+        <tr><td class="t">既定のブリッジ</td><td style="text-align:left">指定しないとつながる。古い方式で、本番には勧めない（<b>名前でなく IP</b> でしか呼べない）</td></tr>
+        <tr><td class="t">ポートの公開</td><td style="text-align:left"><span class="mono">--publish 8080:80</span> ＝ コンテナの 80 を<b>ホストの 8080</b> に出す。外からはホストの IP で届く</td></tr>
+      </table>
+      <div class="point"><b>ネットワークの目で見ると：</b>ホストの中に小さな L2 スイッチ（ブリッジ）と NAT があるのと同じ。別のホストのコンテナとは、OS のルーティングかオーバーレイのネットワークでつなぐ。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://docs.docker.com/engine/network/drivers/bridge/">Docker Docs「Bridge network driver」</a>（uses a software bridge which lets containers connected to the same bridge network communicate／Containers connected to the same user-defined bridge network effectively expose all ports to each other／newly-started containers connect to it unless otherwise specified／It also publishes port 80 in the container to port 8080 on the Docker host, so external clients can access that port）</div>
+</section>
+
+<section class="slide">
+  <h1>発展：Kubernetes の触り</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="270" viewBox="0 0 410 270">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="4" y="6" width="402" height="76" rx="8" fill="#1f3a68"/>
+          <text x="205" y="24" fill="#fff" font-weight="700">コントロールプレーン（クラスター全体の状態を管理）</text>
+          <rect x="16" y="34" width="120" height="38" rx="5" fill="#2f5596"/><text x="76" y="50" fill="#fff">kube-apiserver</text><text x="76" y="64" fill="#fff" font-size="9.5">API の入口</text>
+          <rect x="145" y="34" width="120" height="38" rx="5" fill="#2f5596"/><text x="205" y="50" fill="#fff">etcd</text><text x="205" y="64" fill="#fff" font-size="9.5">データを置く KVS</text>
+          <rect x="274" y="34" width="120" height="38" rx="5" fill="#2f5596"/><text x="334" y="50" fill="#fff">kube-scheduler</text><text x="334" y="64" fill="#fff" font-size="9.5">Pod の置き場を決める</text>
+          <g fill="#eef2f8" stroke="#5b80bf"><rect x="4" y="104" width="196" height="98" rx="8"/><rect x="210" y="104" width="196" height="98" rx="8"/></g>
+          <text x="102" y="122" fill="#1f3a68" font-weight="700">ワーカーノード 1</text><text x="308" y="122" fill="#1f3a68" font-weight="700">ワーカーノード 2</text>
+          <rect x="14" y="132" width="84" height="40" rx="5" fill="#b25000"/><text x="56" y="148" fill="#fff">Pod</text><text x="56" y="163" fill="#fff" font-size="9.5">10.244.1.5</text>
+          <rect x="106" y="132" width="84" height="40" rx="5" fill="#b25000"/><text x="148" y="148" fill="#fff">Pod</text><text x="148" y="163" fill="#fff" font-size="9.5">10.244.1.6</text>
+          <rect x="220" y="132" width="84" height="40" rx="5" fill="#b25000"/><text x="262" y="148" fill="#fff">Pod</text><text x="262" y="163" fill="#fff" font-size="9.5">10.244.2.7</text>
+          <text x="102" y="190" fill="#1f3a68" font-size="10">kubelet・kube-proxy</text><text x="308" y="190" fill="#1f3a68" font-size="10">kubelet・kube-proxy</text>
+          <text x="205" y="222" fill="#1f3a68" font-size="10">Pod どうしは NAT なしで直接（CNI プラグインが網を作る）</text>
+          <rect x="120" y="234" width="170" height="28" rx="14" fill="#5b80bf"/><text x="205" y="252" fill="#fff">Service（変わらない IP・名前）</text>
+          <line x1="102" y1="82" x2="102" y2="104" stroke="#1f3a68" stroke-width="2"/><line x1="308" y1="82" x2="308" y2="104" stroke="#1f3a68" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">部品</th><th>役割</th></tr>
+        <tr><td class="t">kube-apiserver</td><td style="text-align:left">Kubernetes の HTTP の API を出す中心</td></tr>
+        <tr><td class="t">etcd</td><td style="text-align:left">API の全データを置く、一貫して止まらないキー・バリューストア</td></tr>
+        <tr><td class="t">kube-scheduler</td><td style="text-align:left">まだノードの決まっていない Pod を<b>合うノードに割り当てる</b></td></tr>
+        <tr><td class="t">kubelet</td><td style="text-align:left">各ノードで、Pod（とコンテナ）が<b>動いている状態を保つ</b></td></tr>
+        <tr><td class="t">kube-proxy</td><td style="text-align:left">ノードに<b>Service のためのネットワークのルール</b>を入れる（任意）</td></tr>
+      </table>
+      <div class="point"><b>ネットワークの約束：</b>Pod は<b>クラスター全体で 1 つの IP</b> を持ち、Pod どうしは<b>プロキシや NAT なしで</b>話せる。Pod は入れ替わるので、<b>Service</b> が変わらない IP と名前を前に出す。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://kubernetes.io/docs/concepts/overview/components/">Kubernetes Docs「Kubernetes Components」</a>（A Kubernetes cluster consists of a control plane and one or more worker nodes／kube-apiserver … exposes the Kubernetes HTTP API／etcd … key value store for all API server data／kube-scheduler … assigns each Pod to a suitable node／kubelet … Ensures that Pods are running／kube-proxy (optional) … implement Services）／<a class="src" href="https://kubernetes.io/docs/concepts/services-networking/">「Services, Load Balancing, and Networking」</a>（Each pod … gets its own unique cluster-wide IP address／without the use of proxies or address translation (NAT)／stable (long lived) IP address or hostname／CNI plugins）。アドレスは Claude の例</div>
+</section>
+
+<section class="slide">
   <h1>VRF（Virtual Routing and Forwarding）</h1>
   <div class="cols">
     <div>
@@ -651,6 +1835,133 @@ show ip route vrf GUEST</pre>
 </section>
 
 <section class="slide">
+  <h1>VRF-Lite の設定：社員と来客で同じアドレスを使う</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Switch(config)# <b>ip routing</b>
+Switch(config)# <b>vrf definition STAFF</b>
+Switch(config-vrf)#  rd 100:1
+Switch(config-vrf)#  <b>address-family ipv4</b>
+Switch(config)# <b>vrf definition GUEST</b>
+Switch(config-vrf)#  rd 100:2
+Switch(config-vrf)#  address-family ipv4
+Switch(config)# interface vlan 10
+Switch(config-if)#  <b>vrf forwarding STAFF</b>      <i>! 先に VRF</i>
+Switch(config-if)#  ip address <span class="hl">10.1.1.1</span> 255.255.255.0
+Switch(config)# interface vlan 20
+Switch(config-if)#  <b>vrf forwarding GUEST</b>
+Switch(config-if)#  ip address <span class="hl">10.1.1.1</span> 255.255.255.0
+Switch(config)# interface gi1/0/47
+Switch(config-if)#  no switchport
+Switch(config-if)#  vrf forwarding GUEST
+Switch(config-if)#  ip address 192.0.2.2 255.255.255.252
+Switch(config)# <b>router ospf 2 vrf GUEST</b>
+Switch(config-router)#  network 10.1.1.0 0.0.0.255 area 0
+Switch(config-router)#  network 192.0.2.0 0.0.0.3 area 0</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><span class="mono">ip routing</span> を有効にする</li>
+        <li><span class="mono">vrf definition</span> で VRF を作り、<b>RD</b>（ルート識別子）を付ける。IPv4 は <span class="mono">address-family ipv4</span></li>
+        <li>L3 のインタフェース（SVI・ルーテッドポート）を <span class="mono">vrf forwarding</span> で VRF に入れ、<b>それから IP アドレス</b>を付ける</li>
+        <li>ルーティングも VRF ごと：<span class="mono">router ospf <i>id</i> vrf <i>名前</i></span></li>
+        <li><span class="mono">show vrf definition</span>・<span class="mono">show ip route vrf</span> で確かめる</li>
+      </ol>
+      <div class="point"><b>重なってよい：</b>VLAN 10 と 20 に<b>同じ 10.1.1.1/24</b> を付けてもエラーにならない。表が別だから。</div>
+      <div class="point warn"><b>決まり：</b>VRF-Lite のインタフェースは <b>L3 だけ</b>。1 つの L3 インタフェースは<b>同時に 1 つの VRF</b> にしか入れない。外すときは <span class="mono">no vrf forwarding</span>。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-2/configuration_guide/rtng/b_172_rtng_9300_cg/configuring_vrf_lite.html">Catalyst 9300 IP Routing CG 17.2「Configuring VRF-lite」</a>（ip routing／vrf definition vrf-name／rd route-distinguisher／address-family ipv4 | ipv6／vrf forwarding vrf-name／ip address ip-address mask／router ospf process-id vrf vrf-name／show vrf definition／Overlapped IP addresses are allowed in different VPNs／VRF-lite interfaces must be Layer 3 interfaces／a Layer 3 interface cannot belong to more than one VRF at any time／Use the no vrf forwarding interface configuration command to remove an interface from the VRF）。名前とアドレスは Claude の例</div>
+</section>
+
+<section class="slide">
+  <h1>show ip route vrf と ping vrf を読む</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Switch# <b>show ip vrf</b>
+  Name                             Default RD            Interfaces
+  GUEST                            100:2                 Vl20
+                                                         Gi1/0/47
+  STAFF                            100:1                 Vl10
+
+Switch# <b>show ip route vrf GUEST</b>
+<span class="hl">Routing Table: GUEST</span>
+Codes: L - local, C - connected, S - static, O - OSPF, ...
+Gateway of last resort is 192.0.2.1 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 192.0.2.1, 00:05:12, Gi1/0/47
+      10.0.0.0/8 is variably subnetted, 2 subnets, 2 masks
+C        10.1.1.0/24 is directly connected, <span class="hl">Vlan20</span>
+L        10.1.1.1/32 is directly connected, Vlan20
+      192.0.2.0/24 is variably subnetted, 2 subnets, 2 masks
+...
+Switch# <b>ping 10.1.1.50</b>            <i>! グローバルの表 → <span class="hl">.....</span></i>
+Switch# <b>ping vrf GUEST 10.1.1.50</b>  <i>! → !!!!!</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">見る所</th><th>読み方</th></tr>
+        <tr><td class="t">Routing Table</td><td style="text-align:left"><b>どの VRF の表か</b>。グローバルの表にはこの行がない</td></tr>
+        <tr><td class="t">C・L の出口</td><td style="text-align:left">Vlan20 と Gi1/0/47 だけ。<b>STAFF の Vlan10 は出ない</b></td></tr>
+        <tr><td class="t">show ip vrf</td><td style="text-align:left">VRF の名前・RD・<b>入っているインタフェース</b></td></tr>
+        <tr><td class="t">ping</td><td style="text-align:left">VRF を付けないと<b>グローバルの表</b>を引くので届かない</td></tr>
+      </table>
+      <div class="point warn"><b>いちばん多いつまずき：</b>「show ip route に出ない」「ping が通らない」は、<b>VRF を付け忘れ</b>て見ていることが多い。show・ping・traceroute にも <span class="mono">vrf <i>名前</i></span> を付ける。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/13733-mpls-vpn-basic.html">Cisco「Configure a Basic MPLS VPN Network」</a>（show ip route vrf Client_A の出力：Routing Table: Client_A／C 10.0.4.0/24 is directly connected／show ip vrf：Name Default RD Interfaces。出力の形はこれに合わせ、値は Claude の例）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-2/configuration_guide/rtng/b_172_rtng_9300_cg/configuring_vrf_lite.html">Catalyst 9300 CG 17.2「Configuring VRF-lite」</a>（show ip route vrf vrf-name … Displays IP routing table information associated with a VRF／ping vrf vrf-name … Pings … in the specified VRF）</div>
+</section>
+
+<section class="slide">
+  <h1>VRF の使いどころと、VLAN・VM との違い</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%"></th><th>VLAN</th><th>VRF</th><th>VM</th></tr>
+        <tr><td class="t">分けるもの</td><td><b>L2</b>（ブロードキャスト）</td><td><b>L3</b>（ルーティングテーブル）</td><td>サーバー全体（OS ごと）</td></tr>
+        <tr><td class="t">同じ IP を重ねる</td><td>できない（ルーターの表は 1 つ）</td><td><b>できる</b></td><td>VM の中の話</td></tr>
+        <tr><td class="t">作る所</td><td>スイッチ</td><td>ルーター・L3 スイッチ</td><td>ハイパーバイザー</td></tr>
+        <tr><td class="t">CCNA の範囲</td><td>2.1（#07）</td><td><b>1.12</b></td><td><b>1.12</b></td></tr>
+      </table>
+      <div class="point"><b>まとめ：</b>VLAN で L2 を分け、その VLAN の SVI を VRF に入れると、<b>L3 も分かれる</b>。2 つを組み合わせて使うのがふつう。</div>
+    </div>
+    <div>
+      <div class="cap">使いどころ（Cisco の資料と例から）</div>
+      <ol class="steps">
+        <li><b>サービス事業者</b>：1 台で複数の顧客（VPN）を収容し、顧客ごとに表を持つ。アドレスが重なってもよい</li>
+        <li><b>社内の分離</b>：来客の Wi-Fi と社員を、1 台の L3 スイッチで別のネットワークとして扱う</li>
+        <li><b>アドレスが重なる組織をまとめる</b>：同じプライベートアドレスを使う 2 つの組織も、VRF を分ければ 1 台に収容できる</li>
+      </ol>
+      <div class="point warn"><b>VRF-Lite と MPLS VPN：</b>VRF-Lite は 1 台の中で表を分けるだけ。拠点をまたいで VRF をつなぐには、VRF ごとに別のリンクを用意するか、CCNP で学ぶ MPLS VPN（PE ルーター）を使う。</div>
+    </div>
+  </div>
+  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-2/configuration_guide/rtng/b_172_rtng_9300_cg/configuring_vrf_lite.html">Catalyst 9300 CG 17.2「Configuring VRF-lite」</a>（VRF-lite is a feature that enables a service provider to support two or more VPNs, where IP addresses can be overlapped among the VPNs／VRF-lite extends limited PE functionality to a CE device）。2・3 と右下の注意は Claude がまとめた使い方の例</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>まとめと本番対策</h1>
+  <p>症状から原因へ。似た言葉の違い。狙われやすいポイント。</p>
+  <div class="foot"><span>CCNA #01 ネットワーク機器と構成</span><span>1.1・1.2・1.12</span></div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング総まとめ</h1>
+  <table class="mx">
+    <tr><th style="width:24%">症状</th><th style="width:26%">まず見る</th><th>よくある原因</th><th style="width:8%">章</th></tr>
+    <tr><td class="t">PC がどのポートにいるか分からない</td><td><span class="mono">show mac address-table address …</span></td><td style="text-align:left">VLAN が違う・ケーブル・エージングで消えた（既定 300 秒）</td><td>1</td></tr>
+    <tr><td class="t">別の VLAN へ届かない</td><td><span class="mono">show ip interface brief</span>・<span class="mono">show ip route</span></td><td style="text-align:left"><b>ip routing なし</b>・SVI が down・端末のゲートウェイ違い</td><td>1</td></tr>
+    <tr><td class="t">思った経路を通らない</td><td><span class="mono">show ip route <i>宛先</i></span></td><td style="text-align:left"><b>より長いプレフィックス</b>の経路がある（最長一致）</td><td>1</td></tr>
+    <tr><td class="t">AP がつながらない・電源が入らない</td><td><span class="mono">show power inline</span></td><td style="text-align:left"><b>電力予算</b>不足・police で errdisable・never</td><td>1</td></tr>
+    <tr><td class="t">支社の SaaS が遅い</td><td>SD-WAN の BFD の値（損失・遅れ・ジッター）</td><td style="text-align:left">本社へバックホールしている・SLA に合う道がない</td><td>3</td></tr>
+    <tr><td class="t">DC で 1 本の上りだけ混む</td><td>リーフの上りの使用率</td><td style="text-align:left">オーバーサブスクリプションが大きい・ECMP のハッシュの偏り</td><td>3</td></tr>
+    <tr><td class="t">VRF の中の相手に ping が通らない</td><td><span class="mono">show ip route vrf …</span>・<span class="mono">ping vrf …</span></td><td style="text-align:left"><b>vrf を付け忘れ</b>・インタフェースが別の VRF・VRF に経路がない</td><td>4</td></tr>
+  </table>
+  <div class="point"><b>型：</b>症状 →「どの層の、どの表か」（MAC の表・ルーティングテーブル・VRF の表・電力予算）→ その表を show で見る。表を見れば原因の半分は分かる。</div>
+  <div class="cite">出典：このPDFの各ページの資料（Catalyst 9300 Configuration Guide 17.9・17.2、Secure Firewall Management Center Device CG 7.4、Cisco SD-WAN Design Guide、Massively Scalable Data Center Network Fabric White Paper）。表の組み立ては Claude</div>
+</section>
+
+<section class="slide">
   <h1>よくあるひっかけ</h1>
   <table class="mx">
     <tr><th style="width:44%">よくある思い込み</th><th>正しくは</th></tr>
@@ -664,6 +1975,36 @@ show ip route vrf GUEST</pre>
     <tr><td class="t">Type 1 ハイパーバイザーは Windows の上で動く</td><td style="text-align:left">Type 1 は<b>ハードの上に直接</b>。OS の上は Type 2</td></tr>
     <tr><td class="t">VLAN を分ければ同じ IP を重ねて使える</td><td style="text-align:left">ルーティングテーブルを分ける <b>VRF</b> が要る</td></tr>
   </table>
+  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">比べるもの</th><th>見分ける一言</th></tr>
+        <tr><td class="t">L2 スイッチ ⇔ ルーター</td><td style="text-align:left">MAC で<b>そのまま</b>運ぶ ⇔ IP で表を引き、<b>フレームを作り直す</b>（TTL−1）</td></tr>
+        <tr><td class="t">SVI ⇔ ルーテッドポート</td><td style="text-align:left">VLAN の口（interface vlan） ⇔ 物理ポートを L3 に（no switchport）</td></tr>
+        <tr><td class="t">FW ⇔ NGFW</td><td style="text-align:left">5 タプル＋状態 ⇔ ＋アプリ・ユーザー・IPS・URL・TLS 復号</td></tr>
+        <tr><td class="t">IDS ⇔ IPS</td><td style="text-align:left">写しを見て知らせる（パッシブ） ⇔ 線の上で止める（インライン）</td></tr>
+        <tr><td class="t">集中型 ⇔ FlexConnect</td><td style="text-align:left">データも WLC へ ⇔ データは AP からその場で（制御は WLC）</td></tr>
+        <tr><td class="t">802.3af ⇔ at ⇔ bt</td><td style="text-align:left">15.4 W ⇔ 30 W ⇔ 60／90 W（4 対）</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">比べるもの</th><th>見分ける一言</th></tr>
+        <tr><td class="t">2 層 ⇔ 3 層</td><td style="text-align:left">ディストリがコアを兼ねる（1 棟） ⇔ コアを置く（ディストリが 3 つを超える）</td></tr>
+        <tr><td class="t">3 層 ⇔ スパイン・リーフ</td><td style="text-align:left">キャンパス・スケールアップ ⇔ DC・スケールアウト（全リーフ×全スパイン、ECMP）</td></tr>
+        <tr><td class="t">ハブアンドスポーク ⇔ SD-WAN</td><td style="text-align:left">本社に戻す（バックホール） ⇔ アプリごとに回線を選び、直接出す（DIA）</td></tr>
+        <tr><td class="t">IaaS ⇔ PaaS ⇔ SaaS</td><td style="text-align:left">OS から上 ⇔ 載せたアプリだけ ⇔ 使うだけ</td></tr>
+        <tr><td class="t">Type 1 ⇔ Type 2</td><td style="text-align:left">ハードの上（サーバー） ⇔ OS の上（パソコン）</td></tr>
+        <tr><td class="t">VM ⇔ コンテナ</td><td style="text-align:left">ゲスト OS・強い分離 ⇔ カーネル共有・軽い</td></tr>
+        <tr><td class="t">VLAN ⇔ VRF</td><td style="text-align:left">L2 を分ける ⇔ <b>ルーティングテーブル</b>を分ける（同じ IP 可）</td></tr>
+      </table>
+    </div>
+  </div>
   <div class="cite">出典：このPDFの各ページの資料</div>
 </section>
 
@@ -689,6 +2030,66 @@ show ip route vrf GUEST</pre>
     </div>
   </div>
   <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（1/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:30%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left">スイッチは<b>送信元</b>で覚え、<b>宛先</b>で送る</td><td style="text-align:left">知らない宛先は同じ VLAN の受けたポート以外へフラッディング。エージングは既定 300 秒</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left">ルーターは<b>最長一致</b>、TTL を減らし、フレームを作り直す</td><td style="text-align:left">AD・メトリックより<b>プレフィックスの長さが先</b>。IP は変わらず MAC が変わる</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left">L3 スイッチは <b>ip routing</b> と SVI</td><td style="text-align:left">Catalyst では IP ルーティングは既定で無効。ポートは既定で L2</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>NGFW</b>＝FW＋アプリ・ユーザー・IPS</td><td style="text-align:left">「ポートでなくアプリで止める」「人でポリシー」は NGFW。止めるのは IPS、知らせるだけは IDS</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>PoE の数字</b>と、予算はデータシートで</td><td style="text-align:left">af 15.4／at 30／bt 60・90 W、クラス 0・3・4 は最初 15.4 W。銅線で 100 m まで</td></tr>
+  </table>
+  <div class="cap" style="margin-top:12px">数字の早見表（機器）</div>
+  <table class="mx">
+    <tr><th>MAC のエージング</th><th>AD 直結／静的／OSPF</th><th>PoE af／at／bt</th><th>最初の割り当て</th><th>CAPWAP</th><th>C9300-48P＋715 W</th></tr>
+    <tr><td><b>300 秒</b></td><td><b>0／1／110</b></td><td><b>15.4／30／60・90 W</b></td><td>クラス 0・3・4 は <b>15.4 W</b></td><td>制御 <b>5246</b>・データ <b>5247</b></td><td>PoE <b>437 W</b></td></tr>
+  </table>
+  <div class="point"><b>覚え方：</b>1〜3 は「どの表をどう引くか」、4〜5 は「何を見て・どれだけ」の数字。</div>
+  <div class="cite">出典：このPDFの各ページの資料（RFC 1812、Catalyst 9300 Configuration Guide 17.9、Cisco「What Is a Next-Generation Firewall?」ほか）</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（2/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:30%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">6</td><td style="text-align:left">アクセス＝入口、ディストリ＝集約、<b>コア＝L3 だけ</b></td><td style="text-align:left">2 層＝コラプストコア（1 棟）。コアは N(N−1)/2 を 2N に減らす</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left">スパイン・リーフ：サーバーは<b>リーフ</b></td><td style="text-align:left">全リーフ×全スパイン、リーフどうしはつながない。どこへも同じホップ数で ECMP</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left">SD-WAN：<b>制御と転送が分かれる</b></td><td style="text-align:left">Validator・Manager・Controller・WAN Edge。データは Edge どうしの IPsec</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left">NIST：5 つの特徴・3 つのサービス・4 つの置き方</td><td style="text-align:left">プライベートは<b>社外にあってもよい</b>。IaaS は OS から上を利用者が扱う</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>VM・コンテナ・VRF</b> の「何を分けるか」</td><td style="text-align:left">VM＝ハードのレベル、コンテナ＝カーネル共有、VRF＝ルーティングテーブル。show と ping にも <b>vrf</b> を付ける</td></tr>
+  </table>
+  <div class="cap" style="margin-top:12px">数字の早見表（構成と仮想化）</div>
+  <table class="mx">
+    <tr><th>コアの目安</th><th>リンク数</th><th>スパインの故障</th><th>オーバーサブスクリプション</th><th>SD-WAN の BFD</th><th>VXLAN</th></tr>
+    <tr><td>ディストリが <b>3 つ超</b></td><td><b>N(N−1)/2 → 2N</b></td><td>4 台で <b>25％</b></td><td><b>下り：上り</b></td><td><b>1 秒 × 7</b></td><td>UDP <b>4789</b>・VNI <b>24 ビット</b></td></tr>
+  </table>
+  <div class="point warn"><b>最後の確認：</b>選択肢に「コンテナはゲスト OS を持つ」「IDS が通信を止める」「スパインにサーバー」「VLAN で同じ IP を重ねる」が出たら、ほぼ誤り。</div>
+  <div class="cite">出典：このPDFの各ページの資料（Cisco Campus LAN and WLAN Design Guide、Cisco SD-WAN Design Guide、NIST SP 800-145・800-125・800-190、Catalyst 9300 VRF-lite CG ほか）</div>
+</section>
+
+<section class="slide">
+  <h1>出典（1/2）：Cisco の資料</h1>
+  <dl class="def" style="font-size:12px">
+    <dt>試験</dt><dd style="font-size:12px"><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">CCNA Exam v1.1 (200-301) Exam Topics</a></dd>
+    <dt>構成ガイド・コマンドリファレンス（Catalyst 9300）</dt><dd style="font-size:12px"><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ip_unicast_routing.html">IP Routing CG 17.9「Configuring IP Unicast Routing」</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-2/configuration_guide/rtng/b_172_rtng_9300_cg/configuring_vrf_lite.html">IP Routing CG 17.2「Configuring VRF-lite」</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_poe.html">Interface and Hardware CG 17.9「Configuring PoE」</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">同「Configuring Interface Characteristics」</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/administering_the_device.html">System Management CG 17.9「Administering the Device」</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Command Reference 17.9「Interface and Hardware Commands」</a>／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/catalyst-9300-series-switches/nb-06-cat9300-ser-data-sheet-cte-en.html">Catalyst 9300 Data Sheet</a></dd>
+    <dt>設計ガイド・White Paper</dt><dd style="font-size:12px"><a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/Campus/cisco-campus-lan-wlan-design-guide.html">Campus LAN and Wireless LAN Solution Design Guide</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/solutions/CVD/SDWAN/cisco-sdwan-design-guide.html">Cisco SD-WAN Design Guide</a>／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743245.html">Massively Scalable Data Center Network Fabric</a>／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/switches/nexus-9000-series-switches/white-paper-c11-743731.pdf">Nondisruptive Data Center Network System Maintenance Best Practices（VXLAN EVPN spine-and-leaf）</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/dcn/whitepapers/cisco-application-centric-infrastructure-design-guide.html">Cisco ACI Design Guide</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/9800-cloud/installation/b-c9800-cl-install-guide/controller_overview.html">Catalyst 9800-CL Installation Guide</a></dd>
+    <dt>セキュリティ</dt><dd style="font-size:12px"><a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/740/management-center-device-config-74/interfaces-settings-ifcs-ips.html">Secure Firewall Management Center Device CG 7.4「Inline Sets and Passive Interfaces」</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/snort3/snort3-custom-policies/g_an_overview_of_network_analysis_and_intrusion_policies_snort3/c_network_analysis_and_intrusion_policy_basics_snort3.html">Snort 3「Intrusion Prevention Overview」</a></dd>
+    <dt>技術文書・Learn ページ</dt><dd style="font-size:12px"><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/16448-default.html">Configure a Gateway of Last Resort</a>／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">What Is Administrative Distance?</a>／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6000-series-switches/23563-143.html">Unicast Flooding in Switched Campus Networks</a>／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/multiprotocol-label-switching-mpls/mpls/13733-mpls-vpn-basic.html">Configure a Basic MPLS VPN Network</a>／Learn：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/what-is-a-router.html">Router</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/what-are-the-different-types-of-network-switches.html">Switches</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-firewall.html">Firewall</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-next-generation-firewall.html">NGFW</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/what-is-an-access-point.html">AP</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-a-wireless-lan-controller.html">WLC</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-power-over-ethernet.html">PoE</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-a-wan-wide-area-network.html">WAN</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/networking/what-is-branch-networking.html">Branch Networking</a>・<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-secure-access-service-edge-sase.html">SASE</a></dd>
+  </dl>
+</section>
+
+<section class="slide">
+  <h1>出典（2/2）：RFC・NIST・オープンソースと作り方</h1>
+  <dl class="def" style="font-size:12.5px">
+    <dt>RFC（rfc-editor.org）</dt><dd><a class="src" href="https://www.rfc-editor.org/rfc/rfc1812">RFC 1812 Requirements for IP Version 4 Routers</a>（TTL・最長一致）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5415">RFC 5415 CAPWAP Protocol Specification</a>（UDP 5246・5247、Split MAC・Local MAC）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc7348">RFC 7348 VXLAN</a>（ヘッダーの形、UDP 4789、MTU）</dd>
+    <dt>NIST</dt><dd><a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-145.pdf">SP 800-145 The NIST Definition of Cloud Computing</a>／<a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-125.pdf">SP 800-125 Guide to Security for Full Virtualization Technologies</a>／<a class="src" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf">SP 800-190 Application Container Security Guide</a></dd>
+    <dt>オープンソースの公式文書</dt><dd><a class="src" href="https://kubernetes.io/docs/concepts/overview/components/">Kubernetes「Components」</a>・<a class="src" href="https://kubernetes.io/docs/concepts/services-networking/">「Services, Load Balancing, and Networking」</a>／<a class="src" href="https://docs.docker.com/engine/network/drivers/bridge/">Docker「Bridge network driver」</a></dd>
+    <dt>作り方</dt><dd>この版で足した資料は 2026 年 12 月 5 日に開き、本文で確かめた事実だけを書いた（前の版から引き継いだ Learn ページの一部・ACI Design Guide・9800-CL Installation Guide は前の版で確かめたもの）。各ページ下の英語は原文の短い引用。設定例・show の出力の値・例題・図は Claude が作ったもので、出力の<b>形</b>は Cisco の文書の出力例に合わせた。Cisco は本番の問題を公開していないので、例題はすべてオリジナル</dd>
+    <dt>確かめられず書かなかったこと</dt><dd>IEEE 802.3 の規格本文（有料）にある PoE の検出の電気的な値。Catalyst 9300 のコマンドリファレンスの show power inline の全出力例（ページが長く該当部を読めなかったため、構成ガイドの upoe-plus の例に合わせた）</dd>
+  </dl>
 </section>
 
 </body>
