@@ -115,92 +115,243 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
 </style>
+<style>
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+<style>
+/* #08 は資料の名前が長いので、出典の一覧の行間をつめる */
+ol.srcs { line-height: 1.26; }
+ol.srcs li { margin: 0 0 2px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　2.0 ネットワークアクセス　#08</div>
   <h1>CDP・LLDPとEtherChannel</h1>
-  <p>出題範囲 2.3・2.4 ― 隣の機器を知る仕組みと、リンクを束ねる仕組み</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料を書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 2.3・2.4 ― 隣の機器を知る CDP・LLDP（フレームと TLV、show の読み方、LLDP-MED）と、リンクを束ねる EtherChannel（LACP・PAgP のモード、LACPDU、レイヤ 2／レイヤ 3 の設定、show etherchannel summary、負荷分散のハッシュ、suspended・stand-alone の切り分け）。発展として StackWise Virtual と vPC</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
-  <h1>全体像<small>出題範囲の2項目を、3章で読む</small></h1>
+  <h1>全体像<small>2.3・2.4 はどちらも Configure and verify</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 CDPとLLDP<span>2.3 Configure and verify Layer 2 discovery protocols<br>(Cisco Discovery Protocol and LLDP)</span></div>
-      <div class="box b2">2 EtherChannelとLACP・PAgP<span>2.4 Configure and verify (Layer 2/Layer 3) EtherChannel (LACP)<br>束ねる理由・モードの組み合わせ</span></div>
-      <div class="box b3">3 EtherChannelの設定と確認<span>レイヤ2／レイヤ3の設定・show etherchannel summary・負荷分散</span></div>
+      <div class="box b1">1〜2 CDP と LLDP（2.3）<span>しくみ、フレームの形、TLV、既定値とタイマー、show cdp neighbors (detail)・show lldp neighbors、LLDP-MED、セキュリティ</span></div>
+      <div class="box b2">3〜4 EtherChannel と LACP・PAgP（2.4）<span>束ねる理由、チャネルグループと Po、モードの組み合わせ表、on モード、LACPDU と状態ビット、priority とホットスタンバイ</span></div>
+      <div class="box b3">5〜6 設定・確認・負荷分散（2.4）<span>レイヤ 2／レイヤ 3 EtherChannel、show etherchannel summary の印、show lacp、ハッシュの例題</span></div>
+      <div class="box b3">7 トラブルシューティング<span>suspended（s）と stand-alone（I）の原因、症状 → show → 原因 → 直し方</span></div>
+      <div class="box b4">8 発展<span>LACP 1:1 冗長、Auto-LAG、StackWise Virtual と MEC、Nexus の vPC</span></div>
     </div>
     <div>
-      <div class="cap">CCNAでの問われ方</div>
+      <div class="cap">CCNA での問われ方</div>
       <table>
-        <tr><td style="width:28%">CDP・LLDP</td><td><b>show cdp neighbors の列を読む</b>（自分のポートと隣のポート）、既定値（有効か・タイマー）、止める設定</td></tr>
-        <tr><td>EtherChannel</td><td><b>モードの組み合わせ</b>で束ねられるか、<b>show etherchannel summary</b> の印、そろえる設定</td></tr>
-        <tr><td>LACPの書き方</td><td>出題範囲に (LACP) と書かれている。標準のLACPが中心で、PAgPは比べる相手として出る</td></tr>
+        <tr><td style="width:28%">動詞</td><td>2.3・2.4 はどちらも <b>Configure and verify</b>。設定できて、show で確かめられること</td></tr>
+        <tr><td>2.3</td><td>Configure and verify Layer 2 discovery protocols (Cisco Discovery Protocol and LLDP)</td></tr>
+        <tr><td>2.4</td><td>Configure and verify (Layer 2/Layer 3) EtherChannel (LACP)</td></tr>
+        <tr><td>問題の型</td><td><b>show cdp neighbors の列を読む</b>／<b>モードの組み合わせで束ねられるか</b>／<b>summary の印から原因を探す</b></td></tr>
       </table>
-      <div class="point"><b>この資料の読み方：</b>CDP・LLDPは「隣だけに自己紹介を配る」、EtherChannelは「何本かのケーブルを1本に見せる」。どちらも show の出力を読めることが大事。</div>
+      <div class="point"><b>この資料の読み方：</b>CDP・LLDP は「隣だけに自己紹介を配る」、EtherChannel は「何本かのケーブルを 1 本に見せる」。どちらも show の出力を読めることがいちばん大事。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（2.3・2.4）</div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>9 つの章と、1 つの話題の並び</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">章立て</div>
+      <table class="mini">
+        <tr><th style="width:8%">章</th><th>中身</th><th style="width:14%">範囲</th></tr>
+        <tr><td>1</td><td>CDP：しくみ、フレーム、<b>show cdp neighbors の読み方</b>、配線図の<b>例題</b></td><td>2.3</td></tr>
+        <tr><td>2</td><td>LLDP：LLDPDU と <b>TLV のビット位置</b>、16 進の<b>例題</b>、LLDP-MED</td><td>2.3</td></tr>
+        <tr><td>3</td><td>EtherChannel の考え方：STP との関係、Po、束ねるまでの流れ</td><td>2.4</td></tr>
+        <tr><td>4</td><td>LACP と PAgP：<b>組み合わせ表</b>、LACPDU、priority</td><td>2.4</td></tr>
+        <tr><td>5</td><td>設定と確認：L2／L3、<b>summary の印</b>、show lacp</td><td>2.4</td></tr>
+        <tr><td>6</td><td>負荷分散：方式の選び方、<b>ハッシュの例題</b></td><td>2.4</td></tr>
+        <tr><td>7</td><td>トラブル：suspended・stand-alone の原因</td><td>2.3・2.4</td></tr>
+        <tr><td>8</td><td>発展：1:1 冗長、StackWise Virtual、vPC</td><td>外</td></tr>
+        <tr><td>9</td><td>まとめ：ひっかけ、比較、ポイント 10</td><td>全部</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つの話題の並び</div>
+      <ol class="steps">
+        <li><b>決まり</b>：構成ガイドと IEEE 802.1AB・802.1AX がどう決めているか</li>
+        <li><b>しくみ</b>：フレームが一歩ずつどう流れるか（番号つきの図）</li>
+        <li><b>設定と出力</b>：IOS XE のコマンドと show の読み方</li>
+        <li><b>例題</b>：配線図、TLV の 16 進、モードの組み合わせ、ハッシュ</li>
+        <li><b>トラブル</b>：束ねられないときの見る順番</li>
+        <li><b>発展</b>：試験の外で実務に効く話（表題に「発展」）</li>
+      </ol>
+      <div class="point"><b>関連する分野：</b>VLAN とトランクは #07、STP は #09。EtherChannel は STP から見て 1 本のポートになるので、両方とつながる。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>CDPとLLDP</h1>
-  <p>直接つながった隣の機器に、自分の名前・機種・ポート・アドレスを定期的に知らせる。CDPはCisco独自、LLDPは標準。</p>
+  <h1>CDP</h1>
+  <p>Cisco 機器が、直接つながった隣に、自分の名前・機種・ポート・アドレスを 60 秒ごとに知らせる。レイヤ 2 だけで動く Cisco 独自のプロトコル。</p>
   <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>2.3</span></div>
 </section>
 
 <section class="slide">
-  <h1>CDP：隣の機器だけに、60秒ごとに自己紹介を送る</h1>
+  <h1>CDP：隣の機器だけに、60 秒ごとに自己紹介を送る</h1>
   <div class="cols wide-r">
     <div>
       <svg width="400" height="270" viewBox="0 0 400 270">
         <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e08a2c"/></marker></defs>
         <rect x="10" y="100" width="100" height="56" rx="8" fill="#1f3a68"/><text x="60" y="125" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">R1</text><text x="60" y="143" font-size="10" fill="#fff" text-anchor="middle">Gi0/0/0</text>
         <rect x="150" y="100" width="100" height="56" rx="8" fill="#2f5596"/><text x="200" y="125" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">SW1</text><text x="200" y="143" font-size="10" fill="#fff" text-anchor="middle">Gi1/0/48・1/0/24</text>
-        <rect x="290" y="100" width="100" height="56" rx="8" fill="#2f5596"/><text x="345" y="125" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">SW2</text><text x="345" y="143" font-size="10" fill="#fff" text-anchor="middle">Gi1/0/1</text>
+        <rect x="290" y="100" width="100" height="56" rx="8" fill="#2f5596"/><text x="340" y="125" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">SW2</text><text x="340" y="143" font-size="10" fill="#fff" text-anchor="middle">Gi1/0/1</text>
         <line x1="110" y1="128" x2="150" y2="128" stroke="#1f3a68" stroke-width="3"/>
         <line x1="250" y1="128" x2="290" y2="128" stroke="#1f3a68" stroke-width="3"/>
         <path d="M200 98 C 200 60, 120 60, 90 96" fill="none" stroke="#e08a2c" stroke-width="2" marker-end="url(#a1)"/>
         <path d="M200 98 C 200 60, 290 60, 320 96" fill="none" stroke="#e08a2c" stroke-width="2" marker-end="url(#a1)"/>
         <rect x="120" y="20" width="160" height="34" rx="6" fill="#fdf3ea" stroke="#e08a2c"/>
-        <text x="200" y="35" font-size="11" text-anchor="middle" fill="#b25000" font-weight="700">SW1の自己紹介（60秒ごと）</text>
+        <text x="200" y="35" font-size="11" text-anchor="middle" fill="#b25000" font-weight="700">SW1 の自己紹介（60 秒ごと）</text>
         <text x="200" y="49" font-size="10" text-anchor="middle" fill="#b25000">名前・機種・ポート・IP・機能…</text>
         <rect x="10" y="180" width="380" height="76" rx="6" fill="#e8eef8"/>
-        <text x="200" y="200" font-size="11.5" text-anchor="middle" fill="#1f3a68" font-weight="700">R1はSW1を知る。SW2もSW1を知る。</text>
-        <text x="200" y="220" font-size="11.5" text-anchor="middle" fill="#1f3a68">でも R1 は SW2 を知らない（CDPは隣までしか届かない）</text>
+        <text x="200" y="200" font-size="11.5" text-anchor="middle" fill="#1f3a68" font-weight="700">R1 は SW1 を知る。SW2 も SW1 を知る。</text>
+        <text x="200" y="220" font-size="11.5" text-anchor="middle" fill="#1f3a68">でも R1 は SW2 を知らない（CDP は隣までしか届かない）</text>
         <text x="200" y="242" font-size="10.5" text-anchor="middle" fill="#6e6e73">宛先 01-00-0C-CC-CC-CC のマルチキャスト・SNAP タイプ 0x2000</text>
       </svg>
     </div>
     <div>
       <dl class="def">
-        <dt>CDP（Cisco Discovery Protocol）</dt><dd>Cisco機器が、<b>直接つながった隣</b>の機器を知るための<b>レイヤ2</b>のプロトコル。Cisco独自。</dd>
-        <dt>IPがなくても動く</dt><dd>データリンク層で動くので、IPアドレスを設定していない機器どうしでも隣がわかる。配線の確認に便利。</dd>
-        <dt>送る中身（TLV）</dt><dd>機器名（Device ID）・送ったポート・IPアドレス・機能（ルータ／スイッチ）・IOSのバージョン・機種。CDPv2ではネイティブVLAN・デュプレックス・VTPドメイン名・音声VLANなども。</dd>
-        <dt>既定値（Catalyst 9300）</dt><dd>全体も全ポートも<b>有効</b>。送る間隔<b>60秒</b>、ホールドタイム<b>180秒</b>、v2で送る。</dd>
+        <dt>CDP（Cisco Discovery Protocol）</dt><dd>Cisco 機器が、<b>直接つながった隣</b>の機器を知るための<b>レイヤ 2</b> のプロトコル。Cisco 独自。</dd>
+        <dt>メディアにもネットワーク層にも依存しない</dt><dd>データリンク層で動くので、IP アドレスを設定していない機器どうしでも隣がわかる。配線の確認に便利。</dd>
+        <dt>送る中身</dt><dd>機器名（Device ID）・送ったポート・アドレス・機能（ルータ／スイッチ）・ソフトのバージョン・機種。CDPv2 ではネイティブ VLAN・デュプレックス・VTP ドメイン名も。</dd>
+        <dt>IP 電話との関係</dt><dd>スイッチは CDP で Cisco の IP 電話に<b>音声 VLAN</b> を伝える。電話をつなぐポートでは CDP を止めない。</dd>
       </dl>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_the_cisco_discovery_protocol.html">Cisco Network Management Configuration Guide 17.9.x「Configuring Cisco Discovery Protocol」</a>（Overview・Default Configuration）／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco Best Practices for Catalyst 6500/4500</a>（CDP：SNAP type 2000・01-00-0c-cc-cc-cc・CDPv2 TLV）</div>
 </section>
 
 <section class="slide">
-  <h1>CDPとLLDP：目的は同じ。違いは「誰の規格か」と「最初から動くか」</h1>
-  <table class="vs">
-    <tr><th style="width:22%">比べる点</th><th>CDP</th><th>LLDP</th></tr>
-    <tr><td>規格</td><td><b>Cisco独自</b></td><td><b>IEEE 802.1AB</b>（標準。他社の機器とも話せる）</td></tr>
-    <tr><td>初期状態（Catalyst 9300）</td><td><b>有効</b>（全体・全ポート）</td><td><b>無効</b>（<code>lldp run</code> が必要）</td></tr>
-    <tr><td>送る間隔／ホールドタイム</td><td>60秒／180秒</td><td>30秒／120秒（初期化の遅延 2秒）</td></tr>
-    <tr><td>全体で止める・動かす</td><td><code>no cdp run</code>／<code>cdp run</code></td><td><code>no lldp run</code>／<code>lldp run</code></td></tr>
-    <tr><td>ポートで止める</td><td><code>no cdp enable</code>（送受信まとめて）</td><td><code>no lldp transmit</code>・<code>no lldp receive</code>（<b>送信と受信が別</b>）</td></tr>
-    <tr><td>隣を見る</td><td><code>show cdp neighbors [detail]</code></td><td><code>show lldp neighbors [detail]</code></td></tr>
-    <tr><td>電話向けの拡張</td><td>CDPで音声VLANを伝える</td><td><b>LLDP-MED</b>（ネットワークポリシーTLVでVLAN・CoSを伝える）</td></tr>
-  </table>
-  <div class="point warn"><b>数字の取り違えに注意：</b>CDP 60/180、LLDP 30/120。どちらも「ホールドタイムは送る間隔の数倍」（CDPは3倍、LLDPは4倍）で、通知が数回届かなかったら隣を消す考え方。</div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_the_cisco_discovery_protocol.html">Configuring Cisco Discovery Protocol</a> ／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_lldp__lldp_med__and_wired_location_service.html">Interface and Hardware Components Configuration Guide 17.9.x「Configuring LLDP, LLDP-MED, and Wired Location Service」</a>（Default LLDP Configuration・Enabling LLDP）</div>
+  <h1>しくみ：CDP の通知が届いて、隣の表ができるまで</h1>
+  <svg width="856" height="200" viewBox="0 0 856 200">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e08a2c"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="20" y="60" width="130" height="70" rx="8" fill="#2f5596"/><text x="85" y="90" fill="#fff" font-weight="700">SW1</text><text x="85" y="110" fill="#fff" font-size="11">Gi1/0/24</text>
+      <rect x="360" y="60" width="130" height="70" rx="8" fill="#2f5596"/><text x="425" y="90" fill="#fff" font-weight="700">SW2</text><text x="425" y="110" fill="#fff" font-size="11">Gi1/0/1 ・ Gi1/0/2</text>
+      <rect x="700" y="60" width="130" height="70" rx="8" fill="#1f3a68"/><text x="765" y="90" fill="#fff" font-weight="700">SW3</text><text x="765" y="110" fill="#fff" font-size="11">Gi1/0/3</text>
+      <line x1="150" y1="95" x2="360" y2="95" stroke="#1f3a68" stroke-width="3"/>
+      <line x1="490" y1="95" x2="700" y2="95" stroke="#1f3a68" stroke-width="3"/>
+      <path d="M155 80 L355 80" stroke="#e08a2c" stroke-width="2.5" marker-end="url(#a2)"/>
+      <circle cx="200" cy="40" r="13" fill="#1f3a68"/><text x="200" y="45" fill="#fff" font-weight="700">1</text>
+      <text x="255" y="44" fill="#b25000" font-size="11.5" text-anchor="start">CDP を送る（宛先は CDP 用のマルチキャスト）</text>
+      <circle cx="425" cy="152" r="13" fill="#1f3a68"/><text x="425" y="157" fill="#fff" font-weight="700">2</text>
+      <text x="425" y="180" fill="#1f3a68" font-size="11.5">SW2 は自分の CPU で受け取り、隣の表に書く</text>
+      <circle cx="595" cy="40" r="13" fill="#1f3a68"/><text x="595" y="45" fill="#fff" font-weight="700">3</text>
+      <path d="M505 80 L690 80" stroke="#c7c7cc" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <text x="595" y="64" fill="#b25000" font-size="11.5">SW1 の通知は SW3 へ中継しない</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <ol class="steps">
+      <li>SW1 は CDP が動くポートごとに、<b>60 秒</b>（cdp timer）ごとに通知を送る。中に「この情報を <b>180 秒</b>持ってよい」というホールドタイム（cdp holdtime）を入れる</li>
+      <li>SW2 は受け取ったポート（Gi1/0/1）と中身を、隣の表（CDP テーブル）に書く。ホールドタイムが 0 になる前に次の通知が来れば、数字が戻る</li>
+      <li>CDP のフレームは隣の機器が受け取って終わり。SW3 は SW2 の通知しか知らない</li>
+    </ol>
+    <div>
+      <div class="point"><b>止まった隣はいつ消えるか：</b>通知が来なくなってから最大 180 秒（3 回分）で表から消える。すぐに消したいときは <code>clear cdp table</code>。</div>
+      <div class="point warn"><b>ひっかけ：</b>「CDP で 2 台先のルータの IP がわかる」は誤り。わかるのは直接つながった隣だけ。遠くの機器は、隣に入ってその隣を見る、をくり返す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>CDP のフレーム：802.3 ＋ LLC／SNAP の上に、CDP の中身を載せる</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="0" y="20" width="130" height="46" fill="#c9daf2" stroke="#fff"/><text x="65" y="40" fill="#1f3a68" font-weight="700">宛先 MAC（6）</text><text x="65" y="57" fill="#1f3a68" font-size="10.5">01-00-0C-CC-CC-CC</text>
+      <rect x="130" y="20" width="110" height="46" fill="#c9daf2" stroke="#fff"/><text x="185" y="47" fill="#1f3a68">送信元 MAC（6）</text>
+      <rect x="240" y="20" width="70" height="46" fill="#c9daf2" stroke="#fff"/><text x="275" y="40" fill="#1f3a68">長さ（2）</text><text x="275" y="57" fill="#1f3a68" font-size="10">802.3</text>
+      <rect x="310" y="20" width="130" height="46" fill="#5b80bf" stroke="#fff"/><text x="375" y="40" fill="#fff" font-weight="700">LLC（3）</text><text x="375" y="57" fill="#fff" font-size="10.5">DSAP AA・SSAP AA・03</text>
+      <rect x="440" y="20" width="160" height="46" fill="#e08a2c" stroke="#fff"/><text x="520" y="40" fill="#fff" font-weight="700">SNAP（5）</text><text x="520" y="57" fill="#fff" font-size="10.5">OUI（Cisco）＋ タイプ 0x2000</text>
+      <rect x="600" y="20" width="180" height="46" fill="#1f3a68" stroke="#fff"/><text x="690" y="40" fill="#fff" font-weight="700">CDP の中身</text><text x="690" y="57" fill="#fff" font-size="10.5">版・ホールドタイム・TLV の並び</text>
+      <rect x="780" y="20" width="76" height="46" fill="#c9daf2" stroke="#fff"/><text x="818" y="47" fill="#1f3a68">FCS（4）</text>
+      <text x="428" y="92" fill="#6e6e73" font-size="11">（　）内はバイト。LLC の AA は 10 進で 170（SNAP を示す値）、03 は UI（Unnumbered Information）</text>
+      <text x="428" y="116" fill="#1f3a68" font-size="12" font-weight="700">同じ宛先 MAC を Cisco の PAgP（タイプ 0x0104）も使う ― 「タイプ」の 2 バイトで区別する</text>
+      <text x="428" y="138" fill="#6e6e73" font-size="11">IEEE 標準の LLDP（EtherType 0x88CC）や LACP（0x8809）は、イーサネット II の形で、宛先は 01-80-C2-… の別のアドレス</text>
+    </g>
+  </svg>
+  <div class="cols3" style="margin-top:6px">
+    <div class="ex"><span class="lbl">宛先</span>01-00-0C-CC-CC-CC は Cisco のマルチキャスト。先頭バイトの最下位ビットが 1 ＝グループアドレス</div>
+    <div class="ex"><span class="lbl">SNAP</span>LLC の上で、OUI（会社の番号）とタイプでプロトコルを示す形。RFC 1042 が決めた IP の載せ方と同じ</div>
+    <div class="ex"><span class="lbl">TLV</span>「種類・長さ・値」の組。知らない TLV は読み飛ばせるので、版が上がっても古い機器と話せる</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>CDP が知らせる情報と、CDPv2 で増えた情報</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:34%">情報</th><th>中身</th><th style="width:22%">どこで見る</th></tr>
+        <tr><td>Device ID</td><td>隣のホスト名（機種によっては MAC やシリアル番号も）</td><td>neighbors</td></tr>
+        <tr><td>Port ID</td><td>隣の側の、送り出したポート</td><td>neighbors</td></tr>
+        <tr><td>Capabilities・Platform</td><td>機器の種類（ルータ・スイッチ…）と製品名</td><td>neighbors</td></tr>
+        <tr><td>Entry address(es)</td><td>隣のアドレス（IP・IPv6 など）。管理に使える</td><td>detail</td></tr>
+        <tr><td>Version</td><td>隣のソフト（IOS・IOS XE）のバージョン</td><td>detail</td></tr>
+        <tr><td>advertisement version</td><td>CDP の版（1 か 2）</td><td>detail</td></tr>
+        <tr><td><b>Native VLAN</b></td><td>隣のポートのネイティブ VLAN（CDPv2）</td><td>detail</td></tr>
+        <tr><td><b>Duplex</b></td><td>隣のポートのデュプレックス（CDPv2）</td><td>detail</td></tr>
+        <tr><td><b>VTP Management Domain</b></td><td>隣の VTP ドメイン名（CDPv2）</td><td>detail</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">CDPv2 が役に立つ場面</div>
+      <ul class="anno" style="font-size:12.5px">
+        <li>隣とネイティブ VLAN やデュプレックスが<b>食い違う</b>と、CDP の情報から気づける（ログに出る）</li>
+        <li>初期状態で <b>v2 の通知</b>を送る（<code>cdp advertise-v2</code>）。デュプレックスの不一致は初期状態でログに出る（<code>cdp log mismatch duplex</code>）</li>
+      </ul>
+      <div class="point"><b>使いどころ：</b>トランクの両端のネイティブ VLAN は、detail の Native VLAN と自分の <code>show interfaces trunk</code> を比べると早い。</div>
+      <div class="point warn"><b>覚え方：</b>一覧（neighbors）に出ないのは「アドレス・バージョン・VLAN」。これらは <b>detail</b> か <code>show cdp entry</code>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>既定値とタイマー：60 秒ごとに送り、180 秒持つ</h1>
+  <div class="cols">
+    <div>
+      <table>
+        <tr><th>項目</th><th>既定値（Catalyst 9300）</th><th>範囲</th></tr>
+        <tr><td>CDP（全体）</td><td><b>有効</b></td><td>―</td></tr>
+        <tr><td>CDP（ポート）</td><td><b>有効</b></td><td>―</td></tr>
+        <tr><td><code>cdp timer</code>（送る間隔）</td><td><b>60 秒</b></td><td>5〜254 秒</td></tr>
+        <tr><td><code>cdp holdtime</code>（持つ時間）</td><td><b>180 秒</b></td><td>10〜255 秒</td></tr>
+        <tr><td>CDPv2 の通知</td><td>有効</td><td>―</td></tr>
+      </table>
+<pre class="cli" style="margin-top:10px">SW1(config)# <b>cdp timer 30</b>       <i>! 30 秒ごとに送る</i>
+SW1(config)# <b>cdp holdtime 90</b>    <i>! 隣に 90 秒持ってもらう</i>
+SW1(config)# <b>no cdp advertise-v2</b> <i>! v1 で送る</i></pre>
+    </div>
+    <div>
+      <div class="cap">確かめる show</div>
+      <table class="mini">
+        <tr><th style="width:40%">コマンド</th><th>見えるもの</th></tr>
+        <tr><td><code>show cdp</code></td><td>全体の設定：送る間隔・ホールドタイム・v2 で送るか</td></tr>
+        <tr><td><code>show cdp interface</code></td><td>CDP が動いているポートと、そのタイマー</td></tr>
+        <tr><td><code>show cdp neighbors</code></td><td>隣の一覧</td></tr>
+        <tr><td><code>show cdp entry 名前</code></td><td>1 台の隣のくわしい情報（* で全部）</td></tr>
+        <tr><td><code>show cdp traffic</code></td><td>送った・受けた数、チェックサムの誤り</td></tr>
+        <tr><td><code>clear cdp counters</code></td><td>数を 0 に戻す</td></tr>
+        <tr><td><code>clear cdp table</code></td><td>隣の表を消す</td></tr>
+      </table>
+      <div class="point"><b>ホールドタイムを決めるのは送る側：</b>holdtime は「自分の情報を<b>隣に何秒持ってもらうか</b>」として通知に入れる値。隣の show の Holdtme は、こちらの holdtime から減っていく。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -220,25 +371,56 @@ R1           Gig 1/0/48      131       R           ISR4331     Gig 0/0/0</pre>
         <line x1="130" y1="60" x2="290" y2="60" stroke="#1f3a68" stroke-width="3"/>
         <text x="140" y="22" font-size="11" fill="#b25000" font-weight="700">Local Intrfce</text>
         <text x="280" y="22" font-size="11" fill="#b25000" text-anchor="end" font-weight="700">Port ID</text>
-        <text x="210" y="110" font-size="11" text-anchor="middle" fill="#1d1d1f">SW1のGi1/0/24 ⇔ SW2のGi1/0/1</text>
+        <text x="210" y="110" font-size="11" text-anchor="middle" fill="#1d1d1f">SW1 の Gi1/0/24 ⇔ SW2 の Gi1/0/1</text>
       </svg>
     </div>
     <div>
       <table class="mini">
         <tr><th>列</th><th>読み方</th></tr>
         <tr><td>Device ID</td><td>隣のホスト名</td></tr>
-        <tr><td>Holdtme</td><td>あと何秒持つか（180から減り、通知のたびに戻る）</td></tr>
-        <tr><td>Capability</td><td>R ルータ／S スイッチ／H ホスト／I IGMP／<b>r リピータ</b>（小文字）。L3スイッチは R S I</td></tr>
+        <tr><td>Holdtme</td><td>あと何秒持つか（180 から減り、通知のたびに戻る）</td></tr>
+        <tr><td>Capability</td><td>R ルータ／S スイッチ／H ホスト／I IGMP／<b>r リピータ</b>（小文字）。L3 スイッチは R S I</td></tr>
         <tr><td>Platform</td><td>隣の機種</td></tr>
       </table>
-      <div class="point" style="margin-top:6px">IPアドレスとIOSのバージョンは出ない → <code>detail</code></div>
+      <div class="point" style="margin-top:6px">IP アドレスとバージョンは出ない → <code>detail</code></div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cdp/command/cdp-cr-book/cdp-cr-a1.html">Cisco Discovery Protocol Command Reference「show cdp neighbors」</a>（Field Descriptions）。出力はその書式に沿ってClaudeが書いた例</div>
 </section>
 
 <section class="slide">
-  <h1>show cdp neighbors detail で、隣のIPアドレスとバージョンまでわかる</h1>
+  <h1>例題：3 台の show cdp neighbors から配線図を描く</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">SW1# show cdp neighbors
+Device ID  Local Intrfce  Holdtme  Capability  Platform   Port ID
+SW2        Gig 1/0/24     150      S I         C9300-24T  Gig 1/0/1
+R1         Gig 1/0/48     171      R           ISR4331    Gig 0/0/0
+
+SW2# show cdp neighbors
+Device ID  Local Intrfce  Holdtme  Capability  Platform   Port ID
+SW1        Gig 1/0/1      166      R S I       C9300-48P  Gig 1/0/24
+SW3        Gig 1/0/2      139      S I         C9200-24T  Gig 1/0/3
+
+SW3# show cdp neighbors
+Device ID  Local Intrfce  Holdtme  Capability  Platform   Port ID
+SW2        Gig 1/0/3      122      S I         C9300-24T  Gig 1/0/2</pre>
+      <div class="mini">見出しの Capability Codes の行は省いた。</div>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>1 行＝1 本のケーブル。「自分の Local Intrfce ⇔ Device ID の Port ID」と書く</li>
+        <li>両側の出力で同じケーブルが 2 回出る（SW1 の 1 行目と SW2 の 1 行目）。<b>向きが逆</b>になっているか確かめる</li>
+        <li>Capability から機器の種類を読む</li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>R1 Gi0/0/0 ― Gi1/0/48 <b>SW1</b> Gi1/0/24 ― Gi1/0/1 <b>SW2</b> Gi1/0/2 ― Gi1/0/3 <b>SW3</b><br>SW1 は R S I ＝ <b>L3 スイッチ</b>（ルーティングが動いている）。SW1 の一覧に SW3 は出ない（隣ではない）。</div>
+      <div class="point warn"><b>よくある誤り：</b>SW3 の行を見て「SW3 の Gi1/0/2 につながる」と読むこと。Port ID は<b>相手</b>のポート。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show cdp neighbors detail で、隣の IP アドレスとバージョンまでわかる</h1>
   <div class="cols wide-r">
     <div>
 <pre class="cli small">SW1# show cdp neighbors detail
@@ -261,51 +443,242 @@ VTP Management Domain: ''</pre>
     <div>
       <table class="mini">
         <tr><th>行</th><th>使いどころ</th></tr>
-        <tr><td>Entry address</td><td><b>隣のIPアドレス</b>。ここに ssh で入りに行く</td></tr>
+        <tr><td>Entry address</td><td><b>隣の IP アドレス</b>。ここに SSH で入りに行く</td></tr>
         <tr><td>Interface／Port ID</td><td>自分のポート／隣のポート（一覧と同じ）</td></tr>
-        <tr><td>Version</td><td>隣のIOSのバージョン</td></tr>
-        <tr><td>advertisement version</td><td>CDPの版（2＝CDPv2）</td></tr>
-        <tr><td>Native VLAN・Duplex</td><td>CDPv2で増えた情報。自分の設定と比べて食い違いを探す</td></tr>
+        <tr><td>Version</td><td>隣のソフトのバージョン</td></tr>
+        <tr><td>advertisement version</td><td>CDP の版（2＝CDPv2）</td></tr>
+        <tr><td>Native VLAN・Duplex</td><td>CDPv2 で増えた情報。自分の設定と比べて食い違いを探す</td></tr>
       </table>
-      <div class="point"><b>同じくらい出るコマンド：</b><code>show cdp entry *</code>（* は全部の隣）。ほかに <code>show cdp interface</code>（CDPが動くポートとタイマー）、<code>show cdp traffic</code>（送受信の数）。</div>
+      <div class="point"><b>同じ中身が出るコマンド：</b><code>show cdp entry *</code>（* は全部の隣）。1 台だけなら <code>show cdp entry SW2</code>。</div>
+      <div class="point warn"><b>実務：</b>遠くのスイッチの場所がわからないときは、detail の IP に SSH → そこでまた detail、をくり返して配線をたどる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cdp/command/cdp-cr-book/cdp-cr-a1.html">Cisco Discovery Protocol Command Reference「show cdp neighbors」</a>（detail の Field Descriptions・Related Commands）。出力はその書式に沿ってClaudeが書いた例</div>
 </section>
 
 <section class="slide">
-  <h1>止める設定は「全体」と「ポート」の2段。LLDPは送信と受信が別</h1>
+  <h1>CDP を止める設定は「全体」と「ポート」の 2 段</h1>
   <div class="cols">
     <div>
-      <div class="cap">CDP</div>
 <pre class="cli">R1(config)# <b>no cdp run</b>            <i>! 全体で止める</i>
+R1(config)# <b>cdp run</b>               <i>! 全体で動かし直す</i>
 R1(config)# interface g0/0/1
-R1(config-if)# <b>no cdp enable</b>       <i>! このポートだけ</i>
-R1(config)# cdp timer 30              <i>! 送る間隔（5〜254）</i>
-R1(config)# cdp holdtime 90           <i>! 保持時間（10〜255）</i></pre>
-      <div class="cap" style="margin-top:8px">LLDP</div>
-<pre class="cli">SW1(config)# <b>lldp run</b>             <i>! 全体で動かす</i>
-SW1(config)# interface g1/0/10
-SW1(config-if)# <b>no lldp transmit</b>   <i>! 送らない</i>
-SW1(config-if)# <b>no lldp receive</b>    <i>! 受け取らない</i></pre>
+R1(config-if)# <b>no cdp enable</b>       <i>! このポートだけ止める</i>
+R1(config-if)# <b>cdp enable</b>          <i>! このポートで動かし直す</i></pre>
+      <table class="mini" style="margin-top:10px">
+        <tr><th>やりたいこと</th><th>コマンド</th><th>モード</th></tr>
+        <tr><td>全部のポートで止める</td><td><code>no cdp run</code></td><td>グローバル</td></tr>
+        <tr><td>1 ポートだけ止める</td><td><code>no cdp enable</code></td><td>インタフェース</td></tr>
+        <tr><td>全体は止めたまま 1 ポートだけ動かす</td><td colspan="2">できない（全体の <code>cdp run</code> が先に要る）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point warn"><b>なぜ止めるのか：</b>CDP は機種・バージョン・IP アドレスを<b>暗号化せずに</b>送る。Cisco の堅牢化ガイドは「信頼できないネットワークにつながるポートでは止める」「偵察やネットワークの地図づくりに使われうる」としている。</div>
+      <div class="point"><b>止めすぎに注意：</b>Cisco の IP 電話は CDP で音声 VLAN を受け取る。電話をつなぐポートや、配線をたどりたい社内の機器どうしでは動かしておくのが普通。</div>
+      <div class="point"><b>書く場所の取り違え：</b><code>cdp run</code> はグローバルだけ、<code>cdp enable</code> はインタフェースだけ。逆の場所には書けない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>LLDP と LLDP-MED</h1>
+  <p>CDP と同じ目的の、IEEE 802.1AB の標準。他社のスイッチやサーバ、IP 電話とも隣を知らせ合える。Catalyst 9300 では最初は止まっている。</p>
+  <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>2.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>CDP と LLDP：目的は同じ。違いは「誰の規格か」と「最初から動くか」</h1>
+  <table class="vs">
+    <tr><th style="width:22%">比べる点</th><th>CDP</th><th>LLDP</th></tr>
+    <tr><td>規格</td><td><b>Cisco 独自</b></td><td><b>IEEE 802.1AB</b>（標準。他社の機器とも話せる）</td></tr>
+    <tr><td>初期状態（Catalyst 9300）</td><td><b>有効</b>（全体・全ポート）</td><td><b>無効</b>（<code>lldp run</code> が必要）</td></tr>
+    <tr><td>送る間隔／ホールドタイム</td><td>60 秒／180 秒</td><td>30 秒／120 秒（初期化の遅延 2 秒）</td></tr>
+    <tr><td>宛先 MAC・タイプ</td><td>01-00-0C-CC-CC-CC・SNAP 0x2000</td><td>01-80-C2-00-00-0E・EtherType 0x88CC</td></tr>
+    <tr><td>全体で止める・動かす</td><td><code>no cdp run</code>／<code>cdp run</code></td><td><code>no lldp run</code>／<code>lldp run</code></td></tr>
+    <tr><td>ポートで止める</td><td><code>no cdp enable</code>（送受信まとめて）</td><td><code>no lldp transmit</code>・<code>no lldp receive</code>（<b>送信と受信が別</b>）</td></tr>
+    <tr><td>隣を見る</td><td><code>show cdp neighbors [detail]</code></td><td><code>show lldp neighbors [detail]</code></td></tr>
+    <tr><td>電話向けの拡張</td><td>CDP で音声 VLAN を伝える</td><td><b>LLDP-MED</b>（ネットワークポリシー TLV で VLAN・CoS を伝える）</td></tr>
+  </table>
+  <div class="point warn"><b>数字の取り違えに注意：</b>CDP 60/180、LLDP 30/120。ホールドタイムは送る間隔の数倍（CDP 3 倍、LLDP 4 倍）。</div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：LLDP は「一方通行の通知」。隣のブリッジで必ず止まる</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="300" viewBox="0 0 400 300">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e08a2c"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="10" y="40" width="110" height="60" rx="8" fill="#2f5596"/><text x="65" y="66" fill="#fff" font-weight="700">Catalyst</text><text x="65" y="84" fill="#fff" font-size="10.5">LLDP を送る</text>
+          <rect x="280" y="40" width="110" height="60" rx="8" fill="#1f3a68"/><text x="335" y="66" fill="#fff" font-weight="700">他社スイッチ</text><text x="335" y="84" fill="#fff" font-size="10.5">受けて表に書く</text>
+          <line x1="120" y1="70" x2="280" y2="70" stroke="#1f3a68" stroke-width="3"/>
+          <path d="M125 56 L275 56" stroke="#e08a2c" stroke-width="2.5" marker-end="url(#a3)"/>
+          <path d="M275 86 L125 86" stroke="#5b80bf" stroke-width="2.5" marker-end="url(#a3)"/>
+          <circle cx="200" cy="30" r="12" fill="#1f3a68"/><text x="200" y="35" fill="#fff" font-weight="700">1</text>
+          <circle cx="200" cy="110" r="12" fill="#1f3a68"/><text x="200" y="115" fill="#fff" font-weight="700">2</text>
+          <rect x="10" y="140" width="380" height="150" rx="6" fill="#e8eef8"/>
+          <text x="200" y="162" fill="#1f3a68" font-weight="700">LLDP のフレーム（イーサネット II）</text>
+          <rect x="22" y="172" width="120" height="36" fill="#c9daf2" stroke="#fff"/><text x="82" y="194" fill="#1f3a68" font-size="10.5">01-80-C2-00-00-0E</text>
+          <rect x="142" y="172" width="70" height="36" fill="#c9daf2" stroke="#fff"/><text x="177" y="194" fill="#1f3a68" font-size="10.5">送信元</text>
+          <rect x="212" y="172" width="60" height="36" fill="#e08a2c" stroke="#fff"/><text x="242" y="194" fill="#fff" font-size="10.5">0x88CC</text>
+          <rect x="272" y="172" width="106" height="36" fill="#1f3a68" stroke="#fff"/><text x="325" y="194" fill="#fff" font-size="10.5">LLDPDU（TLV）</text>
+          <text x="200" y="232" fill="#1d1d1f">宛先＝nearest bridge のグループアドレス</text>
+          <text x="200" y="252" fill="#1d1d1f">01-80-C2-00-00-00〜0F はブリッジが中継しない範囲</text>
+          <text x="200" y="274" fill="#b25000" font-weight="700">→ 1 本のリンクの中だけで届く</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>それぞれの機器が、LLDP の動くポートから<b>自分の情報だけ</b>を定期的に送る（返事は求めない）</li>
+        <li>相手も同じように自分の情報を送る。<b>2 つの一方通行</b>がそろって、互いに隣がわかる</li>
+        <li>受けた情報は、通知に入っていた TTL（持ってよい秒数）が切れたら消す</li>
+      </ol>
+      <div class="point"><b>送信と受信が別のスイッチ：</b>一方通行なので、<code>lldp transmit</code>（送る）と <code>lldp receive</code>（受ける）を別々に止められる。「自分は見せないが、隣は知りたい」ができる。</div>
+      <div class="point warn"><b>CDP と同じ点：</b>どちらもデータリンク層だけで動き、IP がなくても隣がわかる。隣のブリッジ（スイッチ）より先には届かない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>LLDPDU は TLV の並び。TLV の頭 2 バイトは「型 7 ビット＋長さ 9 ビット」</h1>
+  <svg width="856" height="170" viewBox="0 0 856 170">
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="0" y="10" width="150" height="40" fill="#b25000" stroke="#fff"/><text x="75" y="35" fill="#fff" font-weight="700">Chassis ID（必須）</text>
+      <rect x="150" y="10" width="140" height="40" fill="#b25000" stroke="#fff"/><text x="220" y="35" fill="#fff" font-weight="700">Port ID（必須）</text>
+      <rect x="290" y="10" width="120" height="40" fill="#b25000" stroke="#fff"/><text x="350" y="35" fill="#fff" font-weight="700">TTL（必須）</text>
+      <rect x="410" y="10" width="300" height="40" fill="#5b80bf" stroke="#fff"/><text x="560" y="35" fill="#fff">任意の TLV（順番は自由）…</text>
+      <rect x="710" y="10" width="146" height="40" fill="#1f3a68" stroke="#fff"/><text x="783" y="35" fill="#fff" font-weight="700">End（type 0）</text>
+      <line x1="0" y1="50" x2="110" y2="88" stroke="#e08a2c" stroke-dasharray="4 3"/><line x1="150" y1="50" x2="790" y2="88" stroke="#e08a2c" stroke-dasharray="4 3"/>
+      <text x="40" y="84" fill="#4a5a78" font-size="10.5">ビット 0</text><text x="200" y="84" fill="#4a5a78" font-size="10.5">7</text><text x="390" y="84" fill="#4a5a78" font-size="10.5">16</text>
+      <rect x="110" y="90" width="180" height="46" fill="#e08a2c"/><text x="200" y="110" fill="#fff" font-weight="700">TLV type</text><text x="200" y="127" fill="#fff" font-size="10.5">7 ビット（0〜127）</text>
+      <rect x="290" y="90" width="220" height="46" fill="#b25000"/><text x="400" y="110" fill="#fff" font-weight="700">TLV information string length</text><text x="400" y="127" fill="#fff" font-size="10.5">9 ビット（中身のバイト数）</text>
+      <rect x="510" y="90" width="280" height="46" fill="#1f3a68"/><text x="650" y="110" fill="#fff" font-weight="700">TLV information string</text><text x="650" y="127" fill="#fff" font-size="10.5">中身（長さの分だけ。0〜507 バイト）</text>
+      <text x="428" y="158" fill="#6e6e73" font-size="11">頭の 2 バイト（16 ビット）＝ 型 7 ＋ 長さ 9。長さは「中身」だけのバイト数で、頭の 2 バイトは数えない</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <table class="mini">
+      <tr><th style="width:28%">必須の TLV</th><th>中身</th></tr>
+      <tr><td>Chassis ID（1）</td><td>送った機器を表す ID（MAC アドレスなど）</td></tr>
+      <tr><td>Port ID（2）</td><td>送ったポートを表す ID（ポート名など）</td></tr>
+      <tr><td>Time To Live（3）</td><td>この情報を持ってよい秒数（2 バイト）</td></tr>
+      <tr><td>End of LLDPDU（0）</td><td>終わりの印。型も長さも 0</td></tr>
+    </table>
+    <div>
+      <div class="point"><b>並びの決まり：</b>先頭は必ず Chassis ID → Port ID → TTL。その後ろの任意の TLV は順番自由。最後に End を置く。</div>
+      <div class="point warn"><b>読み方のコツ：</b>1 バイト目を 2 で割った商（右に 1 ビットずらす）が型。1 バイト目の最下位ビット×256 ＋ 2 バイト目が長さ（次のページの例題）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>TLV の種類：基本の 0〜8 と、組織ごとの拡張の 127</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:12%">型</th><th style="width:38%">TLV</th><th>中身・Cisco の設定</th></tr>
+        <tr><td>0</td><td>End of LLDPDU</td><td>終わりの印</td></tr>
+        <tr><td>1</td><td>Chassis ID</td><td>必須</td></tr>
+        <tr><td>2</td><td>Port ID</td><td>必須</td></tr>
+        <tr><td>3</td><td>Time To Live</td><td>必須。<code>lldp holdtime</code> の値が入る</td></tr>
+        <tr><td>4</td><td>Port Description</td><td>ポートの説明（description）</td></tr>
+        <tr><td>5</td><td>System Name</td><td>ホスト名。show の Device ID</td></tr>
+        <tr><td>6</td><td>System Description</td><td>機種・ソフトのバージョン</td></tr>
+        <tr><td>7</td><td>System Capabilities</td><td>機能（ブリッジ・ルータ・電話…）</td></tr>
+        <tr><td>8</td><td>Management Address</td><td>管理用のアドレス（IP など）</td></tr>
+        <tr><td>127</td><td>Organizationally Specific</td><td>団体ごとの拡張</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">型 127：組織固有 TLV の形</div>
+      <svg width="400" height="80" viewBox="0 0 400 80">
+        <g font-size="11" text-anchor="middle">
+          <rect x="0" y="10" width="70" height="40" fill="#e08a2c"/><text x="35" y="28" fill="#fff" font-weight="700">型 127</text><text x="35" y="43" fill="#fff" font-size="10">7 ビット</text>
+          <rect x="70" y="10" width="70" height="40" fill="#b25000"/><text x="105" y="28" fill="#fff" font-weight="700">長さ</text><text x="105" y="43" fill="#fff" font-size="10">9 ビット</text>
+          <rect x="140" y="10" width="90" height="40" fill="#1f3a68"/><text x="185" y="28" fill="#fff" font-weight="700">OUI</text><text x="185" y="43" fill="#fff" font-size="10">3 バイト</text>
+          <rect x="230" y="10" width="70" height="40" fill="#2f5596"/><text x="265" y="28" fill="#fff" font-weight="700">subtype</text><text x="265" y="43" fill="#fff" font-size="10">1 バイト</text>
+          <rect x="300" y="10" width="100" height="40" fill="#5b80bf"/><text x="350" y="28" fill="#fff" font-weight="700">情報</text><text x="350" y="43" fill="#fff" font-size="10">0〜507 バイト</text>
+          <text x="200" y="70" fill="#6e6e73">OUI＝その拡張を決めた団体の番号（例：IETF は 00-00-5E）</text>
+        </g>
+      </svg>
+      <ul class="anno">
+        <li>IEEE 802.1・802.3 の拡張（VLAN、リンクの速度やデュプレックス、PoE など）や、<b>LLDP-MED</b> の TLV はこの形で運ぶ</li>
+        <li>Catalyst では <code>lldp tlv-select</code>・<code>lldp med-tlv-select</code> で、送る TLV を選ぶ</li>
+      </ul>
+      <div class="point"><b>Cisco の構成ガイドの言い方：</b>「必須の基本管理 TLV」として、ポートの説明・システム名・システムの説明・機能・管理アドレスを送る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：LLDPDU の 16 進から、TLV の型と長さを読む</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>TLV の頭の 2 バイトを 2 進 16 ビットにする</li>
+        <li><b>上 7 ビット</b>＝型。1 バイト目 ÷ 2 の商と同じ</li>
+        <li><b>下 9 ビット</b>＝長さ。1 バイト目が奇数なら 256 を足す</li>
+        <li>長さの分だけ中身を読み飛ばすと、次の TLV の頭が来る</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例</span><b>06 02 00 78</b> → 0x06＝0000 011<b>0</b>：型は 0000011＝<b>3（TTL）</b>、長さは 0＋0x02＝<b>2</b>。中身 0x0078＝<b>120 秒</b>（Catalyst の既定の holdtime）</div>
+      <div class="point warn"><b>ひっかけ：</b>1 バイト目をそのまま型と読まない。0x06 は型 6 ではなく型 3。</div>
     </div>
     <div>
       <table class="mini">
-        <tr><th>やりたいこと</th><th>コマンド</th></tr>
-        <tr><td>全部のポートでCDPを止める</td><td><code>no cdp run</code>（グローバル）</td></tr>
-        <tr><td>1ポートだけCDPを止める</td><td><code>no cdp enable</code>（インタフェース）</td></tr>
-        <tr><td>LLDPを使い始める</td><td><code>lldp run</code>（初期値は無効）</td></tr>
-        <tr><td>LLDPで自分を見せない</td><td><code>no lldp transmit</code>（受信は続く）</td></tr>
+        <tr><th>頭の 2 バイト</th><th>2 進（型｜長さ）</th><th>型</th><th>長さ</th></tr>
+        <tr><td><b>02 07</b></td><td>0000001｜0 0000 0111</td><td>1 Chassis ID</td><td>7</td></tr>
+        <tr><td><b>04 0B</b></td><td>0000010｜0 0000 1011</td><td>2 Port ID</td><td>11</td></tr>
+        <tr><td><b>06 02</b></td><td>0000011｜0 0000 0010</td><td>3 TTL</td><td>2</td></tr>
+        <tr><td><b>0A 03</b></td><td>0000101｜0 0000 0011</td><td>5 System Name</td><td>3</td></tr>
+        <tr><td><b>0E 04</b></td><td>0000111｜0 0000 0100</td><td>7 Capabilities</td><td>4</td></tr>
+        <tr><td><b>FE 06</b></td><td>1111111｜0 0000 0110</td><td>127 組織固有</td><td>6</td></tr>
+        <tr><td><b>0D 2C</b></td><td>0000110｜1 0010 1100</td><td>6 System Desc.</td><td><b>300</b></td></tr>
+        <tr><td><b>00 00</b></td><td>0000000｜0 0000 0000</td><td>0 End</td><td>0</td></tr>
       </table>
-      <div class="point warn"><b>なぜ止めるのか：</b>CDP・LLDPは機種・バージョン・IPアドレスを<b>暗号化せずに</b>送る。Ciscoの堅牢化ガイドは「信頼できないネットワークにつながるポートでは止める」としている。社内では切り分けに役立つので動かしておくのが普通。</div>
-      <div class="point"><b>書けない組み合わせ：</b>インタフェースで cdp run、グローバルで cdp enable は使えない。</div>
+      <div class="mini">0x0D＝0000 1101 → 型 0000110＝6、最下位の 1 は長さの 256 の位。256＋0x2C（44）＝300。<br>System Name の長さ 3 は「SW1」の 3 文字。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_the_cisco_discovery_protocol.html">Configuring Cisco Discovery Protocol</a>（Disabling … on an Interface・Characteristics）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Command Reference「lldp (interface configuration)」</a> ／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html">Cisco Guide to Harden Cisco IOS Devices</a>（CDP・LLDP）</div>
 </section>
 
 <section class="slide">
-  <h1>LLDPの出力と LLDP-MED：他社の機器や電話とは LLDP で話す</h1>
+  <h1>LLDP の設定：全体で lldp run。ポートは送信と受信を別々に</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">SW1(config)# <b>lldp run</b>             <i>! 全体で動かす</i>
+SW1(config)# lldp timer 30          <i>! 送る間隔</i>
+SW1(config)# lldp holdtime 120      <i>! 隣に持ってもらう秒数</i>
+SW1(config)# lldp reinit 2          <i>! 初期化までの待ち</i>
+SW1(config)# interface g1/0/10
+SW1(config-if)# <b>no lldp transmit</b>   <i>! 送らない</i>
+SW1(config-if)# <b>lldp receive</b>       <i>! 受け取りは続ける</i></pre>
+      <table class="mini" style="margin-top:8px">
+        <tr><th>項目</th><th>既定値</th><th>範囲</th></tr>
+        <tr><td>LLDP（全体・ポート）</td><td><b>無効</b></td><td>―</td></tr>
+        <tr><td><code>lldp timer</code></td><td><b>30 秒</b></td><td>5〜65534 秒</td></tr>
+        <tr><td><code>lldp holdtime</code></td><td><b>120 秒</b></td><td>0〜65535 秒</td></tr>
+        <tr><td><code>lldp reinit</code></td><td>2 秒</td><td>2〜5 秒</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:42%">コマンド</th><th>見えるもの</th></tr>
+        <tr><td><code>show lldp</code></td><td>全体の状態とタイマー</td></tr>
+        <tr><td><code>show lldp interface</code></td><td>ポートごとの送信・受信の状態</td></tr>
+        <tr><td><code>show lldp neighbors</code></td><td>隣の一覧</td></tr>
+        <tr><td><code>show lldp entry 名前</code></td><td>1 台の隣のくわしい情報</td></tr>
+        <tr><td><code>show lldp traffic</code></td><td>送った・受けた数</td></tr>
+        <tr><td><code>clear lldp table</code></td><td>隣の表を消す</td></tr>
+      </table>
+      <div class="point"><b>holdtime の意味：</b>構成ガイドの言い方では「受け取った機器が、こちらの情報を捨てるまで持つ時間」。CDP の holdtime と同じ考え方。</div>
+      <div class="point warn"><b>ひっかけ：</b><code>lldp enable</code> というコマンドはない。ポートは <code>lldp transmit</code>／<code>lldp receive</code>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show lldp neighbors：列の読み方は CDP と同じ。記号は違う</h1>
   <div class="cols">
     <div>
 <pre class="cli small">SW1# show lldp neighbors
@@ -317,29 +690,114 @@ Device ID       Local Intf   Hold-time  Capability   Port ID
 PHONE-3F01      Gi1/0/5      115        B,T          port 1
 CORE-X          Gi1/0/48     101        B,R          ge-0/0/1</pre>
       <ul class="anno">
-        <li>列の並びと読み方はCDPと同じ（Local Intf＝自分、Port ID＝隣）</li>
-        <li>記号はCDPと違う：<b>B＝ブリッジ（スイッチ）</b>、<b>T＝電話</b>、W＝無線AP、S＝ステーション</li>
-        <li>Device ID は20文字で切られる。全部見るなら detail</li>
+        <li>Local Intf＝自分のポート、Port ID＝隣のポート（CDP と同じ）</li>
+        <li>CORE-X の Port ID「ge-0/0/1」は他社の書き方。<b>相手の機器の名前のまま</b>出る</li>
+        <li>Device ID は 20 文字で切られる。全部見るなら detail</li>
       </ul>
     </div>
     <div>
-      <div class="cap">LLDP-MED（Media Endpoint Devices）</div>
       <table class="mini">
-        <tr><td style="width:36%">ネットワークポリシーTLV</td><td>音声の<b>VLAN・CoS・DSCP</b>を電話に伝える（Cisco以外の電話の音声VLAN）</td></tr>
-        <tr><td>電力管理TLV</td><td>PoEで必要な電力をやり取りする</td></tr>
-        <tr><td>在庫管理TLV</td><td>型番・シリアル番号・ソフトの版</td></tr>
-        <tr><td>位置TLV</td><td>住所や緊急通報用の位置</td></tr>
+        <tr><th>記号</th><th>CDP</th><th>LLDP</th></tr>
+        <tr><td>R</td><td>Router</td><td>Router</td></tr>
+        <tr><td>S</td><td><b>Switch</b></td><td><b>Station</b>（端末）</td></tr>
+        <tr><td>B</td><td>Source Route Bridge</td><td><b>Bridge</b>（スイッチ）</td></tr>
+        <tr><td>T</td><td>Trans Bridge</td><td><b>Telephone</b></td></tr>
+        <tr><td>W</td><td>―</td><td>WLAN Access Point</td></tr>
+        <tr><td>r／P</td><td>r＝Repeater</td><td>P＝Repeater</td></tr>
       </table>
-      <div class="point"><b>動き方：</b>スイッチはふつうのLLDPを送り、相手からLLDP-MEDが届いたらMEDのTLVも送り始める。CDPとLLDPを両方使うポートでは、PoEの交渉にCDPを使うならLLDPの電力のTLVを止める（構成ガイドの制限）。</div>
+      <div class="cap" style="margin-top:8px">detail（show lldp entry）でわかること</div>
+      <table class="mini">
+        <tr><td style="width:40%">Chassis ID・Port ID</td><td>必須 TLV の中身</td></tr>
+        <tr><td>System Name・Description</td><td>ホスト名、機種・バージョン</td></tr>
+        <tr><td>Management Address</td><td>隣の管理用 IP</td></tr>
+        <tr><td>残りの時間</td><td>TTL から減っていく秒数</td></tr>
+      </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cether/command/ce-cr-book/ce-s1.html">Cisco Carrier Ethernet Command Reference「show lldp」</a>（Capability codes・Field Descriptions）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_lldp__lldp_med__and_wired_location_service.html">Configuring LLDP, LLDP-MED</a>（Restrictions・LLDP-MED Supported TLVs・Configuring LLDP-MED TLVs）。出力は書式に沿ってClaudeが書いた例</div>
+</section>
+
+<section class="slide">
+  <h1>LLDP-MED：IP 電話などの端末に、VLAN・電力・位置を伝える拡張</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">LLDP-MED（Media Endpoint Discovery）の TLV</div>
+      <table class="mini">
+        <tr><td style="width:34%">LLDP-MED capabilities</td><td>相手が対応し、使っている MED の機能を知らせる</td></tr>
+        <tr><td><b>Network policy</b></td><td>音声の <b>VLAN・CoS・DSCP</b> を電話に伝える（Cisco 以外の電話の音声 VLAN）</td></tr>
+        <tr><td>Power management</td><td>PoE で必要な電力をやり取りする</td></tr>
+        <tr><td>Inventory management</td><td>型番・シリアル番号・ソフトの版</td></tr>
+        <tr><td>Location</td><td>住所（civic）・ELIN・座標など。緊急通報の位置</td></tr>
+      </table>
+      <div class="point"><b>動き方：</b>MED の TLV は初期状態で全部有効。ただしスイッチは、相手から LLDP-MED が届くまではふつうの LLDP だけを送る。届いたら MED の TLV も足し、その相手が消えたらまたふつうの LLDP に戻る。</div>
+    </div>
+    <div>
+      <div class="cap">ネットワークポリシーの設定</div>
+<pre class="cli">SW1(config)# <b>network-policy profile 1</b>
+SW1(config-network-policy)# <b>voice vlan 100 cos 5</b>
+SW1(config-network-policy)# exit
+SW1(config)# interface g1/0/5
+SW1(config-if)# <b>network-policy 1</b>
+SW1(config-if)# lldp med-tlv-select network-policy
+SW1# show network-policy profile</pre>
+      <ul class="anno">
+        <li>CoS は 0〜7（既定 5）、DSCP は 0〜63（既定 46＝EF）</li>
+        <li>ネットワークポリシーを付けたポートには <code>switchport voice vlan</code> を同時に書けない（構成ガイドの制限）</li>
+        <li>PoE の交渉に CDP を使うポートでは、LLDP の電力の TLV を止める</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：CDP・LLDP のセキュリティ ― 見せすぎと、受け取る側の弱点</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">1. 情報が見えすぎる（偵察）</div>
+      <ul class="anno" style="font-size:12.5px">
+        <li>CDP・LLDP は機種・ソフトの版・IP アドレス・VLAN を<b>平文で</b>、つながった相手に誰にでも送る</li>
+        <li>攻撃者がポートにつなげば、ソフトの版から弱点を探し、地図を作れる</li>
+        <li>Cisco の堅牢化ガイド：信頼できないネットワークにつながるポートでは <code>no cdp enable</code>、LLDP は <code>no lldp transmit</code>・<code>no lldp receive</code>。使わないなら <code>no cdp run</code>・<code>no lldp run</code></li>
+      </ul>
+      <div class="cap" style="margin-top:8px">2. 受け取る側のソフトの弱点</div>
+      <ul class="anno" style="font-size:12.5px">
+        <li>2020 年 2 月、CDP を処理する部分の脆弱性が複数公表された（例：IOS XR の CVE-2020-3118）</li>
+        <li>CDP が全体とポートで有効だと、<b>同じブロードキャストドメインにいる</b>攻撃者が、細工した CDP でコードを動かしたり再起動させたりできた</li>
+        <li>回避策はなく、直し方はソフトの更新。使わないなら CDP を止めるのも手</li>
+      </ul>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">ポートの種類</th><th>すすめられる設定</th></tr>
+        <tr><td>インターネット・他社の回線</td><td>CDP・LLDP とも止める</td></tr>
+        <tr><td>来客・公共の場所のポート</td><td>止める（または送信だけ止める）</td></tr>
+        <tr><td>Cisco の IP 電話</td><td>CDP を動かす（音声 VLAN・電力）</td></tr>
+        <tr><td>他社の電話・AP</td><td>LLDP（＋MED）を動かす</td></tr>
+        <tr><td>社内のスイッチどうし</td><td>動かす（配線の確認・切り分け）</td></tr>
+      </table>
+      <div class="point warn"><b>本番の問われ方：</b>「CDP を 1 つのポートだけで止める」＝<code>no cdp enable</code>。「機器全体で」＝<code>no cdp run</code>。LLDP で「自分の情報だけ見せない」＝<code>no lldp transmit</code>。</div>
+      <div class="point"><b>レイヤ 2 だから届く範囲は狭い：</b>どちらも隣より先には届かない。攻撃には、そのリンクにつながること（同じブロードキャストドメイン）が要る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「隣が見えない」ときの切り分け：CDP・LLDP</h1>
+  <table>
+    <tr><th style="width:22%">症状</th><th style="width:26%">見る show</th><th style="width:26%">原因</th><th>直し方</th></tr>
+    <tr><td>CDP の一覧に何も出ない</td><td><code>show cdp</code></td><td>全体で <code>no cdp run</code></td><td><code>cdp run</code></td></tr>
+    <tr><td>特定のポートの隣だけ出ない</td><td><code>show cdp interface</code></td><td>そのポートで <code>no cdp enable</code>（自分か相手）</td><td>両側で <code>cdp enable</code></td></tr>
+    <tr><td>他社のスイッチ・サーバが出ない</td><td><code>show lldp neighbors</code></td><td>相手は CDP を話さない。LLDP が初期で無効</td><td><code>lldp run</code>（相手も LLDP を有効に）</td></tr>
+    <tr><td>LLDP で自分からは見えるが相手から見えない</td><td><code>show lldp interface</code></td><td>自分のポートが <code>no lldp transmit</code></td><td><code>lldp transmit</code></td></tr>
+    <tr><td>ポートが up なのに隣が出ない</td><td><code>show interfaces</code>・<code>show cdp traffic</code></td><td>受けていない（相手側が止めている）・途中に別の機器</td><td>相手の設定、配線を確かめる</td></tr>
+    <tr><td>消えた機器がまだ一覧に残る</td><td>Holdtme の列</td><td>ホールドタイムが切れるまで残る</td><td>待つか <code>clear cdp table</code></td></tr>
+  </table>
+  <div class="point"><b>CDP・LLDP は「配線の確認」の道具：</b>EtherChannel を組む前に、どのポートどうしがつながっているかを CDP・LLDP で確かめておくと、束ねる相手の取り違えが防げる（第 7 章）。</div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第2章</div>
-  <h1>EtherChannelとLACP・PAgP</h1>
-  <p>何本かのイーサネットのリンクを、1本の論理的なリンクに束ねる。STPから見ても1本なので、全部のリンクを使える。</p>
+  <div class="k">第3章</div>
+  <h1>EtherChannel の考え方</h1>
+  <p>何本かのイーサネットのリンクを、1 本の論理的なリンク（ポートチャネル）に束ねる。STP から見ても 1 本なので、全部のリンクを使える。</p>
   <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>2.4</span></div>
 </section>
 
@@ -372,9 +830,8 @@ CORE-X          Gi1/0/48     101        B,R          ge-0/0/1</pre>
   <div class="cols3" style="margin-top:8px">
     <div class="ex"><span class="lbl">帯域</span>束ねた本数ぶん増える。ただし1つの通信は1本を通る（第3章の負荷分散）</div>
     <div class="ex"><span class="lbl">冗長</span>1本切れたら残りのリンクへ自動で移る。管理者の操作はいらない</div>
-    <div class="ex"><span class="lbl">本数</span>1つのEtherChannelで動くのは<b>最大8本</b>。LACPは16本まで入れて8本を待機にできる</div>
+    <div class="ex"><span class="lbl">本数</span>1 つの EtherChannel で束ねるのは<b>最大 8 本</b>。LACP は 16 本まで入れて 8 本を待機にできる</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Cisco Layer 2 Configuration Guide 17.9.x (Catalyst 9300)「Configuring EtherChannels」</a>（EtherChannel Overview・LACP：adds the group to the spanning tree as a single device port）</div>
 </section>
 
 <section class="slide">
@@ -408,23 +865,145 @@ CORE-X          Gi1/0/48     101        B,R          ge-0/0/1</pre>
       </dl>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（Channel Groups and Port-Channel Interfaces・EtherChannel Configuration Guidelines）</div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：LACP で束ねて、フレームを流すまで</h1>
+  <svg width="856" height="180" viewBox="0 0 856 180">
+    <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e08a2c"/></marker></defs>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="20" y="40" width="140" height="100" rx="8" fill="#2f5596"/><text x="90" y="80" fill="#fff" font-weight="700">SW1</text><text x="90" y="100" fill="#fff" font-size="10.5">Gi1/0/1・1/0/2</text><text x="90" y="118" fill="#fff" font-size="10.5">mode active</text>
+      <rect x="696" y="40" width="140" height="100" rx="8" fill="#2f5596"/><text x="766" y="80" fill="#fff" font-weight="700">SW2</text><text x="766" y="100" fill="#fff" font-size="10.5">Gi1/0/1・1/0/2</text><text x="766" y="118" fill="#fff" font-size="10.5">mode active</text>
+      <line x1="160" y1="75" x2="696" y2="75" stroke="#1f3a68" stroke-width="3"/>
+      <line x1="160" y1="105" x2="696" y2="105" stroke="#1f3a68" stroke-width="3"/>
+      <path d="M170 62 L330 62" stroke="#e08a2c" stroke-width="2.5" marker-end="url(#a4)"/><path d="M686 62 L526 62" stroke="#e08a2c" stroke-width="2.5" marker-end="url(#a4)"/>
+      <text x="428" y="58" fill="#b25000" font-weight="700">LACPDU（システム ID・キー・状態）</text>
+      <circle cx="250" cy="35" r="12" fill="#1f3a68"/><text x="250" y="40" fill="#fff" font-weight="700">1</text>
+      <rect x="330" y="85" width="196" height="40" rx="20" fill="#e8eef8" stroke="#5b80bf"/><text x="428" y="110" fill="#1f3a68" font-weight="700">Po1（論理的に 1 本）</text>
+      <circle cx="306" cy="105" r="12" fill="#1f3a68"/><text x="306" y="110" fill="#fff" font-weight="700">3</text>
+      <circle cx="550" cy="35" r="12" fill="#1f3a68"/><text x="550" y="40" fill="#fff" font-weight="700">2</text>
+      <circle cx="606" cy="105" r="12" fill="#1f3a68"/><text x="606" y="110" fill="#fff" font-weight="700">4</text>
+      <text x="428" y="160" fill="#6e6e73" font-size="11">番号は下の手順と対応。PAgP でも流れは同じ（パケットとモードの名前が違う）</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <ol class="steps">
+      <li>両側のポートが LACPDU を送り合う。中身は自分のシステム ID（priority＋MAC）、キー、ポート番号、状態</li>
+      <li>受けた側は、相手が同じ機器か（同じシステム ID）、自分のポートの<b>速度・デュプレックス・ネイティブ VLAN・VLAN の範囲・トランクかどうか</b>がそろっているかを確かめる</li>
+    </ol>
+    <ol class="steps" start="3" style="counter-reset: st 2">
+      <li>そろったポートを束ねる（summary で <b>P</b>）。STP はポートチャネル（Po1）を<b>1 つのポート</b>として扱う</li>
+      <li>フレームは、アドレスから計算した値（ハッシュ）でメンバーのどれか 1 本に流す。1 本切れたら、残りのリンクに配り直す</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>規格の流れ：802.3ad から 802.1AX へ。束ねても「太い 1 本」にはならない</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:26%">規格</th><th>中身</th></tr>
+        <tr><td>IEEE 802.3ad</td><td>リンクアグリゲーションと LACP を最初に決めた（802.3 の Clause 43）。CCNA の参考書ではこの名前でよく出る</td></tr>
+        <tr><td>IEEE 802.1AX-2008</td><td>802.3 から 802.1 へ移した。技術的な中身は変えていない</td></tr>
+        <tr><td>IEEE 802.1AX-2014</td><td>改訂。2 つの別々のネットワークを、複数の機器で冗長につなぐ <b>DRNI</b> を加えた</td></tr>
+      </table>
+      <div class="cap" style="margin-top:10px">リンクアグリゲーションが前提にすること</div>
+      <ul class="anno" style="font-size:12.5px">
+        <li><b>全二重</b>・<b>1 対 1（ポイントツーポイント）</b>・<b>同じ速度</b>のリンク</li>
+        <li>フレームの形は変えない。ヘッダーも番号も足さない</li>
+        <li>1 つの会話（conversation）のフレームは<b>同じ 1 本</b>で送る → 順番が入れ替わらない、重複しない</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">IEEE 802.3 の資料が書く「できないこと」</div>
+      <table class="mini">
+        <tr><td style="width:46%">1 つの会話の帯域</td><td><b>増えない</b>（1 本分のまま）</td></tr>
+        <tr><td>N 本束ねたときの帯域</td><td>ふつうは N 倍にならない。多くの会話が同時に流れるときだけ使い切れる</td></tr>
+        <tr><td>費用</td><td>N 本分かかる（ポートもケーブルも N 倍）</td></tr>
+      </table>
+      <div class="point warn"><b>本番の引っかけ：</b>「1Gbps を 4 本束ねると、1 台の PC からのファイル転送が 4Gbps になる」は誤り。1 つの通信は 1 本を通る。</div>
+      <div class="point"><b>Cisco の言い方：</b>PAgP は Cisco 独自、LACP は IEEE 802.3ad（いまは 802.1AX）。Catalyst の LACP は他社のスイッチやサーバの NIC とも束ねられる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：メンバーのリンクが切れていくと、Po と帯域はどうなるか</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="ex"><span class="lbl">問題</span>SW1 と SW2 を 1Gbps×4 本の LACP の Po1 で結ぶ。Po1 には <code>port-channel min-links 3</code> を設定した。リンクが 1 本ずつ切れていくとき、Po1 の状態と、使える帯域の合計は？　また、1 台のサーバから 1 台のサーバへの 1 本の TCP の通信は、最大どれだけ出るか。</div>
+      <div class="cap" style="margin-top:10px">解き方の手順</div>
+      <ol class="steps">
+        <li>束ねているリンクの数 × 1Gbps が合計の帯域</li>
+        <li>束ねている数が min-links より少ないと、<b>Po 全体が止まる</b>（summary で M）</li>
+        <li>1 つの通信はハッシュで 1 本に決まるので、上限は 1 本分</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>生きている本数</th><th>Po1</th><th>合計の帯域</th></tr>
+        <tr><td class="t">4</td><td>up（SU）</td><td>4Gbps</td></tr>
+        <tr><td class="t">3</td><td>up（SU）</td><td>3Gbps</td></tr>
+        <tr><td class="x">2</td><td class="x">down（SM）</td><td class="x">0</td></tr>
+        <tr><td class="x">1</td><td class="x">down</td><td class="x">0</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">答え</span>3 本までは Po1 が動き、切れたリンクの通信は残りに配り直される。2 本になると min-links を満たさず Po1 は止まる（STP などのほかの経路に切り替わる）。1 本の TCP の通信は<b>最大 1Gbps</b>。</div>
+      <div class="point"><b>min-links の意味：</b>帯域の足りない Po を使わせず、別の経路に回すための設定。初期値では 1 本でも残れば Po は up。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>LACP と PAgP</h1>
+  <p>束ねてよいかを隣と交渉するプロトコル。標準の LACP と Cisco 独自の PAgP、交渉しない on。モードの組み合わせで束ねられるかが決まる。</p>
+  <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>2.4</span></div>
 </section>
 
 <section class="slide">
   <h1>LACP と PAgP：どちらも「自動で束ねる」ための交渉のプロトコル</h1>
   <table class="vs">
-    <tr><th style="width:24%">比べる点</th><th>LACP</th><th>PAgP</th></tr>
-    <tr><td>規格</td><td><b>IEEE 802.3ad</b>（標準。サーバや他社スイッチとも束ねられる）</td><td><b>Cisco独自</b></td></tr>
+    <tr><th style="width:22%">比べる点</th><th>LACP</th><th>PAgP</th></tr>
+    <tr><td>規格</td><td><b>IEEE 802.3ad</b>（いまは 802.1AX。サーバや他社スイッチとも束ねられる）</td><td><b>Cisco 独自</b></td></tr>
     <tr><td>自分から持ちかける</td><td><b>active</b></td><td><b>desirable</b></td></tr>
     <tr><td>来たら応じるだけ</td><td><b>passive</b></td><td><b>auto</b></td></tr>
-    <tr><td>入れられる本数</td><td>16本（動くのは8本、残り8本は待機＝ホットスタンバイ）</td><td>8本</td></tr>
-    <tr><td>パケットの宛先</td><td>01-80-C2-00-00-02（タイプ 0x8809）</td><td>01-00-0C-CC-CC-CC（CDPと同じアドレス）</td></tr>
-    <tr><td>確かめること</td><td colspan="2" style="text-align:center">速度・デュプレックス・ネイティブVLAN・VLANの範囲・トランクかどうか がそろっているか</td></tr>
-    <tr><td>そのほか</td><td>全二重のポートだけ。サイレントモードはない</td><td>auto／desirable にサイレントモード（non-silent を付けなければサイレント）</td></tr>
+    <tr><td>入れられる本数</td><td>16 本（束ねるのは 8 本まで、残りは待機＝ホットスタンバイ）</td><td>8 本</td></tr>
+    <tr><td>宛先・タイプ</td><td>01-80-C2-00-00-02・EtherType 0x8809（Slow Protocols）・サブタイプ 1</td><td>01-00-0C-CC-CC-CC（CDP と同じ）・SNAP 0x0104</td></tr>
+    <tr><td>送る間隔</td><td colspan="2" style="text-align:center">どちらも、相手を探す間は 1 秒ごと、束ねたあとは 30 秒ごと（Catalyst 6500/4500 の資料）</td></tr>
+    <tr><td>そのほか</td><td>全二重だけ。<code>lacp rate fast</code></td><td>サイレントモード、learn method</td></tr>
   </table>
-  <div class="point warn"><b>混ぜられない：</b>1つのEtherChannelはLACPかPAgPのどちらか。active と desirable は話が通じない。<b>on</b> はどちらも使わない3つ目の方法（次のページ）。</div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（PAgP・LACP・Modes・Configuration Guidelines）／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco Best Practices for Catalyst 6500/4500</a>（PAgP・LACP：アドレスとタイプ、全二重のみ）</div>
+  <div class="point warn"><b>混ぜられない：</b>1 つの EtherChannel は LACP か PAgP のどちらか。<b>on</b> はどちらも使わない 3 つ目の方法。</div>
+</section>
+
+<section class="slide">
+  <h1>モードは 5 つ：channel-group … mode のキーワード</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli">SW1(config)# interface range g1/0/1 - 2
+SW1(config-if-range)# <b>channel-group 1 mode active</b>
+<i>! LACP。Po1 ができる</i>
+SW1(config)# interface range g1/0/3 - 4
+SW1(config-if-range)# <b>channel-group 2 mode desirable</b>
+<i>! PAgP。Po2 ができる</i>
+SW1(config)# interface range g1/0/5 - 6
+SW1(config-if-range)# <b>channel-group 3 mode on</b>
+<i>! 交渉しない。Po3 ができる</i></pre>
+      <div class="point"><b>書き方：</b><code>channel-group 番号 mode {active | passive | desirable [non-silent] | auto [non-silent] | on}</code>。番号は 1〜128。</div>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:22%">モード</th><th style="width:18%">プロトコル</th><th>動き</th></tr>
+        <tr><td><b>active</b></td><td>LACP</td><td>無条件に LACP を始め、自分から LACPDU を送る</td></tr>
+        <tr><td><b>passive</b></td><td>LACP</td><td>LACP の相手が見つかったときだけ応じる</td></tr>
+        <tr><td><b>desirable</b></td><td>PAgP</td><td>無条件に PAgP を始め、自分から持ちかける</td></tr>
+        <tr><td><b>auto</b></td><td>PAgP</td><td>PAgP の相手が見つかったときだけ応じる</td></tr>
+        <tr><td><b>on</b></td><td>なし</td><td>交渉せずに束ねる。相手も on のときだけ使える</td></tr>
+      </table>
+      <div class="point warn"><b>覚え方：</b>持ちかける側は active／desirable、待つ側は passive／auto。LACP は英語の「能動・受動」、PAgP は「望む・おまかせ」。</div>
+      <div class="point"><b>交渉のパケットを送るポート：</b>LACP・PAgP とも、up していて active／passive（desirable／auto）のポートからだけ送受信する。トランクのポートでは、いちばん小さい番号の VLAN で送受信する。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -450,7 +1029,35 @@ CORE-X          Gi1/0/48     101        B,R          ge-0/0/1</pre>
       <div class="point"><b>DTPと似ている：</b>dynamic desirable／dynamic auto（トランクの交渉）と同じ考え方。ただしDTPの auto＋auto はアクセスポートになり、PAgPの auto＋auto は「束ねない」。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（PAgP Modes・LACP Modes・EtherChannel On Mode）。表はその記述からClaudeが組み合わせた</div>
+</section>
+
+<section class="slide">
+  <h1>例題：5 本のリンクのモードから、束ねられるかを読む</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mini">
+        <tr><th style="width:8%">#</th><th>SW1 のモード</th><th>SW2 のモード</th><th style="width:30%">結果</th></tr>
+        <tr><td>1</td><td>active</td><td>passive</td><td><b>束ねる</b>（LACP）</td></tr>
+        <tr><td>2</td><td>passive</td><td>passive</td><td class="x" style="color:#b25000"><b>束ねない</b>：誰も始めない</td></tr>
+        <tr><td>3</td><td>desirable</td><td>auto</td><td><b>束ねる</b>（PAgP）</td></tr>
+        <tr><td>4</td><td>active</td><td>desirable</td><td style="color:#b25000"><b>束ねない</b>：プロトコル違い</td></tr>
+        <tr><td>5</td><td>on</td><td>active</td><td style="color:#b25000"><b>束ねない</b>：on は LACPDU を送らない</td></tr>
+        <tr><td>6</td><td>on</td><td>on</td><td><b>束ねる</b>（交渉なし）</td></tr>
+        <tr><td>7</td><td>active</td><td>設定なし</td><td style="color:#b25000"><b>束ねない</b>：相手は LACP を話さない</td></tr>
+      </table>
+      <div class="mini">#6・#7 は 5 本に加えた比べるための例。</div>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>両側が<b>同じ家族</b>か：LACP（active・passive）／PAgP（desirable・auto）／on</li>
+        <li>同じ家族なら、<b>少なくとも 1 つが持ちかける側</b>（active か desirable）か</li>
+        <li>on は on とだけ</li>
+      </ol>
+      <div class="point warn"><b>#5・#7 のその後：</b>束ねられなかった LACP のポートは、summary で <b>s</b>（suspended）や <b>I</b>（stand-alone）になる（第 7 章）。on の側は束ねたつもりで送るので、片側 on は特に危ない。</div>
+      <div class="point"><b>本番での聞かれ方：</b>「SW2 を passive にした。SW1 をどれにすれば束ねられるか」→ <b>active</b>（on・passive・desirable は不可）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -474,72 +1081,227 @@ CORE-X          Gi1/0/48     101        B,R          ge-0/0/1</pre>
         <li>on でも、速度やデュプレックスがそろわないポートは suspended（一時停止）になる</li>
         <li>使いどころ：相手がLACPもPAgPも話せないとき</li>
       </ul>
-      <div class="point"><b>おすすめ：</b>相手がLACPを話せるなら、両側 active。Best Practicesの推奨も「LACPなら両端 active」。交渉があれば、相手が束ねていないときに束ねずに済む。</div>
+      <div class="point"><b>おすすめ：</b>相手が LACP を話せるなら両側 active。Best Practices も「PAgP も LACP も話せない相手のときだけ on」。交渉があれば、相手が束ねていないときに束ねずに済む。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（EtherChannel On Mode・Caution）／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco Best Practices for Catalyst 6500/4500</a>（LACP active on both ends）</div>
 </section>
 
 <section class="slide">
-  <h1>LACPのくわしい動き：待機・優先度・タイマー・本数</h1>
+  <h1>LACPDU の形：Slow Protocols の上に、自分（Actor）と相手（Partner）の情報</h1>
+  <svg width="856" height="210" viewBox="0 0 856 210">
+    <g font-size="11" text-anchor="middle">
+      <rect x="0" y="8" width="130" height="40" fill="#c9daf2" stroke="#fff"/><text x="65" y="25" fill="#1f3a68" font-weight="700">宛先（6）</text><text x="65" y="41" fill="#1f3a68" font-size="10">01-80-C2-00-00-02</text>
+      <rect x="130" y="8" width="90" height="40" fill="#c9daf2" stroke="#fff"/><text x="175" y="33" fill="#1f3a68">送信元（6）</text>
+      <rect x="220" y="8" width="90" height="40" fill="#e08a2c" stroke="#fff"/><text x="265" y="25" fill="#fff" font-weight="700">タイプ（2）</text><text x="265" y="41" fill="#fff" font-size="10">0x8809</text>
+      <rect x="310" y="8" width="80" height="40" fill="#b25000" stroke="#fff"/><text x="350" y="25" fill="#fff" font-weight="700">Subtype（1）</text><text x="350" y="41" fill="#fff" font-size="10">0x01＝LACP</text>
+      <rect x="390" y="8" width="80" height="40" fill="#b25000" stroke="#fff"/><text x="430" y="25" fill="#fff" font-weight="700">Version（1）</text><text x="430" y="41" fill="#fff" font-size="10">0x01</text>
+      <rect x="470" y="8" width="120" height="40" fill="#1f3a68" stroke="#fff"/><text x="530" y="25" fill="#fff" font-weight="700">Actor（20）</text><text x="530" y="41" fill="#fff" font-size="10">TLV 型 1</text>
+      <rect x="590" y="8" width="120" height="40" fill="#2f5596" stroke="#fff"/><text x="650" y="25" fill="#fff" font-weight="700">Partner（20）</text><text x="650" y="41" fill="#fff" font-size="10">TLV 型 2</text>
+      <rect x="710" y="8" width="146" height="40" fill="#5b80bf" stroke="#fff"/><text x="783" y="25" fill="#fff" font-weight="700">Collector・終わり</text><text x="783" y="41" fill="#fff" font-size="10">型 3（16）・型 0＋予約</text>
+      <line x1="470" y1="48" x2="0" y2="80" stroke="#e08a2c" stroke-dasharray="4 3"/><line x1="590" y1="48" x2="856" y2="80" stroke="#e08a2c" stroke-dasharray="4 3"/>
+      <rect x="0" y="82" width="70" height="46" fill="#1f3a68" stroke="#fff"/><text x="35" y="101" fill="#fff">型・長さ</text><text x="35" y="118" fill="#fff" font-size="10">1・1</text>
+      <rect x="70" y="82" width="120" height="46" fill="#b25000" stroke="#fff"/><text x="130" y="101" fill="#fff" font-weight="700">System Priority</text><text x="130" y="118" fill="#fff" font-size="10">2 バイト</text>
+      <rect x="190" y="82" width="150" height="46" fill="#b25000" stroke="#fff"/><text x="265" y="101" fill="#fff" font-weight="700">System（MAC）</text><text x="265" y="118" fill="#fff" font-size="10">6 バイト</text>
+      <rect x="340" y="82" width="90" height="46" fill="#e08a2c" stroke="#fff"/><text x="385" y="101" fill="#fff" font-weight="700">Key</text><text x="385" y="118" fill="#fff" font-size="10">2 バイト</text>
+      <rect x="430" y="82" width="120" height="46" fill="#2f5596" stroke="#fff"/><text x="490" y="101" fill="#fff" font-weight="700">Port Priority</text><text x="490" y="118" fill="#fff" font-size="10">2 バイト</text>
+      <rect x="550" y="82" width="90" height="46" fill="#2f5596" stroke="#fff"/><text x="595" y="101" fill="#fff" font-weight="700">Port</text><text x="595" y="118" fill="#fff" font-size="10">2 バイト</text>
+      <rect x="640" y="82" width="110" height="46" fill="#5b80bf" stroke="#fff"/><text x="695" y="101" fill="#fff" font-weight="700">State</text><text x="695" y="118" fill="#fff" font-size="10">1 バイト（8 ビット）</text>
+      <rect x="750" y="82" width="106" height="46" fill="#c9daf2" stroke="#fff"/><text x="803" y="108" fill="#1f3a68">予約（3）</text>
+      <text x="230" y="150" fill="#b25000" font-weight="700">システム ID ＝ priority ＋ MAC（8 バイト）</text>
+      <text x="540" y="150" fill="#1f3a68" font-weight="700">ポート ID ＝ priority ＋ 番号</text>
+      <text x="428" y="176" fill="#6e6e73">（　）内はバイト。Actor と Partner は同じ並び。宛先から終わりの予約までで 124 バイト（FCS を除く）</text>
+      <text x="428" y="198" fill="#6e6e73">Partner 欄には「相手から聞いた相手の情報」を書いて返す → 両側が同じ認識になったかを確かめ合える</text>
+    </g>
+  </svg>
+  <div class="cols3" style="margin-top:4px">
+    <div class="ex"><span class="lbl">Slow Protocols</span>0x8809 は LACP などの「遅いプロトコル」用。宛先 01-80-C2-00-00-02 はブリッジが中継しない範囲</div>
+    <div class="ex"><span class="lbl">Key</span>束ねてよいポートのまとまりを表す番号。速度などの性質と設定から決まる（show lacp の Admin key・Oper key）</div>
+    <div class="ex"><span class="lbl">State</span>8 個の印（次のページ）。show lacp の State 列に 16 進で出る</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>LACP の State の 8 ビットと、例題：0x3D を読む</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mini">
+        <tr><th style="width:9%">bit</th><th style="width:30%">名前</th><th>1 のとき</th><th>0 のとき</th></tr>
+        <tr><td>0</td><td>LACP_Activity</td><td><b>active</b></td><td>passive</td></tr>
+        <tr><td>1</td><td>LACP_Timeout</td><td>short（fast）</td><td>long（normal）</td></tr>
+        <tr><td>2</td><td>Aggregation</td><td>束ねてよい</td><td>単独でしか使えない</td></tr>
+        <tr><td>3</td><td>Synchronization</td><td>正しいグループに入った</td><td>まだ</td></tr>
+        <tr><td>4</td><td>Collecting</td><td>受信してよい</td><td>しない</td></tr>
+        <tr><td>5</td><td>Distributing</td><td>送信してよい</td><td>しない</td></tr>
+        <tr><td>6</td><td>Defaulted</td><td><b>相手の LACPDU が来ず、既定値を使用</b></td><td>相手から受けた</td></tr>
+        <tr><td>7</td><td>Expired</td><td>受信の状態が期限切れ</td><td>―</td></tr>
+      </table>
+      <div class="mini">bit 7 が最上位。16 進 2 けたの右のけたが bit 3〜0、左のけたが bit 7〜4。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span><code>show lacp neighbor</code> の State 列が <b>0x3D</b>。相手のポートはどんな状態か。</div>
+      <ol class="steps">
+        <li>0x3D ＝ 0011 1101（左のけた 3＝0011、右のけた D＝1101）</li>
+        <li>右から bit 0：<b>1</b> active、bit 1：0 long、bit 2：<b>1</b> 束ねてよい、bit 3：<b>1</b> 同期済み</li>
+        <li>bit 4・5：<b>1・1</b> 受信も送信もしている、bit 6・7：0・0</li>
+      </ol>
+      <div class="ex"><span class="lbl">答え</span>active・normal（30 秒）で、束ねられて送受信中。正常。</div>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:18%"><b>0x3F</b></td><td>正常で、<code>lacp rate fast</code>（bit 1＝1）</td></tr>
+        <tr><td><b>0x3C</b></td><td>正常で、<b>passive</b>（bit 0＝0）</td></tr>
+        <tr><td><b>0x45</b></td><td>0100 0101：active だが同期せず Defaulted ＝ 相手の LACPDU が来ていない</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>LACP のくわしい動き：待機・優先度・タイマー・本数</h1>
   <table>
-    <tr><th style="width:22%">項目</th><th>中身</th><th style="width:28%">コマンドと初期値</th></tr>
-    <tr><td>ホットスタンバイ</td><td>8本を超えたポートは<b>待機</b>。動いているリンクが切れると代わりに入る。summary では <b>H</b></td><td>16本まで設定できる</td></tr>
-    <tr><td>システムプライオリティ</td><td>どちらのスイッチが「使うポート」を決めるか。<b>小さいほうが優先</b>。MACアドレスと合わせてシステムID</td><td><code>lacp system-priority</code>　32768</td></tr>
-    <tr><td>ポートプライオリティ</td><td>どのポートを束ね、どれを待機にするか。<b>小さいほうが優先</b>して束ねられる</td><td><code>lacp port-priority</code>（インタフェース）</td></tr>
-    <tr><td>lacp rate</td><td>LACPのパケットの間隔。fast＝1秒、normal＝30秒。タイムアウトはその<b>3倍</b>（3秒／90秒）</td><td><code>lacp rate fast</code>　normal</td></tr>
-    <tr><td>max-bundle</td><td>束ねる本数の上限。超えたポートは待機</td><td><code>lacp max-bundle 3</code></td></tr>
-    <tr><td>min-links</td><td>束ねた本数がこれより少ないと<b>Po全体を止める</b>（帯域不足のPoを使わせない）</td><td><code>port-channel min-links 2</code></td></tr>
+    <tr><th style="width:22%">項目</th><th>中身</th><th style="width:30%">コマンドと既定値</th></tr>
+    <tr><td>ホットスタンバイ</td><td>同じ種類のポートを <b>16 本</b>まで入れられ、束ねるのは <b>8 本</b>まで。残りは<b>待機</b>（summary で <b>H</b>）。動いているリンクが切れると、すぐ待機のリンクに切り替わる</td><td>―</td></tr>
+    <tr><td>システムプライオリティ</td><td>どちらのスイッチが「どのポートを使うか」を決めるか。<b>小さいほうが決める</b>。同じなら MAC（システム ID）の小さいほう</td><td><code>lacp system-priority</code>　1〜65535、既定 <b>32768</b></td></tr>
+    <tr><td>ポートプライオリティ</td><td>決める側のスイッチが、どのポートを束ね、どれを待機にするか。<b>小さいほうが優先</b>して束ねられる</td><td><code>lacp port-priority</code>　1〜65535、既定 <b>32768</b></td></tr>
+    <tr><td>lacp rate</td><td>相手に送ってほしい LACPDU の間隔。normal＝束ねたあと 30 秒ごと、fast＝1 秒ごと</td><td><code>lacp rate fast</code>　既定 normal</td></tr>
+    <tr><td>max-bundle</td><td>束ねる本数の上限。超えたポートは待機</td><td><code>lacp max-bundle</code>　1〜8、既定 8</td></tr>
+    <tr><td>min-links</td><td>束ねた本数がこれより少ないと <b>Po 全体を止める</b>（M）。max-bundle より小さくする</td><td><code>port-channel min-links</code>　2〜8</td></tr>
   </table>
-  <div class="point"><b>「小さいほうが勝つ」でそろえて覚える：</b>LACPのシステム／ポートプライオリティとSTPのブリッジプライオリティは小さいほうが優先。OSPFのDRの選出（プライオリティもルータIDも大きいほうが勝つ）は逆なので注意。</div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（LACP and Link Redundancy・Default EtherChannel Configuration・Configuring the LACP System Priority / Hot-Standby Ports）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Command Reference「lacp rate」「lacp port-priority」</a></div>
+  <div class="point"><b>「小さいほうが勝つ」でそろえて覚える：</b>LACP のシステム／ポートプライオリティと STP のブリッジプライオリティは小さいほうが優先。<b>PAgP の port priority は逆</b>（大きいほうが選ばれやすい、既定 128）。</div>
+</section>
+
+<section class="slide">
+  <h1>例題：LACP の priority から、束ねるポートと待機のポートを決める</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="ex"><span class="lbl">問題</span>SW1 と SW2 を 6 本で結び、両側 active で Po1 に入れた。両側とも <code>lacp max-bundle 4</code>。どのポートが束ねられ（P）、どれが待機（H）になるか。</div>
+      <table class="mini" style="margin-top:8px">
+        <tr><th></th><th>SW1</th><th>SW2</th></tr>
+        <tr><td>system-priority</td><td><b>100</b></td><td>32768（既定）</td></tr>
+        <tr><td>port-priority 100</td><td>Gi1/0/1・1/0/2</td><td>Gi1/0/5・1/0/6</td></tr>
+        <tr><td>port-priority 200</td><td>Gi1/0/3・1/0/4</td><td>―</td></tr>
+        <tr><td>32768（既定）</td><td>Gi1/0/5・1/0/6</td><td>Gi1/0/1〜1/0/4</td></tr>
+      </table>
+      <div class="mini">配線は SW1 の Gi1/0/n ⇔ SW2 の Gi1/0/n。</div>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li><b>決める側</b>を選ぶ：system-priority の小さい <b>SW1</b>（100 ＜ 32768）</li>
+        <li>SW1 の port-priority の<b>小さい順</b>に 4 本：100 の Gi1/0/1・1/0/2、200 の Gi1/0/3・1/0/4</li>
+        <li>SW2 の port-priority は使わない。SW2 は SW1 の選んだリンクに合わせる</li>
+      </ol>
+      <div class="ex"><span class="lbl">答え</span>束ねる：<b>Gi1/0/1〜1/0/4</b>（両側とも P）／待機：<b>Gi1/0/5・1/0/6</b>（H）。Gi1/0/1 が切れると、待機の 1 本が代わりに入る。</div>
+      <div class="point warn"><b>ひっかけ：</b>SW2 で Gi1/0/5・1/0/6 を 100 にしても効かない。決めるのは system-priority の小さい側だけ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>PAgP のくわしい動き：サイレントモード・learn method・port priority</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">項目</th><th>中身</th></tr>
+        <tr><td>サイレントモード</td><td>auto・desirable に <code>non-silent</code> を付けなければ<b>サイレント</b>。相手から PAgP が来なくても、ポートを使えるようにする（PAgP を話さず、ほとんど送ってこない機器向け）</td></tr>
+        <tr><td>non-silent</td><td>相手も PAgP を話す Cisco 機器のときに付ける</td></tr>
+        <tr><td>learn method</td><td>MAC アドレスを Po（aggregation-port、既定）で学ぶか、物理ポート（physical-port）で学ぶか。<b>両端でそろえる</b></td></tr>
+        <tr><td>port priority</td><td>0〜255、既定 128。<b>大きいほど</b>送るポートに選ばれやすい（physical-port のとき）</td></tr>
+        <tr><td>そろえる設定</td><td>LACP と同じ：速度・デュプレックス・ネイティブ VLAN・VLAN の範囲・トランクかどうか</td></tr>
+      </table>
+<pre class="cli" style="margin-top:8px">SW1(config-if)# channel-group 2 mode desirable <b>non-silent</b>
+SW1(config-if)# <b>pagp learn-method physical-port</b>
+SW1(config-if)# <b>pagp port-priority 200</b></pre>
+    </div>
+    <div>
+      <div class="cap">Cisco の Best Practices の推奨</div>
+      <table class="mini">
+        <tr><th style="width:36%">相手</th><th>すすめる設定</th></tr>
+        <tr><td>Cisco のスイッチどうし</td><td>PAgP の desirable－desirable</td></tr>
+        <tr><td>PAgP がなく LACP がある</td><td>LACP の <b>active－active</b></td></tr>
+        <tr><td>どちらもない</td><td>on（両側）</td></tr>
+      </table>
+      <div class="point"><b>いまの実務：</b>他社やサーバと共通に使える LACP の active－active が多い。CCNA の出題範囲も「(LACP)」と書く。</div>
+      <div class="point warn"><b>発展：</b>PAgP は StackWise Virtual の dual-active の検出（enhanced PAgP）にも使われる（第 8 章）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第3章</div>
-  <h1>EtherChannelの設定と確認</h1>
-  <p>レイヤ2ならスイッチポートのまま、レイヤ3なら no switchport にしてPoにIPアドレス。確認は show etherchannel summary。</p>
+  <div class="k">第5章</div>
+  <h1>EtherChannel の設定と確認</h1>
+  <p>レイヤ 2 ならスイッチポートのまま、レイヤ 3 なら no switchport にして Po に IP アドレス。確認は show etherchannel summary と show lacp。</p>
   <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>2.4</span></div>
 </section>
 
 <section class="slide">
-  <h1>レイヤ2 EtherChannel とレイヤ3 EtherChannel の設定</h1>
+  <h1>設定例：2 台を LACP のトランクの EtherChannel でつなぐ（両側）</h1>
   <div class="cols">
     <div>
-      <div class="cap">レイヤ2（トランクとして使う）</div>
+      <div class="cap">SW1</div>
 <pre class="cli">SW1(config)# interface range g1/0/1 - 2
 SW1(config-if-range)# <b>channel-group 1 mode active</b>
-<i>! Po1 が自動で作られる</i>
-SW1(config)# interface <b>port-channel 1</b>
+SW1(config-if-range)# exit
+SW1(config)# interface port-channel 1
 SW1(config-if)# switchport mode trunk
 SW1(config-if)# switchport trunk native vlan 99
 SW1(config-if)# switchport trunk allowed vlan 10,20,99</pre>
-      <ul class="anno">
-        <li>トランクの設定は Po に入れる → 全メンバーにそろう</li>
-        <li>束ねるポートは全部アクセス（同じVLAN）か全部トランク</li>
-      </ul>
+      <div class="cap" style="margin-top:8px">SW2（相手の番号は違ってよい）</div>
+<pre class="cli">SW2(config)# interface range g1/0/23 - 24
+SW2(config-if-range)# <b>channel-group 5 mode passive</b>
+SW2(config)# interface port-channel 5
+SW2(config-if)# switchport mode trunk
+SW2(config-if)# switchport trunk native vlan 99
+SW2(config-if)# switchport trunk allowed vlan 10,20,99</pre>
     </div>
     <div>
-      <div class="cap">レイヤ3（ルーティングに使う）</div>
-<pre class="cli">L3SW(config)# interface <b>port-channel 10</b>
-L3SW(config-if)# <b>no switchport</b>
-L3SW(config-if)# <b>ip address 10.0.0.1 255.255.255.252</b>
-L3SW(config)# interface range g1/0/23 - 24
-L3SW(config-if-range)# <b>no switchport</b>
-L3SW(config-if-range)# no ip address
-L3SW(config-if-range)# <b>channel-group 10 mode active</b></pre>
-      <ul class="anno">
-        <li>IPアドレスは<b>Poに付ける</b>。物理ポートには付けない</li>
-        <li>物理ポートも <code>no switchport</code>（レイヤをそろえる）</li>
-        <li>show etherchannel summary で Po10(<b>RU</b>)：R＝レイヤ3</li>
-      </ul>
+      <ol class="steps">
+        <li><b>先に配線を確かめる</b>：<code>show cdp neighbors</code> で、SW1 の Gi1/0/1・1/0/2 の先が SW2 の Gi1/0/23・1/0/24 か</li>
+        <li>物理ポートに <code>channel-group</code>。レイヤ 2 では <b>Po が自動で作られ</b>、最初のポートの設定を受け継ぐ</li>
+        <li>トランク・ネイティブ VLAN・許可 VLAN は <b>Po に入れる</b> → メンバーにそろって入る</li>
+        <li>確かめる：<code>show etherchannel summary</code>（SU と P）、<code>show interfaces trunk</code>（Po1 がトランク）</li>
+      </ol>
+      <div class="point"><b>Po の番号は両側で別でよい：</b>番号はその機器の中だけの名前。SW1 の Po1 と SW2 の Po5 がつながってよい。</div>
+      <div class="point warn"><b>ひっかけ：</b>SW1 も passive にすると束ねられない。片方は active に。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（Configuring Layer 2 EtherChannels・Configuring Layer 3 EtherChannels・Layer 3 EtherChannel Configuration Guidelines）</div>
 </section>
 
 <section class="slide">
-  <h1>束ねるには設定をそろえる。そろわないポートは外される</h1>
+  <h1>レイヤ 3 EtherChannel：IP は Po に。レイヤ 2 との違い</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">構成ガイドの手順（L3SW 側）</div>
+<pre class="cli">L3SW(config)# <b>interface port-channel 10</b>
+L3SW(config-if)# <b>no switchport</b>
+L3SW(config-if)# <b>ip address 10.0.0.1 255.255.255.252</b>
+L3SW(config)# interface range g1/0/23 - 24
+L3SW(config-if-range)# <b>no ip address</b>
+L3SW(config-if-range)# <b>no switchport</b>
+L3SW(config-if-range)# <b>channel-group 10 mode active</b>
+L3SW# show etherchannel 10 summary   <i>! Po10(RU)</i>
+L3SW# show ip interface brief         <i>! Port-channel10 up</i></pre>
+      <ul class="anno">
+        <li>物理ポートには IP を付けない（no ip address）。レイヤ 3 にする（no switchport）</li>
+        <li>Po は<b>手で先に作る</b>（interface port-channel ＋ no switchport）のが構成ガイドの手順</li>
+        <li>相手はルータ・L3 スイッチ。相手の Po に同じサブネットの IP</li>
+      </ul>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:26%">比べる点</th><th>レイヤ 2 EC</th><th>レイヤ 3 EC</th></tr>
+        <tr><td>Po の作り方</td><td>channel-group で<b>自動</b></td><td><code>interface port-channel</code> で<b>手で</b>作る</td></tr>
+        <tr><td>Po に入れる設定</td><td>switchport（access／trunk・VLAN）</td><td><code>no switchport</code>・<b>IP アドレス</b></td></tr>
+        <tr><td>summary の印</td><td><b>S</b>（Layer2）</td><td><b>R</b>（Layer3）</td></tr>
+        <tr><td>STP</td><td>Po が 1 つのポートとして参加</td><td>ルーテッドポートなので STP の外</td></tr>
+        <tr><td>使いどころ</td><td>アクセス ⇔ ディストリビューション</td><td>ディストリビューション ⇔ コア、ルータとの接続</td></tr>
+      </table>
+      <div class="point warn"><b>本番のひっかけ：</b>「物理ポートそれぞれに IP を付ける」は誤り。IP は<b>ポートチャネルの論理インタフェース</b>に 1 つ。</div>
+      <div class="point"><b>ルーティングとの関係：</b>OSPF などから見ても Po10 は 1 本のインタフェース。1 本切れても隣接は落ちず、帯域だけ減る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>束ねるには設定をそろえる。そろわないポートは suspended になる</h1>
   <div class="cols">
     <div>
       <table>
@@ -548,7 +1310,7 @@ L3SW(config-if-range)# <b>channel-group 10 mode active</b></pre>
         <tr><td>アクセスかトランクか</td><td>束ねられない</td></tr>
         <tr><td>アクセスVLAN</td><td>違うVLANのポートは束ねられない</td></tr>
         <tr><td>ネイティブVLAN</td><td>違うと束ねられない（構成ガイド）</td></tr>
-        <tr><td>許可VLANの範囲</td><td>違うと、PAgP・LACPでも束ねられない</td></tr>
+        <tr><td>許可VLANの範囲</td><td>トランクの全ポートで同じにする</td></tr>
         <tr><td>レイヤ2かレイヤ3か</td><td>混ぜられない</td></tr>
       </table>
     </div>
@@ -565,11 +1327,10 @@ L3SW(config-if-range)# <b>channel-group 10 mode active</b></pre>
       <div class="point"><b>実務のコツ：</b>まず物理ポートを default interface で初期化してから束ね、細かい設定は Po で入れる。食い違いが起きにくい。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（Restrictions・EtherChannel Configuration Guidelines・Layer 2 EtherChannel Configuration Guidelines）。「実務のコツ」はClaudeの補足</div>
 </section>
 
 <section class="slide">
-  <h1>show etherchannel summary は「Poの印」と「ポートの印」を読む</h1>
+  <h1>show etherchannel summary は「Po の印」と「ポートの印」を読む</h1>
   <div class="cols wide-r">
     <div>
 <pre class="cli small">SW1# show etherchannel summary
@@ -577,27 +1338,133 @@ Flags:  D - down        P - bundled in port-channel
         I - stand-alone s - suspended
         H - Hot-standby (LACP only)
         R - Layer3      S - Layer2
-        U - in use      M - not in use, minimum links not met
+        U - in use      f - failed to allocate aggregator
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+        A - formed by Auto LAG
+
+Number of channel-groups in use: 4
+Number of aggregators:           4
 
 Group  Port-channel  Protocol    Ports
-------+-------------+-----------+------------------------
+------+-------------+-----------+--------------------------
 1      Po1(<span class="hl">SU</span>)       LACP      Gi1/0/1(<span class="hl">P</span>)  Gi1/0/2(<span class="hl">P</span>)
-2      Po2(<span class="hl">SD</span>)       LACP      Gi1/0/3(<span class="hl">I</span>)  Gi1/0/4(<span class="hl">I</span>)
+2      Po2(<span class="hl">SD</span>)       LACP      Gi1/0/3(<span class="hl">s</span>)  Gi1/0/4(<span class="hl">s</span>)
 3      Po3(<span class="hl">SU</span>)       PAgP      Gi1/0/5(P)  Gi1/0/6(<span class="hl">s</span>)
 10     Po10(<span class="hl">RU</span>)      LACP      Gi1/0/23(P) Gi1/0/24(P)</pre>
     </div>
     <div>
       <table class="mini">
         <tr><th>行</th><th>読み方</th></tr>
-        <tr><td>Po1(SU)</td><td>レイヤ2・使用中。2本とも束ねられて<b>正常</b></td></tr>
-        <tr><td>Po2(SD)</td><td>Poがダウン。2本とも<b>I（単独）</b>→ 相手にEtherChannelの設定がない、passive どうし など</td></tr>
-        <tr><td>Po3</td><td>Gi1/0/6 が <b>s（一時停止）</b>→ 速度・VLANなどの食い違い</td></tr>
-        <tr><td>Po10(RU)</td><td>レイヤ3・使用中</td></tr>
+        <tr><td>Po1(SU)</td><td>レイヤ 2・使用中。2 本とも P で<b>正常</b></td></tr>
+        <tr><td>Po2(SD)</td><td>Po がダウン。2 本とも <b>s（suspended）</b>→ 相手が LACP を話していない（設定がない・on・PAgP）など</td></tr>
+        <tr><td>Po3</td><td>Gi1/0/6 だけ <b>s</b> → そのポートだけ速度・VLAN・トランクの設定が違う</td></tr>
+        <tr><td>Po10(RU)</td><td>レイヤ 3・使用中</td></tr>
       </table>
-      <div class="point"><b>次に見るもの：</b><code>show etherchannel port-channel</code>（Poのくわしい状態）、<code>show lacp neighbor</code>（相手のLACP）、<code>show interfaces trunk</code>（Po1 のトランク）。</div>
+      <div class="point"><b>Po の印は 2 文字：</b>1 文字目がレイヤ（S＝L2、R＝L3）、2 文字目が状態（U＝使用中、D＝ダウン、M＝min-links 不足）。<b>ポートの印</b>は P・I・s・H・D など。</div>
+      <div class="point warn"><b>Catalyst 9300 で多い形：</b>相手から LACP の応答がないと、ポートは <b>s</b> になる（構成ガイド）。古い機種や設定によっては I（stand-alone）で出る（第 7 章）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（Monitoring・Configuration Examples の show etherchannel summary の Flags）。出力の例はその書式に沿ってClaudeが書いた</div>
+</section>
+
+<section class="slide">
+  <h1>summary の印を全部読む：Po の印とポートの印</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ポートの印</div>
+      <table class="mini">
+        <tr><th style="width:10%">印</th><th style="width:34%">原文</th><th>意味・よくある原因</th></tr>
+        <tr><td class="t"><b>P</b></td><td>bundled in port-channel</td><td>束ねられて通信に使われている（<b>正常</b>）</td></tr>
+        <tr><td><b>I</b></td><td>stand-alone</td><td>束ねずに単独のポートとして動いている</td></tr>
+        <tr><td><b>s</b></td><td>suspended</td><td>一時停止。設定の食い違い、相手が LACP を返さない</td></tr>
+        <tr><td><b>H</b></td><td>Hot-standby (LACP only)</td><td>LACP の待機（max-bundle・8 本を超えた分）</td></tr>
+        <tr><td><b>D</b></td><td>down</td><td>リンクがダウン（ケーブル・shutdown）</td></tr>
+        <tr><td>u</td><td>unsuitable for bundling</td><td>束ねるのに向かない設定（例：ほかの機能と両立しない）</td></tr>
+        <tr><td>w</td><td>waiting to be aggregated</td><td>束ねる途中で待っている</td></tr>
+        <tr><td>d</td><td>default port</td><td>既定のポート</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">Po の印（2 文字）</div>
+      <table class="mini">
+        <tr><th style="width:10%">印</th><th style="width:40%">原文</th><th>意味</th></tr>
+        <tr><td><b>S</b></td><td>Layer2</td><td>レイヤ 2 EtherChannel</td></tr>
+        <tr><td><b>R</b></td><td>Layer3</td><td>レイヤ 3 EtherChannel</td></tr>
+        <tr><td><b>U</b></td><td>in use</td><td>使用中（正常）</td></tr>
+        <tr><td><b>D</b></td><td>down</td><td>ダウン（束ねたポートが 1 つもない）</td></tr>
+        <tr><td><b>M</b></td><td>not in use, minimum links not met</td><td>min-links に足りず止めている</td></tr>
+        <tr><td>f</td><td>failed to allocate aggregator</td><td>集約の資源を割り当てられない</td></tr>
+        <tr><td>A</td><td>formed by Auto LAG</td><td>Auto-LAG が自動で作った</td></tr>
+      </table>
+      <div class="point warn"><b>大文字・小文字に注意：</b><b>S</b>＝Layer2（Po の印）と <b>s</b>＝suspended（ポートの印）、<b>U</b>＝in use と <b>u</b>＝unsuitable、<b>D</b>＝down と <b>d</b>＝default port。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show lacp で、相手の LACP が見えているかを確かめる</h1>
+<pre class="cli small">SW1# show lacp 1 neighbor
+Flags:  S - Device is sending Slow LACPDUs   F - Device is sending Fast LACPDUs
+        A - Device is in Active mode         P - Device is in Passive mode
+
+Channel group 1 neighbors
+                  LACP port                     Admin  Oper   Port    Port
+Port      Flags   Priority  Dev ID          Age  key    Key    Number  State
+Gi1/0/1   <span class="hl">SA</span>      32768     <span class="hl">f04a.0205.d600</span>  12s  0x0    0x1    0x102   <span class="hl">0x3D</span>
+SW1# show lacp sys-id
+<span class="hl">32765,0002.4b29.3a00</span></pre>
+  <div class="cols" style="margin-top:8px">
+    <table class="mini">
+      <tr><th style="width:26%">項目</th><th>読み方</th></tr>
+      <tr><td>Flags SA</td><td>相手は Slow（30 秒）で送り、Active モード</td></tr>
+      <tr><td>Dev ID</td><td>相手のシステムの MAC。全メンバーで<b>同じ</b>なら同じ機器とつながっている</td></tr>
+      <tr><td>Age・Oper Key</td><td>最後に受けてからの秒数・相手が実際に使うキー</td></tr>
+      <tr><td>Port State</td><td>相手の State の 8 ビット。0x3D は正常（第 4 章）</td></tr>
+      <tr><td>sys-id</td><td>自分のシステム ID ＝ <b>priority ＋ MAC</b></td></tr>
+    </table>
+    <div>
+      <div class="point" style="margin-top:0"><b>ほかの show：</b><code>show lacp internal</code>（自分の側の State と、bndl＝束ねた などの状態）、<code>show lacp counters</code>（送受信した LACPDU の数）、<code>show etherchannel port-channel</code>（Po ごとのくわしい状態）。</div>
+      <div class="point warn"><b>neighbor に何も出ない：</b>相手から LACPDU が来ていない → 相手が LACP でない・on・設定なし。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：show etherchannel summary から状態と次の手を読む</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">SW1# show etherchannel summary
+（Flags の行は省略）
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+-------------------------------------
+1      Po1(SU)       LACP        Gi1/0/1(P)  Gi1/0/2(P)  Gi1/0/3(D)
+2      Po2(SM)       LACP        Gi1/0/5(P)  Gi1/0/6(D)  Gi1/0/7(D)
+3      Po3(SU)       LACP        Gi1/0/9(P)  Gi1/0/10(P) Gi1/0/11(H)
+4      Po4(SD)       -           Gi1/0/13(D) Gi1/0/14(D)
+5      Po5(RU)       LACP        Gi1/0/15(P) Gi1/0/16(s)</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問題</span>Po1〜Po5 それぞれの状態を説明し、確かめるべきことを 1 つずつ挙げよ。Po2 には min-links 2 を設定してある。</div>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:14%">Po</th><th>読み</th><th style="width:36%">次の手</th></tr>
+        <tr><td>Po1</td><td>L2・使用中。Gi1/0/3 はリンクダウン、残り 2 本で通信</td><td>Gi1/0/3 のケーブル・shutdown</td></tr>
+        <tr><td>Po2</td><td>束ねたのが 1 本で min-links 2 に足りず <b>Po ごと止めている</b></td><td>Gi1/0/6・1/0/7 を戻す</td></tr>
+        <tr><td>Po3</td><td>正常。Gi1/0/11 は <b>LACP の待機</b>（max-bundle 2 など）</td><td>意図どおりならそのまま</td></tr>
+        <tr><td>Po4</td><td>Protocol が「-」＝<b>on</b> モード。全ポート down</td><td>物理の接続</td></tr>
+        <tr><td>Po5</td><td>L3・使用中。Gi1/0/16 が <b>suspended</b></td><td>そのポートの速度・デュプレックス・設定の違い</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>H は異常ではない。Po が U なら、待機のポートがあっても通信は正常。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>負荷分散とハッシュ</h1>
+  <p>どのフレームをどのリンクに流すかは、アドレスから計算した値（ハッシュ）で決まる。同じ組み合わせはいつも同じリンク。方式の選び方で偏りが変わる。</p>
+  <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>2.4</span></div>
 </section>
 
 <section class="slide">
@@ -636,7 +1503,31 @@ SW1# show etherchannel load-balance</pre>
       <div class="point"><b>グローバル設定：</b>方式はその機器の<b>全部のEtherChannel</b>に効く。相手のスイッチと同じにする必要はない（それぞれが自分の送る向きを決める）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（Load-Balancing and Forwarding Methods・Default EtherChannel Configuration・Configuring EtherChannel Load-Balancing）／ Best Practices for Catalyst 6500/4500（no misordering of frames）</div>
+</section>
+
+<section class="slide">
+  <h1>負荷分散の方式：port-channel load-balance のキーワード</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:38%">キーワード</th><th>何で決めるか</th></tr>
+        <tr><td><code>src-mac</code></td><td>送信元 MAC。<b>Catalyst 9300 の既定値</b></td></tr>
+        <tr><td><code>dst-mac</code>／<code>src-dst-mac</code></td><td>宛先 MAC／送信元と宛先の MAC</td></tr>
+        <tr><td><code>src-ip</code>／<code>dst-ip</code>／<code>src-dst-ip</code></td><td>IP アドレス（送信元／宛先／両方）</td></tr>
+        <tr><td><code>src-port</code>／<code>dst-port</code>／<code>src-dst-port</code></td><td>TCP・UDP のポート番号</td></tr>
+        <tr><td><code>src-mixed-ip-port</code> など</td><td>IP アドレスとポート番号を混ぜる（src／dst／src-dst）</td></tr>
+        <tr><td><code>extended</code></td><td>いくつかの方式を組み合わせる（dst-ip・dst-mac・dst-port・ipv6-label・l3-proto・src-ip・src-mac・src-port から選ぶ）</td></tr>
+      </table>
+<pre class="cli" style="margin-top:8px">SW1(config)# <b>port-channel load-balance src-dst-ip</b>
+SW1(config)# port-channel load-balance extended src-ip dst-ip l3-proto
+SW1# <b>show etherchannel load-balance</b></pre>
+    </div>
+    <div>
+      <div class="point" style="margin-top:0"><b>グローバル設定：</b>選んだ方式は、その機器の<b>全部の EtherChannel</b> に効く。Po ごとには変えられない。</div>
+      <div class="point"><b>相手とそろえなくてよい：</b>負荷分散は「自分が送る向き」の決め方。SW1 は src-dst-ip、SW2 は src-mac でも束ねられる。</div>
+      <div class="point warn"><b>本番の問われ方：</b>「既定値は？」→ <b>src-mac</b>（Catalyst 9300）。「方式を変えるコマンドは？」→ グローバルの <code>port-channel load-balance</code>（インタフェースではない）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -670,68 +1561,527 @@ SW1# show etherchannel load-balance</pre>
       <div class="point warn"><b>本番の引っかけ：</b>「EtherChannelにすれば1台のPCからの1つの転送も4倍速くなる」は誤り。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Configuring EtherChannels</a>（Load-Balancing Advantages：ルータの例と「宛先が1つのMACなら dst-mac は常に同じリンク」）。図はその説明からClaudeが描いた</div>
 </section>
 
 <section class="slide">
-  <h1>EtherChannelができないときに確かめる順番</h1>
+  <h1>ハッシュのしくみ：0〜7 の 8 つの値を、リンクに配っておく</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="260" viewBox="0 0 400 260">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="20" width="110" height="50" rx="6" fill="#5b80bf"/><text x="65" y="41" fill="#fff" font-weight="700">フレーム</text><text x="65" y="58" fill="#fff" font-size="10">送信元・宛先…</text>
+          <rect x="140" y="20" width="100" height="50" rx="6" fill="#1f3a68"/><text x="190" y="41" fill="#fff" font-weight="700">ハッシュ</text><text x="190" y="58" fill="#fff" font-size="10">0〜7 の値</text>
+          <line x1="120" y1="45" x2="140" y2="45" stroke="#1f3a68" stroke-width="2"/>
+          <g font-size="10.5">
+            <rect x="270" y="8" width="26" height="24" fill="#c9daf2"/><text x="283" y="25" fill="#1f3a68">0</text>
+            <rect x="300" y="8" width="26" height="24" fill="#c9daf2"/><text x="313" y="25" fill="#1f3a68">4</text><text x="355" y="25" fill="#1f3a68">→ リンク 1</text>
+            <rect x="270" y="38" width="26" height="24" fill="#c9daf2"/><text x="283" y="55" fill="#1f3a68">1</text>
+            <rect x="300" y="38" width="26" height="24" fill="#c9daf2"/><text x="313" y="55" fill="#1f3a68">5</text><text x="355" y="55" fill="#1f3a68">→ リンク 2</text>
+            <rect x="270" y="68" width="26" height="24" fill="#c9daf2"/><text x="283" y="85" fill="#1f3a68">2</text>
+            <rect x="300" y="68" width="26" height="24" fill="#c9daf2"/><text x="313" y="85" fill="#1f3a68">6</text><text x="355" y="85" fill="#1f3a68">→ リンク 3</text>
+            <rect x="270" y="98" width="26" height="24" fill="#c9daf2"/><text x="283" y="115" fill="#1f3a68">3</text>
+            <rect x="300" y="98" width="26" height="24" fill="#c9daf2"/><text x="313" y="115" fill="#1f3a68">7</text><text x="355" y="115" fill="#1f3a68">→ リンク 4</text>
+          </g>
+          <line x1="240" y1="45" x2="268" y2="45" stroke="#1f3a68" stroke-width="2"/>
+          <text x="200" y="150" fill="#1f3a68" font-weight="700">4 本なら 1 本に 2 つずつ（2:2:2:2）</text>
+          <rect x="10" y="168" width="380" height="84" rx="6" fill="#e8eef8"/>
+          <text x="200" y="190" fill="#1d1d1f">値の配り方は機器が決める（図は一例）</text>
+          <text x="200" y="210" fill="#1d1d1f">同じアドレスの組み合わせ → いつも同じ値 → 同じリンク</text>
+          <text x="200" y="230" fill="#b25000" font-weight="700">リンクが 1 本切れたら、その値を残りに配り直す</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ul class="anno" style="font-size:12.5px">
+        <li>Cisco の技術文書：Cisco 独自のハッシュは <b>0〜7 の値</b>を出し、各ポートが決まった数の値を受け持つ。ハッシュの計算そのものは設定で変えられない</li>
+        <li>変えられるのは「<b>どのアドレスを入れるか</b>」（負荷分散の方式）だけ</li>
+        <li>同じアドレスと同じ通信の情報なら、いつも同じポートになる → <b>フレームの順番が入れ替わらない</b></li>
+        <li>IEEE 802.3ad も「1 つの会話は 1 本で送り、順番を乱さない・重複させない」ことを求めている</li>
+      </ul>
+      <div class="point warn"><b>ひっかけ：</b>「ラウンドロビン（1 フレームずつ順番）で配る」は誤り。順番が入れ替わるので、EtherChannel はフレームごとの順番配りをしない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ハッシュの模型で、どのリンクを通るかを計算する</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="ex"><span class="lbl">模型</span>本物の計算は Cisco 独自で公開されていない。ここでは考え方の練習として、負荷分散の方式 src-dst-ip で、<b>送信元 IP と宛先 IP の最後の 3 ビットを XOR</b>（ビットごとに違えば 1）して 0〜7 を作り、<b>4 本</b>のリンクに「値 ÷ 4 の余り＋1」で配る模型を使う。</div>
+      <div class="cap" style="margin-top:8px">解き方の手順</div>
+      <ol class="steps">
+        <li>アドレスの最後のオクテットを 2 進にし、<b>下 3 ビット</b>を取る</li>
+        <li>送信元と宛先の 3 ビットを XOR する → 0〜7</li>
+        <li>値 ÷ 4 の余り＋1 がリンクの番号</li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">例</span>10.1.1.<b>10</b> → 10.2.2.<b>20</b>：10＝0000 1<b>010</b>、20＝0001 0<b>100</b>。010 XOR 100 ＝ <b>110</b>＝6。6÷4 の余り 2 → <b>リンク 3</b></div>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th>送信元</th><th>宛先</th><th>下 3 ビット</th><th>XOR</th><th>リンク</th></tr>
+        <tr><td>.10</td><td>.20</td><td>010・100</td><td>110＝6</td><td>3</td></tr>
+        <tr><td>.11</td><td>.20</td><td>011・100</td><td>111＝7</td><td>4</td></tr>
+        <tr><td>.12</td><td>.20</td><td>100・100</td><td>000＝0</td><td>1</td></tr>
+        <tr><td>.13</td><td>.20</td><td>101・100</td><td>001＝1</td><td>2</td></tr>
+        <tr><td>.20</td><td>.10</td><td>100・010</td><td>110＝6</td><td>3</td></tr>
+        <tr><td>.10</td><td>.28</td><td>010・100</td><td>110＝6</td><td>3</td></tr>
+      </table>
+      <div class="point"><b>読み取れること：</b>4 台の PC（.10〜.13）から 1 台のサーバ（.20）へでも、送信元が違えば 4 本に分かれる。行きと帰り（.10→.20 と .20→.10）は XOR なので同じ値。</div>
+      <div class="point warn"><b>偏りの例：</b>.10→.20 と .10→.28 は同じリンク 3。下 3 ビットが同じアドレスは区別できない。<code>dst-mac</code> でルータ（MAC 1 つ）宛てなら全部が 1 本に集まる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：本数によって偏りが出る ― 2・4・8 本なら均等</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th>本数</th><th>8 つの値の分け方</th><th>いちばん多いリンクの割合</th></tr>
+        <tr><td class="t">8</td><td>1:1:1:1:1:1:1:1</td><td>12.5％</td></tr>
+        <tr><td class="x">7</td><td>2:1:1:1:1:1:1</td><td class="x">25％</td></tr>
+        <tr><td class="x">6</td><td>2:2:1:1:1:1</td><td class="x">25％</td></tr>
+        <tr><td class="x">5</td><td>2:2:2:1:1</td><td class="x">25％</td></tr>
+        <tr><td class="t">4</td><td>2:2:2:2</td><td>25％</td></tr>
+        <tr><td class="x">3</td><td>3:3:2</td><td class="x">37.5％</td></tr>
+        <tr><td class="t">2</td><td>4:4</td><td>50％</td></tr>
+      </table>
+      <div class="mini">分け方は Catalyst 6500 の技術文書の表。値が均等に出るときの割合。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">問題</span>1Gbps×3 本の EtherChannel（Po）で、通信がハッシュの 8 つの値に均等に散らばっている。合計 2.4Gbps を流すと、いちばん混むリンクには何 Gbps 流れるか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>3 本は 3:3:2 → いちばん多いリンクは 8 つの値のうち 3 つ ＝ 3/8</li>
+        <li>2.4Gbps × 3/8 ＝ <b>0.9Gbps</b></li>
+      </ol>
+      <div class="ex"><span class="lbl">答え</span>0.9Gbps（ほかは 0.9・0.6Gbps）。合計を 2.67Gbps 以上にすると、1 本目が 1Gbps を超えてあふれる（均等なら 3Gbps まで入るのに）。</div>
+      <div class="point warn"><b>設計のコツ：</b>技術文書は「2・4・8 本のときだけ、完全に均等にできる」としている。負荷分散を均等にしたいなら、束ねる本数は 2・4・8 にする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>どのリンクを通るか確かめる：show etherchannel load-balance と test コマンド</h1>
+  <div class="cap">1 つの組み合わせが通るリンクを調べる（技術文書の Catalyst 6500 の例。対応するかと書き方は機種で違う）</div>
+<pre class="cli small">Cat6500# <b>test etherchannel load-balance interface port-channel 1 ip 10.10.10.2 10.10.10.1</b>
+Would select <span class="hl">Gi6/1</span> of Po1
+Cat6500# <b>test etherchannel load-balance interface port-channel 1 mac 00d0.c0d7.2dd4 0002.fc26.2494</b>
+Would select <span class="hl">Gi6/1</span> of Po1</pre>
+  <div class="cols" style="margin-top:10px">
+    <div>
+      <div class="cap">いまの方式を見る</div>
+<pre class="cli">SW1# <b>show etherchannel load-balance</b></pre>
+      <ul class="anno"><li>構成ガイド：Po のポートの間の、負荷分散（フレームの配り方）の方式を表示する</li></ul>
+      <div class="point warn"><b>限界：</b>1 対 1 の大きな転送 1 本は、どの方式でも 1 本のリンクの速さを超えない。</div>
+    </div>
+    <div>
+      <div class="cap">「束ねたのに 1 本しか使われない」を直す順番</div>
+      <ol class="steps">
+        <li>各メンバーの <code>show interfaces</code> で、送信の量がどのリンクに偏っているか見る</li>
+        <li><code>show etherchannel load-balance</code> で方式を確かめる</li>
+        <li>通信の向きで<b>ばらつくアドレス</b>を考え、MAC の方式なら IP やポート番号の方式（src-dst-ip など）へ。ハッシュに入れる値が変わる</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>トラブルシューティング</h1>
+  <p>束ねられないポートは s（suspended）か I（stand-alone）になる。症状 → 見る show → 原因 → 直し方 の順で切り分ける。</p>
+  <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>2.3・2.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>suspended（s）の原因：ほとんどは「そろっていない」</h1>
+  <table>
+    <tr><th style="width:26%">原因</th><th style="width:28%">見る show</th><th>直し方</th></tr>
+    <tr><td><b>速度・デュプレックス</b>が他のメンバーと違う</td><td><code>show interfaces status</code></td><td>全メンバーで同じ速度・全二重に（LACP は全二重だけ）</td></tr>
+    <tr><td><b>アクセスかトランクか</b>が違う</td><td><code>show interfaces switchport</code></td><td>Po とメンバーを同じモードに</td></tr>
+    <tr><td><b>アクセス VLAN・ネイティブ VLAN・許可 VLAN</b>が違う</td><td><code>show interfaces trunk</code>・<code>show running-config</code></td><td>設定は <b>Po に入れて</b>メンバーにそろえる</td></tr>
+    <tr><td>レイヤ 2 とレイヤ 3 が混ざる</td><td><code>show etherchannel summary</code>（S／R）</td><td>全部 switchport か、全部 no switchport</td></tr>
+    <tr><td><b>相手から LACP の応答がない</b></td><td><code>show lacp neighbor</code>（何も出ない）、ログ</td><td>相手を active／passive に。相手が PAgP・on なら合わせる</td></tr>
+    <tr><td>違う機器につながっている</td><td><code>show cdp neighbors</code>・<code>show lacp neighbor</code> の Dev ID</td><td>配線を直す（同じ Po のメンバーは同じ相手へ）</td></tr>
+  </table>
+  <div class="point"><b>構成ガイドの言葉：</b>ポートのモードや VLAN（VLAN マスク）の食い違いを見つけると、ポートは suspended になる。<b>on モードでも</b>、そろっていないポートは suspended になる。設定を誤ると、ループなどを防ぐために一部のポートを自動で止める。</div>
+</section>
+
+<section class="slide">
+  <h1>stand-alone（I）と suspended（s）：どちらも「束ねていない」。違いは通信するか</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:16%">印</th><th>状態</th><th style="width:36%">通信</th></tr>
+        <tr><td><b>P</b></td><td>束ねられている</td><td>Po の一部として通信する</td></tr>
+        <tr><td><b>I</b></td><td>stand-alone：束ねずに<b>単独のポート</b>として動く</td><td>そのポート 1 本で通信する（STP にも 1 本のポートとして出る）</td></tr>
+        <tr><td><b>s</b></td><td>suspended：止められている</td><td><b>通信しない</b></td></tr>
+        <tr><td><b>H</b></td><td>LACP の待機</td><td>待機（切り替え用）</td></tr>
+        <tr><td><b>D</b></td><td>リンクがダウン</td><td>しない</td></tr>
+      </table>
+      <div class="point warn"><b>機種で違うところ：</b>「相手から LACP の応答が来ない」ときに、I で単独のポートとして残すか、s で止めるかは、機種・ソフト・設定で変わる。Catalyst 9300 の構成ガイドは「LACP の相手から応答がないと、ポートは suspended に移る」と書き、Po の <code>port-channel standalone-disable</code> で stand-alone の動きを止める設定を持つ。</div>
+    </div>
+    <div>
+      <div class="cap">I が出たら考えること</div>
+      <ol class="steps">
+        <li>相手に <code>channel-group</code> があるか。ないなら相手からは<b>ふつうのポートが 2 本</b>に見える</li>
+        <li>passive＋passive（auto＋auto）になっていないか。誰も交渉を始めない</li>
+        <li>LACP と PAgP、on と active のように<b>家族が違う</b>組み合わせになっていないか</li>
+      </ol>
+      <div class="point"><b>I のまま使うと：</b>単独のポートが何本も並ぶので、STP がそのうち 1 本以外をブロックする。帯域は 1 本分で、EtherChannel の意味がない。</div>
+      <div class="point"><b>s のまま放っておくと：</b>そのポートは通信に使われない。Po が U なら通信は続くが、帯域と冗長が減っている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ログと show lacp で、相手が LACP を話しているかを確かめる</h1>
+  <div class="cap">相手が LACP を話していないときのログ</div>
+<pre class="cli small">%ETC-5-L3DONTBNDL2: Gig1/0/1 <span class="hl">suspended: LACP currently not enabled on the remote port.</span></pre>
+  <div class="cols wide-r" style="margin-top:8px">
+    <div>
+      <div class="cap">相手の LACPDU が届いているか</div>
+<pre class="cli small">SW1# show lacp 1 counters
+             LACPDUs         Marker      Marker Response    LACPDUs
+Port       Sent   Recv     Sent   Recv     Sent   Recv      Pkts Err
+Gi1/0/1    3111   <span class="hl">3085</span>      0      0        0      0         0</pre>
+      <ul class="anno">
+        <li>Recv が増えていない → 相手から LACPDU が来ていない（相手が LACP でない・ポートが違う）</li>
+        <li>Pkts Err が増える → 壊れた LACPDU</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">深く見るとき（実務）</div>
+<pre class="cli small">SW1# debug condition interface gigabitEthernet 1/0/1
+SW1# debug lacp event
+Link Aggregation Control Protocol events
+ debugging is on</pre>
+      <ul class="anno">
+        <li><code>debug lacp [event|packet|fsm|misc]</code>。<code>debug condition</code> で 1 つのポートに絞る</li>
+        <li>LACP の debug は機種によらず同じように使える（Cisco の技術文書）</li>
+        <li>終わったら <code>undebug all</code></li>
+      </ul>
+      <div class="point warn"><b>本番の問われ方：</b>「ログに LACP currently not enabled on the remote port」→ 相手のポートの <code>channel-group … mode active／passive</code> がない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>EtherChannel ができないときに確かめる順番</h1>
   <div class="cols">
     <div>
       <ol class="steps">
-        <li><code>show etherchannel summary</code>：Po は U か D か、各ポートは P・I・s・H のどれか</li>
-        <li><b>相手側の設定</b>：channel-group が入っているか。モードの組み合わせ（passive＋passive、auto＋auto、on＋active、LACP＋PAgP）</li>
-        <li><b>ポートの設定</b>：速度・デュプレックス・アクセスVLAN・ネイティブVLAN・許可VLANがそろっているか（<code>show interfaces trunk</code>、<code>show running-config</code>）</li>
-        <li><b>物理</b>：リンクが up か。CDP・LLDPで、つながっている相手のポートが想定どおりか</li>
-        <li><b>相手から見て</b>：<code>show lacp neighbor</code> で相手のLACPが見えているか</li>
+        <li><b>物理</b>：<code>show interfaces status</code>。リンクは up か、速度・デュプレックスはそろっているか</li>
+        <li><b>相手は合っているか</b>：<code>show cdp neighbors</code>（または LLDP）で、メンバー全部が<b>同じ機器</b>の想定のポートにつながっているか</li>
+        <li><b>印を見る</b>：<code>show etherchannel summary</code>。Po は U か D か、各ポートは P・I・s・H・D のどれか</li>
+        <li><b>モードの組み合わせ</b>：両側の <code>show running-config</code>。passive＋passive、auto＋auto、on＋active、LACP＋PAgP になっていないか</li>
+        <li><b>相手の LACP</b>：<code>show lacp neighbor</code>（Dev ID と State）、<code>show lacp counters</code>（Recv が増えるか）</li>
+        <li><b>そろえる設定</b>：アクセス VLAN・ネイティブ VLAN・許可 VLAN・トランクか（<code>show interfaces trunk</code>）</li>
       </ol>
     </div>
     <div>
-      <div class="cap">症状から逆引き</div>
-      <table class="mini">
-        <tr><th>症状</th><th>まず疑うところ</th></tr>
-        <tr><td>全ポートが I、Po が D</td><td>相手に設定がない、passive／auto どうし、プロトコル違い</td></tr>
-        <tr><td>1本だけ s</td><td>そのポートだけ速度・VLAN・トランクの設定が違う</td></tr>
-        <tr><td>9本目以降が H</td><td>正常（LACPの待機）</td></tr>
-        <tr><td>束ねたのに速くならない</td><td>負荷分散の方式（1つの通信は1本）</td></tr>
-        <tr><td>片側 on で通信が不安定</td><td>相手も on か確認。できれば両側 active</td></tr>
-        <tr><td>隣がCDPに出てこない</td><td>no cdp enable／no cdp run、相手がCisco以外（LLDPを使う）</td></tr>
-      </table>
+      <div class="point" style="margin-top:0"><b>直すときの順番：</b>メンバーを <code>shutdown</code> → 設定を直す（できるだけ Po 側で）→ <code>no shutdown</code>。片側だけ on のまま作業すると、ループの心配がある。</div>
+      <div class="point"><b>構成ガイドの注意：</b>メンバーのポートを shutdown すると、リンクの障害と同じに扱われ、通信は残りのポートへ移る。作業中も Po は残りで動く。</div>
+      <div class="point warn"><b>CDP・LLDP が役に立つ：</b>束ねる前の配線の確認（第 1・2 章）。メンバーが別々のスイッチにつながっていると、束ねられない（2 台を 1 台に見せる StackWise Virtual・vPC は例外、第 8 章）。</div>
+      <div class="point"><b>直したら：</b><code>show etherchannel summary</code> で全部 P、Po が SU（RU）、<code>show interfaces trunk</code> に Po が出るまで確かめる。</div>
     </div>
   </div>
-  <div class="cite">出典：このページはここまでの各ページの根拠（Cisco Layer 2／Network Management／Interface and Hardware Configuration Guide 17.9.x、Command Reference）をClaudeが手順にまとめたもの</div>
 </section>
 
 <section class="slide">
-  <h1>本番で迷いやすい比較10選</h1>
+  <h1>例題：2 台の出力から、束ねられない原因を探す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ケース A</div>
+<pre class="cli small">SW1# show etherchannel summary
+Group  Port-channel  Protocol    Ports
+1      Po1(SD)       LACP        Gi1/0/1(s)  Gi1/0/2(s)
+
+SW2# show running-config interface g1/0/1
+interface GigabitEthernet1/0/1
+ switchport mode trunk
+ channel-group 1 mode desirable</pre>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>SW2 は <b>PAgP（desirable）</b>、SW1 は LACP。プロトコル違いで交渉が通じない。SW2 を <code>mode active</code>（または passive）に直す。</div>
+    </div>
+    <div>
+      <div class="cap">ケース B</div>
+<pre class="cli small">SW1# show etherchannel summary
+Group  Port-channel  Protocol    Ports
+3      Po3(SU)       LACP        Gi1/0/5(P)  Gi1/0/6(s)
+
+SW1# show interfaces status
+Port      Name   Status     Vlan   Duplex  Speed  Type
+Gi1/0/5          connected  trunk  a-full  a-1000 10/100/1000BaseTX
+Gi1/0/6          connected  trunk  <span class="hl">a-half  a-100</span>  10/100/1000BaseTX</pre>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>Gi1/0/6 だけ <b>100Mbps・半二重</b>。速度とデュプレックスがそろわず suspended（LACP は全二重だけ）。ケーブルや相手のポートの設定を直し、1000・全二重にそろえる。</div>
+      <div class="point warn"><b>ひっかけ：</b>Po3 は SU なので「正常」と読まない。s のポートは使われていない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>CDP・LLDP と EtherChannel のトラブル早見表</h1>
+  <table class="mini">
+    <tr><th style="width:24%">症状</th><th style="width:24%">見る show</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td>全ポートが s か I、Po が D</td><td>summary・<code>show lacp neighbor</code></td><td>相手に設定がない、passive／auto どうし、プロトコル違い</td><td>片側を active（desirable）、家族をそろえる</td></tr>
+    <tr><td>1 本だけ s</td><td><code>show interfaces status</code>・trunk</td><td>そのポートだけ速度・デュプレックス・VLAN・モードが違う</td><td>Po に設定を入れてそろえる</td></tr>
+    <tr><td>9 本目以降が H</td><td>summary</td><td>正常（LACP の待機）</td><td>必要なら max-bundle・port-priority</td></tr>
+    <tr><td>Po が SM・RM</td><td>summary</td><td>束ねた本数が min-links 未満</td><td>リンクを戻す、min-links を見直す</td></tr>
+    <tr><td>束ねたのに速くならない</td><td><code>show etherchannel load-balance</code></td><td>1 つの通信は 1 本。方式が合っていない</td><td>ばらつくアドレスの方式に変える</td></tr>
+    <tr><td>片側 on で通信が不安定・ループ</td><td>両側の running-config</td><td>相手は束ねていない</td><td>両側 on か、両側 LACP（active 推奨）</td></tr>
+    <tr><td>L3 Po で通信できない</td><td><code>show ip interface brief</code></td><td>IP を物理ポートに付けた、no switchport がない</td><td>IP は Po に。メンバーも no switchport</td></tr>
+    <tr><td>隣が CDP に出てこない</td><td><code>show cdp interface</code></td><td>no cdp enable／no cdp run、相手が Cisco 以外</td><td>cdp enable、または lldp run</td></tr>
+    <tr><td>他社機器が LLDP に出ない</td><td><code>show lldp interface</code></td><td>LLDP が初期で無効、transmit／receive が止まっている</td><td><code>lldp run</code>、両側の送受信を有効に</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>発展：EtherChannel を広げる技術</h1>
+  <p>1 本だけ使う LACP の 1:1 冗長、自動で束ねる Auto-LAG、2 台のスイッチをまたいで束ねる StackWise Virtual（MEC）と Nexus の vPC。CCNP で深まる話。</p>
+  <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：LACP 1:1 冗長と Auto-LAG</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">LACP 1:1 冗長（active 1 本＋待機 1 本）</div>
+<pre class="cli">SW1(config)# interface port-channel 1
+SW1(config-if)# <b>lacp max-bundle 1</b>
+SW1(config-if)# <b>lacp fast-switchover</b></pre>
+      <ul class="anno" style="font-size:12.5px">
+        <li>動くリンクは 1 本だけ、もう 1 本は待機（H）。帯域は増やさず、<b>速く切り替える</b>ことが目的</li>
+        <li><code>lacp max-bundle 1</code> と <code>lacp fast-switchover</code> を一緒に設定する</li>
+        <li><b>両端</b>で有効にする。設定は Po のインタフェースだけ</li>
+        <li>使いどころ：帯域より、待機への切り替えの速さを重視するとき</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">Auto-LAG：つないだだけで束ねる</div>
+      <ul class="anno" style="font-size:12.5px">
+        <li>スイッチにつながったポートで、EtherChannel を<b>自動で作る</b>機能</li>
+        <li>作られた Po は summary で <b>A</b>（formed by Auto LAG）の印</li>
+        <li>自動の Po を残したいときは <code>port-channel 番号 persistent</code> で、ふつうの設定に変える</li>
+        <li>スタックをまたぐ EtherChannel でも使える</li>
+      </ul>
+<pre class="cli small">Group  Port-channel  Protocol    Ports
+------+-------------+-----------+------------------------------------
+1      Po1(SU)         LACP      Gi1/0/45(P) Gi2/0/21(P) Gi3/0/21(P)</pre>
+      <div class="mini">構成ガイドの例：persistent にしたあとの summary。メンバーがスタックの 1・2・3 番の機器にまたがる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：2 台をまたいで束ねる ― スタック、StackWise Virtual と MEC</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="290" viewBox="0 0 400 290">
+        <g font-size="11" text-anchor="middle">
+          <rect x="30" y="20" width="340" height="90" rx="12" fill="#e8eef8" stroke="#5b80bf" stroke-dasharray="6 4"/>
+          <text x="200" y="38" fill="#1f3a68" font-weight="700">論理的に 1 台（制御と管理も 1 つ）</text>
+          <rect x="50" y="48" width="120" height="50" rx="8" fill="#1f3a68"/><text x="110" y="70" fill="#fff" font-weight="700">DS1（active）</text><text x="110" y="87" fill="#fff" font-size="10">Catalyst 9500</text>
+          <rect x="230" y="48" width="120" height="50" rx="8" fill="#2f5596"/><text x="290" y="70" fill="#fff" font-weight="700">DS2（standby）</text><text x="290" y="87" fill="#fff" font-size="10">Catalyst 9500</text>
+          <line x1="170" y1="66" x2="230" y2="66" stroke="#e08a2c" stroke-width="4"/><line x1="170" y1="78" x2="230" y2="78" stroke="#e08a2c" stroke-width="4"/>
+          <text x="200" y="60" fill="#b25000" font-size="10" font-weight="700">SVL</text>
+          <rect x="140" y="200" width="120" height="50" rx="8" fill="#5b80bf"/><text x="200" y="222" fill="#fff" font-weight="700">アクセス SW</text><text x="200" y="239" fill="#fff" font-size="10">Po1（LACP）</text>
+          <line x1="110" y1="98" x2="170" y2="200" stroke="#1f3a68" stroke-width="3"/><line x1="290" y1="98" x2="230" y2="200" stroke="#1f3a68" stroke-width="3"/>
+          <ellipse cx="200" cy="168" rx="70" ry="14" fill="none" stroke="#e08a2c" stroke-width="2"/>
+          <text x="200" y="150" fill="#b25000" font-weight="700">MEC（2 台にまたがる EtherChannel）</text>
+          <text x="200" y="272" fill="#1d1d1f">アクセス SW から見ると、相手は 1 台。2 本とも転送（STP でブロックしない）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">用語</th><th>中身</th></tr>
+        <tr><td>StackWise Virtual</td><td>直接つないだ 2 台のスイッチを<b>1 台の論理的なスイッチ</b>にする。制御と管理の面は 1 つ</td></tr>
+        <tr><td>SVL</td><td>StackWise Virtual Link。2 台をつなぐイーサネットのリンク</td></tr>
+        <tr><td>MEC</td><td>Multichassis EtherChannel。2 台にまたがる EtherChannel。PAgP・LACP・on のどれでもよい。最大 128 個、1 つに 8 本まで</td></tr>
+        <tr><td>DAD</td><td>dual-active（2 台とも active になる事故）の検出。専用リンクの fast hello か、MEC 上の ePAgP</td></tr>
+      </table>
+      <div class="point"><b>ふつうのスタック（Catalyst 9300）：</b>スタックのケーブルで何台かを 1 台にし、メンバーをまたぐ EtherChannel を作れる。LACP のシステム ID は active のスイッチのスタック MAC を使う。</div>
+      <div class="point warn"><b>制限の例：</b>SVL の 2 台は同じ機種。Network Advantage のライセンスが要る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：Nexus の vPC ― 制御は 2 台のまま、相手には 1 本に見せる</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="270" viewBox="0 0 400 270">
+        <g font-size="11" text-anchor="middle">
+          <rect x="40" y="30" width="130" height="56" rx="8" fill="#1f3a68"/><text x="105" y="54" fill="#fff" font-weight="700">Nexus A</text><text x="105" y="72" fill="#fff" font-size="10">vPC ピア</text>
+          <rect x="230" y="30" width="130" height="56" rx="8" fill="#1f3a68"/><text x="295" y="54" fill="#fff" font-weight="700">Nexus B</text><text x="295" y="72" fill="#fff" font-size="10">vPC ピア</text>
+          <line x1="170" y1="50" x2="230" y2="50" stroke="#e08a2c" stroke-width="5"/><text x="200" y="42" fill="#b25000" font-size="10" font-weight="700">peer-link</text>
+          <line x1="170" y1="74" x2="230" y2="74" stroke="#5b80bf" stroke-width="2" stroke-dasharray="5 3"/><text x="200" y="98" fill="#4a5a78" font-size="10">peer-keepalive</text>
+          <rect x="135" y="190" width="130" height="50" rx="8" fill="#5b80bf"/><text x="200" y="212" fill="#fff" font-weight="700">サーバ・スイッチ</text><text x="200" y="229" fill="#fff" font-size="10">ふつうの Po（LACP か static）</text>
+          <line x1="105" y1="86" x2="170" y2="190" stroke="#1f3a68" stroke-width="3"/><line x1="295" y1="86" x2="230" y2="190" stroke="#1f3a68" stroke-width="3"/>
+          <ellipse cx="200" cy="160" rx="64" ry="13" fill="none" stroke="#e08a2c" stroke-width="2"/>
+          <text x="200" y="140" fill="#b25000" font-weight="700">vPC</text>
+          <text x="200" y="262" fill="#1d1d1f">3 台目から見ると、2 台の Nexus へのリンクが 1 つのポートチャネル</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">用語</th><th>中身</th></tr>
+        <tr><td>vPC</td><td>2 台の Nexus に物理的につながったリンクを、3 台目からは <b>1 つのポートチャネル</b>に見せる</td></tr>
+        <tr><td>peer-link</td><td>2 台の vPC ピアの間で状態を合わせるリンク</td></tr>
+        <tr><td>peer-keepalive</td><td>相手のピアが生きているかを見張るリンク</td></tr>
+        <tr><td>vPC ドメイン</td><td>2 台のピア・keepalive・下につながる Po をまとめた範囲</td></tr>
+      </table>
+      <div class="point"><b>StackWise Virtual との違い：</b>vPC のピアは<b>制御の面が別々</b>（2 台のまま）。SVL は 1 台にまとめる。どちらも、相手からは 1 台と束ねているように見える。</div>
+      <div class="point warn"><b>vPC の条件：</b>vPC に使えるのはレイヤ 2 のポートチャネル。相手は LACP か static（on）で束ねる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：2 台へのアップリンクの比べ方 ― STP か、2 台をまたぐ EtherChannel か</h1>
+  <table>
+    <tr><th style="width:20%">つなぎ方</th><th>リンクの使い方</th><th style="width:22%">制御の面</th><th style="width:24%">相手の設定</th></tr>
+    <tr><td>別々の 2 台へ、ふつうに 2 本</td><td>STP が 1 本を<b>ブロック</b>。使えるのは 1 本分</td><td>2 台は別々</td><td>なし（ふつうのポート）</td></tr>
+    <tr><td>1 台へ EtherChannel</td><td>全部使う。ただし相手の 1 台が止まると全部切れる</td><td>1 台</td><td>LACP／PAgP／on</td></tr>
+    <tr><td>スタック（9300）をまたぐ EC</td><td>全部使う。メンバーの 1 台が止まっても残りで続く</td><td>スタックで 1 つ</td><td>LACP／PAgP／on</td></tr>
+    <tr><td>StackWise Virtual の MEC</td><td>全部使う。STP でブロックしない</td><td>2 台で 1 つ</td><td>LACP／PAgP／on</td></tr>
+    <tr><td>Nexus の vPC</td><td>全部使う</td><td><b>2 台は別々</b></td><td>LACP／static</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>標準の動き：</b>IEEE 802.1AX-2014 は、別々に管理される 2 つのネットワークを複数の機器で冗長につなぐ <b>DRNI</b>（Distributed Resilient Network Interconnect）を加えた。2 台をまたぐ束ね方の標準化の流れ。</div>
+    <div class="point warn"><b>CCNA で押さえること：</b>ふつうの EtherChannel は<b>相手が 1 台</b>（スタック・SVL・vPC のように 1 台に見えるものは例外）。2 台の別々のスイッチに 1 つの Po をつなぐ問題は「束ねられない」。</div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第9章</div>
+  <h1>まとめ</h1>
+  <p>ひっかけ、よく出る比較、試験で狙われやすいポイントを 1 枚ずつ。</p>
+  <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>まとめ</span></div>
+</section>
+
+<section class="slide">
+  <h1>つまずきどころ・ひっかけ 12</h1>
+  <table class="mini">
+    <tr><th style="width:4%">#</th><th style="width:42%">誤り</th><th>正しくは</th></tr>
+    <tr><td>1</td><td>CDP で 2 台先の機器もわかる</td><td>わかるのは直接つながった隣だけ（レイヤ 2 で中継されない）</td></tr>
+    <tr><td>2</td><td>Port ID は自分のポート</td><td>Port ID は<b>隣</b>のポート。自分は Local Intrfce</td></tr>
+    <tr><td>3</td><td>LLDP は Catalyst で最初から動く</td><td>初期は無効。<code>lldp run</code> が要る（CDP は初期で有効）</td></tr>
+    <tr><td>4</td><td>LLDP のポートは <code>no lldp enable</code> で止める</td><td><code>no lldp transmit</code>・<code>no lldp receive</code>（送受信が別）</td></tr>
+    <tr><td>5</td><td>CDP 30/120、LLDP 60/180</td><td>逆。CDP 60/180、LLDP 30/120</td></tr>
+    <tr><td>6</td><td>passive＋passive で束ねられる</td><td>束ねない。auto＋auto も同じ。片方は active／desirable に</td></tr>
+    <tr><td>7</td><td>active と desirable で束ねられる</td><td>LACP と PAgP は混ぜられない</td></tr>
+    <tr><td>8</td><td>on は相手が active でも束ねる</td><td>on は on とだけ。片側 on はループや消失の原因</td></tr>
+    <tr><td>9</td><td>4 本束ねると 1 つの通信も 4 倍速い</td><td>1 つの通信は 1 本。速くなるのは合計</td></tr>
+    <tr><td>10</td><td>負荷分散の方式は Po ごとに設定する</td><td>グローバルの <code>port-channel load-balance</code>。全 Po に効く</td></tr>
+    <tr><td>11</td><td>L3 EtherChannel は物理ポートに IP を付ける</td><td>IP は Po（interface port-channel）に。メンバーも no switchport</td></tr>
+    <tr><td>12</td><td>H のポートは故障</td><td>LACP の待機。Po が U なら正常</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>本番で迷いやすい比較 10 選</h1>
   <table class="mini">
     <tr><th style="width:4%">#</th><th style="width:30%">比べるもの</th><th>見分け方</th></tr>
-    <tr><td>1</td><td>CDP／LLDP</td><td>Cisco独自・初期で有効／IEEE 802.1AB・初期で無効（lldp run）</td></tr>
+    <tr><td>1</td><td>CDP／LLDP</td><td>Cisco 独自・初期で有効／IEEE 802.1AB・初期で無効（lldp run）</td></tr>
     <tr><td>2</td><td>CDP 60/180／LLDP 30/120</td><td>送る間隔／ホールドタイム（秒）</td></tr>
     <tr><td>3</td><td>Local Intrfce／Port ID</td><td>自分のポート／隣のポート</td></tr>
-    <tr><td>4</td><td>show cdp neighbors／… detail</td><td>一覧（IPなし）／IPアドレス・バージョン・ネイティブVLANまで</td></tr>
+    <tr><td>4</td><td>show cdp neighbors／… detail</td><td>一覧（IP なし）／IP アドレス・バージョン・ネイティブ VLAN まで</td></tr>
     <tr><td>5</td><td>no cdp run／no cdp enable</td><td>全体（グローバル）／そのポートだけ（インタフェース）</td></tr>
-    <tr><td>6</td><td>LACP／PAgP</td><td>IEEE 802.3ad・active／passive／Cisco独自・desirable／auto</td></tr>
-    <tr><td>7</td><td>passive＋passive／active＋passive</td><td>束ねられない／束ねられる（auto＋auto も×）</td></tr>
-    <tr><td>8</td><td>P／I／s／H</td><td>束ね中／単独／一時停止（食い違い）／待機（LACP）</td></tr>
-    <tr><td>9</td><td>レイヤ2 EC／レイヤ3 EC</td><td>Po で switchport の設定／Po で no switchport＋IPアドレス</td></tr>
-    <tr><td>10</td><td>min-links／max-bundle</td><td>下回ったらPoを止める本数／束ねる上限（超えたら待機）</td></tr>
+    <tr><td>6</td><td>LACP／PAgP</td><td>IEEE 802.3ad（802.1AX）・active／passive／Cisco 独自・desirable／auto</td></tr>
+    <tr><td>7</td><td>s（suspended）／I（stand-alone）</td><td>止められて通信しない／束ねずに単独のポートとして通信する</td></tr>
+    <tr><td>8</td><td>P／H</td><td>束ねて使用中／LACP の待機（8 本を超えた分・max-bundle）</td></tr>
+    <tr><td>9</td><td>レイヤ 2 EC／レイヤ 3 EC</td><td>Po で switchport の設定・S／Po で no switchport＋IP アドレス・R</td></tr>
+    <tr><td>10</td><td>LACP の priority／PAgP の priority</td><td>小さいほうが優先（既定 32768）／大きいほうが選ばれやすい（既定 128）</td></tr>
   </table>
-  <div class="cite">出典：この資料の各ページ（Cisco Network Management・Interface and Hardware・Layer 2 Configuration Guide 17.9.x、Command Reference、CDP／LLDP Command Reference）</div>
 </section>
 
 <section class="slide">
-  <h1>出典</h1>
-  <div class="anno" style="font-size:12.5px; line-height:1.8">
-    <div>・<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco「CCNA Exam v1.1 (200-301) Exam Topics」</a>（2.3・2.4）</div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_the_cisco_discovery_protocol.html">Cisco「Network Management Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches)」Configuring Cisco Discovery Protocol</a></div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_lldp__lldp_med__and_wired_location_service.html">Cisco「Interface and Hardware Components Configuration Guide 17.9.x」Configuring LLDP, LLDP-MED, and Wired Location Service</a></div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Cisco「Layer 2 Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches)」Configuring EtherChannels</a></div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Cisco「Command Reference 17.9.x (Catalyst 9300)」Layer 2/3 Commands</a>（channel-group・lacp rate・lacp port-priority）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Interface and Hardware Commands</a>（lldp）</div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cdp/command/cdp-cr-book/cdp-cr-a1.html">Cisco「Cisco Discovery Protocol Command Reference」show cdp neighbors</a> ／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cether/command/ce-cr-book/ce-s1.html">Cisco「Carrier Ethernet Command Reference」show lldp</a></div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco「Best Practices for Catalyst 6500/6000 Series and Catalyst 4500/4000 Series Switches Running Cisco IOS Software」</a>（CDP・PAgP・LACP）</div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html">Cisco「Cisco Guide to Harden Cisco IOS Devices」</a>（CDP・LLDP）</div>
+  <h1>試験で狙われやすいポイント 10</h1>
+  <table class="mx">
+    <tr><th style="width:5%">#</th><th style="width:24%">テーマ</th><th>覚えること</th></tr>
+    <tr><td class="t">1</td><td class="t">CDP</td><td style="text-align:left">Cisco 独自・レイヤ 2・隣だけ。60 秒ごと、ホールドタイム 180 秒、CDPv2。初期で有効</td></tr>
+    <tr><td class="t">2</td><td class="t">CDP の止め方</td><td style="text-align:left">全体 <code>no cdp run</code>、ポート <code>no cdp enable</code>。信頼できないポートでは止める</td></tr>
+    <tr><td class="t">3</td><td class="t">show cdp neighbors</td><td style="text-align:left">Device ID・Local Intrfce（自分）・Holdtme・Capability・Platform・Port ID（隣）。IP は detail</td></tr>
+    <tr><td class="t">4</td><td class="t">LLDP</td><td style="text-align:left">IEEE 802.1AB。30／120 秒。<code>lldp run</code>、ポートは transmit／receive。他社機器・LLDP-MED</td></tr>
+    <tr><td class="t">5</td><td class="t">モード</td><td style="text-align:left">LACP active／passive、PAgP desirable／auto、on。待つだけどうしは×、混ぜたら×</td></tr>
+    <tr><td class="t">6</td><td class="t">そろえる設定</td><td style="text-align:left">速度・デュプレックス・アクセス／トランク・ネイティブ VLAN・許可 VLAN。そろわないと s</td></tr>
+    <tr><td class="t">7</td><td class="t">summary の印</td><td style="text-align:left">Po：S／R と U／D／M。ポート：P・I・s・H・D</td></tr>
+    <tr><td class="t">8</td><td class="t">LACP の数字</td><td style="text-align:left">16 本まで、束ねる 8 本、残りは H。priority は小さいほう優先・既定 32768</td></tr>
+    <tr><td class="t">9</td><td class="t">レイヤ 3 EC</td><td style="text-align:left">interface port-channel → no switchport → ip address。メンバーも no switchport</td></tr>
+    <tr><td class="t">10</td><td class="t">負荷分散</td><td style="text-align:left">グローバルの port-channel load-balance。既定 src-mac。1 つの通信は 1 本</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>まとめ</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">CDP（2.3）<span>Cisco 独自・初期で有効。60／180 秒。show cdp neighbors：Local Intrfce＝自分、Port ID＝隣。detail で IP・版・ネイティブ VLAN</span></div>
+      <div class="box b2">LLDP（2.3）<span>IEEE 802.1AB・初期で無効。30／120 秒。TLV は型 7＋長さ 9 ビット。LLDP-MED で電話に VLAN・CoS</span></div>
+      <div class="box b3">EtherChannel（2.4）<span>最大 8 本を Po に束ねる。LACP active／passive、PAgP desirable／auto、on。設定は Po に入れてそろえる</span></div>
+      <div class="box b4">確認と切り分け（2.4）<span>summary の P・I・s・H、show lacp neighbor、負荷分散はハッシュで 1 通信 1 本</span></div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:46%">数字</th><th>中身</th></tr>
+        <tr><td class="t">60・180 秒</td><td>CDP の送る間隔・ホールドタイム</td></tr>
+        <tr><td class="t">30・120・2 秒</td><td>LLDP の間隔・ホールドタイム・初期化の遅延</td></tr>
+        <tr><td class="t">0x88CC・0x8809</td><td>LLDP・Slow Protocols（LACP）</td></tr>
+        <tr><td class="t">8 本・16 本・128 個</td><td>束ねる上限・LACP で入れられる数・Po の数</td></tr>
+        <tr><td class="t">32768・128</td><td>LACP の priority・PAgP の priority の既定値</td></tr>
+        <tr><td class="t">1 秒・30 秒</td><td>lacp rate fast・normal</td></tr>
+      </table>
+      <div class="point"><b>次の分野：</b>#09 スパニングツリーで、EtherChannel が 1 本のポートとして参加する STP のルートブリッジの選び方とポートの役割を読む。</div>
+    </div>
   </div>
-  <div class="point">Ciscoは本番の問題を公開していない。この資料の例と、用語集の問題演習30問はすべてClaudeのオリジナル。出力の例はコマンドリファレンスの書式に沿ってClaudeが書いた（2026-11-07）。</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #08 CDP・LLDPとEtherChannel</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco「CCNA Exam v1.1 (200-301) Exam Topics」</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_the_cisco_discovery_protocol.html">Network Management Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring Cisco Discovery Protocol」</a><span class="pg" data-pages="5,6,9,13,15,24,64">p.5・6・9・13・15・24・64</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_lldp__lldp_med__and_wired_location_service.html">Interface and Hardware Components Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring LLDP, LLDP-MED, and Wired Location Service」</a><span class="pg" data-pages="15,18,20,22,24">p.15・18・20・22・24</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_etherchannels.html">Layer 2 Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring EtherChannels」</a><span class="pg" data-pages="26,27,28,30,32,33,34,35,36,39,40,41,43,44,45,46,47,49,51,52,53,57,59,60,62,63,64,66,67,69">p.26・27・28・30・32・33・34・35・36・39・40・41・43・44・45・46・47・49・51・52・53・57・59・60・62・63・64・66・67・69</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Command Reference, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Layer 2/3 Commands」</a><span class="pg" data-pages="33,37,38,39,43,44,47,48,52">p.33・37・38・39・43・44・47・48・52</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Command Reference, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Interface and Hardware Commands」</a><span class="pg" data-pages="20">p.20</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cdp/command/cdp-cr-book/cdp-cr-a1.html">Cisco Discovery Protocol Command Reference「show cdp neighbors」ほか</a><span class="pg" data-pages="6,8,9,10,11,12,21">p.6・8・9・10・11・12・21</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/cether/command/ce-cr-book/ce-s1.html">Cisco IOS Carrier Ethernet Command Reference「show lldp」</a><span class="pg" data-pages="21">p.21</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco「Best Practices for Catalyst 6500/6000 Series and Catalyst 4500/4000 Series Switches Running Cisco IOS Software」</a><span class="pg" data-pages="7,32,36,41,63">p.7・32・36・41・63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html">Cisco「Cisco Guide to Harden Cisco IOS Devices」</a><span class="pg" data-pages="13,23">p.13・23</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_voice_vlans.html">VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring Voice VLANs」</a><span class="pg" data-pages="5">p.5</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1042">RFC 1042 A Standard for the Transmission of IP Datagrams over IEEE 802 Networks</a><span class="pg" data-pages="7">p.7</span></li>
+    <li><a class="src" href="https://www.ieee802.org/1/pages/802.1AB-rev.html">IEEE 802.1「802.1AB-REV - Station and Media Access Control Connectivity Discovery」</a><span class="pg" data-pages="16">p.16</span></li>
+    <li><a class="src" href="https://reference.opcfoundation.org/UAFX/Part82/v100/docs/7.3.2.2.3">OPC UA Part 82: UAFX Networking「LLDPDU transmission, reception, and addressing」</a><span class="pg" data-pages="16">p.16</span></li>
+    <li><a class="src" href="https://standards.ieee.org/wp-content/uploads/import/documents/tutorials/macgrp.pdf">IEEE Registration Authority「Standard Group MAC Addresses: A Tutorial Guide」</a><span class="pg" data-pages="16">p.16</span></li>
+    <li><a class="src" href="https://standards-oui.ieee.org/ethertype/eth.txt">IEEE Registration Authority「EtherType」公開一覧</a><span class="pg" data-pages="16">p.16</span></li>
+    <li><a class="src" href="https://docs.openstack.org/os-ken/latest/library_packet_ref/packet_lldp.html">OpenStack os-ken「Packet library: LLDP」</a><span class="pg" data-pages="17,19">p.17・19</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://docs.zephyrproject.org/api-coverage/latest/zephyr/net/lldp.h.gcov.html">Zephyr Project「net/lldp.h」</a><span class="pg" data-pages="17,18,19">p.17・18・19</span></li>
+    <li><a class="src" href="https://datatracker.ietf.org/doc/html/draft-congdon-lsvr-lldp-tlvs-00">IETF draft-congdon-lsvr-lldp-tlvs-00「LSVR IETF Organizationally Specific TLVs for IEEE Std 802.1AB (LLDP)」</a><span class="pg" data-pages="18">p.18</span></li>
+    <li><a class="src" href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-20200205-iosxr-cdp-rce">Cisco Security Advisory「Cisco IOS XR Software Cisco Discovery Protocol Format String Vulnerability」</a><span class="pg" data-pages="23">p.23</span></li>
+    <li><a class="src" href="https://www.ieee802.org/3/hssg/public/apr07/frazier_01_0407.pdf">IEEE 802.3 HSSG「IEEE 802.3ad Link Aggregation (LAG): what it is, and what it is not」（2007）</a><span class="pg" data-pages="29,30,54">p.29・30・54</span></li>
+    <li><a class="src" href="https://www.ieee802.org/1/pages/802.1AX-2014.html">IEEE 802.1「802.1AX-2014 - Link Aggregation Revision」</a><span class="pg" data-pages="29,69">p.29・69</span></li>
+    <li><a class="src" href="https://www.ibm.com/support/pages/zvm/pubs/cp750/lcpdu.html">IBM z/VM 7.5「LCPDU」（LACPDU の形）</a><span class="pg" data-pages="37,38">p.37・38</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-9300-series-switches/220367-troubleshoot-etherchannels-on-catalyst-9.html">Cisco「Troubleshoot EtherChannels on Catalyst 9000 Switches」（Doc 220367）</a><span class="pg" data-pages="48,61,62">p.48・61・62</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/etherchannel/12023-4.html">Cisco「Understand EtherChannel Load Balance and Redundancy on Catalyst Switches」（Doc 12023）</a><span class="pg" data-pages="54,55,56,57">p.54・55・56・57</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-9/configuration_guide/ha/b_179_ha_9500_cg/configuring_cisco_stackwise_virtual.html">High Availability Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9500）「Configuring Cisco StackWise Virtual」</a><span class="pg" data-pages="67,69">p.67・69</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/datacenter/nexus9000/sw/93x/interfaces/configuration/guide/b-cisco-nexus-9000-nx-os-interfaces-configuration-guide-93x/b-cisco-nexus-9000-nx-os-interfaces-configuration-guide-93x_chapter_01000.html">Cisco Nexus 9000 Series NX-OS Interfaces Configuration Guide, Release 9.3(x)「Configuring vPCs」</a><span class="pg" data-pages="68">p.68</span></li>
+  </ol>
 </section>
 
 </body>
