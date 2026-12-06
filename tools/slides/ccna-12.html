@@ -114,6 +114,14 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.a { background: #f5f5f7; }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
+.mx.tight td, .mx.tight th { padding: 3px 4px; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -121,16 +129,20 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　3.0 IPコネクティビティ　#12</div>
   <h1>ルーティングテーブル</h1>
-  <p>出題範囲 3.1・3.2 ― show ip route を1行ずつ読み、ルーターがどの経路でパケットを送るかを決める</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料を書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 3.1・3.2 ― show ip route を1行ずつ読み、「表に入る決まり」と「転送の決まり」でルーターの判断を当てる</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
-  <h1>全体像<small>出題範囲の2項目を、2章で読む</small></h1>
+  <h1>全体像<small>出題範囲の2項目を、7章で読む</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 ルーティングテーブルの読み方<span>3.1 Interpret the components of routing table（コード・プレフィックス・マスク・ネクストホップ・AD・メトリック・Gateway of last resort）</span></div>
-      <div class="box b2">2 経路の選び方<span>3.2 Determine how a router makes a forwarding decision by default（最長一致・AD・メトリック）</span></div>
+      <div class="box b1">1 ルーティングテーブルの読み方（3.1）<span>全部のコード・1行の6つの部分・Gateway of last resort・宛先を付けた show</span></div>
+      <div class="box b2">2 表に入る決まり：AD → メトリック（3.2）<span>AD の表・プロトコルごとのメトリック・ECMP・再帰検索</span></div>
+      <div class="box b2">3 転送の決まり：最長一致（3.2）<span>RFC 1812 の手順・2つの決まりの違いの例題・判断のフロー</span></div>
+      <div class="box b3">4 CEF：本当にパケットを送る表<span>RIB と FIB・隣接テーブル・show ip cef</span></div>
+      <div class="box b3">5 IPv6 のルーティングテーブル<span>show ipv6 route・リンクローカルのネクストホップ</span></div>
+      <div class="box b4">6 トラブルシューティング　7 発展<span>再配布と AD の罠・PBR・VRF・BGP の最良経路</span></div>
     </div>
     <div>
       <div class="cap">CCNAでの問われ方</div>
@@ -141,7 +153,39 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
       <div class="point"><b>覚え方の芯：</b>経路は<b>2つの段階</b>で選ばれる。① テーブルに<b>入れる</b>ときに AD とメトリックを使う。② パケットを<b>送る</b>ときは、テーブルの中から<b>プレフィックスがいちばん長い</b>経路を使う。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（3.1・3.2）</div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：ルーターの中の3つの係</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="330" viewBox="0 0 400 330">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="120" height="40" rx="6" fill="#5b80bf"/><text x="70" y="35" fill="#fff">OSPF</text>
+          <rect x="140" y="10" width="120" height="40" rx="6" fill="#5b80bf"/><text x="200" y="35" fill="#fff">EIGRP</text>
+          <rect x="270" y="10" width="120" height="40" rx="6" fill="#5b80bf"/><text x="330" y="35" fill="#fff">スタティック・C</text>
+          <text x="200" y="70" fill="#1f3a68" font-weight="700">① 各プロトコルが「自分のいちばん良い経路」を出す</text>
+          <line x1="110" y1="80" x2="170" y2="110" stroke="#1f3a68" stroke-width="2" marker-end="url(#p1)"/><line x1="200" y1="80" x2="200" y2="110" stroke="#1f3a68" stroke-width="2" marker-end="url(#p1)"/><line x1="290" y1="80" x2="230" y2="110" stroke="#1f3a68" stroke-width="2" marker-end="url(#p1)"/>
+          <rect x="60" y="112" width="280" height="56" rx="8" fill="#1f3a68"/><text x="200" y="136" fill="#fff" font-weight="700">② ルーティングテーブル（RIB）</text><text x="200" y="156" fill="#fff" font-size="11">同じ宛先が重なれば AD で1つに決める</text>
+          <line x1="200" y1="168" x2="200" y2="200" stroke="#1f3a68" stroke-width="2" marker-end="url(#p1)"/>
+          <rect x="60" y="202" width="280" height="56" rx="8" fill="#2f5596"/><text x="200" y="226" fill="#fff" font-weight="700">③ 転送の係（CEF の FIB）</text><text x="200" y="246" fill="#fff" font-size="11">宛先ごとに最長一致で1本を引く</text>
+          <line x1="20" y1="290" x2="380" y2="290" stroke="#b25000" stroke-width="3" marker-end="url(#p2)"/>
+          <text x="200" y="282" fill="#b25000">パケット（宛先 10.1.30.7）</text>
+          <text x="200" y="318" fill="#6e6e73" font-size="11">①② は経路が変わったときに動く。③ はパケットが来るたびに動く</text>
+          <defs><marker id="p1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="p2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">係</th><th>仕事</th><th style="width:28%">使う値</th></tr>
+        <tr><td class="t">① ルーティングプロトコル</td><td style="text-align:left">となりと教え合い、宛先ごとに自分の最良の道を選ぶ</td><td style="text-align:left">メトリック</td></tr>
+        <tr><td class="t">② ルーティングテーブル</td><td style="text-align:left">各係が出した経路を受け取り、同じ宛先なら1つに決めて入れる</td><td style="text-align:left">AD</td></tr>
+        <tr><td class="t">③ 転送</td><td style="text-align:left">パケットの宛先に当てはまる経路をテーブルから引く</td><td style="text-align:left">プレフィックス長</td></tr>
+      </table>
+      <div class="point"><b>この3つを分けて考える：</b>「どの値で比べるか」は係ごとに違う。メトリック・AD・プレフィックス長を混ぜると、問題のわなにかかる。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
@@ -180,10 +224,65 @@ L        203.0.113.2/32 is directly connected, Gi0/0</pre>
         <li><b>③ 見出しの行</b>：同じクラスのネットワーク（10.0.0.0/8）の経路をまとめる見出し。<b>経路ではない</b>。字下げされた下の行が経路</li>
         <li>経路の行は <b>コード → 宛先 → [AD/メトリック] → via ネクストホップ → 時間 → 出口</b> の順</li>
         <li>C と L には [AD/メトリック] が出ない（is directly connected）</li>
+        <li>S の行には時間も出口も出ないことがある（ネクストホップだけで書いたスタティック）</li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">IP Routing: Protocol-Independent Command Reference「show ip route」</a>（Codes・Gateway of last resort・is subnetted の例と Field Descriptions）。出力はその形式にそろえてClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>Codes の凡例を全部読む：1文字目は「出どころ」、2文字目は「種類」</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Codes: L - local, C - connected, S - static, R - RIP,
+       M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF,
+       IA - OSPF inter area
+       N1 - OSPF NSSA external type 1,
+       N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1,
+       L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default,
+       U - per-user static route
+       o - ODR, P - periodic downloaded static route,
+       H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override,
+       p - overrides from PfR</pre>
+    </div>
+    <div>
+      <div class="cap">読み方の3つの型</div>
+      <table class="mini">
+        <tr><th style="width:30%">型</th><th>例</th><th style="width:36%">意味</th></tr>
+        <tr><td>出どころ1文字</td><td>C・L・S・R・B・D・O・i</td><td>どうやって覚えたか</td></tr>
+        <tr><td>出どころ＋種類</td><td>D EX・O IA・O E2・i L1</td><td>同じプロトコルの中の経路の種類</td></tr>
+        <tr><td>印</td><td>*・+・%</td><td>デフォルトの候補・複製・ネクストホップの上書き</td></tr>
+      </table>
+      <div class="point"><b>大文字と小文字は別：</b><b>L</b>＝local（自分のアドレス）、<b>L1</b>＝IS-IS level-1、<b>l</b>（小文字）＝LISP。<b>i</b>＝IS-IS、<b>ia</b>＝IS-IS inter area、<b>IA</b>＝OSPF inter area。</div>
+      <div class="point warn"><b>CCNA で読めればよい</b>のは C・L・S・R・B・D・EX・O・IA・E1・E2・N1・N2・i・*。凡例は毎回表の上に出るので、残りは見て確かめればよい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>コードの早見表：CCNA で出るコードと、その行の形</h1>
+  <table class="mx tight">
+    <tr><th style="width:9%">コード</th><th style="width:20%">出どころ・種類</th><th style="width:9%">AD</th><th style="width:40%">行の例</th><th>読むところ</th></tr>
+    <tr><td class="t">C</td><td>直接つながったネットワーク</td><td>0</td><td style="text-align:left;font-family:monospace;font-size:11.5px">C 10.1.12.0/24 is directly connected, Gi0/1</td><td style="text-align:left">マスクは付けたアドレスのもの</td></tr>
+    <tr><td class="t">L</td><td>自分のアドレス</td><td>0</td><td style="text-align:left;font-family:monospace;font-size:11.5px">L 10.1.12.1/32 is directly connected, Gi0/1</td><td style="text-align:left">いつも /32</td></tr>
+    <tr><td class="t">S</td><td>スタティック</td><td>1</td><td style="text-align:left;font-family:monospace;font-size:11.5px">S 10.2.0.0/16 [1/0] via 10.1.12.2</td><td style="text-align:left">メトリックは 0</td></tr>
+    <tr><td class="t">S*</td><td>スタティックのデフォルト</td><td>1</td><td style="text-align:left;font-family:monospace;font-size:11.5px">S* 0.0.0.0/0 [1/0] via 203.0.113.1</td><td style="text-align:left">* はデフォルトの候補</td></tr>
+    <tr><td class="t">D</td><td>EIGRP（内部）</td><td>90</td><td style="text-align:left;font-family:monospace;font-size:11.5px">D 10.1.40.0/24 [90/130816] via …</td><td style="text-align:left">メトリックが大きな数</td></tr>
+    <tr><td class="t">D EX</td><td>EIGRP（外部＝再配布）</td><td>170</td><td style="text-align:left;font-family:monospace;font-size:11.5px">D EX 10.20.1.0/24 [170/258816] via …</td><td style="text-align:left">ほかから入れた経路</td></tr>
+    <tr><td class="t">O</td><td>OSPF（同じエリア）</td><td>110</td><td style="text-align:left;font-family:monospace;font-size:11.5px">O 10.1.30.0/24 [110/3] via …</td><td style="text-align:left">メトリック＝コストの合計</td></tr>
+    <tr><td class="t">O IA</td><td>OSPF（ほかのエリア）</td><td>110</td><td style="text-align:left;font-family:monospace;font-size:11.5px">O IA 172.16.8.0/24 [110/21] via …</td><td style="text-align:left">ABR の先のエリア</td></tr>
+    <tr><td class="t">O E1/E2</td><td>OSPF 外部（再配布）</td><td>110</td><td style="text-align:left;font-family:monospace;font-size:11.5px">O E2 192.0.2.0/24 [110/20] via …</td><td style="text-align:left">E2 は外の値だけ（初期 20）</td></tr>
+    <tr><td class="t">O N1/N2</td><td>OSPF NSSA の外部</td><td>110</td><td style="text-align:left;font-family:monospace;font-size:11.5px">O N2 198.51.100.0/24 [110/20] via …</td><td style="text-align:left">NSSA エリアで入れた外部</td></tr>
+    <tr><td class="t">R</td><td>RIP</td><td>120</td><td style="text-align:left;font-family:monospace;font-size:11.5px">R 172.16.5.128/25 [120/3] via …</td><td style="text-align:left">メトリック＝ホップ数</td></tr>
+    <tr><td class="t">B</td><td>BGP</td><td>20／200</td><td style="text-align:left;font-family:monospace;font-size:11.5px">B 203.0.113.0/24 [20/0] via …</td><td style="text-align:left">eBGP 20、iBGP 200</td></tr>
+    <tr><td class="t">i L1/L2</td><td>IS-IS</td><td>115</td><td style="text-align:left;font-family:monospace;font-size:11.5px">i L2 10.9.0.0/16 [115/20] via …</td><td style="text-align:left">メトリック初期値は1本10</td></tr>
+  </table>
 </section>
 
 <section class="slide">
@@ -213,8 +312,43 @@ L        203.0.113.2/32 is directly connected, Gi0/0</pre>
     <tr><td class="t">③ AD</td><td style="text-align:left">出どころ（プロトコル）の信用の値。小さいほど信用する</td><td style="text-align:left">[ ] の<b>左</b>が AD、<b>右</b>がメトリック</td></tr>
     <tr><td class="t">④ メトリック</td><td style="text-align:left">同じプロトコルの中で、道の良さ（コスト・ホップ数など）</td><td style="text-align:left">プロトコルが違うと比べられない</td></tr>
     <tr><td class="t">⑤ ネクストホップ</td><td style="text-align:left">次に渡すルーターのアドレス（隣のルーター）</td><td style="text-align:left">最終の宛先ではない</td></tr>
+    <tr><td class="t">時間</td><td style="text-align:left">最後に更新されてからの時間（時:分:秒）</td><td style="text-align:left">S・C には出ない</td></tr>
   </table>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">show ip route Field Descriptions</a>（[160/5] の左が administrative distance、右が metric・via が next router のアドレス・時間・インタフェース）</div>
+</section>
+
+<section class="slide">
+  <h1>OSPF の行を読む：O・O IA・O E1・O E2 は「どこで生まれた経路か」</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="200" viewBox="0 0 410 200">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="5" y="20" width="150" height="150" rx="12" fill="#e8eef8" stroke="#5b80bf"/><text x="80" y="40" fill="#1f3a68" font-weight="700">エリア 0</text>
+          <rect x="190" y="20" width="110" height="150" rx="12" fill="#e8eef8" stroke="#5b80bf"/><text x="245" y="40" fill="#1f3a68" font-weight="700">エリア 1</text>
+          <ellipse cx="360" cy="95" rx="45" ry="50" fill="#fdf3ea" stroke="#b25000"/><text x="360" y="90" fill="#b25000">外（EIGRP</text><text x="360" y="106" fill="#b25000">など）</text>
+          <rect x="30" y="80" width="60" height="34" rx="6" fill="#1f3a68"/><text x="60" y="102" fill="#fff">R1</text>
+          <rect x="140" y="80" width="60" height="34" rx="6" fill="#2f5596"/><text x="170" y="102" fill="#fff">ABR</text>
+          <rect x="270" y="80" width="60" height="34" rx="6" fill="#2f5596"/><text x="300" y="102" fill="#fff">ASBR</text>
+          <line x1="90" y1="97" x2="140" y2="97" stroke="#1f3a68" stroke-width="2"/><line x1="200" y1="97" x2="270" y2="97" stroke="#1f3a68" stroke-width="2"/>
+          <text x="80" y="150" fill="#1f3a68">O（同じエリア）</text>
+          <text x="245" y="150" fill="#1f3a68">R1 から見て O IA</text>
+          <text x="360" y="165" fill="#b25000">O E1／O E2</text>
+          <text x="205" y="192" fill="#6e6e73">R1 の表に入るときの、コードの違い</text>
+        </g>
+      </svg>
+      <div class="point"><b>同じ宛先を2種類で覚えたら：</b>AD はどれも 110 で同じなので、OSPF の中の決まりで選ぶ。<b>O → O IA → O E1 → O E2</b> の順に強い（メトリックより先に種類で決まる）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">コード</th><th>生まれた場所</th><th style="width:38%">メトリック</th></tr>
+        <tr><td class="t">O</td><td style="text-align:left">自分と同じエリア（intra-area）</td><td style="text-align:left">宛先までのコストの合計</td></tr>
+        <tr><td class="t">O IA</td><td style="text-align:left">ほかのエリア（inter-area）。ABR が要約して届ける</td><td style="text-align:left">ABR までのコスト＋ABR から先</td></tr>
+        <tr><td class="t">O E1</td><td style="text-align:left">OSPF の外。ASBR が再配布</td><td style="text-align:left">外の値 ＋ ASBR までのコスト（X+Y）</td></tr>
+        <tr><td class="t">O E2</td><td style="text-align:left">同上（Cisco の初期値は E2）</td><td style="text-align:left">外の値だけ（初期 20）。中の距離を足さない</td></tr>
+        <tr><td class="t">O N1/N2</td><td style="text-align:left">NSSA エリアの中の ASBR が入れた外部</td><td style="text-align:left">E1・E2 と同じ考え方</td></tr>
+      </table>
+      <div class="point warn"><b>E2 のわな：</b>E2 はどのルーターで見てもメトリックが 20 のまま。表の [110/20] を見ても、ASBR までの遠さはわからない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -243,9 +377,9 @@ L   10.1.12.1/32 is directly connected, Gi0/1</pre>
         <tr><td class="t">AD</td><td colspan="2">0（いちばん信用する）</td></tr>
       </table>
       <div class="point warn"><b>入る条件：</b>アドレスを付けるだけでは足りない。インタフェースが <b>up/up</b> のときだけ入り、down になると消える（そこへのスタティックルートも一緒に使えなくなる）。</div>
+      <div class="point"><b>最長一致で見ると：</b>ルーター宛ての 10.1.12.1 は /24 の C より長い /32 の L に当たるので、外に送らず自分で受け取る。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">show ip route</a>（C - connected・L - local）／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">What Is Administrative Distance?</a>（Connected interface 0）</div>
 </section>
 
 <section class="slide">
@@ -258,6 +392,7 @@ L   10.1.12.1/32 is directly connected, Gi0/1</pre>
         <tr><td class="t">S</td><td>管理者が ip route で書いた</td><td>1</td><td>0</td></tr>
         <tr><td class="t">D</td><td>EIGRP</td><td>90（外部 170）</td><td>帯域と遅延から計算</td></tr>
         <tr><td class="t">O</td><td>OSPF</td><td>110</td><td>コスト</td></tr>
+        <tr><td class="t">i</td><td>IS-IS</td><td>115</td><td>メトリック（1本 10）</td></tr>
         <tr><td class="t">R</td><td>RIP</td><td>120</td><td>ホップ数</td></tr>
         <tr><td class="t">B</td><td>BGP</td><td>外部20・内部200</td><td>（属性で選ぶ）</td></tr>
       </table>
@@ -270,12 +405,12 @@ L   10.1.12.1/32 is directly connected, Gi0/1</pre>
         <tr><td>作り方</td><td>1行ずつ手で書く</td><td>ルーターどうしが教え合う</td></tr>
         <tr><td>変化</td><td>切れても自動では変わらない</td><td>切れたら別の道に作り直す</td></tr>
         <tr><td>向く場面</td><td>出口が1つの小さな拠点</td><td>道が何本もある大きな網</td></tr>
+        <tr><td>負荷</td><td>CPU・帯域を使わない</td><td>更新の送受信と計算が要る</td></tr>
       </table>
-      <div class="ex"><span class="lbl">S*</span>アスタリスクは「デフォルトルートの候補」。S* 0.0.0.0/0 は<b>スタティックで書いたデフォルトルート</b></div>
-      <div class="ex"><span class="lbl">注意</span>EIGRP のメトリック（例 130816）は大きな数になる。数が大きくても「悪い経路」とは限らない（ほかのプロトコルと比べられない）</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">S*</span>アスタリスクは「デフォルトルートの候補」。S* 0.0.0.0/0 は<b>スタティックで書いたデフォルトルート</b></div>
+      <div class="ex" style="margin-top:6px"><span class="lbl">注意</span>EIGRP のメトリック（例 130816）は大きな数になる。数が大きくても「悪い経路」とは限らない（ほかのプロトコルと比べられない）</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">What Is Administrative Distance?</a>（Default Distance Value Table）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">show ip route</a>（Codes：D - EIGRP, EX - EIGRP external）</div>
 </section>
 
 <section class="slide">
@@ -299,7 +434,7 @@ L   10.1.12.1/32 is directly connected, Gi0/1</pre>
     <div>
       <dl class="def">
         <dt>デフォルトルート（0.0.0.0/0）</dt>
-        <dd>マスクの長さが 0 なので、<b>どの宛先にも当てはまる</b>。ただし長さが一番短いので、ほかに当てはまる経路があればそちらが勝つ（第2章の最長一致）</dd>
+        <dd>マスクの長さが 0 なので、<b>どの宛先にも当てはまる</b>。ただし長さが一番短いので、ほかに当てはまる経路があればそちらが勝つ（第3章の最長一致）</dd>
         <dt>Gateway of last resort</dt>
         <dd>デフォルトルートが選ばれたときの行き先。表示は <code>Gateway of last resort is 203.0.113.1 to network 0.0.0.0</code></dd>
         <dt>is not set のとき</dt>
@@ -309,7 +444,36 @@ L   10.1.12.1/32 is directly connected, Gi0/1</pre>
 S*  0.0.0.0/0 [1/0] via 203.0.113.1</pre>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">show ip route</a>（Gateway of last resort is … to network …・is not set・* - candidate default）／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（宛先に当てはまる経路を探す）</div>
+</section>
+
+<section class="slide">
+  <h1>Gateway of last resort の決まり方：3つのコマンドと、候補が何本もあるとき</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">コマンド</th><th>どんなときに使う</th><th style="width:28%">表の見え方</th></tr>
+        <tr><td class="t">ip route 0.0.0.0 0.0.0.0 …</td><td style="text-align:left">ルーティングが有効なルーター。どのプロトコルにも頼らない</td><td style="text-align:left">S* 0.0.0.0/0</td></tr>
+        <tr><td class="t">ip default-network</td><td style="text-align:left">指定したネットワークへの経路を「候補」にする。<b>クラスフル</b>（クラスのネットワークで書く）</td><td style="text-align:left">その経路に * が付く</td></tr>
+        <tr><td class="t">ip default-gateway</td><td style="text-align:left"><b>ip routing が無効</b>のときだけ（L2 スイッチ・ブート中のルーター）</td><td style="text-align:left">ルーティングテーブルを使わない</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">R1#<b>show ip route 0.0.0.0 0.0.0.0</b>
+Routing entry for 0.0.0.0/0, supernet
+  Known via "static", distance 1, metric 0, <span class="hl">candidate default path</span>
+  Routing Descriptor Blocks:
+  * 10.108.99.2
+      Route metric is 0, traffic share count is 1</pre>
+    </div>
+    <div>
+      <div class="cap">候補が何本もあるとき</div>
+      <ol class="steps">
+        <li>候補の中で <b>AD が一番小さい</b>ものが Gateway of last resort になる</li>
+        <li>AD が同じなら、テーブルで<b>先に並んだ</b>ネットワーク</li>
+        <li><code>ip route 0.0.0.0 0.0.0.0</code> は <code>ip default-network</code> の候補より優先される</li>
+        <li><code>ip route 0.0.0.0 0.0.0.0</code> を何本も書くと、その間で<b>負荷分散</b>する</li>
+      </ol>
+      <div class="point warn"><b>伝わり方の違い：</b>OSPF はこれらのコマンドで作ったデフォルトを広告しない（<code>default-information originate</code> を使う）。RIP は RIP で覚えたか再配布したときだけ広告する。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -341,7 +505,64 @@ S        10.2.0.0/16 [1/0] via 10.1.12.2</pre>
       <div class="point warn"><b>ひっかけ：</b>「10.0.0.0/8 への経路がある」と読むのは誤り。見出しの /8 はクラスAのまとまりを示すだけで、10.0.0.0/8 宛ての経路は入っていない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">show ip route</a>（10.89.0.0 is subnetted (mask is 255.255.255.0), 3 subnets の例）／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（172.30.0.0/16 is variably subnetted, 2 subnets, 2 masks の例）</div>
+</section>
+
+<section class="slide">
+  <h1>show ip route の絞り込み：見たい経路だけ出す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">show ip route [<b>address</b> [<b>mask</b>] [<b>longer-prefixes</b>]]
+            | [<b>protocol</b> [<b>process-id</b>]]</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:46%">書き方</th><th>出るもの</th></tr>
+        <tr><td class="t">show ip route ospf</td><td style="text-align:left">OSPF で覚えた経路だけ（eigrp・rip・bgp も同じ）</td></tr>
+        <tr><td class="t">show ip route connected</td><td style="text-align:left">C の経路だけ</td></tr>
+        <tr><td class="t">show ip route static</td><td style="text-align:left">S の経路だけ</td></tr>
+        <tr><td class="t">show ip route 10.1.30.7</td><td style="text-align:left">その宛先に<b>使われる経路</b>の詳しい情報</td></tr>
+        <tr><td class="t">show ip route 10.1.0.0 255.255.0.0 longer-prefixes</td><td style="text-align:left">10.1.0.0/16 の中に入る経路を<b>全部</b>（/16 より長いもの）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">使い分け</span><b>「この宛先はどれで送る？」</b>→ <code>show ip route 宛先</code>。<b>「このまとまりに何が入っている？」</b>→ <code>longer-prefixes</code>。</div>
+<pre class="cli small" style="margin-top:8px">R1#<b>show ip route 10.1.0.0 255.255.0.0 longer-prefixes</b>
+...
+      10.0.0.0/8 is variably subnetted, 4 subnets, 2 masks
+C        10.1.12.0/24 is directly connected, Gi0/1
+L        10.1.12.1/32 is directly connected, Gi0/1
+O        10.1.30.0/24 [110/3] via 10.1.12.2, ...
+D        10.1.40.0/24 [90/130816] via 10.1.12.2, ...</pre>
+      <div class="point warn"><b>パイプも便利：</b><code>show ip route | include 10.1.30</code> は文字が合う行を出すだけ。最長一致はしないので、「どれで送るか」の答えにはならない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip route &lt;宛先&gt; の読み方：1本の経路を詳しく見る</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">RouterB#<b>show ip route 192.168.20.0</b>
+Routing entry for 192.168.20.0/24          <i>(①)</i>
+  Known via "ospf 1", distance 110, metric 74, type intra area <i>(②)</i>
+  Last update from 10.10.10.1 on Serial1, 00:00:11 ago  <i>(③)</i>
+  Routing Descriptor Blocks:               <i>(④)</i>
+  * 20.20.20.1, from 204.204.204.1, 00:00:11 ago, via Serial2
+      Route metric is 74, traffic share count is 1
+    10.10.10.1, from 204.204.204.1, 00:00:11 ago, via Serial1
+      Route metric is 74, traffic share count is 1</pre>
+      <div class="point"><b>ECMP の見え方：</b>Descriptor Block が2つ＝ネクストホップが2本。メトリックも 74 で同じ。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">行</th><th>読み方</th></tr>
+        <tr><td class="t">① Routing entry for</td><td style="text-align:left">選ばれた経路の宛先とマスク。<b>引いた宛先ではなく、当たった経路</b>が出る</td></tr>
+        <tr><td class="t">② Known via</td><td style="text-align:left">出どころ（"ospf 1"）・AD・メトリック・種類（intra area＝O）</td></tr>
+        <tr><td class="t">③ Last update from</td><td style="text-align:left">最後に更新を送ってきたネクストホップと受けたインタフェース</td></tr>
+        <tr><td class="t">④ Descriptor Blocks</td><td style="text-align:left">1つが1本の道。ネクストホップ・<b>from</b>（その経路を出したルーター）・時間・出口</td></tr>
+        <tr><td class="t">*</td><td style="text-align:left">最後にパケットを送るのに使った道</td></tr>
+        <tr><td class="t">traffic share count</td><td style="text-align:left">その道を使う割合。同じなら等しく分ける</td></tr>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -372,18 +593,64 @@ S        10.2.0.0/16 [1/0] via 10.1.12.2</pre>
         <dt>出口のインタフェース（行の最後）</dt>
         <dd>パケットを出す自分のインタフェース。ダイナミックルートでは両方が表示される</dd>
         <dt>再帰検索</dt>
-        <dd>ネクストホップだけの経路は、そのアドレスへ行く経路を<b>もう一度</b>引いて出口を決める</dd>
+        <dd>ネクストホップだけの経路は、そのアドレスへ行く経路を<b>もう一度</b>引いて出口を決める（例題は第2章）</dd>
       </dl>
       <div class="point"><b>確かめ方：</b><code>show ip route 10.2.5.9</code> のように宛先を付けると、その宛先に使われる経路の詳しい情報が出る。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">What Is Administrative Distance?</a>（ネクストホップに届かない経路はテーブルに入らない旨）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">show ip route</a>（ip-address を付けた表示）。図はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>例題：出力を1行ずつ読む</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Gateway of last resort is 10.0.0.1 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 10.0.0.1, 01:02:03, Gi0/0
+      10.0.0.0/8 is variably subnetted, 4 subnets, 4 masks
+C        10.0.0.0/30 is directly connected, Gi0/0
+L        10.0.0.2/32 is directly connected, Gi0/0
+O IA     10.5.0.0/16 [110/65] via 10.0.0.1, 00:12:40, Gi0/0
+D EX     10.9.9.0/24 [170/2816] via 10.0.0.1, 00:03:11, Gi0/0
+      172.16.0.0/24 is subnetted, 2 subnets
+R        172.16.1.0 [120/2] via 10.0.0.1, 00:00:21, Gi0/0
+S        172.16.2.0 [1/0] via 10.0.0.1</pre>
+      <div class="point"><b>問い：</b>(1) 経路は何本？ (2) デフォルトルートはどう覚えた？ (3) 10.9.9.0/24 の AD とメトリックは？ (4) 172.16.1.0 のマスクは？ (5) ほかのエリアから来た経路は？</div>
+    </div>
+    <div>
+      <div class="cap">答えと読み方</div>
+      <ol class="steps">
+        <li><b>7本</b>。見出しの2行（is (variably) subnetted）は数えない。0.0.0.0/0・C・L・O IA・D EX・R・S</li>
+        <li>OSPF の<b>外部 type 2</b>（O E2）で、* が付いたデフォルトの候補。ほかのルーターが OSPF に入れたもの</li>
+        <li>AD <b>170</b>（EIGRP の外部）、メトリック <b>2816</b></li>
+        <li><b>/24</b>。見出しが「/24 is subnetted」でマスクが1種類なので、行に /24 が書かれない</li>
+        <li><b>10.5.0.0/16</b>（O IA）</li>
+      </ol>
+      <div class="point warn"><b>読み落としやすい：</b>出口はどれも Gi0/0、ネクストホップも 10.0.0.1。この R1 は「出口が1本の末端のルーター」とわかる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>つまずきどころ：表の読み方</h1>
+  <table class="mx">
+    <tr><th style="width:36%">よくある思い込み</th><th>正しくは</th></tr>
+    <tr><td class="t">[110/3] の 3 が AD</td><td style="text-align:left">[ ] の<b>左</b>（110）が AD、<b>右</b>（3）がメトリック</td></tr>
+    <tr><td class="t">EIGRP のコードは E</td><td style="text-align:left"><b>D</b>（外部は D EX）。E1・E2 は OSPF の外部</td></tr>
+    <tr><td class="t">O IA は OSPF の外部の経路</td><td style="text-align:left">IA は<b>ほかのエリア</b>（OSPF の中）。外部は E1・E2（NSSA なら N1・N2）</td></tr>
+    <tr><td class="t">L は「リンクの経路」</td><td style="text-align:left">L は <b>local</b>＝自分のアドレスの /32。L1・L2 は IS-IS のレベル</td></tr>
+    <tr><td class="t">「10.0.0.0/8 is variably subnetted」は経路</td><td style="text-align:left">見出しの行。経路は下に字下げされた行</td></tr>
+    <tr><td class="t">via の後ろは最終の宛先</td><td style="text-align:left">次に渡す<b>隣のルーター</b>（ネクストホップ）</td></tr>
+    <tr><td class="t">* は「いちばん良い経路」</td><td style="text-align:left">コードの * は<b>デフォルトルートの候補</b>。show ip route &lt;宛先&gt; の * は最後に使った道</td></tr>
+    <tr><td class="t">show ip route 10.1.30.7 で 10.1.30.7/32 が出る</td><td style="text-align:left">出るのは<b>当たった経路</b>（例 10.1.30.0/24）。当たらなければデフォルトなどが出る</td></tr>
+    <tr><td class="t">ip default-gateway でルーターのデフォルトを作る</td><td style="text-align:left">ip routing が<b>無効</b>のときだけ。ルーターは ip route 0.0.0.0 0.0.0.0</td></tr>
+  </table>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>経路の選び方</h1>
-  <p>入れるときは AD とメトリック、送るときは最長一致。2つの段階を混ぜないのがコツ。</p>
+  <h1>表に入る決まり：AD → メトリック</h1>
+  <p>同じ宛先・同じ長さの経路が重なったときだけ比べる。プロトコルが違えば AD、同じならメトリック。</p>
   <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>3.2</span></div>
 </section>
 
@@ -404,7 +671,40 @@ S        10.2.0.0/16 [1/0] via 10.1.12.2</pre>
     <tr><td class="t">② 送る</td><td>宛先に当てはまる全部の経路</td><td style="text-align:left"><b>プレフィックスの長さ</b>だけ。AD もメトリックも見ない</td><td style="text-align:left">宛先 10.1.30.7 は /24 の D で送る（/16 の S ではない）</td></tr>
   </table>
   <div class="point warn"><b>いちばんのわな：</b>/16 と /24 は「違う宛先」なので、AD で比べられることはない。両方テーブルに入り、送るときに長いほうが使われる。</div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（routing protocols・routing table・forwarding decisions の3つのプロセス／prefix length が違えば別の宛先として全部入る）</div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：1本の経路がテーブルに入るまでの5ステップ</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="350" viewBox="0 0 400 350">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="6" width="380" height="44" rx="8" fill="#5b80bf"/><text x="200" y="26" fill="#fff" font-weight="700">① プロトコルの中で最良を選ぶ</text><text x="200" y="42" fill="#fff" font-size="11">メトリックが一番小さい道（同じなら何本も）</text>
+          <line x1="200" y1="50" x2="200" y2="66" stroke="#1f3a68" stroke-width="2" marker-end="url(#q1)"/>
+          <rect x="10" y="68" width="380" height="44" rx="8" fill="#2f5596"/><text x="200" y="88" fill="#fff" font-weight="700">② テーブルに「入れたい」と出す</text><text x="200" y="104" fill="#fff" font-size="11">宛先とプレフィックス長が同じ経路がすでにあるか</text>
+          <line x1="200" y1="112" x2="200" y2="128" stroke="#1f3a68" stroke-width="2" marker-end="url(#q1)"/>
+          <rect x="10" y="130" width="380" height="44" rx="8" fill="#1f3a68"/><text x="200" y="150" fill="#fff" font-weight="700">③ あれば AD を比べる</text><text x="200" y="166" fill="#fff" font-size="11">小さいほうが勝ち。255 は入らない</text>
+          <line x1="200" y1="174" x2="200" y2="190" stroke="#1f3a68" stroke-width="2" marker-end="url(#q1)"/>
+          <rect x="10" y="192" width="380" height="44" rx="8" fill="#1f3a68"/><text x="200" y="212" fill="#fff" font-weight="700">④ ネクストホップに届くか（再帰検索）</text><text x="200" y="228" fill="#fff" font-size="11">出口が決まらなければ入れない</text>
+          <line x1="200" y1="236" x2="200" y2="252" stroke="#3a7d44" stroke-width="2" marker-end="url(#q1)"/>
+          <rect x="10" y="254" width="380" height="40" rx="8" fill="#eaf5ec" stroke="#3a7d44"/><text x="200" y="279" fill="#3a7d44" font-weight="700">⑤ テーブル（RIB）に入る → FIB にも写る</text>
+          <rect x="10" y="304" width="380" height="40" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="200" y="322" fill="#b25000" font-weight="700">③で負けた経路：予備として覚えておく</text><text x="200" y="337" fill="#b25000" font-size="11">勝った経路が消えたら、もう一度入れてもらう</text>
+          <defs><marker id="q1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:18%">段</th><th>使う値</th><th style="width:40%">ここで落ちる例</th></tr>
+        <tr><td>①</td><td>メトリック（プロトコルごと）</td><td>OSPF のコスト 20 の道とコスト 3 の道 → 20 は落ちる</td></tr>
+        <tr><td>②</td><td>宛先＋プレフィックス長</td><td>長さが違えば比べない（両方入る）</td></tr>
+        <tr><td>③</td><td>AD</td><td>OSPF（110）は EIGRP（90）に負ける</td></tr>
+        <tr><td>④</td><td>ネクストホップの到達性</td><td>ネクストホップが表にないスタティック</td></tr>
+      </table>
+      <div class="point"><b>予備の経路：</b>③で負けた経路は捨てられない。Cisco の IOS はプロトコルが「予備」として登録し、表の経路が消えると、残っている中で AD が一番小さいものが入る。</div>
+      <div class="point warn"><b>メトリックはいつ比べる？</b>①（プロトコルの中）だけ。③でプロトコルどうしを比べるときは、メトリックは見ない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -437,10 +737,38 @@ S        10.2.0.0/16 [1/0] via 10.1.12.2</pre>
       </table>
       <div class="point" style="margin-top:8px"><b>並び：</b>EIGRP 90 → OSPF 110 → RIP 120。同じ宛先を3つとも覚えたら、テーブルに入るのは EIGRP の経路。</div>
       <div class="point warn"><b>255：</b>「信用しない」。この AD の経路はテーブルに入らない。予備にしたいときは 255 ではなく、本物より少し大きい値にする。</div>
-      <div class="ex"><span class="lbl">性質</span>AD はそのルーターの中だけの値。ほかのルーターには伝わらない</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">性質</span>AD はそのルーターの中だけの値。ほかのルーターには伝わらない</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">What Is Administrative Distance?</a>（Default Distance Value Table：0/1/5/20/90/110/115/120/170/200/255・255 は信用しないためテーブルに入らない）。棒の長さは AD の値に比例</div>
+</section>
+
+<section class="slide">
+  <h1>AD の表（全部）と、AD を変える3つの方法</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th>出どころ</th><th style="width:18%">AD</th><th>出どころ</th><th style="width:18%">AD</th></tr>
+        <tr><td class="t">Connected</td><td>0</td><td class="t">IS-IS</td><td>115</td></tr>
+        <tr><td class="t">Static</td><td>1</td><td class="t">RIP</td><td>120</td></tr>
+        <tr><td class="t">EIGRP summary</td><td>5</td><td class="t">EGP</td><td>140</td></tr>
+        <tr><td class="t">External BGP</td><td>20</td><td class="t">ODR</td><td>160</td></tr>
+        <tr><td class="t">Internal EIGRP</td><td>90</td><td class="t">External EIGRP</td><td>170</td></tr>
+        <tr><td class="t">IGRP</td><td>100</td><td class="t">Internal BGP</td><td>200</td></tr>
+        <tr><td class="t">OSPF</td><td>110</td><td class="t">Unknown</td><td class="x">255</td></tr>
+      </table>
+      <div class="point"><b>出口だけで書いたスタティック：</b>Catalyst 9300 の表では、インタフェースを指すスタティックは <b>0</b>、ネクストホップで書いたものは <b>1</b>。出口だけのスタティックはコネクテッドと同じに扱われる。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">方法</th><th>書き方</th><th style="width:26%">効く範囲</th></tr>
+        <tr><td class="t">スタティック1本</td><td style="text-align:left"><code>ip route 宛先 マスク 次 <b>AD</b></code></td><td style="text-align:left">その1行だけ</td></tr>
+        <tr><td class="t">プロトコル全体</td><td style="text-align:left"><code>router ospf 1</code> → <code>distance 85</code></td><td style="text-align:left">そのプロセスの全経路</td></tr>
+        <tr><td class="t">OSPF の種類ごと</td><td style="text-align:left"><code>distance ospf intra-area … inter-area … external …</code></td><td style="text-align:left">初期値はどれも 110</td></tr>
+      </table>
+      <div class="point warn"><b>変えるのは危ない：</b>AD はルーターの中だけの値。ルーターごとにばらばらにすると、経路のループや遠回りの原因になる。全部のスタティックの AD をまとめて変えるコマンドはない。</div>
+      <div class="ex" style="margin-top:6px"><span class="lbl">範囲</span><code>distance</code> の値は 10〜255（OSPF の <code>distance ospf</code> は 1〜255）。IPv6 のスタティックは 1〜254</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -465,12 +793,61 @@ S        10.2.0.0/16 [1/0] via 10.1.12.2</pre>
         <li>プロトコルが違えば <b>AD が小さいほう</b>を入れる</li>
         <li>入らなかった経路は捨てられず、入った経路が消えると代わりに入る</li>
       </ol>
-      <div class="cap">この性質を使う：フローティングスタティック</div>
-<pre class="cli small">ip route 10.1.30.0 255.255.255.0 10.1.99.2 <span class="hl">115</span></pre>
-      <div class="point">OSPF（110）が生きている間は OSPF の経路が入り、OSPF が消えたら AD 115 のスタティックが入る。<b>本物より大きく 255 より小さい</b>値にする（設定は #13）。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例</span>Cisco の文書の例：192.168.24.0/24 を EIGRP・OSPF・RIP・IGRP の4つから覚えると、入るのは AD 90 の<b>内部 EIGRP</b></div>
+      <div class="point warn"><b>メトリックは関係ない：</b>OSPF のコストが 2、EIGRP のメトリックが 130816 でも、入るのは EIGRP。違うプロトコルのメトリックは単位が違うので比べない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">What Is Administrative Distance?</a>（EIGRP 90 と OSPF 110 の例・floating static routes）／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（Backup Routes）</div>
+</section>
+
+<section class="slide">
+  <h1>フローティングスタティック：AD を大きくした「予備の道」</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1(config)#<b>ip route 10.0.0.0 255.255.255.0 172.16.1.200 <span class="hl">250</span></b>
+
+<i>! OSPF が生きている間</i>
+R1#show ip route 10.0.0.0
+O     10.0.0.0 [110/2] via 172.16.1.200, ...
+
+<i>! OSPF の経路が消えた後</i>
+R1#show ip route 10.0.0.0
+S     10.0.0.0 [250/0] via 172.16.1.200</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">読み方</span>[250/0] の 250 は書いた AD。S の行なのに [1/0] でないので、<b>フローティング</b>とわかる</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">決めごと</th><th>理由</th></tr>
+        <tr><td class="t">本物の AD より大きく</td><td style="text-align:left">OSPF（110）が生きている間は表に入らない</td></tr>
+        <tr><td class="t">255 より小さく</td><td style="text-align:left">255 だと本物が消えても入らない</td></tr>
+        <tr><td class="t">ネクストホップに届く</td><td style="text-align:left">届かなければ予備としても入らない</td></tr>
+      </table>
+      <div class="point warn"><b>よくある失敗：</b>① AD を本物より小さくして、ふだんから予備の道を使ってしまう。② ネクストホップを間違えて、本物が消えたときに予備も動かない。</div>
+      <div class="point"><b>よく出る値：</b>OSPF の予備なら 111〜254、EIGRP（90）の予備なら 91〜254。設定のくわしい話は #13。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：distance で AD を変えると、どの経路が入るか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>R1 は 10.0.0.0/24 を EIGRP と OSPF の両方から覚え、表は <code>D 10.0.0.0 [90/130816]</code>。R1 で次を入れた。表はどうなる？ となりの R2 は？</div>
+<pre class="cli small" style="margin-top:8px">R1(config)#<b>router ospf 100</b>
+R1(config-router)#<b>distance 85</b></pre>
+      <div class="cap" style="margin-top:8px">答え</div>
+<pre class="cli small">R1#show ip route 10.0.0.0
+O     10.0.0.0 [<span class="hl">85</span>/2] via 172.16.1.200, ...</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>R1 の OSPF の経路の AD が 110 → <b>85</b> になる</li>
+        <li>85 ＜ 90（EIGRP）なので、表の経路が <b>O</b> に入れ替わる</li>
+        <li>[85/2] の 2 は OSPF のコスト。メトリックは変わらない</li>
+        <li><b>R2 は変わらない</b>。AD はルーターの中だけの値で、広告されないので R2 は EIGRP のまま</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「distance を変えたら近くのルーターも OSPF を選ぶ」は誤り。AD は<b>そのルーターでの</b>選び方だけを変える。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -501,12 +878,28 @@ S        10.2.0.0/16 [1/0] via 10.1.12.2</pre>
         <tr><th style="width:22%">プロトコル</th><th>メトリック</th><th style="width:30%">特徴</th></tr>
         <tr><td class="t">RIP</td><td style="text-align:left">ホップ数（通るルーターの数）</td><td style="text-align:left">速さを見ない。16 は「届かない」</td></tr>
         <tr><td class="t">OSPF</td><td style="text-align:left">コストの合計。コスト＝基準の帯域÷インタフェースの帯域</td><td style="text-align:left">基準の初期値は 100 Mbps</td></tr>
-        <tr><td class="t">EIGRP</td><td style="text-align:left">道のいちばん細い帯域と、遅延の合計から計算</td><td style="text-align:left">初期の K 値は 1,0,1,0,0（帯域と遅延だけ使う）</td></tr>
+        <tr><td class="t">EIGRP</td><td style="text-align:left">道のいちばん細い帯域と、遅延の合計から計算</td><td style="text-align:left">初期の K 値は k1・k3 が 1、ほかは 0（帯域と遅延だけ使う）</td></tr>
       </table>
       <div class="point warn"><b>比べられない：</b>RIP の 2 と OSPF の 20 は単位が違う。プロトコルどうしは AD で比べる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_rip/configuration/xe-16/irr-xe-16-book/irr-cfg-info-prot.html">RIP Configuration Guide</a>（hop count・16 は unreachable）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/configuration/xe-16/iro-xe-16-book/iro-cfg.html">OSPF Configuration Guide</a>（auto-cost reference-bandwidth）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/configuration/xe-16/ire-xe-16-book/ire-enhanced-igrp.html">EIGRP Configuration Guide</a>（metric weights 0 1 0 1 0 0）。図の数値はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>メトリックの比較表：プロトコルごとの「中身・初期値・範囲」</h1>
+  <table class="mx">
+    <tr><th style="width:12%">プロトコル</th><th style="width:22%">メトリックの中身</th><th style="width:22%">初期値・上限</th><th style="width:22%">変え方</th><th>show ip route での例</th></tr>
+    <tr><td class="t">RIP</td><td style="text-align:left">ホップ数</td><td style="text-align:left">0〜15 が使える。16＝届かない</td><td style="text-align:left"><code>offset-list</code> で足す</td><td style="text-align:left">[120/<b>3</b>]＝ルーター3台先</td></tr>
+    <tr><td class="t">OSPF</td><td style="text-align:left">出ていくインタフェースのコストの合計</td><td style="text-align:left">基準 100 Mbps ÷ 帯域（1 未満は 1）</td><td style="text-align:left"><code>ip ospf cost</code>・<code>auto-cost reference-bandwidth</code></td><td style="text-align:left">[110/<b>3</b>]＝コスト3</td></tr>
+    <tr><td class="t">EIGRP</td><td style="text-align:left">帯域・遅延（・信頼性・負荷）の組み合わせ</td><td style="text-align:left">K 値の初期は帯域と遅延だけ使う</td><td style="text-align:left"><code>delay</code>・<code>bandwidth</code>・<code>metric weights</code></td><td style="text-align:left">[90/<b>130816</b>]</td></tr>
+    <tr><td class="t">IS-IS</td><td style="text-align:left">インタフェースのメトリックの合計</td><td style="text-align:left">1本 10（0〜63）</td><td style="text-align:left"><code>isis metric</code></td><td style="text-align:left">[115/<b>20</b>]＝2本</td></tr>
+    <tr><td class="t">BGP</td><td style="text-align:left">メトリックの欄は MED。選び方は属性の順番</td><td style="text-align:left">―</td><td style="text-align:left">route-map で属性を変える</td><td style="text-align:left">[20/<b>0</b>]</td></tr>
+    <tr><td class="t">スタティック</td><td style="text-align:left">なし</td><td style="text-align:left">いつも 0</td><td style="text-align:left">―</td><td style="text-align:left">[1/<b>0</b>]</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>大きさに意味はない：</b>OSPF の 3 と EIGRP の 130816 は単位が違う。メトリックの比べ合いは、<b>同じプロトコルの中</b>（同じプロセス）だけ。</div>
+    <div class="point warn"><b>再配布した経路：</b>OSPF に入れた外部は初期 20（BGP からは 1）。RIP に入れるときはメトリックを決めないと届かない扱いになることがある（第7章）。</div>
+  </div>
 </section>
 
 <section class="slide">
@@ -530,12 +923,37 @@ S        10.2.0.0/16 [1/0] via 10.1.12.2</pre>
         <li>全部足す。それが [110/○] の ○</li>
       </ol>
       <div class="ex"><span class="lbl">例</span>100M → 1G → 1G（初期の基準）→ 1＋1＋1＝<b>3</b>（[110/3]）</div>
-      <div class="point warn"><b>初期のままの弱点：</b>100 Mbps も 1 Gbps も 10 Gbps もコスト 1。速さの違いが出ないので、全部のルーターで <code>auto-cost reference-bandwidth</code> を同じ値に上げる。</div>
+      <div class="point warn"><b>初期のままの弱点：</b>100 Mbps も 1 Gbps も 10 Gbps もコスト 1。速さの違いが出ないので、全部のルーターで <code>auto-cost reference-bandwidth</code> を同じ値に上げる。<code>ip ospf cost</code> を書いたインタフェースはその値が優先。</div>
 <pre class="cli small">R1(config)#router ospf 1
 R1(config-router)#auto-cost reference-bandwidth 10000</pre>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_ospf/configuration/xe-16/iro-xe-16-book/iro-cfg.html">OSPF Configuration Guide, IOS XE</a>（auto-cost reference-bandwidth・Reference bandwidth unit is 100 mbps）。表の値はその式でClaudeが計算した</div>
+</section>
+
+<section class="slide">
+  <h1>例題：OSPF の中で、どの経路が入るか（種類 → コスト）</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>R1 は OSPF だけを動かし、宛先 192.0.2.0/24 を次の3通りで覚えた。テーブルに入るのは？</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:18%">道</th><th>種類</th><th>コスト</th></tr>
+        <tr><td class="t">A</td><td>O E2（外の値 20、ASBR まで 50）</td><td>20</td></tr>
+        <tr><td class="t">B</td><td>O E1（外の値 20、ASBR まで 30）</td><td>50</td></tr>
+        <tr><td class="t">C</td><td>O IA（ほかのエリア）</td><td>80</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題2</span>C がなく、A と B だけなら？</div>
+    </div>
+    <div>
+      <div class="cap">答え</div>
+      <ol class="steps">
+        <li>3つとも OSPF なので AD は同じ 110。AD では決まらない</li>
+        <li>OSPF の中では<b>種類が先</b>：O → O IA → O E1 → O E2</li>
+        <li>例題の答えは <b>C（O IA、コスト 80）</b>。コストがいちばん大きくても、種類で勝つ</li>
+        <li>例題2：<b>B（O E1、コスト 20＋30＝50）</b>。E2 の 20 のほうが小さく見えるが、E1 が E2 より先</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「同じプロトコルならメトリックが小さいほう」は、OSPF では<b>同じ種類どうし</b>のときだけ。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -560,13 +978,215 @@ R1(config-router)#auto-cost reference-bandwidth 10000</pre>
       <ul class="anno">
         <li>宛先の行の下に <b>via の行が何行も</b>並ぶ → ECMP</li>
         <li>2本とも <b>AD もメトリックも同じ</b>。片方でも違えば、小さいほう1本だけ</li>
-        <li>何本まで入れるかは、プロトコルの設定 <code>maximum-paths</code> で変えられる</li>
+        <li>何本まで入れるかは <code>maximum-paths</code>（次のページ）</li>
         <li>プロトコルが違う経路どうしは ECMP にならない（AD で1つに決まる）</li>
       </ul>
       <div class="ex"><span class="lbl">語</span>ECMP＝Equal-Cost Multi-Path（同じコストの複数の道）</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（equal metrics なら load balancing）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_eigrp/configuration/xe-16/ire-xe-16-book/ire-enhanced-igrp.html">EIGRP Configuration Guide</a>（maximum-paths）</div>
+</section>
+
+<section class="slide">
+  <h1>ECMP の本数と分け方：maximum-paths と CEF</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">項目</th><th>値（Catalyst 9300）</th></tr>
+        <tr><td class="t">maximum-paths の初期値</td><td style="text-align:left">ほとんどのプロトコルは <b>4</b>、BGP は <b>1</b></td></tr>
+        <tr><td class="t">設定できる範囲</td><td style="text-align:left">1〜16（ハードウェアは1経路に16本まで）</td></tr>
+        <tr><td class="t">確かめるコマンド</td><td style="text-align:left"><code>show ip protocols</code>（Maximum path）</td></tr>
+        <tr><td class="t">分け方の初期値</td><td style="text-align:left"><b>宛先ごと</b>（per-destination）。CEF が送信元と宛先のアドレスからハッシュで道を決める</td></tr>
+        <tr><td class="t">パケットごと</td><td style="text-align:left"><code>ip load-sharing per-packet</code>。順番に使う（ラウンドロビン）</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">R1(config)#router ospf 1
+R1(config-router)#maximum-paths 2</pre>
+    </div>
+    <div>
+      <div class="point"><b>宛先ごとに分ける理由：</b>同じ送信元・宛先の組は、いつも同じ道を通る。パケットの順番が入れ替わらない。そのかわり、組が少ないと片方の道にかたよる。</div>
+      <div class="point warn"><b>パケットごとの弱点：</b>道ごとに遅れが違うと、届く順番が入れ替わる。TCP や音声に悪い。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">発展</span>EIGRP は <code>variance</code> で、メトリックの<b>違う</b>道にも分けて送れる（初期値 1＝同じメトリックだけ）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：再帰検索 ― ネクストホップを2回引く</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">S     192.0.2.0/24 [1/0] via 10.9.9.9
+O     10.9.9.0/24 [110/2] via 10.1.12.2, 00:04:01, Gi0/1
+C     10.1.12.0/24 is directly connected, Gi0/1
+L     10.1.12.1/32 is directly connected, Gi0/1
+C     10.1.13.0/24 is directly connected, Gi0/2</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>宛先 192.0.2.50 のパケットは、どのインタフェースから、どのルーターに渡される？</div>
+      <svg width="410" height="110" viewBox="0 0 410 110" style="margin-top:6px">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="0" y="10" width="120" height="40" rx="6" fill="#e8eef8" stroke="#5b80bf"/><text x="60" y="27" fill="#1f3a68">192.0.2.50</text><text x="60" y="43" fill="#1f3a68">→ S（via 10.9.9.9）</text>
+          <rect x="145" y="10" width="120" height="40" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="205" y="27" fill="#b25000">10.9.9.9</text><text x="205" y="43" fill="#b25000">→ O（via 10.1.12.2）</text>
+          <rect x="290" y="10" width="120" height="40" rx="6" fill="#eaf5ec" stroke="#3a7d44"/><text x="350" y="27" fill="#3a7d44">10.1.12.2</text><text x="350" y="43" fill="#3a7d44">→ C（Gi0/1）</text>
+          <text x="132" y="35" fill="#1f3a68">→</text><text x="278" y="35" fill="#1f3a68">→</text>
+          <text x="205" y="80" fill="#1d1d1f">1回目：宛先　2回目：ネクストホップ　3回目：そのまたネクストホップ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">解き方</div>
+      <ol class="steps">
+        <li>192.0.2.50 を引く → <b>S 192.0.2.0/24 via 10.9.9.9</b>。10.9.9.9 は自分の C の中にない</li>
+        <li>10.9.9.9 を引く → <b>O 10.9.9.0/24 via 10.1.12.2</b></li>
+        <li>10.1.12.2 を引く → <b>C 10.1.12.0/24, Gi0/1</b>。ここで出口が決まる</li>
+        <li>答え：<b>Gi0/1 から 10.1.12.2 に渡す</b>（10.9.9.9 にじかに渡すのではない）</li>
+      </ol>
+      <div class="point warn"><b>O の経路が消えたら：</b>10.9.9.9 に届かなくなり、S の経路も表から消える。スタティックなのに消えるのは再帰検索のため。</div>
+      <div class="point"><b>CEF では：</b>この再帰は前もって解いて FIB に入れておくので、パケットごとに3回引くわけではない（第4章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：再帰検索 ― 入る経路・入らない経路</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">R1 の C は 10.1.12.0/24（Gi0/1）だけ。次の4行を設定した</div>
+<pre class="cli small">ip route 172.16.0.0 255.255.0.0 10.1.12.2      <i>(ア)</i>
+ip route 172.17.0.0 255.255.0.0 10.5.5.5       <i>(イ)</i>
+ip route 10.5.0.0 255.255.0.0 10.1.12.3        <i>(ウ)</i>
+ip route 172.18.0.0 255.255.0.0 10.7.7.7       <i>(エ)</i></pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>テーブルに入るのはどれ？ イの出口は？</div>
+      <div class="point warn"><b>出口だけで書くスタティック</b>（<code>ip route … GigabitEthernet0/1</code>）は再帰検索が要らない。表ではコネクテッドと同じに扱われ、そのインタフェースが down になると消える。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%"></th><th>ネクストホップを引くと</th><th style="width:20%">入る？</th></tr>
+        <tr><td class="t">ア</td><td style="text-align:left">10.1.12.2 → C 10.1.12.0/24</td><td>○</td></tr>
+        <tr><td class="t">ウ</td><td style="text-align:left">10.1.12.3 → C 10.1.12.0/24</td><td>○</td></tr>
+        <tr><td class="t">イ</td><td style="text-align:left">10.5.5.5 → <b>ウ</b>の 10.5.0.0/16 → 10.1.12.3 → C</td><td>○（2段）</td></tr>
+        <tr><td class="t">エ</td><td style="text-align:left">10.7.7.7 → 当たる経路がない</td><td class="x">×</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">答え</div>
+      <ul class="anno">
+        <li>入るのは <b>ア・イ・ウ</b>。エは設定には残るが、表には入らない</li>
+        <li>イの出口は <b>Gi0/1</b>、渡す相手は <b>10.1.12.3</b></li>
+        <li>デフォルトルートがあると、エの 10.7.7.7 もデフォルトで解けてしまうことがある。意図しない道になりやすい</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：どの経路がテーブルに入るか（AD とメトリック）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">R1 が覚えた経路（候補）</div>
+      <table class="mx">
+        <tr><th style="width:8%"></th><th>宛先</th><th style="width:22%">出どころ</th><th style="width:22%">AD/メトリック</th></tr>
+        <tr><td class="t">1</td><td>10.10.0.0/16</td><td>OSPF</td><td>110/20</td></tr>
+        <tr><td class="t">2</td><td>10.10.0.0/16</td><td>RIP</td><td>120/1</td></tr>
+        <tr><td class="t">3</td><td>10.10.0.0/16</td><td>EIGRP 外部</td><td>170/3072</td></tr>
+        <tr><td class="t">4</td><td>10.10.1.0/24</td><td>RIP</td><td>120/2</td></tr>
+        <tr><td class="t">5</td><td>10.10.1.0/24</td><td>RIP</td><td>120/5</td></tr>
+        <tr><td class="t">6</td><td>10.10.2.0/24</td><td>OSPF（2本）</td><td>110/30・110/30</td></tr>
+        <tr><td class="t">7</td><td>10.10.3.0/24</td><td>スタティック</td><td>255/0</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">答え：入るのは 1・4・6（2本）</div>
+      <ol class="steps">
+        <li><b>まず宛先と長さでまとめる</b>：/16 が3つ、10.10.1.0/24 が2つ、10.10.2.0/24、10.10.3.0/24</li>
+        <li>/16 はプロトコルが違う → AD：<b>1（OSPF 110）</b>。RIP のメトリック 1 は見ない</li>
+        <li>10.10.1.0/24 は同じ RIP → メトリック：<b>4（ホップ 2）</b></li>
+        <li>10.10.2.0/24 は AD もメトリックも同じ → <b>2本とも（ECMP）</b></li>
+        <li>10.10.3.0/24 は AD 255 → <b>入らない</b></li>
+      </ol>
+      <div class="point warn"><b>落とし穴：</b>1 と 4 は「違う宛先」なので両方入る。/24 が /16 に負けることはない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>つまずきどころ：表に入る決まり</h1>
+  <table class="mx">
+    <tr><th style="width:38%">よくある思い込み</th><th>正しくは</th></tr>
+    <tr><td class="t">AD は経路の「良さ」</td><td style="text-align:left">AD は出どころの<b>信用</b>。道の良さはメトリック</td></tr>
+    <tr><td class="t">プロトコルが違ってもメトリックで比べる</td><td style="text-align:left">プロトコルが違えば <b>AD だけ</b>。メトリックは同じプロトコルの中だけ</td></tr>
+    <tr><td class="t">/16 と /24 で AD が小さいほうだけ入る</td><td style="text-align:left">長さが違えば<b>別の宛先</b>。両方入る</td></tr>
+    <tr><td class="t">予備のスタティックは AD 255 にする</td><td style="text-align:left">255 は入らない。本物より大きく 255 より小さい値にする</td></tr>
+    <tr><td class="t">スタティックは必ず表に入る</td><td style="text-align:left">ネクストホップに届かないと入らない（出口の down でも消える）</td></tr>
+    <tr><td class="t">AD を変えると近くのルーターも変わる</td><td style="text-align:left">AD は<b>そのルーターだけ</b>の値。広告されない</td></tr>
+    <tr><td class="t">OSPF では E2 のコスト 20 が E1 のコスト 50 に勝つ</td><td style="text-align:left">OSPF は<b>種類が先</b>（O → IA → E1 → E2）。E1 が勝つ</td></tr>
+    <tr><td class="t">BGP も 4 本まで ECMP</td><td style="text-align:left">maximum-paths の初期値は BGP だけ <b>1</b></td></tr>
+    <tr><td class="t">負けた経路は消える</td><td style="text-align:left"><b>予備</b>として覚えておき、勝った経路が消えると入る</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>転送の決まり：最長一致</h1>
+  <p>パケットが来たら、表の中から宛先に当てはまる経路を集め、プレフィックスがいちばん長いものを使う。AD もメトリックも見ない。</p>
+  <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>3.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：ルーターがパケットを1つ送るまで（RFC 1812）</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="340" viewBox="0 0 400 340">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="10" y="4" width="380" height="34" rx="6" fill="#5b80bf"/><text x="200" y="26" fill="#fff">① 受け取る → ② IP ヘッダーを確かめる（壊れていれば捨てる）</text>
+          <line x1="200" y1="38" x2="200" y2="52" stroke="#1f3a68" stroke-width="2" marker-end="url(#r1)"/>
+          <rect x="10" y="54" width="380" height="34" rx="6" fill="#2f5596"/><text x="200" y="76" fill="#fff">③ 宛先は自分？（L の /32 に当たる）→ 自分で受け取る</text>
+          <line x1="200" y1="88" x2="200" y2="102" stroke="#1f3a68" stroke-width="2" marker-end="url(#r1)"/>
+          <rect x="10" y="104" width="380" height="44" rx="6" fill="#1f3a68"/><text x="200" y="122" fill="#fff" font-weight="700">④ 表を引く：ネクストホップと出口を決める</text><text x="200" y="140" fill="#fff" font-size="11">最長一致。当たらなければ捨てて ICMP（到達不能）</text>
+          <line x1="200" y1="148" x2="200" y2="162" stroke="#1f3a68" stroke-width="2" marker-end="url(#r1)"/>
+          <rect x="10" y="164" width="380" height="34" rx="6" fill="#2f5596"/><text x="200" y="186" fill="#fff">⑤ 送ってよいか（ACL など）→ ⑥ TTL を 1 減らす</text>
+          <line x1="200" y1="198" x2="200" y2="212" stroke="#1f3a68" stroke-width="2" marker-end="url(#r1)"/>
+          <rect x="10" y="214" width="380" height="34" rx="6" fill="#2f5596"/><text x="200" y="236" fill="#fff">⑦ 必要なら分割（MTU）</text>
+          <line x1="200" y1="248" x2="200" y2="262" stroke="#1f3a68" stroke-width="2" marker-end="url(#r1)"/>
+          <rect x="10" y="264" width="380" height="44" rx="6" fill="#eaf5ec" stroke="#3a7d44"/><text x="200" y="282" fill="#3a7d44" font-weight="700">⑧ ネクストホップの MAC を決め（ARP）、フレームに入れて出す</text><text x="200" y="300" fill="#3a7d44" font-size="11">CEF では隣接テーブルにある</text>
+          <text x="200" y="330" fill="#6e6e73" font-size="11">④で決めた出口から、分割した全部の断片を出す</text>
+          <defs><marker id="r1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:22%">段</th><th>ルーティングテーブルとの関係</th></tr>
+        <tr><td>③</td><td>自分宛てかどうかは、自分のアドレスで判断する（表では L の行）</td></tr>
+        <tr><td>④</td><td><b>この章の中心</b>。表の引き方は次のページ</td></tr>
+        <tr><td>⑥</td><td>TTL を減らすのは、自分宛てでないと分かった<b>後</b></td></tr>
+        <tr><td>⑧</td><td>ネクストホップの<b>IP</b>は表から、<b>MAC</b>は ARP から</td></tr>
+      </table>
+      <div class="point"><b>IP は変わらない：</b>パケットの宛先 IP はルーターを通っても変わらない。変わるのは外側のフレームの MAC（とTTL）。表で決めるのは「次にだれに渡すか」だけ。</div>
+      <div class="point warn"><b>当たらないとき：</b>表のどの経路にも当たらなければ、パケットを捨てて ICMP の Destination Unreachable を送り主に返す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>表の引き方：候補を「ふるい」にかけて1本にする</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="300" viewBox="0 0 410 300">
+        <g font-size="12" text-anchor="middle">
+          <path d="M10 10 L400 10 L360 70 L50 70 Z" fill="#c9daf2"/><text x="205" y="36" fill="#1f3a68" font-weight="700">表の全部の経路（FIB）</text><text x="205" y="56" fill="#1f3a68" font-size="11">① Basic Match：宛先に当てはまらない経路を捨てる</text>
+          <path d="M50 76 L360 76 L320 136 L90 136 Z" fill="#5b80bf"/><text x="205" y="102" fill="#fff" font-weight="700">当てはまる経路</text><text x="205" y="122" fill="#fff" font-size="11">② Longest Match：いちばん長いもの以外を捨てる</text>
+          <path d="M90 142 L320 142 L285 202 L125 202 Z" fill="#2f5596"/><text x="205" y="168" fill="#fff" font-weight="700">いちばん長い経路</text><text x="205" y="188" fill="#fff" font-size="11">④ メトリック ⑤ 各社の決まり</text>
+          <path d="M125 208 L285 208 L255 258 L155 258 Z" fill="#1f3a68"/><text x="205" y="238" fill="#fff" font-weight="700">1本（同じなら何本も）</text>
+          <text x="205" y="284" fill="#b25000" font-size="11.5">途中で0本になれば捨てる（到達不能）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">ふるい</th><th>RFC 1812 の例</th></tr>
+        <tr><td class="t">① Basic Match</td><td style="text-align:left">宛先 10.144.2.5 なら、128.12.0.0/16 は捨て、10.0.0.0/8・10.144.0.0/16・デフォルトは残す</td></tr>
+        <tr><td class="t">② Longest Match</td><td style="text-align:left">10.144.2.0/24・10.144.0.0/16・10.0.0.0/8 が残ったら、/24 だけ残す</td></tr>
+        <tr><td class="t">④⑤</td><td style="text-align:left">Cisco では ④⑤ にあたる比べ合い（メトリック・AD）は、<b>表に入れるとき</b>に済ませてある</td></tr>
+      </table>
+      <div class="point"><b>強い順：</b>ホストルート（/32）→ ネットワークの経路（長い順）→ デフォルトルート（/0）。RFC 1812 がこの順をはっきり書いている。</div>
+      <div class="point warn"><b>2つ残ったら：</b>RFC は1本を選ぶか、「負荷分散」してよいとしている。Cisco の ECMP はこれ。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -585,7 +1205,6 @@ O   192.168.32.0/19 [110/229840] via 10.1.1.3</pre>
     <div class="point"><b>3本とも入る理由：</b>長さが違うので「別の宛先」。AD（90・120・110）で1本に絞られることはない。</div>
     <div class="point warn"><b>AD は関係ない：</b>宛先 32.100 は AD 120 の RIP で送られる。AD 90 の EIGRP の範囲（〜.63）に入らないから。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（Prefix Lengths・Make Forwarding Decisions：192.168.32.1 は 10.1.1.1、192.168.32.100 は 10.1.1.2）。192.168.33.5 の列はClaudeが同じ方法で計算した</div>
 </section>
 
 <section class="slide">
@@ -612,13 +1231,12 @@ O   192.168.32.0/19 [110/229840] via 10.1.1.3</pre>
         <li>経路のマスクが切れるオクテットを見つける（/26 なら第4、/19 なら第3）</li>
         <li><b>ブロックの大きさ</b>＝256 −（そのオクテットのマスクの値）。/26 は 256−192＝64、/19 は 256−224＝32</li>
         <li>経路の範囲＝ネットワークアドレスから「ブロック−1」まで。/26 は .0〜.63、/19 は 32〜63</li>
-        <li>宛先が範囲の中なら当てはまる。当てはまる中で一番長いものを選ぶ</li>
+        <li>宛先が範囲の中なら当てはまる。当てはまる中でプレフィックス長が一番長いものを選ぶ（最長一致）</li>
         <li>どれにも当てはまらなければデフォルトルート。それもなければ捨てる</li>
       </ol>
       <div class="point"><b>2進数を書かなくてよい：</b>本番は手順2〜3の「ブロックの大きさ」で範囲を出すと速い。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（prefix length＝the number of bits set in the subnet mask）。計算の手順と値はClaudeが書いた</div>
 </section>
 
 <section class="slide">
@@ -646,49 +1264,941 @@ R   172.16.5.128/25 [120/3] via 10.0.0.14, Gi0/4
       <div class="point warn" style="margin-top:8px"><b>ひっかけ：</b>172.16.5.200 は AD 120 の RIP で送る。AD 1 の S（/24）より長い /25 に当てはまるから。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>（Longer prefixes are always preferred）。表と答えはClaudeが作った練習</div>
 </section>
 
 <section class="slide">
-  <h1>よくあるひっかけ</h1>
+  <h1>例題：2つの決まりを順に使う ①「入る」→「送る」</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">R1 が覚えた経路（候補）</div>
+      <table class="mx">
+        <tr><th style="width:8%"></th><th>宛先</th><th style="width:30%">出どころ（AD/メトリック）</th><th style="width:22%">ネクストホップ</th></tr>
+        <tr><td class="t">a</td><td>10.20.0.0/16</td><td>スタティック（1/0）</td><td>10.0.0.1</td></tr>
+        <tr><td class="t">b</td><td>10.20.0.0/16</td><td>OSPF（110/30）</td><td>10.0.0.2</td></tr>
+        <tr><td class="t">c</td><td>10.20.8.0/21</td><td>RIP（120/2）</td><td>10.0.0.3</td></tr>
+        <tr><td class="t">d</td><td>10.20.8.0/21</td><td>EIGRP（90/28160）</td><td>10.0.0.4</td></tr>
+        <tr><td class="t">e</td><td>10.20.10.0/24</td><td>OSPF（110/50）</td><td>10.0.0.2</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>宛先 (1) 10.20.10.9 (2) 10.20.12.1 (3) 10.20.200.1 は、どこへ送る？</div>
+    </div>
+    <div>
+      <div class="cap">段階①：表に入れる（同じ宛先・同じ長さで比べる）</div>
+      <ul class="anno">
+        <li>/16 は a（AD 1）と b（110）→ <b>a</b></li>
+        <li>/21 は c（120）と d（90）→ <b>d</b></li>
+        <li>/24 は e だけ → <b>e</b></li>
+      </ul>
+      <div class="cap" style="margin-top:6px">段階②：送る（入った a・d・e で最長一致）</div>
+      <table class="mx">
+        <tr><th style="width:30%">宛先</th><th>当てはまる</th><th style="width:28%">送り先</th></tr>
+        <tr><td class="t">10.20.10.9</td><td>a /16・d /21（8〜15）・<b>e /24</b></td><td>10.0.0.2（OSPF）</td></tr>
+        <tr><td class="t">10.20.12.1</td><td>a /16・<b>d /21</b></td><td>10.0.0.4（EIGRP）</td></tr>
+        <tr><td class="t">10.20.200.1</td><td><b>a /16</b> だけ</td><td>10.0.0.1（S）</td></tr>
+      </table>
+      <div class="point warn"><b>ポイント：</b>(1) は AD 110 の OSPF で送る。AD 1 のスタティックも AD 90 の EIGRP も、長さで負ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：2つの決まりを順に使う ② 予備の道とデフォルト</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">ip route 0.0.0.0 0.0.0.0 203.0.113.1
+ip route 10.30.0.0 255.255.0.0 10.0.0.9 130
+!
+<i>! EIGRP から：10.30.0.0/16 [90/…] via 10.0.0.5</i>
+<i>! OSPF から ：10.30.4.0/24 [110/40] via 10.0.0.6</i>
+<i>! OSPF から ：0.0.0.0/0 O*E2 [110/1] via 10.0.0.6</i></pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>(1) 表に入るのは？ (2) 宛先 10.30.4.4・10.30.9.9・8.8.8.8 の送り先は？ (3) EIGRP が止まったら、10.30.9.9 は？</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>0.0.0.0/0 は S（AD 1）と O E2（110）→ <b>S*</b>。Gateway of last resort は 203.0.113.1</li>
+        <li>10.30.0.0/16 は EIGRP（90）と S（130）→ <b>D</b>。S は予備</li>
+        <li>10.30.4.0/24 は OSPF だけ → <b>O</b></li>
+        <li>10.30.4.4 → /24 の <b>O（10.0.0.6）</b>／10.30.9.9 → /16 の <b>D（10.0.0.5）</b>／8.8.8.8 → <b>S*（203.0.113.1）</b></li>
+        <li>EIGRP が止まると /16 は AD 130 の <b>S（10.0.0.9）</b>が入り、10.30.9.9 はそちらへ。10.30.4.4 は変わらず O</li>
+      </ol>
+      <div class="point warn"><b>ありがちな誤答：</b>「EIGRP が止まったらデフォルトで送る」。/16 の予備のスタティックが入るので、/0 より長い /16 が使われる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ホストルート（/32）と自分宛てのパケット</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">C   10.1.12.0/24 is directly connected, Gi0/1
+L   10.1.12.1/32 is directly connected, Gi0/1
+S   10.1.12.50/32 [1/0] via 10.1.13.3
+C   10.1.13.0/24 is directly connected, Gi0/2
+L   10.1.13.1/32 is directly connected, Gi0/2
+O   10.1.0.0/16 [110/20] via 10.1.13.3, Gi0/2</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>宛先 (1) 10.1.12.1 (2) 10.1.12.50 (3) 10.1.12.77 (4) 10.1.99.1 のパケットは？</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">宛先</th><th>いちばん長い当たり</th><th style="width:32%">結果</th></tr>
+        <tr><td class="t">10.1.12.1</td><td><b>L /32</b></td><td style="text-align:left">ルーター自身が受け取る</td></tr>
+        <tr><td class="t">10.1.12.50</td><td><b>S /32</b>（C /24 より長い）</td><td style="text-align:left">Gi0/2 の 10.1.13.3 へ</td></tr>
+        <tr><td class="t">10.1.12.77</td><td><b>C /24</b></td><td style="text-align:left">Gi0/1 にじかに（ARP で相手を探す）</td></tr>
+        <tr><td class="t">10.1.99.1</td><td><b>O /16</b></td><td style="text-align:left">10.1.13.3 へ</td></tr>
+      </table>
+      <div class="point warn"><b>コネクテッドでも負ける：</b>C（AD 0）があっても、より長いホストルートがあればそちらで送る。AD 0 だから強い、ではない。</div>
+      <div class="point"><b>実務：</b>/32 のスタティックは、特定の1台だけ別の道に向けたいときに使う。思わぬ /32 があると、その1台だけ届かない障害になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>どれにも当たらないとき：デフォルト・破棄・ip classless</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">      172.30.0.0/16 is variably subnetted, 2 subnets, 2 masks
+D        172.30.32.0/20 [90/4879540] via 10.1.1.2
+D        172.30.32.0/24 [90/25789217] via 10.1.1.1
+S*    0.0.0.0/0 [1/0] via 10.1.1.3</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:26%">宛先</th><th>ip classless のとき</th><th>no ip classless のとき</th></tr>
+        <tr><td class="t">172.30.32.1</td><td colspan="2">10.1.1.1（/24）</td></tr>
+        <tr><td class="t">172.30.33.1</td><td colspan="2">10.1.1.2（/20）</td></tr>
+        <tr><td class="t">192.168.10.1</td><td colspan="2">10.1.1.3（デフォルト）</td></tr>
+        <tr><td class="t">172.30.254.1</td><td>10.1.1.3（デフォルト）</td><td class="x">捨てる</td></tr>
+      </table>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>ip classless</dt>
+        <dd>転送のときだけに効く設定。有効なら、宛先のクラスのネットワークを知っていても、当たらなければ<b>デフォルトルートで送る</b></dd>
+        <dt>no ip classless（クラスフルの転送）</dt>
+        <dd>172.30.0.0 の一部を知っているのに 172.30.254.1 に当たる経路がないと、デフォルトを使わず<b>捨てる</b></dd>
+        <dt>OSPF・IS-IS のデフォルト</dt>
+        <dd>デフォルトや集約を OSPF・IS-IS で覚えたときは、no ip classless でも ip classless のように動く</dd>
+      </dl>
+      <div class="point warn"><b>本番では：</b>今の CCNA は「当たらなければデフォルト、それもなければ捨てる」で考えてよい。表の作り方は変わらない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：集約ルートと Null0 ― 「知らない細かい宛先」はわざと捨てる</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="230" viewBox="0 0 400 230">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="10" y="80" width="100" height="50" rx="8" fill="#b25000"/><text x="60" y="102" fill="#fff" font-weight="700">親（ISP）</text><text x="60" y="120" fill="#fff" font-size="11">192.168.0.0/16</text>
+          <rect x="250" y="80" width="140" height="50" rx="8" fill="#1f3a68"/><text x="320" y="102" fill="#fff" font-weight="700">子（お客さま）</text><text x="320" y="120" fill="#fff" font-size="11">192.168.64.0/19 を広告</text>
+          <line x1="110" y1="95" x2="250" y2="95" stroke="#1f3a68" stroke-width="2" marker-end="url(#n1)"/><text x="180" y="88" fill="#1f3a68">192.168.65.1 宛て</text>
+          <line x1="250" y1="118" x2="110" y2="118" stroke="#b23a2c" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#n2)"/><text x="180" y="140" fill="#b23a2c">/16 で親へ戻すと…ループ</text>
+          <rect x="250" y="160" width="140" height="44" rx="6" fill="#eaf5ec" stroke="#3a7d44"/><text x="320" y="178" fill="#3a7d44">/19 → Null0 を持つ</text><text x="320" y="195" fill="#3a7d44" font-size="11">知らない宛先は捨てる</text>
+          <text x="200" y="30" fill="#1d1d1f">子の中で 192.168.65.0/24 が切れたとき</text>
+          <defs><marker id="n1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="n2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b23a2c"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>子は細かい経路をまとめて /19 だけ広告している</li>
+        <li>子の中で 192.168.65.0/24 が切れた。親は /19 に従って子へ送る</li>
+        <li>子が /16 のデフォルト的な経路で親に戻すと、親と子の間で<b>ループ</b>する</li>
+        <li>そこで集約を作るルーターは、集約と同じ経路の行き先を <b>Null0</b>（捨てる口）にする</li>
+        <li>最長一致で、生きている細かい経路（/24 など）はそちらで送られ、<b>死んだ部分だけ /19→Null0 で捨てられる</b></li>
+      </ol>
+      <div class="point"><b>AD の表との関係：</b>AD の一覧にある「EIGRP summary route 5」は、EIGRP で集約を作ったルーターが自分の中に持つ集約の経路の値。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ルーティングの判断のフロー：1枚で</h1>
+  <svg width="856" height="400" viewBox="0 0 856 400">
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="10" width="160" height="40" rx="8" fill="#5b80bf"/><text x="90" y="35" fill="#fff" font-weight="700">パケットが届く</text>
+      <line x1="170" y1="30" x2="200" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#f1)"/>
+      <polygon points="290,5 380,30 290,55 200,30" fill="#e8eef8" stroke="#1f3a68"/><text x="290" y="34" fill="#1f3a68">自分宛て？</text>
+      <line x1="290" y1="55" x2="290" y2="80" stroke="#1f3a68" stroke-width="2" marker-end="url(#f1)"/><text x="304" y="72" fill="#6e6e73" font-size="11">いいえ</text>
+      <line x1="380" y1="30" x2="420" y2="30" stroke="#3a7d44" stroke-width="2" marker-end="url(#f1)"/><text x="400" y="22" fill="#3a7d44" font-size="11">はい</text>
+      <rect x="422" y="12" width="170" height="36" rx="6" fill="#eaf5ec" stroke="#3a7d44"/><text x="507" y="35" fill="#3a7d44">自分で受け取る（L の /32）</text>
+      <polygon points="290,82 390,110 290,138 190,110" fill="#e8eef8" stroke="#1f3a68"/><text x="290" y="106" fill="#1f3a68">PBR の route-map</text><text x="290" y="121" fill="#1f3a68">に当たる？</text>
+      <line x1="390" y1="110" x2="420" y2="110" stroke="#1f3a68" stroke-width="2" marker-end="url(#f1)"/><text x="405" y="102" fill="#6e6e73" font-size="11">はい</text>
+      <rect x="422" y="92" width="170" height="36" rx="6" fill="#fff" stroke="#1f3a68"/><text x="507" y="115" fill="#1f3a68">set の次へ送る（発展）</text>
+      <line x1="290" y1="138" x2="290" y2="162" stroke="#1f3a68" stroke-width="2" marker-end="url(#f1)"/><text x="304" y="154" fill="#6e6e73" font-size="11">いいえ</text>
+      <rect x="170" y="164" width="240" height="44" rx="8" fill="#1f3a68"/><text x="290" y="183" fill="#fff" font-weight="700">FIB で最長一致を引く</text><text x="290" y="200" fill="#fff" font-size="11">（表に入るときに AD・メトリックは済み）</text>
+      <line x1="290" y1="208" x2="290" y2="230" stroke="#1f3a68" stroke-width="2" marker-end="url(#f1)"/>
+      <polygon points="290,232 390,258 290,284 190,258" fill="#e8eef8" stroke="#1f3a68"/><text x="290" y="262" fill="#1f3a68">当たった？</text>
+      <line x1="190" y1="258" x2="110" y2="258" stroke="#b25000" stroke-width="2" marker-end="url(#f1)"/><text x="150" y="250" fill="#b25000" font-size="11">いいえ</text>
+      <rect x="10" y="240" width="98" height="40" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="59" y="256" fill="#b25000" font-size="11">捨てる＋ICMP</text><text x="59" y="272" fill="#b25000" font-size="11">到達不能</text>
+      <line x1="290" y1="284" x2="290" y2="306" stroke="#1f3a68" stroke-width="2" marker-end="url(#f1)"/><text x="304" y="300" fill="#6e6e73" font-size="11">はい</text>
+      <rect x="150" y="308" width="280" height="40" rx="8" fill="#2f5596"/><text x="290" y="326" fill="#fff">出口が Null0 → 捨てる／何本もある → ハッシュで1本</text><text x="290" y="341" fill="#fff" font-size="11">（ECMP は宛先ごとに分ける）</text>
+      <line x1="290" y1="348" x2="290" y2="362" stroke="#1f3a68" stroke-width="2" marker-end="url(#f1)"/>
+      <rect x="150" y="364" width="280" height="32" rx="8" fill="#eaf5ec" stroke="#3a7d44"/><text x="290" y="385" fill="#3a7d44" font-weight="700">TTL−1 → 隣接（MAC）を付けて出口から送る</text>
+      <rect x="470" y="164" width="376" height="232" rx="10" fill="#f5f5f7" stroke="#d2d2d7"/>
+      <text x="658" y="186" fill="#1f3a68" font-weight="700">「当たった？」の中身</text>
+      <text x="482" y="210" text-anchor="start" fill="#1d1d1f">1. 宛先に当てはまる経路を全部集める</text>
+      <text x="482" y="232" text-anchor="start" fill="#1d1d1f">2. プレフィックスがいちばん長いものを残す</text>
+      <text x="482" y="254" text-anchor="start" fill="#1d1d1f">　 /32 ホスト ＞ /24 ＞ /16 ＞ … ＞ /0 デフォルト</text>
+      <text x="482" y="276" text-anchor="start" fill="#1d1d1f">3. デフォルト（/0）があれば必ずどれかに当たる</text>
+      <text x="482" y="298" text-anchor="start" fill="#1d1d1f">4. デフォルトがなく、何にも当たらなければ捨てる</text>
+      <text x="482" y="330" text-anchor="start" fill="#b25000">AD・メトリックはここでは使わない</text>
+      <text x="482" y="352" text-anchor="start" fill="#b25000">（同じ宛先・同じ長さはもともと1つしか表にない）</text>
+      <text x="482" y="380" text-anchor="start" fill="#6e6e73" font-size="11">ネクストホップの再帰は FIB に入るときに解いてある</text>
+      <defs><marker id="f1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    </g>
+  </svg>
+</section>
+
+<section class="slide">
+  <h1>例題：総合 ― 表を見て、6つの宛先の行き先を答える</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Gateway of last resort is not set
+
+      10.0.0.0/8 is variably subnetted, 6 subnets, 5 masks
+O        10.0.0.0/8 [110/50] via 10.9.0.2, Gi0/2
+D        10.4.0.0/14 [90/3072] via 10.9.1.2, Gi0/3
+R        10.4.4.0/24 [120/1] via 10.9.2.2, Gi0/4
+S        10.4.4.64/26 [1/0] via 10.9.1.2
+C        10.9.0.0/24 is directly connected, Gi0/2
+L        10.9.0.1/32 is directly connected, Gi0/2</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>宛先 (1) 10.4.4.100 (2) 10.4.4.10 (3) 10.6.1.1 (4) 10.8.1.1 (5) 10.9.0.1 (6) 172.16.1.1</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">宛先</th><th>当たる中でいちばん長い</th><th style="width:28%">結果</th></tr>
+        <tr><td class="t">10.4.4.100</td><td>/26（64〜127）</td><td>S → 10.9.1.2</td></tr>
+        <tr><td class="t">10.4.4.10</td><td>/24（/26 の外）</td><td>R → 10.9.2.2</td></tr>
+        <tr><td class="t">10.6.1.1</td><td>/14（10.4〜10.7）</td><td>D → 10.9.1.2</td></tr>
+        <tr><td class="t">10.8.1.1</td><td>/8</td><td>O → 10.9.0.2</td></tr>
+        <tr><td class="t">10.9.0.1</td><td>/32（L）</td><td>自分で受け取る</td></tr>
+        <tr><td class="t">172.16.1.1</td><td>なし（デフォルトもない）</td><td class="x">捨てる</td></tr>
+      </table>
+      <div class="point warn"><b>この表の見出しのわな：</b>見出しの「10.0.0.0/8 is variably subnetted」と、経路の「O 10.0.0.0/8」は別物。この表では /8 の<b>経路も本当にある</b>（行頭に O が付いている）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>つまずきどころ：転送の決まり</h1>
   <table class="mx">
-    <tr><th style="width:36%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">AD が小さい経路で必ず送る</td><td style="text-align:left">AD はテーブルに<b>入れる</b>ときだけ。送るときは<b>最長一致</b>。長さが違えば AD は比べない</td></tr>
-    <tr><td class="t">[110/3] の 3 が AD</td><td style="text-align:left">[ ] の<b>左</b>（110）が AD、<b>右</b>（3）がメトリック</td></tr>
-    <tr><td class="t">RIP の 2 と OSPF の 20 なら RIP が良い</td><td style="text-align:left">メトリックは<b>同じプロトコルの中だけ</b>で比べる。違うプロトコルは AD で決まる</td></tr>
-    <tr><td class="t">「10.0.0.0/8 is variably subnetted」は経路</td><td style="text-align:left">見出しの行。経路は下に字下げされた行</td></tr>
-    <tr><td class="t">via の後ろは最終の宛先</td><td style="text-align:left">次に渡す<b>隣のルーター</b>（ネクストホップ）</td></tr>
-    <tr><td class="t">予備のスタティックは AD 255 にする</td><td style="text-align:left">255 はテーブルに入らない。本物より大きく 255 より小さい値にする</td></tr>
-    <tr><td class="t">Gateway of last resort is not set でも届く</td><td style="text-align:left">デフォルトルートがないので、どの経路にも当てはまらない宛先は<b>捨てる</b></td></tr>
-    <tr><td class="t">EIGRP のコードは E</td><td style="text-align:left"><b>D</b>（外部は D EX）</td></tr>
+    <tr><th style="width:38%">よくある思い込み</th><th>正しくは</th></tr>
+    <tr><td class="t">AD が小さい経路で必ず送る</td><td style="text-align:left">AD はテーブルに<b>入れる</b>ときだけ。送るときは<b>最長一致</b></td></tr>
+    <tr><td class="t">C（AD 0）があれば必ずそれで送る</td><td style="text-align:left">より長い経路（/32 のホストルートなど）があればそちらが勝つ</td></tr>
+    <tr><td class="t">デフォルトルートは最後の手段なので弱い AD</td><td style="text-align:left">デフォルトが弱いのは<b>長さ 0</b> だから。S* の AD は 1</td></tr>
+    <tr><td class="t">当てはまる経路が何本もあるとロードバランス</td><td style="text-align:left">ECMP は<b>同じ宛先・同じ長さ</b>の経路が何本もあるとき。長さが違えば一番長い1本</td></tr>
+    <tr><td class="t">Gateway of last resort is not set なら届かない</td><td style="text-align:left">表のどれかに当たれば届く。当たらない宛先だけが捨てられる</td></tr>
+    <tr><td class="t">ルーターを通るとき宛先 IP が変わる</td><td style="text-align:left">変わるのは<b>フレームの MAC</b> と TTL。宛先 IP はそのまま（NAT を除く）</td></tr>
+    <tr><td class="t">Null0 の経路は設定ミス</td><td style="text-align:left">集約のときにわざと作る。ループを防ぐため</td></tr>
+    <tr><td class="t">show ip route | include で行き先がわかる</td><td style="text-align:left">文字の一致だけ。行き先は <code>show ip route 宛先</code> か <code>show ip cef 宛先</code></td></tr>
   </table>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">What Is Administrative Distance?</a>／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Route Selection in Cisco Routers</a>／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/iproute_pi/command/iri-cr-book/iri-cr-s1.html">show ip route</a></div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>CEF：本当にパケットを送る表</h1>
+  <p>show ip route は「経路の表（RIB）」。パケットを送るときに引くのは、そこから作った FIB と隣接テーブル。</p>
+  <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>3.2 発展</span></div>
 </section>
 
 <section class="slide">
+  <h1>RIB と FIB：経路の表と、転送のための表</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="320" viewBox="0 0 400 320">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="380" height="36" rx="6" fill="#5b80bf"/><text x="200" y="33" fill="#fff">OSPF・EIGRP・スタティック・コネクテッド</text>
+          <line x1="200" y1="46" x2="200" y2="62" stroke="#1f3a68" stroke-width="2" marker-end="url(#c1)"/>
+          <rect x="10" y="64" width="380" height="56" rx="8" fill="#1f3a68"/><text x="200" y="86" fill="#fff" font-weight="700">RIB（ルーティングテーブル）</text><text x="200" y="106" fill="#fff" font-size="11">show ip route。AD で1つに決めた経路</text>
+          <line x1="200" y1="120" x2="200" y2="136" stroke="#1f3a68" stroke-width="2" marker-end="url(#c1)"/><text x="290" y="132" fill="#6e6e73" font-size="11">変わるたびに写す</text>
+          <rect x="10" y="138" width="230" height="70" rx="8" fill="#2f5596"/><text x="125" y="162" fill="#fff" font-weight="700">FIB</text><text x="125" y="180" fill="#fff" font-size="11">show ip cef</text><text x="125" y="196" fill="#fff" font-size="11">宛先 → ネクストホップ・出口</text>
+          <rect x="250" y="138" width="140" height="70" rx="8" fill="#2f5596"/><text x="320" y="162" fill="#fff" font-weight="700">隣接テーブル</text><text x="320" y="180" fill="#fff" font-size="11">show adjacency</text><text x="320" y="196" fill="#fff" font-size="11">L2 の宛先（MAC）</text>
+          <line x1="240" y1="173" x2="250" y2="173" stroke="#fff" stroke-width="2"/>
+          <line x1="200" y1="208" x2="200" y2="236" stroke="#b25000" stroke-width="2" marker-end="url(#c2)"/>
+          <rect x="10" y="238" width="380" height="40" rx="8" fill="#eaf5ec" stroke="#3a7d44"/><text x="200" y="263" fill="#3a7d44" font-weight="700">パケットごとに FIB と隣接だけを引いて送る</text>
+          <text x="200" y="305" fill="#6e6e73" font-size="11">ARP の表は隣接テーブルを作る材料。ARP が取れないと隣接は incomplete</text>
+          <defs><marker id="c1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="c2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>RIB</th><th>FIB</th></tr>
+        <tr><td class="t">中身</td><td style="text-align:left">経路と出どころ・AD・メトリック</td><td style="text-align:left">RIB の経路を、転送に向く形に並べ直したもの</td></tr>
+        <tr><td class="t">作る人</td><td style="text-align:left">ルーティングプロトコルとテーブルの係</td><td style="text-align:left">CEF（RIB をそのまま写す）</td></tr>
+        <tr><td class="t">再帰</td><td style="text-align:left">via だけの経路もある</td><td style="text-align:left">前もって解き、出口まで決めておく</td></tr>
+        <tr><td class="t">見る</td><td style="text-align:left"><code>show ip route</code></td><td style="text-align:left"><code>show ip cef</code></td></tr>
+      </table>
+      <div class="point"><b>CEF は初期で有効：</b>Catalyst 9300 では CEF（または分散 CEF）が初期で全体に有効。FIB の項目は RIB の経路と<b>1対1</b>に対応する。</div>
+      <div class="point warn"><b>IOS XE では：</b>コントロールプレーン（RIB を作る）と転送プレーン（FIB で送る）が分かれている。転送で本当に使う道は show ip cef で確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip cef の読み方：Prefix・Next Hop・Interface の3列</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">R1#<b>show ip cef</b>
+Prefix               Next Hop             Interface
+0.0.0.0/0            <span class="hl">no route</span>
+0.0.0.0/8            <span class="hl">drop</span>
+0.0.0.0/32           <span class="hl">receive</span>
+1.1.1.1/32           10.10.10.1           GigabitEthernet0/0/0
+2.2.2.2/32           receive              Loopback1
+10.10.10.0/24        <span class="hl">attached</span>             GigabitEthernet0/0/0
+10.10.10.0/32        receive              GigabitEthernet0/0/0</pre>
+      <div class="point"><b>show ip route との対応：</b>1.1.1.1/32 は O や S の行、10.10.10.0/24 は C の行、2.2.2.2/32 は L の行にあたる。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">Next Hop の欄</th><th>読み方</th></tr>
+        <tr><td class="t">アドレス</td><td style="text-align:left">そのネクストホップへ、右の出口から送る（再帰は解いてある）</td></tr>
+        <tr><td class="t">attached</td><td style="text-align:left">直接つながったネットワーク（C）。宛先の機器にじかに送る</td></tr>
+        <tr><td class="t">receive</td><td style="text-align:left">ルーター自身が受け取る（自分のアドレスなど、L にあたる）</td></tr>
+        <tr><td class="t">drop</td><td style="text-align:left">捨てる</td></tr>
+        <tr><td class="t">no route</td><td style="text-align:left">経路がない。この例は 0.0.0.0/0 が no route ＝ <b>デフォルトルートなし</b></td></tr>
+      </table>
+      <div class="point warn"><b>デフォルトの見分け方：</b>show ip route の「Gateway of last resort is not set」は、FIB では 0.0.0.0/0 の no route として見える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip cef &lt;宛先&gt;：ECMP と「どの道で送るか」を見る</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">RouterB#<b>show ip cef 192.168.20.0</b>
+192.168.20.0/24, version 18, <span class="hl">per-destination sharing</span>
+0 packets, 0 bytes
+  via 30.30.30.1, Serial3, 0 dependencies
+    traffic share 1
+    next hop 30.30.30.1, Serial3
+    <span class="hl">valid adjacency</span>
+  via 20.20.20.1, Serial2, 0 dependencies
+    traffic share 1
+    next hop 20.20.20.1, Serial2
+    valid adjacency
+  via 10.10.10.1, Serial1, 0 dependencies
+    traffic share 1
+    next hop 10.10.10.1, Serial1
+    valid adjacency</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">行</th><th>読み方</th></tr>
+        <tr><td class="t">per-destination sharing</td><td style="text-align:left">ECMP を宛先ごと（送信元と宛先の組）に分ける</td></tr>
+        <tr><td class="t">via … （3つ）</td><td style="text-align:left">道が3本。show ip route の [110/65] via が3行と同じ</td></tr>
+        <tr><td class="t">traffic share 1</td><td style="text-align:left">分ける割合。全部 1 なので等しく</td></tr>
+        <tr><td class="t">valid adjacency</td><td style="text-align:left">そのネクストホップの L2 情報がそろっている。送れる</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">RouterB#<b>show ip cef exact-route 50.50.50.2 192.168.20.1</b>
+50.50.50.2 -> 192.168.20.1 : Serial9/0 (next hop 20.20.20.1)</pre>
+      <div class="point"><b>exact-route：</b>送信元と宛先を入れると、CEF のハッシュで<b>実際に選ばれる1本</b>が出る。「この通信はどの線を通る？」の答え。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>隣接テーブル：ARP の結果を前もって持っておく</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1#<b>show adjacency detail</b>
+Protocol Interface                 Address
+IP       GigabitEthernet0/0/0      10.10.10.1(11)
+                                   72772 packets, 4622727 bytes
+                                   epoch 0
+                                   sourced in sev-epoch 0
+                                   Encap length 14
+                                   <span class="hl">0062EC6B8900</span><span class="hl">0062EC6BEC00</span>0800
+                                   L2 destination address byte offset 0
+                                   L2 destination address byte length 6
+                                   Link-type after encap: ip
+                                   <b>ARP</b></pre>
+      <div class="point"><b>Encap の14バイト：</b>イーサネットのヘッダーそのもの。宛先 MAC（6）＋送信元 MAC（6）＋タイプ 0800（IPv4）。パケットの前にこれを付けて出す。</div>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>隣接（adjacency）</dt>
+        <dd>L2 で1ホップで届く相手。CEF の隣接は <b>ARP のエントリーにあたる</b>もの</dd>
+        <dt>どう作る</dt>
+        <dd>ネクストホップの MAC を ARP で知ると、隣接ができる。行の最後の「ARP」は、ARP から作ったという意味</dd>
+        <dt>incomplete</dt>
+        <dd>L2 の情報がまだない隣接。ネクストホップに ARP が通らないとき、<code>clear ip arp</code>・<code>clear adjacency</code> の直後など。送れずに捨てられる</dd>
+      </dl>
+<pre class="cli small">IP        Serial0       10.10.10.2(2) <span class="hl">(incomplete)</span></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：隣接の種類 ― ふつうに送れない宛先の扱い</h1>
+  <table class="mx">
+    <tr><th style="width:16%">種類</th><th style="width:44%">意味</th><th>どんなとき</th></tr>
+    <tr><td class="t">（ふつう）</td><td style="text-align:left">ネクストホップの L2 情報がそろっている</td><td style="text-align:left">valid adjacency。そのまま送る</td></tr>
+    <tr><td class="t">glean</td><td style="text-align:left">つながったサブネットの宛先。相手の MAC はまだ分からない</td><td style="text-align:left">C のネットワークの機器宛て。ARP してから個別の隣接を作る</td></tr>
+    <tr><td class="t">null</td><td style="text-align:left">Null0 宛て。捨てる</td><td style="text-align:left">集約の Null0、ブラックホールにしたい宛先</td></tr>
+    <tr><td class="t">punt</td><td style="text-align:left">CEF では処理できないので、上の処理（CPU）に回す</td><td style="text-align:left">特別な処理が要るパケット</td></tr>
+    <tr><td class="t">discard</td><td style="text-align:left">捨てる</td><td style="text-align:left">―</td></tr>
+    <tr><td class="t">drop</td><td style="text-align:left">捨てる</td><td style="text-align:left">show ip cef の 0.0.0.0/8 drop など</td></tr>
+    <tr><td class="t">incomplete</td><td style="text-align:left">L2 の情報がない</td><td style="text-align:left">ARP が返ってこない。ping がところどころ落ちる</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>glean の流れ：</b>C の 10.1.12.0/24 宛てに初めてパケットが来る → glean → ARP → 10.1.12.50 の隣接ができる → 次からはふつうに送る。</div>
+    <div class="point warn"><b>症状：</b>incomplete の隣接があると「ping がところどころ落ちる」ことがある。<code>show adjacency</code> と <code>show ip arp</code> を見比べる。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：CEF のロードバランスの中身 ― ハッシュでバケツに分ける</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="200" viewBox="0 0 410 200">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="5" y="10" width="120" height="44" rx="6" fill="#5b80bf"/><text x="65" y="30" fill="#fff">送信元 IP</text><text x="65" y="46" fill="#fff">＋宛先 IP</text>
+          <line x1="125" y1="32" x2="150" y2="32" stroke="#1f3a68" stroke-width="2" marker-end="url(#h1)"/>
+          <rect x="152" y="10" width="80" height="44" rx="6" fill="#1f3a68"/><text x="192" y="37" fill="#fff">ハッシュ</text>
+          <line x1="232" y1="32" x2="255" y2="32" stroke="#1f3a68" stroke-width="2" marker-end="url(#h1)"/>
+          <text x="330" y="28" fill="#1f3a68">バケツの番号</text><text x="330" y="44" fill="#1f3a68">（この例は 15 個）</text>
+          <g font-size="11">
+            <rect x="5" y="80" width="24" height="24" fill="#5b80bf"/><text x="17" y="96" fill="#fff">0</text>
+            <rect x="30" y="80" width="24" height="24" fill="#3a7d44"/><text x="42" y="96" fill="#fff">1</text>
+            <rect x="55" y="80" width="24" height="24" fill="#b25000"/><text x="67" y="96" fill="#fff">2</text>
+            <rect x="80" y="80" width="24" height="24" fill="#5b80bf"/><text x="92" y="96" fill="#fff">0</text>
+            <rect x="105" y="80" width="24" height="24" fill="#3a7d44"/><text x="117" y="96" fill="#fff">1</text>
+            <rect x="130" y="80" width="24" height="24" fill="#b25000"/><text x="142" y="96" fill="#fff">2</text>
+            <rect x="155" y="80" width="24" height="24" fill="#5b80bf"/><text x="167" y="96" fill="#fff">0</text>
+            <rect x="180" y="80" width="24" height="24" fill="#3a7d44"/><text x="192" y="96" fill="#fff">1</text>
+            <rect x="205" y="80" width="24" height="24" fill="#b25000"/><text x="217" y="96" fill="#fff">2</text>
+            <rect x="230" y="80" width="24" height="24" fill="#5b80bf"/><text x="242" y="96" fill="#fff">0</text>
+            <rect x="255" y="80" width="24" height="24" fill="#3a7d44"/><text x="267" y="96" fill="#fff">1</text>
+            <rect x="280" y="80" width="24" height="24" fill="#b25000"/><text x="292" y="96" fill="#fff">2</text>
+            <rect x="305" y="80" width="24" height="24" fill="#5b80bf"/><text x="317" y="96" fill="#fff">0</text>
+            <rect x="330" y="80" width="24" height="24" fill="#3a7d44"/><text x="342" y="96" fill="#fff">1</text>
+            <rect x="355" y="80" width="24" height="24" fill="#b25000"/><text x="367" y="96" fill="#fff">2</text>
+          </g>
+          <text x="200" y="128" fill="#1d1d1f">バケツ 15 個に、3本の道（0・1・2）を順に割り当てる</text>
+          <text x="200" y="150" fill="#5b80bf">道0＝Serial1　</text><text x="200" y="168" fill="#3a7d44">道1＝Serial2</text><text x="200" y="186" fill="#b25000">道2＝Serial3</text>
+          <defs><marker id="h1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli small">Load distribution: 0 1 2 0 1 2 0 1 2 0 1 2 0 1 2 (refcount 1)
+...
+50.50.50.2 -> 192.168.20.1 : Serial9/0 (next hop 20.20.20.1)
+                Bucket 4 from 15, total 3 paths</pre>
+      <ol class="steps" style="margin-top:8px">
+        <li>送信元と宛先のアドレスからハッシュを計算し、バケツの番号を決める</li>
+        <li>バケツには道の番号が順に入っている（0 1 2 0 1 2 …）</li>
+        <li>同じ送信元・宛先の組は、いつも同じバケツ＝同じ道</li>
+      </ol>
+      <div class="point warn"><b>かたよりの理由：</b>通信する組が少ないと、たまたま同じ道に集まる。「ECMP なのに片方しか使われない」は故障とは限らない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：show ip route にあるのに届かない ― CEF まで見る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1#<b>show ip route 172.20.1.1</b>
+Routing entry for 172.20.0.0/16
+  Known via "static", distance 1, metric 0
+  Routing Descriptor Blocks:
+  * 10.1.12.2
+      Route metric is 0, traffic share count is 1
+
+R1#<b>show ip cef 172.20.1.1</b>
+172.20.0.0/16
+  nexthop 10.1.12.2 GigabitEthernet0/1
+
+R1#<b>show adjacency</b>
+IP       GigabitEthernet0/1   10.1.12.2(5) <span class="hl">(incomplete)</span></pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>表にも FIB にも経路があるのに、172.20.1.1 に ping が通らない。どこが悪い？</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><code>show ip route</code>：経路はある（S、ネクストホップ 10.1.12.2）→ <b>表に入る決まり</b>は OK</li>
+        <li><code>show ip cef</code>：FIB にも写っている → <b>転送の決まり</b>も OK</li>
+        <li><code>show adjacency</code>：10.1.12.2 の隣接が <b>incomplete</b> → MAC が分からず送れない</li>
+        <li>原因の候補：10.1.12.2 が落ちている・アドレスの書き間違い（だれも 10.1.12.2 を持っていない）・L2（VLAN やケーブル）の問題</li>
+        <li>次に見る：<code>show ip arp 10.1.12.2</code>、相手側の <code>show ip interface brief</code></li>
+      </ol>
+      <div class="point warn"><b>ポイント：</b>ルーティングテーブルは「次にだれに渡すか」まで。その相手に本当に届くかは L2（ARP）の話。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>IPv6 のルーティングテーブル</h1>
+  <p>考え方は IPv4 と同じ（AD → メトリックで入れ、最長一致で送る）。表示の形と、リンクローカルのネクストホップが違う。</p>
+  <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>3.1・3.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>show ipv6 route の読み方：1つの経路が2行になる</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Router#<b>show ipv6 route</b>
+IPv6 Routing Table - 9 entries
+Codes: C - Connected, L - Local, S - Static, R - RIP, B - BGP
+       I1 - ISIS L1, I2 - ISIS L2, IA - IIS interarea
+...
+B   2001:DB8:4::2/48 [20/0]
+     via <span class="hl">FE80::A8BB:CCFF:FE02:8B00</span>, Serial6/0
+L   2001:DB8:4::3/48 [0/0]
+     via ::, Ethernet1/0
+C   2001:DB8:4::4/48 [0/0]
+     via ::, Ethernet1/0
+S   2001:DB8:4::8/48 [1/0]
+     via 2001:DB8:1::1, Null
+L   FE80::/10 [0/0]
+     via ::, Null0
+L   FF00::/8 [0/0]
+     via ::, Null0</pre>
+    </div>
+    <div>
+      <ul class="anno">
+        <li><b>1行目</b>：コード・プレフィックス・[AD/メトリック]。C と L にも [0/0] が付く</li>
+        <li><b>2行目</b>：via ネクストホップ, 出口。直接つながった経路は <b>via ::</b>（ネクストホップなし）</li>
+        <li><b>ダイナミックルートのネクストホップは、ふつう相手のリンクローカル（FE80::）</b>。グローバルアドレスではない</li>
+        <li>FE80::/10・FF00::/8 の L は、リンクローカルとマルチキャストを転送しないための行（Null0）</li>
+        <li>この Cisco の例の L は /48 だが、ふつうの設定では自分のアドレスは <b>/128</b> で入る</li>
+      </ul>
+      <div class="point warn"><b>IPv6 のコードの違い：</b>IS-IS は I1・I2 と書く（IPv4 は i L1・i L2）。IPv4 と同じ文字でも意味が違うことがあるので、凡例はいつも表の上で確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IPv4 と IPv6 の表：同じところと違うところ</h1>
+  <table class="mx">
+    <tr><th style="width:24%">項目</th><th style="width:38%">IPv4</th><th>IPv6</th></tr>
+    <tr><td class="t">見るコマンド</td><td>show ip route</td><td>show ipv6 route</td></tr>
+    <tr><td class="t">ルーティングを始める</td><td>ip routing</td><td><b>ipv6 unicast-routing</b>（初期は無効）</td></tr>
+    <tr><td class="t">選び方</td><td colspan="2">同じ：AD → メトリックで表に入れ、最長一致で送る。AD の値も同じ</td></tr>
+    <tr><td class="t">自分のアドレス</td><td>L の /32</td><td>L の /128</td></tr>
+    <tr><td class="t">ネクストホップ</td><td>となりのグローバル（ふつうの）アドレス</td><td>ダイナミックルートは<b>リンクローカル</b>（FE80::）が多い</td></tr>
+    <tr><td class="t">デフォルトルート</td><td>0.0.0.0/0</td><td>::/0</td></tr>
+    <tr><td class="t">スタティック</td><td>ip route 宛先 マスク 次</td><td>ipv6 route 宛先/長さ {次 | 出口 [次]} [AD]</td></tr>
+    <tr><td class="t">リンクローカルを次にする</td><td>―</td><td><b>出口のインタフェースも必ず書く</b>（どのリンクの FE80:: か決まらないため）</td></tr>
+    <tr><td class="t">転送の表</td><td>show ip cef</td><td>show ipv6 cef（ipv6 unicast-routing で自動で有効）</td></tr>
+  </table>
+  <div class="point warn"><b>よく出るミス：</b><code>ipv6 route 2001:DB8:9::/48 FE80::2</code> は出口がないので使えない。<code>ipv6 route 2001:DB8:9::/48 GigabitEthernet0/0 FE80::2</code> と書く。</div>
+</section>
+
+<section class="slide">
+  <h1>例題：IPv6 でも最長一致 ― どこへ送るか</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">S   ::/0 [1/0]
+     via 2001:DB8:FFFF::1
+O   2001:DB8:10::/48 [110/20]
+     via FE80::2, GigabitEthernet0/1
+D   2001:DB8:10:20::/64 [90/3072]
+     via FE80::3, GigabitEthernet0/2
+S   2001:DB8:10:20::/64 [1/0]
+     via FE80::4, GigabitEthernet0/3   <i>(?)</i></pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>(1) 最後の S と D は両方入る？ (2) 宛先 2001:DB8:10:20::9、2001:DB8:10:21::9、2001:DB8:99::1 はどこへ？</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>(1) D と S は<b>同じ宛先・同じ /64</b> → AD で比べる。S（1）が勝ち、<b>D は表に入らない</b>。上の表は「あり得ない表」</li>
+        <li>2001:DB8:10:20::9 → /64（S）に当たる → <b>Gi0/3 の FE80::4</b></li>
+        <li>2001:DB8:10:21::9 → 第4ブロックが 21 なので /64 の外。/48 に当たる → <b>Gi0/1 の FE80::2</b></li>
+        <li>2001:DB8:99::1 → /48 の外（第3ブロックが 99）→ <b>::/0</b> で 2001:DB8:FFFF::1 へ（再帰で出口を決める）</li>
+      </ol>
+      <div class="point"><b>IPv6 の範囲の見方：</b>/48 は前から3ブロック、/64 は4ブロックが同じかを見る（1ブロック＝16ビット）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>トラブルシューティング</h1>
+  <p>「届かない」「違う道を通る」を、表に入る決まり・転送の決まり・L2 の3つに分けて調べる。</p>
+  <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>3.1・3.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>切り分けの順番：「宛先に届かない」を5段で見る</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="330" viewBox="0 0 400 330">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="6" width="380" height="44" rx="8" fill="#1f3a68"/><text x="200" y="25" fill="#fff" font-weight="700">① show ip route 宛先</text><text x="200" y="42" fill="#fff" font-size="11">当たる経路はある？ どの経路が当たった？</text>
+          <line x1="200" y1="50" x2="200" y2="64" stroke="#1f3a68" stroke-width="2" marker-end="url(#t1)"/>
+          <rect x="10" y="66" width="380" height="44" rx="8" fill="#1f3a68"/><text x="200" y="85" fill="#fff" font-weight="700">② 当たった経路は意図どおり？</text><text x="200" y="102" fill="#fff" font-size="11">コード・AD・長さ。より長い経路にさらわれていないか</text>
+          <line x1="200" y1="110" x2="200" y2="124" stroke="#1f3a68" stroke-width="2" marker-end="url(#t1)"/>
+          <rect x="10" y="126" width="380" height="44" rx="8" fill="#2f5596"/><text x="200" y="145" fill="#fff" font-weight="700">③ show ip cef 宛先 ／ show adjacency</text><text x="200" y="162" fill="#fff" font-size="11">FIB に写っている？ 隣接は valid？</text>
+          <line x1="200" y1="170" x2="200" y2="184" stroke="#1f3a68" stroke-width="2" marker-end="url(#t1)"/>
+          <rect x="10" y="186" width="380" height="44" rx="8" fill="#2f5596"/><text x="200" y="205" fill="#fff" font-weight="700">④ 次のルーターで ①〜③ をくり返す</text><text x="200" y="222" fill="#fff" font-size="11">traceroute で止まる場所を探すと速い</text>
+          <line x1="200" y1="230" x2="200" y2="244" stroke="#1f3a68" stroke-width="2" marker-end="url(#t1)"/>
+          <rect x="10" y="246" width="380" height="44" rx="8" fill="#5b80bf"/><text x="200" y="265" fill="#fff" font-weight="700">⑤ 帰りの道も見る</text><text x="200" y="282" fill="#fff" font-size="11">宛先側のルーターに、送り主へ戻る経路はある？</text>
+          <text x="200" y="316" fill="#b25000" font-size="11.5">行きの表だけ見て「経路はある」と判断するのがいちばん多い失敗</text>
+          <defs><marker id="t1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">コマンド</th><th>分かること</th></tr>
+        <tr><td><code>show ip route 宛先</code></td><td>当たった経路・Known via・ネクストホップ</td></tr>
+        <tr><td><code>show ip route 〜 longer-prefixes</code></td><td>まとまりの中の細かい経路</td></tr>
+        <tr><td><code>show ip protocols</code></td><td>動いているプロトコル・maximum-paths・AD</td></tr>
+        <tr><td><code>show ip cef 宛先</code></td><td>実際に転送に使う道</td></tr>
+        <tr><td><code>show ip cef exact-route</code></td><td>ECMP でその通信が通る1本</td></tr>
+        <tr><td><code>show adjacency</code>・<code>show ip arp</code></td><td>ネクストホップの MAC</td></tr>
+        <tr><td><code>show ip interface brief</code></td><td>出口が up/up か（C が入る条件）</td></tr>
+      </table>
+      <div class="point"><b>考え方：</b>①②は「表に入る決まり・転送の決まり」、③は CEF と L2。どこで止まったかで直す場所が決まる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル早見表①：経路が表に入らない</h1>
+  <table class="mx">
+    <tr><th style="width:24%">症状</th><th style="width:22%">見る show</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td class="t">C の経路がない</td><td style="text-align:left">show ip interface brief</td><td style="text-align:left">インタフェースが down（shutdown・ケーブル・相手側）</td><td style="text-align:left">no shutdown、物理を直す。up/up で C と L が入る</td></tr>
+    <tr><td class="t">書いたスタティックが出ない</td><td style="text-align:left">show ip route ネクストホップ</td><td style="text-align:left">ネクストホップに届かない（再帰検索に失敗）</td><td style="text-align:left">ネクストホップのアドレスを直す／そこへの経路を作る</td></tr>
+    <tr><td class="t">スタティックが出ない（AD 付き）</td><td style="text-align:left">show running-config | include ip route</td><td style="text-align:left">AD が本物より大きい（フローティング）・AD 255</td><td style="text-align:left">意図どおりか確かめる。予備なら正常</td></tr>
+    <tr><td class="t">OSPF の経路が出ない</td><td style="text-align:left">show ip route ospf・show ip protocols</td><td style="text-align:left">同じ宛先・長さの経路が AD の小さいプロトコルから来ている</td><td style="text-align:left">正常なことが多い。変えるなら distance（慎重に）</td></tr>
+    <tr><td class="t">ECMP にならない</td><td style="text-align:left">show ip route 宛先・show ip protocols</td><td style="text-align:left">メトリックが少し違う／maximum-paths が 1（BGP の初期値）</td><td style="text-align:left">コストをそろえる、maximum-paths を増やす</td></tr>
+    <tr><td class="t">再配布した経路が出ない</td><td style="text-align:left">show ip route・show ip ospf database</td><td style="text-align:left">OSPF に subnets なしで入れた／RIP にメトリックを決めずに入れた</td><td style="text-align:left">subnets を付ける、metric を決める（第7章）</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>トラブル早見表②：経路はあるのに届かない・違う道を通る</h1>
+  <table class="mx">
+    <tr><th style="width:24%">症状</th><th style="width:22%">見る show</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td class="t">一部の宛先だけ違う道へ行く</td><td style="text-align:left">show ip route 宛先・longer-prefixes</td><td style="text-align:left">より長い経路（/32 のスタティックなど）がある</td><td style="text-align:left">不要な長い経路を消す</td></tr>
+    <tr><td class="t">インターネットに出られない</td><td style="text-align:left">show ip route の Gateway of last resort</td><td style="text-align:left">is not set（デフォルトルートなし）</td><td style="text-align:left">ip route 0.0.0.0 0.0.0.0 … を書く／OSPF なら default-information originate</td></tr>
+    <tr><td class="t">ping がところどころ落ちる</td><td style="text-align:left">show adjacency・show ip arp</td><td style="text-align:left">隣接が incomplete（ARP が通らない）</td><td style="text-align:left">ネクストホップの生存・L2 を確かめる</td></tr>
+    <tr><td class="t">行きは届くが返事が来ない</td><td style="text-align:left">相手側の show ip route 送り主</td><td style="text-align:left">帰りの経路がない</td><td style="text-align:left">相手側に戻りの経路を作る</td></tr>
+    <tr><td class="t">遠回りの道を使う</td><td style="text-align:left">show ip route 宛先（Known via）</td><td style="text-align:left">再配布した経路が AD の差で勝っている（第7章）</td><td style="text-align:left">route tag と route-map で戻りを止める、distance を見直す</td></tr>
+    <tr><td class="t">ECMP なのに片方しか使わない</td><td style="text-align:left">show ip cef exact-route</td><td style="text-align:left">宛先ごとの分散で、通信の組が少ない</td><td style="text-align:left">故障ではないことが多い</td></tr>
+    <tr><td class="t">traceroute が2台の間を往復</td><td style="text-align:left">両方の show ip route 宛先</td><td style="text-align:left">ルーティングループ（集約の Null0 なし・デフォルトの向け合い）</td><td style="text-align:left">集約に Null0、デフォルトの向きを直す</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>例題：show の出力から、届かない理由を見つける</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1#<b>show ip interface brief</b>
+Interface        IP-Address    OK? Method Status   Protocol
+Gi0/0            203.0.113.2   YES manual up       up
+Gi0/1            10.1.12.1     YES manual up       up
+Gi0/2            10.1.13.1     YES manual <span class="hl">administratively down</span> down
+
+R1#<b>show ip route</b>
+Gateway of last resort is <span class="hl">not set</span>
+
+C     10.1.12.0/24 is directly connected, Gi0/1
+L     10.1.12.1/32 is directly connected, Gi0/1
+S     10.50.0.0/16 [1/0] via 10.1.12.2
+C     203.0.113.0/30 is directly connected, Gi0/0
+L     203.0.113.2/32 is directly connected, Gi0/0
+
+R1#<b>show running-config | include ip route</b>
+ip route 0.0.0.0 0.0.0.0 203.0.113.1 <span class="hl">255</span>
+ip route 10.50.0.0 255.255.0.0 10.1.12.2
+ip route 10.60.0.0 255.255.0.0 10.1.13.3</pre>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">問い</span>10.50.1.1 には届くが、10.60.1.1 と 8.8.8.8 に届かない。理由は？</div>
+      <ol class="steps" style="margin-top:8px">
+        <li><b>10.60.1.1</b>：ip route 10.60.0.0 は書いてあるのに表にない。ネクストホップ 10.1.13.3 は Gi0/2 の 10.1.13.0/24 の中だが、<b>Gi0/2 が shutdown</b> で C がないため再帰検索に失敗 → Gi0/2 で no shutdown</li>
+        <li><b>8.8.8.8</b>：デフォルトルートは書いてあるが <b>AD 255</b> なので入らない（Gateway of last resort is not set）→ AD を外して書き直す</li>
+        <li><b>10.50.1.1</b>：S /16 のネクストホップ 10.1.12.2 は C /24 で解ける → 入っている</li>
+      </ol>
+      <div class="point warn"><b>読むコツ：</b>設定（running-config）と表（show ip route）を見比べて、<b>書いたのに表にない行</b>を探す。理由は「AD」か「ネクストホップに届かない」のどちらかが多い。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>発展：表をまたぐ・表を曲げる</h1>
+  <p>再配布と AD の罠、ポリシーベースルーティング、VRF（表を何枚も持つ）、BGP の最良経路選択。CCNP で深まる話の入口。</p>
+  <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：ルートの再配布 ― ほかのプロトコルの経路を入れる</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="170" viewBox="0 0 410 170">
+        <g font-size="12" text-anchor="middle">
+          <ellipse cx="90" cy="80" rx="82" ry="62" fill="#e8eef8" stroke="#5b80bf"/><text x="90" y="50" fill="#1f3a68" font-weight="700">EIGRP の世界</text><text x="90" y="100" fill="#1f3a68" font-size="11">10.20.1.0/24</text>
+          <ellipse cx="320" cy="80" rx="82" ry="62" fill="#e8eef8" stroke="#5b80bf"/><text x="320" y="50" fill="#1f3a68" font-weight="700">OSPF の世界</text>
+          <rect x="165" y="60" width="80" height="40" rx="8" fill="#1f3a68"/><text x="205" y="85" fill="#fff">境界 R</text>
+          <text x="320" y="96" fill="#b25000" font-size="11">O E2 10.20.1.0/24</text><text x="320" y="112" fill="#b25000" font-size="11">[110/20]</text>
+          <text x="205" y="160" fill="#6e6e73" font-size="11">境界のルーターが、片方の表の経路をもう片方のプロトコルで広告する</text>
+        </g>
+      </svg>
+<pre class="cli small">router ospf 1
+ redistribute eigrp 100 <span class="hl">subnets</span>
+router eigrp 100
+ redistribute ospf 1 <span class="hl">metric 100000 10 255 1 1500</span></pre>
+    </div>
+    <div>
+      <div class="cap">入れた先での初期のメトリック（シードメトリック）</div>
+      <table class="mx">
+        <tr><th style="width:26%">入れる先</th><th>初期のメトリック</th></tr>
+        <tr><td class="t">OSPF</td><td style="text-align:left"><b>20</b>（BGP から入れると 1）。種類は E2</td></tr>
+        <tr><td class="t">EIGRP</td><td style="text-align:left">5つの値（帯域・遅延・信頼性・負荷・MTU）を<b>決める必要がある</b></td></tr>
+        <tr><td class="t">RIP</td><td style="text-align:left">16 は無限大（届かない）。小さい値（1 など）を決めるのがよい</td></tr>
+        <tr><td class="t">IS-IS</td><td style="text-align:left">決めなければ 0</td></tr>
+      </table>
+      <div class="point warn"><b>subnets：</b>OSPF に入れるとき subnets を付けないと、サブネットに分けていないクラスのネットワークしか入らない。</div>
+      <div class="point"><b>表での見え方：</b>入った先では外部の経路になる。EIGRP なら <b>D EX</b>（AD 170）、OSPF なら <b>O E2</b>（AD 110）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：再配布と AD の罠 ― 「元の道」より「戻ってきた道」を選ぶ</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="230" viewBox="0 0 400 230">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="5" y="85" width="115" height="56" rx="8" fill="#6e6e73"/><text x="62" y="108" fill="#fff">RIP の世界</text><text x="62" y="126" fill="#fff" font-size="11">172.16.9.0/24</text>
+          <rect x="170" y="10" width="80" height="34" rx="6" fill="#1f3a68"/><text x="210" y="32" fill="#fff">R1</text>
+          <rect x="170" y="186" width="80" height="34" rx="6" fill="#1f3a68"/><text x="210" y="208" fill="#fff">R2</text>
+          <rect x="300" y="85" width="95" height="56" rx="8" fill="#5b80bf"/><text x="347" y="117" fill="#fff">EIGRP の世界</text>
+          <line x1="100" y1="85" x2="175" y2="44" stroke="#6e6e73" stroke-width="2"/><line x1="100" y1="141" x2="175" y2="186" stroke="#6e6e73" stroke-width="2"/>
+          <line x1="250" y1="34" x2="330" y2="83" stroke="#5b80bf" stroke-width="2.5" marker-end="url(#d1)"/>
+          <line x1="330" y1="143" x2="252" y2="192" stroke="#b25000" stroke-width="2.5" marker-end="url(#d2)"/>
+          <text x="340" y="46" fill="#1f3a68">① R1 が再配布</text>
+          <text x="345" y="192" fill="#b25000">② D EX [170/…]</text>
+          <text x="210" y="100" fill="#1d1d1f">R2 の候補</text>
+          <text x="210" y="118" fill="#1d1d1f">RIP 120 と D EX 170</text>
+          <text x="210" y="138" fill="#3a7d44" font-weight="700">→ RIP（正常）</text>
+          <defs><marker id="d1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b80bf"/></marker><marker id="d2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        </g>
+      </svg>
+      <div class="point warn"><b>罠が出るとき：</b>R2 も EIGRP→RIP に再配布すると、R1 は自分が出した経路を RIP で「戻って」覚え、遠回りやループになる。2か所・両方向の再配布が危ない。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">起きること</th><th>なぜ</th></tr>
+        <tr><td class="t">遠回り</td><td style="text-align:left">同じ宛先を RIP（120）と EIGRP 内部（90）の両方から覚えると、EIGRP 側の道が遠くても AD で EIGRP が入る</td></tr>
+        <tr><td class="t">ループ</td><td style="text-align:left">2か所で両方向に再配布すると、経路が回り続ける。スプリットホライズンがあっても起きうる</td></tr>
+        <tr><td class="t">メトリックの逆転</td><td style="text-align:left">元の出どころより、別の境界ルーターから「良いメトリック」で覚えてしまう</td></tr>
+      </table>
+      <div class="point"><b>防ぎ方：</b>① <b>route tag</b>：再配布するときに印を付け、route-map で印の付いた経路を元のプロトコルに戻さない（Cisco の文書が勧める方法）。② <b>distribute-list</b> で入ってくる更新を絞る。③ distance で AD を調整（慎重に）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ポリシーベースルーティング（PBR）― 宛先以外で道を決める</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">access-list 101 permit ip 10.1.50.0 0.0.0.255 any
+!
+route-map GUEST permit 10
+ match ip address 101
+ set ip next-hop 198.51.100.1
+!
+interface GigabitEthernet0/1
+ ip address 10.1.50.1 255.255.255.0
+ <span class="hl">ip policy route-map GUEST</span>
+!
+R1#<b>show ip policy</b>
+R1#<b>show route-map GUEST</b></pre>
+      <div class="point"><b>この例：</b>Gi0/1 に<b>入ってくる</b>パケットのうち、送信元が 10.1.50.0/24（来客用）のものだけ、表に関係なく 198.51.100.1 へ送る。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">どこに付ける</td><td style="text-align:left">L3 インタフェースの<b>受信側</b>（ip policy route-map）。1つのインタフェースに route-map は1つ</td></tr>
+        <tr><td class="t">permit に当たる</td><td style="text-align:left">set の動作をする（set ip next-hop など。次は隣接していること）</td></tr>
+        <tr><td class="t">deny に当たる</td><td style="text-align:left">PBR はしない。ふつうのルーティング</td></tr>
+        <tr><td class="t">どれにも当たらない</td><td style="text-align:left"><b>ふつうのルーティングテーブル</b>で送る</td></tr>
+      </table>
+      <div class="point warn"><b>表には出ない：</b>PBR は show ip route に何も足さない。「表では A に行くはずなのに B に行く」ときは、受信インタフェースの <code>ip policy</code> を疑う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：VRF ― 1台のルーターにルーティングテーブルを何枚も持つ</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="190" viewBox="0 0 410 190">
+        <g font-size="12" text-anchor="middle">
+          <rect x="100" y="10" width="210" height="170" rx="12" fill="#f5f5f7" stroke="#1f3a68" stroke-width="2"/><text x="205" y="30" fill="#1f3a68" font-weight="700">1台のルーター</text>
+          <rect x="115" y="44" width="180" height="56" rx="8" fill="#5b80bf"/><text x="205" y="66" fill="#fff" font-weight="700">VRF vpn1 の表</text><text x="205" y="86" fill="#fff" font-size="11">10.1.5.0/24 → Gi0/1</text>
+          <rect x="115" y="110" width="180" height="56" rx="8" fill="#b25000"/><text x="205" y="132" fill="#fff" font-weight="700">VRF vpn2 の表</text><text x="205" y="152" fill="#fff" font-size="11">10.1.5.0/24 → Gi0/2</text>
+          <rect x="5" y="52" width="80" height="40" rx="6" fill="#5b80bf"/><text x="45" y="77" fill="#fff">会社 A</text>
+          <rect x="5" y="118" width="80" height="40" rx="6" fill="#b25000"/><text x="45" y="143" fill="#fff">会社 B</text>
+          <line x1="85" y1="72" x2="115" y2="72" stroke="#5b80bf" stroke-width="3"/><line x1="85" y1="138" x2="115" y2="138" stroke="#b25000" stroke-width="3"/>
+          <text x="360" y="90" fill="#1d1d1f" font-size="11">同じアドレスでも</text><text x="360" y="106" fill="#1d1d1f" font-size="11">表が別なので</text><text x="360" y="122" fill="#1d1d1f" font-size="11">ぶつからない</text>
+        </g>
+      </svg>
+<pre class="cli small">ip vrf vpn1
+ rd 100:2
+interface GigabitEthernet0/1
+ <span class="hl">ip vrf forwarding vpn1</span>
+ ip address 10.1.5.1 255.255.255.0</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>VRF（VPN routing/forwarding）</dt>
+        <dd>インタフェースごとに、使う<b>ルーティングテーブル（と FIB）</b>を分ける。VRF ごとに別々に AD・メトリック・最長一致で選ぶ</dd>
+        <dt>VRF-lite（Multi-VRF CE）</dt>
+        <dd>MPLS なしで1台を何社・何部署にも分ける使い方。アドレスが重なってもよい</dd>
+      </dl>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:46%">見るコマンド</th><th>出るもの</th></tr>
+        <tr><td class="t">show ip route</td><td style="text-align:left">VRF に入っていない（グローバル）表だけ</td></tr>
+        <tr><td class="t">show ip route vrf vpn1</td><td style="text-align:left">vpn1 の表</td></tr>
+        <tr><td class="t">ping vrf vpn1 10.1.5.9</td><td style="text-align:left">vpn1 の表を使って ping</td></tr>
+      </table>
+      <div class="point warn"><b>よくある勘違い：</b>VRF に入れたインタフェースの C の経路は、ふつうの show ip route には出ない。「C がない！」と慌てない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：BGP の最良経路選択 ― メトリックではなく「属性の順番」</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:8%">順</th><th style="width:34%">比べるもの</th><th>勝つほう</th></tr>
+        <tr><td class="t">0</td><td>ネクストホップに届く</td><td style="text-align:left">届かない経路は候補にならない</td></tr>
+        <tr><td class="t">1</td><td>Weight（Cisco 独自）</td><td style="text-align:left">大きい</td></tr>
+        <tr><td class="t">2</td><td>LOCAL_PREF</td><td style="text-align:left">大きい</td></tr>
+        <tr><td class="t">3</td><td>自分で作った経路</td><td style="text-align:left">network・aggregate・再配布で作ったもの</td></tr>
+        <tr><td class="t">4</td><td>AS_PATH の長さ</td><td style="text-align:left">短い</td></tr>
+        <tr><td class="t">5</td><td>ORIGIN</td><td style="text-align:left">小さい種類</td></tr>
+        <tr><td class="t">6</td><td>MED</td><td style="text-align:left">小さい</td></tr>
+        <tr><td class="t">7</td><td>eBGP か iBGP か</td><td style="text-align:left">eBGP</td></tr>
+        <tr><td class="t">8</td><td>ネクストホップまでの IGP メトリック</td><td style="text-align:left">小さい</td></tr>
+        <tr><td class="t">9〜</td><td>古さ・ルーター ID・クラスタリスト・ネイバーのアドレス</td><td style="text-align:left">古い／小さい</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>表との関係：</b>BGP はこの順番で宛先ごとに<b>1本</b>（初期値。maximum-paths は 1）を選び、それをテーブルに出す。そこから先は ほかのプロトコルと同じく AD（eBGP 20・iBGP 200）で比べられる。</div>
+      <div class="point warn"><b>CCNA では：</b>覚えるのは「BGP は属性で選ぶ」「AD は eBGP 20・iBGP 200」「コードは B」まで。順番は CCNP（ENARSI）でくわしく出る。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">覚え方</span>「重い（Weight）→ 地元が好き（LOCAL_PREF）→ 自分の → 近い（AS_PATH）…」と上から読む</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
   <h1>まとめ</h1>
+  <p>よく出る比較・試験で狙われやすいポイント・1枚のまとめ。</p>
+  <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>まとめ</span></div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：まちがえやすい組</h1>
+  <table class="mx">
+    <tr><th style="width:22%">組</th><th>ちがい</th></tr>
+    <tr><td class="t">AD と メトリック</td><td style="text-align:left">AD＝出どころの信用（プロトコルの間で比べる）／メトリック＝道の良さ（プロトコルの中で比べる）</td></tr>
+    <tr><td class="t">表に入る決まり と 転送の決まり</td><td style="text-align:left">入る＝同じ宛先・同じ長さで AD → メトリック／送る＝当てはまる中で最長一致（AD・メトリックは見ない）</td></tr>
+    <tr><td class="t">C と L</td><td style="text-align:left">C＝つながったネットワーク（付けたマスク）／L＝自分のアドレス（/32、IPv6 は /128）</td></tr>
+    <tr><td class="t">D と D EX</td><td style="text-align:left">D＝EIGRP 内部（AD 90）／D EX＝EIGRP 外部・再配布（AD 170）</td></tr>
+    <tr><td class="t">O・O IA・O E1・O E2</td><td style="text-align:left">同じエリア → ほかのエリア → 外部 type1（中の距離を足す）→ 外部 type2（外の値だけ）の順に強い。AD はどれも 110</td></tr>
+    <tr><td class="t">ip route 0.0.0.0 と ip default-gateway</td><td style="text-align:left">前者＝ルーティングが有効な機器のデフォルトルート／後者＝ip routing が無効な機器（L2 スイッチ）用</td></tr>
+    <tr><td class="t">RIB と FIB</td><td style="text-align:left">RIB＝show ip route（経路と AD・メトリック）／FIB＝show ip cef（転送用、再帰を解いた形）＋隣接テーブル</td></tr>
+    <tr><td class="t">宛先ごと と パケットごと</td><td style="text-align:left">ECMP の分け方。宛先ごと（初期）は順番が崩れない／パケットごとは均等だが順番が崩れる</td></tr>
+    <tr><td class="t">show ip route と show ip route 宛先</td><td style="text-align:left">全部の表／その宛先に当たった1本の詳しい情報（Known via・Descriptor Blocks）</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th>ポイント</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left">[110/3] の<b>左が AD、右がメトリック</b>。C と L には出ない</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left">AD：C 0・S 1・eBGP 20・EIGRP 90・OSPF 110・IS-IS 115・RIP 120・EIGRP 外部 170・iBGP 200・255 は入らない</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left">送るときは<b>最長一致</b>。AD 1 の /16 より、AD 120 の /24 が勝つ</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left">AD で比べるのは<b>同じ宛先・同じ長さ</b>のときだけ。長さが違えば両方入る</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left">メトリックは<b>同じプロトコルの中</b>だけ。RIP＝ホップ数、OSPF＝コスト、EIGRP＝帯域と遅延</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left">同じ AD・同じメトリックなら <b>ECMP</b>（via が何行も）。maximum-paths の初期は 4、BGP は 1</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>Gateway of last resort is not set</b>＝デフォルトなし。当たらない宛先は捨てる</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left">フローティングスタティックは<b>本物より大きく 255 より小さい</b> AD</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left">コード：<b>D＝EIGRP</b>、O IA＝ほかのエリア、E1/E2＝OSPF の外部、* ＝デフォルトの候補、L＝自分の /32</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left">ネクストホップに届かないスタティックは<b>表に入らない</b>（再帰検索）。出口が down でも消える</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>まとめ：ルーティングテーブルを1枚で</h1>
   <div class="cols">
     <div>
       <div class="cap">3.1 読み方</div>
       <table class="mini">
-        <tr><td style="width:36%">コード</td><td>C・L 直接／S 手書き／D EIGRP／O OSPF／R RIP／B BGP／* 候補</td></tr>
+        <tr><td style="width:36%">コード</td><td>C・L 直接／S 手書き／D EIGRP（EX 外部）／O OSPF（IA・E1・E2・N1・N2）／R RIP／B BGP／i IS-IS／* 候補</td></tr>
         <tr><td>[AD/メトリック]</td><td>左が出どころの信用、右が道の良さ</td></tr>
-        <tr><td>via</td><td>ネクストホップ（隣のルーター）</td></tr>
+        <tr><td>via</td><td>ネクストホップ（隣のルーター）。IPv6 はリンクローカルが多い</td></tr>
         <tr><td>行の最後</td><td>出口のインタフェース</td></tr>
         <tr><td>Gateway of last resort</td><td>デフォルトルートの行き先。not set なら無い</td></tr>
         <tr><td>見出しの行</td><td>is (variably) subnetted。経路ではない</td></tr>
+        <tr><td>show ip route 宛先</td><td>当たった1本：Known via・Descriptor Blocks</td></tr>
+        <tr><td>show ip cef</td><td>転送の表。attached・receive・no route</td></tr>
       </table>
     </div>
     <div>
       <div class="cap">3.2 選び方</div>
       <div class="stack">
-        <div class="box b1">① 入れる：同じ宛先・同じ長さ<span>プロトコルが違う → AD（0/1/90/110/120）　同じ → メトリック　同じメトリック → ECMP</span></div>
-        <div class="box b3">② 送る：宛先に当てはまる中で最長一致<span>AD・メトリックは見ない。何もなければデフォルトルート、なければ捨てる</span></div>
+        <div class="box b1">① 入れる：同じ宛先・同じ長さ<span>プロトコルが違う → AD（0/1/90/110/120）　同じ → メトリック（OSPF は種類が先）　同じメトリック → ECMP　ネクストホップに届かなければ入れない</span></div>
+        <div class="box b3">② 送る：宛先に当てはまる中で最長一致<span>AD・メトリックは見ない。/32 ＞ … ＞ /0。何もなければ捨てて ICMP</span></div>
+        <div class="box b4">③ 実際の転送：CEF<span>FIB（再帰を解いた表）＋隣接テーブル（MAC）。ECMP は宛先ごとのハッシュ</span></div>
       </div>
       <div class="point"><b>次の分野：</b>#13 スタティックルートで、ip route の書き方とフローティングスタティックを設定する。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #12 ルーティングテーブル</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2,77">p.2・77</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8651-21.html">Cisco「Route Selection in Cisco Routers」</a><span class="pg" data-pages="3,14,21,22,24,25,32,36,37,40,41,43,44,47,50,51,76">p.3・14・21・22・24・25・32・36・37・40・41・43・44・47・50・51・76</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/16448-default.html">Cisco「Configure a Gateway of Last Resort that Uses IP Commands」</a><span class="pg" data-pages="5,6,7,10,11,12,13,18,19,45,59,67,76">p.5・6・7・10・11・12・13・18・19・45・59・67・76</span></li>
+    <li><a class="src" href="https://www.cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/cmdrefs/show_ip_route.htm">Cisco IOS Command Reference「show ip route」</a><span class="pg" data-pages="5,8,15,16,19,65">p.5・8・15・16・19・65</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/15986-admin-distance.html">Cisco「Understand Administrative Distance」</a><span class="pg" data-pages="7,10,11,17,18,21,22,23,24,25,26,27,34,35,36,37,45,48,63,66,68,71,76,77">p.7・10・11・17・18・21・22・23・24・25・26・27・34・35・36・37・45・48・63・66・68・71・76・77</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/enhanced-interior-gateway-routing-protocol-eigrp/8606-redist.html">Cisco「Configure Routing Protocol Redistribution」</a><span class="pg" data-pages="7,9,29,66,70,71">p.7・9・29・66・70・71</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_is_is_routing.html">Catalyst 9300 IP Routing CG 17.9「Configuring IS-IS Routing」</a><span class="pg" data-pages="7,29">p.7・29</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2328">RFC 2328「OSPF Version 2」</a><span class="pg" data-pages="9,31,37,76">p.9・31・37・76</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ospf.html">Catalyst 9300 IP Routing CG 17.9「Configuring OSPF」</a><span class="pg" data-pages="9,24,28,29,30">p.9・24・28・29・30</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/protocol_independent_features.html">Catalyst 9300 IP Routing CG 17.9「Protocol-Independent Features」</a><span class="pg" data-pages="10,33,35,37,49,53,65,66,68,72,77">p.10・33・35・37・49・53・65・66・68・72・77</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1812">RFC 1812「Requirements for IP Version 4 Routers」</a><span class="pg" data-pages="12,39,40,42,46,49,50,51">p.12・39・40・42・46・49・50・51</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/express-forwarding-cef/18285-loadbal-cef.html">Cisco「Troubleshooting Load Balancing Over Parallel Links Using Cisco Express Forwarding」</a><span class="pg" data-pages="16,32,33,55,58">p.16・32・33・55・58</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/unicast_routing_commands.html">Catalyst 9300 Command Reference 17.9「IP Routing Commands」</a><span class="pg" data-pages="24">p.24</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_rip.html">Catalyst 9300 IP Routing CG 17.9「Configuring RIP」</a><span class="pg" data-pages="28,29">p.28・29</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_eigrp.html">Catalyst 9300 IP Routing CG 17.9「Configuring EIGRP」</a><span class="pg" data-pages="28,29,33">p.28・29・33</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4632">RFC 4632「Classless Inter-domain Routing (CIDR)」</a><span class="pg" data-pages="48,51,67">p.48・51・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipswitch_cef/configuration/xe-16/isw-cef-xe-16-book/isw-cef-overview.html">IP Switching Cisco Express Forwarding Configuration Guide「Cisco Express Forwarding Overview」</a><span class="pg" data-pages="49,53,54,57">p.49・53・54・57</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/express-forwarding-cef/211377-Understand-and-Troubleshoot-CEF-on-IOS-X.html">Cisco「Understand and Troubleshoot CEF on Cisco IOS XE Routers」</a><span class="pg" data-pages="53,54,56">p.53・54・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/express-forwarding-cef/17812-cef-incomp.html">Cisco「Troubleshooting Incomplete Adjacencies with CEF」</a><span class="pg" data-pages="56,57,59,67">p.56・57・59・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-s5.html">Cisco IOS IPv6 Command Reference「show ipv6 route」</a><span class="pg" data-pages="61,63">p.61・63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ipv6_unicast_routing.html">Catalyst 9300 IP Routing CG 17.9「Configuring IPv6 Unicast Routing」</a><span class="pg" data-pages="62">p.62</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_multi_vrf_ce.html">Catalyst 9300 IP Routing CG 17.9「Configuring Multi-VRF CE」</a><span class="pg" data-pages="73">p.73</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html">Cisco「Select BGP Best-path Algorithm」</a><span class="pg" data-pages="74">p.74</span></li>
+  </ol>
 </section>
 
 </body>
