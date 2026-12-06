@@ -19,6 +19,7 @@
     - 意味：…
     - ポイント：…
     - 例：… ／ 注：… ／ ⚠要確認：…
+    - 別名：L2 スイッチ、L2SW（図解ページの「このページの言葉」でこの書き方も探す）
     - 語の意味：Robotic＝ロボットによる／Process＝業務の手順／Automation＝自動化（略語のとき）
     - たとえ：身近なものにたとえた説明（初めての言葉をつかむため。意味のすぐ下に出す）
 
@@ -93,7 +94,7 @@
 
   /* ---------- md を読み取る ---------- */
 
-  const LABELS = { 意味: "meaning", ポイント: "point", 例: "example", 注: "note", "⚠要確認": "caution", 語の意味: "words", たとえ: "analogy" };
+  const LABELS = { 意味: "meaning", ポイント: "point", 例: "example", 注: "note", "⚠要確認": "caution", 語の意味: "words", たとえ: "analogy", 別名: "aliases" };
 
   const parseHeading = (raw) => {
     let text = raw.trim();
@@ -275,7 +276,7 @@
       // 「### テーマ」の下に「- 用語名」だけが並ぶ形（解説なしの用語一覧）
       if ((!term || term.nameOnly) && group && /^\s*-\s+/.test(line)) {
         const body = line.replace(/^\s*-\s+/, "");
-        if (!/^(意味|ポイント|例|注|⚠要確認|語の意味|たとえ)[：:]/.test(body)) {
+        if (!/^(意味|ポイント|例|注|⚠要確認|語の意味|たとえ|別名)[：:]/.test(body)) {
           term = { ...parseHeading(body), meaning: "", point: "", example: "", note: "", caution: "", extra: [], nameOnly: true };
           term.section = section.title;
           group.terms.push(term);
@@ -284,7 +285,7 @@
       }
       if (term && /^\s*-\s+/.test(line)) {
         const body = line.replace(/^\s*-\s+/, "");
-        const m = body.match(/^(意味|ポイント|例|注|⚠要確認|語の意味|たとえ)[：:]\s*(.*)$/);
+        const m = body.match(/^(意味|ポイント|例|注|⚠要確認|語の意味|たとえ|別名)[：:]\s*(.*)$/);
         if (m) {
           const key = LABELS[m[1]];
           term[key] = term[key] ? `${term[key]} ${m[2]}` : m[2];
@@ -408,6 +409,7 @@
     ${term.analogy ? `<p class="term-line term-analogy"><span class="term-label">たとえ</span>${inline(term.analogy)}</p>` : ""}
     ${wordsLine(term)}
     ${term.point ? `<p class="term-line"><span class="term-label">ポイント</span>${inline(term.point)}</p>` : ""}
+    ${term.aliases ? `<p class="term-line"><span class="term-label">別名</span>${inline(term.aliases)}</p>` : ""}
     ${term.example ? `<p class="term-line"><span class="term-label">例</span>${inline(term.example)}</p>` : ""}
     ${term.note ? `<p class="term-line"><span class="term-label">注</span>${inline(term.note)}</p>` : ""}
     ${term.extra.map((e) => `<p class="term-line">${inline(e)}</p>`).join("")}
