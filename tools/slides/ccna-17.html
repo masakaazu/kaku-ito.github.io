@@ -115,6 +115,21 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
 </style>
+<style>
+/* #17 で追加 */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cols.w37 { grid-template-columns: 0.75fr 1.25fr; }
+.cols.g20 { gap: 20px; }
+code { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 0.92em; }
+.mx td.l, .mx th.l { text-align: left; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
@@ -122,50 +137,112 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
   <div class="k">CCNA（200-301 v1.1）　4.0 IPサービス　#17</div>
   <h1>DHCP と DNS</h1>
   <p>出題範囲 4.3・4.6 ― 自分のアドレスをもらう DHCP（サーバー・リレー・クライアント）と、相手のアドレスを調べる DNS</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料・RFCを書いた（青い文字を押すと開く）</div>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>4.3 Explain the role of DHCP and DNS within the network／4.6 Configure and verify DHCP client and relay</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 DHCP のしくみ<span>DISCOVER・OFFER・REQUEST・ACK（DORA）、ブロードキャストとユニキャスト、リース、UDP 67／68</span></div>
-      <div class="box b2">2 DHCP の設定<span>サーバー（ip dhcp pool）・リレー（ip helper-address・giaddr）・クライアント（ip address dhcp）と show</span></div>
-      <div class="box b3">3 DNS<span>役割・UDP／TCP 53・A／AAAA／CNAME／MX／PTR／NS、ルーターの ip name-server・ip domain lookup・ip host</span></div>
+      <div class="box b1">1 DHCP のしくみ<span>DORA・IP とポート 67／68・メッセージの形（giaddr・chaddr・options）・リースと T1／T2</span></div>
+      <div class="box b2">2 DHCP サーバーの設定と確認<span>excluded-address・ip dhcp pool・手動割り当て・show ip dhcp binding／pool／conflict</span></div>
+      <div class="box b2">3 リレーとクライアント<span>ip helper-address・giaddr でプールを選ぶ・オプション 82・ip address dhcp・トラブル</span></div>
+      <div class="box b3">4 DNS のしくみ<span>名前空間・スタブ／フルサービスリゾルバー・再帰と反復・TTL・レコード・メッセージの形</span></div>
+      <div class="box b3">5 DNS の設定と確認<span>ip name-server・ip domain lookup・ip host・show hosts・nslookup・dig</span></div>
+      <div class="box b4">6 つなげて見る ／ 7 発展<span>トラブル表・ひっかけ／DHCPv6・DHCP スヌーピング・DNSSEC・DoH／DoT・DNS を使った攻撃</span></div>
     </div>
     <div>
-      <div class="cap">CCNAでの問われ方</div>
+      <div class="cap">CCNA での問われ方</div>
       <table>
-        <tr><td style="width:24%">Explain（4.3）</td><td>DHCP と DNS が<b>何をするか</b>、どのメッセージが<b>ブロードキャスト</b>か、どのレコードを使うか</td></tr>
+        <tr><td style="width:24%">Explain（4.3）</td><td>DHCP と DNS が<b>何をするか</b>、どのメッセージが<b>ブロードキャスト</b>か、どのレコードを引くか、ポート番号</td></tr>
         <tr><td>Configure and verify（4.6）</td><td><b>ip helper-address をどのインタフェースに入れるか</b>、ip address dhcp、show ip dhcp binding の読み方</td></tr>
+        <tr><td>実務</td><td>リレーで giaddr がどう使われるか、リースの更新、名前が引けないときの切り分けまで分かると現場で困らない</td></tr>
       </table>
-      <div class="point"><b>覚え方の芯：</b>DHCP は「<b>自分の</b>アドレスをもらう」、DNS は「<b>相手の</b>アドレスを調べる」。ブロードキャストはルーターを越えないので、別のサブネットのサーバーには<b>リレー</b>が要る。</div>
+      <div class="point"><b>芯：</b>DHCP は「<b>自分の</b>アドレスをもらう」、DNS は「<b>相手の</b>アドレスを調べる」。ブロードキャストはルーターを越えないので、別のサブネットのサーバーには<b>リレー</b>が要る。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（4.3・4.6）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
   <h1>DHCP のしくみ</h1>
-  <p>アドレスを知らないクライアントが、4つのメッセージでアドレスと設定を借りる。</p>
+  <p>アドレスを知らないクライアントが、4つのメッセージでアドレスと設定を借りる。メッセージの形と、リースの更新まで。</p>
   <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>4.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>DHCP が配るもの：アドレスだけではない</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">手で設定すると</div>
+      <table class="mini">
+        <tr><td style="width:40%">台数が多い</td><td>1台ずつ IP・マスク・GW・DNS を打つ</td></tr>
+        <tr><td>打ち間違い</td><td>アドレスの重なり（衝突）が起きる</td></tr>
+        <tr><td>持ち運ぶ PC</td><td>場所が変わるたびに直す</td></tr>
+        <tr><td>使わなくなった</td><td>アドレスが空かないまま残る</td></tr>
+      </table>
+      <div class="point"><b>DHCP（Dynamic Host Configuration Protocol）：</b>ホストが動くのに要る設定を、サーバーからまとめて受け取るしくみ。<b>BOOTP</b> の形を引き継いでいて、BOOTP にない<b>リース</b>（期限つきの貸し出し）と、<b>設定全部を配る</b>しくみを足した。</div>
+    </div>
+    <div>
+      <div class="cap">主なオプション（番号は RFC 2132）</div>
+      <table class="mx">
+        <tr><th style="width:16%">番号</th><th class="l">中身</th><th class="l" style="width:36%">Cisco のプールのコマンド</th></tr>
+        <tr><td class="t">1</td><td class="l">サブネットマスク</td><td class="l">network の マスク</td></tr>
+        <tr><td class="t">3</td><td class="l">ルーター（デフォルトゲートウェイ）</td><td class="l">default-router</td></tr>
+        <tr><td class="t">6</td><td class="l">DNS サーバー</td><td class="l">dns-server</td></tr>
+        <tr><td class="t">15</td><td class="l">ドメイン名</td><td class="l">domain-name</td></tr>
+        <tr><td class="t">42</td><td class="l">NTP サーバー</td><td class="l">option 42 ip …</td></tr>
+        <tr><td class="t">44</td><td class="l">NetBIOS（WINS）サーバー</td><td class="l">netbios-name-server</td></tr>
+        <tr><td class="t">51</td><td class="l">リース時間</td><td class="l">lease</td></tr>
+        <tr><td class="t">66</td><td class="l">TFTP サーバー名</td><td class="l">option 66 ascii …</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>割り当ての3つの方法と、Cisco のサーバーが初めから配るもの</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">方法</th><th class="l">中身</th><th class="l" style="width:32%">Cisco での設定</th></tr>
+        <tr><td class="t">dynamic</td><td class="l"><b>期限（リース）つき</b>で貸す。ふつうはこれ</td><td class="l">ip dhcp pool ＋ network</td></tr>
+        <tr><td class="t">automatic</td><td class="l">ずっと使えるアドレスを自動で渡す</td><td class="l">lease infinite</td></tr>
+        <tr><td class="t">manual</td><td class="l">管理者が「この機器にこのアドレス」と決める</td><td class="l">host ＋ client-identifier（手動バインディング）</td></tr>
+      </table>
+      <div class="point"><b>manual の使いどころ：</b>プリンターやサーバーのように、アドレスが変わると困る機器。機器側は DHCP のまま、サーバー側でいつも同じアドレスを渡す。</div>
+    </div>
+    <div>
+      <div class="cap">Cisco の DHCP サーバーがリースのやりとりで付けるもの</div>
+      <table class="mini">
+        <tr><td style="width:50%">1 マスク・3 ルーター・6 DNS</td><td>プールに書いたもの</td></tr>
+        <tr><td>12 ホスト名・15 ドメイン名</td><td>設定があれば</td></tr>
+        <tr><td>44・46 NetBIOS</td><td>Windows 向け</td></tr>
+        <tr><td>51 リース時間</td><td>初期値 1 日</td></tr>
+        <tr><td>53 メッセージの種類</td><td>どのメッセージにも必ず入る</td></tr>
+        <tr><td>54 サーバー ID</td><td>サーバー自身のアドレス</td></tr>
+        <tr><td>58 T1・59 T2</td><td>更新・再バインドの時刻</td></tr>
+      </table>
+      <div class="point warn"><b>覚え方：</b>「アドレスが自動で配られる」だけでなく、<b>ゲートウェイと DNS サーバーも</b> DHCP で届く。どちらかを書き忘れると、つながるのに外や名前で届かない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>DORA：4つのメッセージでアドレスを借りる</h1>
   <div class="cols">
     <div>
-      <svg width="420" height="290" viewBox="0 0 420 290">
+      <svg width="420" height="300" viewBox="0 0 420 300">
         <g font-size="12" text-anchor="middle">
           <rect x="10" y="6" width="120" height="40" rx="8" fill="#5b80bf"/><text x="70" y="24" fill="#fff" font-weight="700">クライアント</text><text x="70" y="39" fill="#fff" font-size="10.5">まだ 0.0.0.0</text>
           <rect x="290" y="6" width="120" height="40" rx="8" fill="#1f3a68"/><text x="350" y="24" fill="#fff" font-weight="700">DHCP サーバー</text><text x="350" y="39" fill="#fff" font-size="10.5">プールを持つ</text>
-          <line x1="70" y1="46" x2="70" y2="285" stroke="#c7c7cc" stroke-width="2"/><line x1="350" y1="46" x2="350" y2="285" stroke="#c7c7cc" stroke-width="2"/>
+          <line x1="70" y1="46" x2="70" y2="295" stroke="#c7c7cc" stroke-width="2"/><line x1="350" y1="46" x2="350" y2="295" stroke="#c7c7cc" stroke-width="2"/>
           <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
           <line x1="72" y1="80" x2="346" y2="80" stroke="#b25000" stroke-width="2.5" marker-end="url(#ar)"/><text x="210" y="72" fill="#b25000" font-weight="700">1 DISCOVER（ブロードキャスト）</text><text x="210" y="96" fill="#6e6e73" font-size="10.5">サーバーはどこ？</text>
           <line x1="348" y1="135" x2="74" y2="135" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#ar)"/><text x="210" y="127" fill="#1f3a68" font-weight="700">2 OFFER</text><text x="210" y="151" fill="#6e6e73" font-size="10.5">10.1.10.21 をどうぞ（まだ仮）</text>
           <line x1="72" y1="190" x2="346" y2="190" stroke="#b25000" stroke-width="2.5" marker-end="url(#ar)"/><text x="210" y="182" fill="#b25000" font-weight="700">3 REQUEST（ブロードキャスト）</text><text x="210" y="206" fill="#6e6e73" font-size="10.5">それをください（ほかのサーバーにも伝わる）</text>
           <line x1="348" y1="245" x2="74" y2="245" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#ar)"/><text x="210" y="237" fill="#1f3a68" font-weight="700">4 ACK</text><text x="210" y="261" fill="#6e6e73" font-size="10.5">確定。リース1日</text>
+          <text x="210" y="288" fill="#1d1d1f" font-size="11">ACK を受けたら ARP で確かめてから使い始める</text>
         </g>
       </svg>
     </div>
@@ -173,55 +250,306 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
       <table class="mx">
         <tr><th style="width:30%">メッセージ</th><th>送り方と理由</th></tr>
         <tr><td class="t">DISCOVER</td><td style="text-align:left"><b>ブロードキャスト</b>。サーバーの場所もアドレスも知らない</td></tr>
-        <tr><td class="t">OFFER</td><td style="text-align:left">Cisco の説明ではユニキャスト。まだ確定ではない</td></tr>
+        <tr><td class="t">OFFER</td><td style="text-align:left">Cisco の説明ではユニキャスト。まだ確定ではない。何台もから届いたら、ふつう<b>最初の1つ</b>を選ぶ</td></tr>
         <tr><td class="t">REQUEST</td><td style="text-align:left"><b>ブロードキャスト</b>。選ばなかったサーバーも、申し出たアドレスを取り戻せる</td></tr>
         <tr><td class="t">ACK</td><td style="text-align:left">Cisco の説明ではユニキャスト。ここで確定</td></tr>
       </table>
-      <div class="ex" style="margin-top:8px"><span class="lbl">数</span>UDP。クライアント → サーバーは <b>67</b> 番、サーバー → クライアントは <b>68</b> 番</div>
-      <div class="point warn"><b>補足：</b>RFC 2131 では、クライアントが求めたときは OFFER・ACK もブロードキャストで返す。割り当てられないときは <b>DHCPNAK</b>。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">数</span>UDP。クライアント → サーバーは宛先 <b>67</b> 番、サーバー → クライアントは宛先 <b>68</b> 番</div>
+      <div class="point warn"><b>補足：</b>RFC 2131 では、クライアントが求めたとき（ブロードキャストフラグ）は OFFER・ACK もブロードキャストで返す。割り当てられないときは <b>DHCPNAK</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/dhcp-overview.html">DHCP Configuration Guide 15M&amp;T「DHCP Overview」</a>（DHCPDISCOVER broadcast … DHCPOFFER unicast … DHCPREQUEST broadcast … DHCPACK unicast … DHCPNAK）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc2131">RFC 2131</a>（4.1：'DHCP server' port (67)・'DHCP client' port (68)・broadcast bit）。図はClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>リースと衝突チェック：アドレスは「借りる」もの</h1>
+  <h1>DORA を IP アドレスとポートで見る（同じサブネット・フラグ 0 のとき）</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="12" text-anchor="middle">
+      <rect x="8" y="10" width="150" height="44" rx="8" fill="#5b80bf"/><text x="83" y="29" fill="#fff" font-weight="700">PC（クライアント）</text><text x="83" y="46" fill="#fff" font-size="10.5">MAC 0050.7966.6800</text>
+      <rect x="698" y="10" width="150" height="44" rx="8" fill="#1f3a68"/><text x="773" y="29" fill="#fff" font-weight="700">R1（DHCP サーバー）</text><text x="773" y="46" fill="#fff" font-size="10.5">10.1.10.1</text>
+      <defs><marker id="ar5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+      <line x1="160" y1="72" x2="694" y2="72" stroke="#b25000" stroke-width="2" marker-end="url(#ar5)"/><text x="427" y="67" fill="#b25000">① DISCOVER　0.0.0.0:68 → 255.255.255.255:67</text>
+      <line x1="694" y1="92" x2="162" y2="92" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar5)"/><text x="427" y="87" fill="#1f3a68">② OFFER　10.1.10.1:67 → 10.1.10.21:68（宛先 MAC は PC の MAC）</text>
+      <line x1="160" y1="112" x2="694" y2="112" stroke="#b25000" stroke-width="2" marker-end="url(#ar5)"/><text x="427" y="107" fill="#b25000">③ REQUEST　0.0.0.0:68 → 255.255.255.255:67</text>
+      <line x1="694" y1="132" x2="162" y2="132" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar5)"/><text x="427" y="127" fill="#1f3a68">④ ACK　10.1.10.1:67 → 10.1.10.21:68</text>
+    </g>
+  </svg>
   <div class="cols">
+    <table class="mx">
+      <tr><th>メッセージ</th><th>送信元 IP</th><th>宛先 IP</th><th>宛先 MAC</th></tr>
+      <tr><td class="t">DISCOVER</td><td>0.0.0.0</td><td>255.255.255.255</td><td>ffff.ffff.ffff</td></tr>
+      <tr><td class="t">OFFER／ACK</td><td>サーバー</td><td>yiaddr（配るアドレス）</td><td>chaddr（PC の MAC）</td></tr>
+      <tr><td class="t">REQUEST</td><td>0.0.0.0</td><td>255.255.255.255</td><td>ffff.ffff.ffff</td></tr>
+    </table>
     <div>
-      <svg width="410" height="130" viewBox="0 0 410 130">
-        <g font-size="11.5" text-anchor="middle">
-          <rect x="20" y="50" width="370" height="24" rx="4" fill="#eef2f8" stroke="#5b80bf"/>
-          <rect x="20" y="50" width="185" height="24" rx="4" fill="#9db3dc"/>
-          <text x="20" y="40" fill="#1f3a68">ACK</text><text x="205" y="40" fill="#b25000" font-weight="700">50%：更新を頼み始める</text><text x="390" y="40" fill="#1f3a68">期限</text>
-          <line x1="205" y1="44" x2="205" y2="80" stroke="#b25000" stroke-width="2"/>
-          <text x="112" y="67" fill="#1f3a68">使ってよい</text><text x="298" y="67" fill="#1f3a68">更新できればまた延びる</text>
-          <text x="205" y="104" fill="#6e6e73">Cisco の DHCP サーバーのリース初期値＝1日</text>
-        </g>
-      </svg>
-<pre class="cli small">ip dhcp pool V10
- <span class="hl">lease 7</span>          <i>! 7日</i>
- lease 0 8        <i>! 0日8時間</i>
- lease infinite   <i>! 無期限</i></pre>
-    </div>
-    <div>
-      <div class="cap">配る前の衝突チェック</div>
-      <ol class="steps">
-        <li>プールから空いているアドレスを選ぶ</li>
-        <li><b>ping</b> と <b>gratuitous ARP</b> で、だれも使っていないか確かめる</li>
-        <li>返事があれば<b>衝突</b>：そのアドレスはプールから外し、管理者が直すまで配らない</li>
-        <li>衝突の一覧は <b>show ip dhcp conflict</b></li>
-      </ol>
-      <div class="point"><b>なぜリースか：</b>持ち主がいなくなったアドレスは、期限が来れば自動でプールに戻る。期限の前に更新すれば同じアドレスを使い続けられる。</div>
+      <ul class="anno">
+        <li>アドレスをもらう前のブロードキャストは、送信元 IP が <b>0.0.0.0</b></li>
+        <li>BOOTP 以来、送信元ポートもクライアント 68／サーバー 67 を使う。<b>両方とも決まった番号</b>なのは、ブロードキャストで返る返事を、ほかのホストのアプリが受け取らないようにするため</li>
+        <li>OFFER のときクライアントはまだアドレスを持たないので、サーバーは<b>chaddr の MAC と yiaddr</b>あてに送る（ARP は使えない）</li>
+      </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/config-dhcp-server.html">DHCP Configuration Guide 15M&amp;T「Configuring the Cisco IOS DHCP Server」</a>（lease … The default is a one-day lease／DHCP checks for conflicts by using ping and gratuitous ARP … the address is removed from the pool）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc2131">RFC 2131</a>（T1 defaults to (0.5 * duration_of_lease)）</div>
+</section>
+
+<section class="slide">
+  <h1>サーバーはどこへ返すか：giaddr・ciaddr・ブロードキャストフラグで決まる</h1>
+  <div class="cols wide-l">
+    <svg width="470" height="330" viewBox="0 0 470 330">
+      <g font-size="12" text-anchor="middle">
+        <defs><marker id="ar6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6e6e73"/></marker></defs>
+        <rect x="10" y="10" width="200" height="40" rx="6" fill="#1f3a68"/><text x="110" y="35" fill="#fff" font-weight="700">giaddr は 0 以外？</text>
+        <line x1="210" y1="30" x2="262" y2="30" stroke="#6e6e73" stroke-width="2" marker-end="url(#ar6)"/><text x="236" y="24" fill="#1d1d1f" font-size="11">はい</text>
+        <rect x="265" y="10" width="200" height="40" rx="6" fill="#b25000"/><text x="365" y="27" fill="#fff" font-size="11.5">リレー（giaddr）の</text><text x="365" y="43" fill="#fff" font-size="11.5">67 番へユニキャスト</text>
+        <line x1="110" y1="50" x2="110" y2="92" stroke="#6e6e73" stroke-width="2" marker-end="url(#ar6)"/><text x="128" y="76" fill="#1d1d1f" font-size="11">いいえ</text>
+        <rect x="10" y="95" width="200" height="40" rx="6" fill="#2f5596"/><text x="110" y="120" fill="#fff" font-weight="700">ciaddr は 0 以外？</text>
+        <line x1="210" y1="115" x2="262" y2="115" stroke="#6e6e73" stroke-width="2" marker-end="url(#ar6)"/><text x="236" y="109" fill="#1d1d1f" font-size="11">はい</text>
+        <rect x="265" y="95" width="200" height="40" rx="6" fill="#5b80bf"/><text x="365" y="112" fill="#fff" font-size="11.5">ciaddr へユニキャスト</text><text x="365" y="128" fill="#fff" font-size="11">（更新中のクライアント）</text>
+        <line x1="110" y1="135" x2="110" y2="177" stroke="#6e6e73" stroke-width="2" marker-end="url(#ar6)"/><text x="128" y="161" fill="#1d1d1f" font-size="11">いいえ</text>
+        <rect x="10" y="180" width="200" height="40" rx="6" fill="#5b80bf"/><text x="110" y="205" fill="#fff" font-weight="700">B フラグが 1？</text>
+        <line x1="210" y1="200" x2="262" y2="200" stroke="#6e6e73" stroke-width="2" marker-end="url(#ar6)"/><text x="236" y="194" fill="#1d1d1f" font-size="11">はい</text>
+        <rect x="265" y="180" width="200" height="40" rx="6" fill="#c9daf2"/><text x="365" y="197" fill="#1f3a68" font-size="11.5">255.255.255.255 へ</text><text x="365" y="213" fill="#1f3a68" font-size="11.5">ブロードキャスト</text>
+        <line x1="110" y1="220" x2="110" y2="262" stroke="#6e6e73" stroke-width="2" marker-end="url(#ar6)"/><text x="128" y="246" fill="#1d1d1f" font-size="11">いいえ</text>
+        <rect x="10" y="265" width="200" height="44" rx="6" fill="#e8eef8" stroke="#5b80bf"/><text x="110" y="283" fill="#1f3a68" font-size="11.5">chaddr の MAC ＋ yiaddr へ</text><text x="110" y="300" fill="#1f3a68" font-size="11.5">ユニキャスト</text>
+        <text x="365" y="285" fill="#b25000" font-size="11.5" font-weight="700">NAK は giaddr が 0 なら</text><text x="365" y="302" fill="#b25000" font-size="11.5" font-weight="700">いつもブロードキャスト</text>
+      </g>
+    </svg>
+    <div>
+      <div class="cap">B フラグ（flags の左端の1ビット）</div>
+      <table class="mini">
+        <tr><td style="width:24%">0</td><td>アドレスが付く前でもユニキャストを受け取れる（ふつう）</td></tr>
+        <tr><td>1</td><td>受け取れない → 返事を<b>ブロードキャスト</b>にしてと頼む</td></tr>
+      </table>
+      <div class="point"><b>Cisco の説明との関係：</b>Cisco のガイドが「OFFER・ACK はユニキャスト」と書くのは、いちばんよくある B＝0 の場合。試験ではこちらで答える。</div>
+      <div class="point warn"><b>リレーがいるとき：</b>サーバーは PC ではなく<b>リレー</b>へ返す。PC に届けるのはリレーの仕事（第3章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DHCP のメッセージは8種類：オプション 53 の値で見分ける</h1>
+  <table class="mx">
+    <tr><th style="width:7%">値</th><th style="width:17%">メッセージ</th><th style="width:18%">向き</th><th class="l">使い方</th></tr>
+    <tr><td class="t">1</td><td class="t">DISCOVER</td><td>クライアント → サーバー</td><td class="l">サーバーを探す（ブロードキャスト）</td></tr>
+    <tr><td class="t">2</td><td class="t">OFFER</td><td>サーバー → クライアント</td><td class="l">アドレスと設定を申し出る</td></tr>
+    <tr><td class="t">3</td><td class="t">REQUEST</td><td>クライアント → サーバー</td><td class="l">① 申し出を選ぶ ② 再起動後に前のアドレスを確かめる ③ リースを延ばす</td></tr>
+    <tr><td class="t">4</td><td class="x">DECLINE</td><td>クライアント → サーバー</td><td class="l">もらったアドレスが<b>もう使われていた</b>と知らせる</td></tr>
+    <tr><td class="t">5</td><td class="t">ACK</td><td>サーバー → クライアント</td><td class="l">確定。設定を渡す</td></tr>
+    <tr><td class="t">6</td><td class="x">NAK</td><td>サーバー → クライアント</td><td class="l">そのアドレスは使えない（別のサブネットへ移った・リースが切れた など）</td></tr>
+    <tr><td class="t">7</td><td class="t">RELEASE</td><td>クライアント → サーバー</td><td class="l">アドレスを返し、残りのリースをやめる（Windows の ipconfig /release）</td></tr>
+    <tr><td class="t">8</td><td class="t">INFORM</td><td>クライアント → サーバー</td><td class="l">アドレスは手で設定済み。<b>ほかの設定だけ</b>ほしい</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>どこに書かれる？</b>DHCP の種類は固定部分の op（1＝BOOTREQUEST／2＝BOOTREPLY）ではなく、options の中の<b>オプション 53</b> に入る。</div>
+    <div class="point warn"><b>NAK と DECLINE：</b>NAK は<b>サーバー</b>が断る、DECLINE は<b>クライアント</b>が断る。向きで覚える。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：DHCP メッセージの形（RFC 2131 Figure 1）</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="350" viewBox="0 0 400 350">
+        <g font-size="11.5" text-anchor="middle">
+          <text x="12" y="12" fill="#6e6e73" font-size="10">0</text><text x="104" y="12" fill="#6e6e73" font-size="10">8</text><text x="200" y="12" fill="#6e6e73" font-size="10">16</text><text x="296" y="12" fill="#6e6e73" font-size="10">24</text><text x="386" y="12" fill="#6e6e73" font-size="10">31</text>
+          <rect x="8" y="18" width="96" height="26" fill="#1f3a68" stroke="#fff"/><text x="56" y="36" fill="#fff">op (1)</text>
+          <rect x="104" y="18" width="96" height="26" fill="#2f5596" stroke="#fff"/><text x="152" y="36" fill="#fff">htype (1)</text>
+          <rect x="200" y="18" width="96" height="26" fill="#2f5596" stroke="#fff"/><text x="248" y="36" fill="#fff">hlen (1)</text>
+          <rect x="296" y="18" width="96" height="26" fill="#5b80bf" stroke="#fff"/><text x="344" y="36" fill="#fff">hops (1)</text>
+          <rect x="8" y="44" width="384" height="26" fill="#5b80bf" stroke="#fff"/><text x="200" y="62" fill="#fff">xid (4)</text>
+          <rect x="8" y="70" width="192" height="26" fill="#5b80bf" stroke="#fff"/><text x="104" y="88" fill="#fff">secs (2)</text>
+          <rect x="200" y="70" width="192" height="26" fill="#2f5596" stroke="#fff"/><text x="296" y="88" fill="#fff">flags (2)　先頭が B</text>
+          <rect x="8" y="96" width="384" height="24" fill="#c9daf2" stroke="#fff"/><text x="200" y="113" fill="#1f3a68">ciaddr (4)　クライアントの今のアドレス</text>
+          <rect x="8" y="120" width="384" height="24" fill="#c9daf2" stroke="#fff"/><text x="200" y="137" fill="#1f3a68" font-weight="700">yiaddr (4)　配るアドレス</text>
+          <rect x="8" y="144" width="384" height="24" fill="#c9daf2" stroke="#fff"/><text x="200" y="161" fill="#1f3a68">siaddr (4)　次に使うサーバー</text>
+          <rect x="8" y="168" width="384" height="24" fill="#b25000" stroke="#fff"/><text x="200" y="185" fill="#fff" font-weight="700">giaddr (4)　リレーのアドレス</text>
+          <rect x="8" y="192" width="384" height="34" fill="#1f3a68" stroke="#fff"/><text x="200" y="214" fill="#fff" font-weight="700">chaddr (16)　クライアントの MAC</text>
+          <rect x="8" y="226" width="384" height="26" fill="#e8eef8" stroke="#5b80bf"/><text x="200" y="244" fill="#1f3a68">sname (64)　サーバー名</text>
+          <rect x="8" y="252" width="384" height="26" fill="#e8eef8" stroke="#5b80bf"/><text x="200" y="270" fill="#1f3a68">file (128)　ブートファイル名</text>
+          <rect x="8" y="278" width="384" height="34" fill="#2f5596" stroke="#fff"/><text x="200" y="300" fill="#fff" font-weight="700">options（可変）　先頭 4 バイトはマジッククッキー</text>
+          <text x="200" y="334" fill="#6e6e73" font-size="11">（ ）はバイト数。固定部分は 236 バイト</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">位置</th><th class="l">覚えどころ</th></tr>
+        <tr><td class="t">1〜4 バイト目</td><td class="l">op・htype・hlen・hops が1バイトずつ</td></tr>
+        <tr><td class="t">5〜8</td><td class="l">xid：要求と返事を結びつける乱数</td></tr>
+        <tr><td class="t">9〜12</td><td class="l">secs（2）と flags（2）</td></tr>
+        <tr><td class="t">13〜28</td><td class="l">アドレス4つ：<b>c</b>lient・<b>y</b>our・<b>s</b>erver・<b>g</b>ateway の順</td></tr>
+        <tr><td class="t">29〜44</td><td class="l">chaddr（16 バイトの枠。イーサネットは先頭 6 バイト）</td></tr>
+        <tr><td class="t">45〜236</td><td class="l">sname 64＋file 128（BOOTP の名残り）</td></tr>
+        <tr><td class="t">237〜</td><td class="l">options：クッキー 99.130.83.99 のあとに TLV が並ぶ</td></tr>
+      </table>
+      <div class="point"><b>大きさ：</b>クライアントは options を<b>312 バイト</b>以上受け取れなければならない。つまり DHCP メッセージは最大 <b>576 バイト</b>の IP パケットまで受け取れる前提。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フィールドの意味：だれが、いつ、何を入れるか</h1>
+  <table class="mx">
+    <tr><th style="width:12%">名前</th><th style="width:8%">バイト</th><th class="l">中身</th><th class="l" style="width:34%">ポイント</th></tr>
+    <tr><td class="t">op</td><td>1</td><td class="l">1＝BOOTREQUEST（クライアントから）、2＝BOOTREPLY（サーバーから）</td><td class="l">DISCOVER も REQUEST も op は 1</td></tr>
+    <tr><td class="t">htype／hlen</td><td>1／1</td><td class="l">ハードウェアの種類と長さ。イーサネットは 1 と 6</td><td class="l">ARP の番号と同じ</td></tr>
+    <tr><td class="t">hops</td><td>1</td><td class="l">クライアントは 0。リレーが通るたび <b>1 足す</b></td><td class="l">16 を超えたらリレーは捨てる</td></tr>
+    <tr><td class="t">xid</td><td>4</td><td class="l">クライアントが選ぶ乱数</td><td class="l">違う xid の ACK は黙って捨てる</td></tr>
+    <tr><td class="t">ciaddr</td><td>4</td><td class="l">クライアントの今のアドレス</td><td class="l">BOUND・RENEW・REBINDING のときだけ入る</td></tr>
+    <tr><td class="t">yiaddr</td><td>4</td><td class="l">'your' address：サーバーが配るアドレス</td><td class="l">OFFER・ACK に入る</td></tr>
+    <tr><td class="t">siaddr</td><td>4</td><td class="l">ブートの次の段で使うサーバー（TFTP など）</td><td class="l">DHCP サーバー自身はオプション 54</td></tr>
+    <tr><td class="x">giaddr</td><td>4</td><td class="l">リレーのアドレス。クライアントは 0</td><td class="l"><b>プール選びと返事の宛先</b>に使う</td></tr>
+    <tr><td class="t">chaddr</td><td>16</td><td class="l">クライアントの MAC アドレス</td><td class="l">返事の宛先 MAC・バインディングの相手</td></tr>
+  </table>
+  <div class="point"><b>ciaddr と yiaddr：</b>「c＝今もっている（client）」「y＝あなたに配る（your）」。初めての DORA では ciaddr は 0、ACK の yiaddr が新しいアドレス。</div>
+</section>
+
+<section class="slide">
+  <h1>options の形：マジッククッキーのあとに「番号・長さ・値」が並ぶ</h1>
+  <svg width="856" height="120" viewBox="0 0 856 120">
+    <g font-size="12" text-anchor="middle">
+      <rect x="4" y="20" width="130" height="40" fill="#6e6e73"/><text x="69" y="38" fill="#fff" font-weight="700">63 82 53 63</text><text x="69" y="53" fill="#fff" font-size="10.5">マジッククッキー</text>
+      <rect x="134" y="20" width="110" height="40" fill="#b25000"/><text x="189" y="38" fill="#fff" font-weight="700">35 01 01</text><text x="189" y="53" fill="#fff" font-size="10.5">53 種類＝DISCOVER</text>
+      <rect x="244" y="20" width="200" height="40" fill="#1f3a68"/><text x="344" y="38" fill="#fff" font-weight="700">32 04 0a 01 0a 15</text><text x="344" y="53" fill="#fff" font-size="10.5">50 ほしいアドレス＝10.1.10.21</text>
+      <rect x="444" y="20" width="160" height="40" fill="#2f5596"/><text x="524" y="38" fill="#fff" font-weight="700">37 03 01 03 06</text><text x="524" y="53" fill="#fff" font-size="10.5">55 ほしい項目＝1・3・6</text>
+      <rect x="604" y="20" width="190" height="40" fill="#5b80bf"/><text x="699" y="38" fill="#fff" font-weight="700">3d 07 01 0050.7966.6800</text><text x="699" y="53" fill="#fff" font-size="10.5">61 クライアント ID</text>
+      <rect x="794" y="20" width="56" height="40" fill="#6e6e73"/><text x="822" y="38" fill="#fff" font-weight="700">ff</text><text x="822" y="53" fill="#fff" font-size="10.5">255 終わり</text>
+      <text x="428" y="88" fill="#1d1d1f">数字は 16 進。0x35＝53、0x32＝50、0x37＝55、0x3d＝61</text>
+      <text x="428" y="108" fill="#6e6e73" font-size="11">長さには、番号と長さの 2 バイトは含まない（35 01 01 の長さは 1）</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <table class="mx">
+      <tr><th style="width:18%">番号</th><th class="l">名前</th><th class="l">入れる側</th></tr>
+      <tr><td class="t">50</td><td class="l">Requested IP Address</td><td class="l">クライアント（このアドレスがほしい）</td></tr>
+      <tr><td class="t">54</td><td class="l">Server Identifier</td><td class="l">サーバー（自分のアドレス）。REQUEST でどれを選んだか示す</td></tr>
+      <tr><td class="t">55</td><td class="l">Parameter Request List</td><td class="l">クライアント（ほしい項目の番号の列）</td></tr>
+      <tr><td class="t">61</td><td class="l">Client-identifier</td><td class="l">クライアント。先頭の 01 はイーサネット</td></tr>
+    </table>
+    <div>
+      <div class="point"><b>0 と 255 だけ1バイト：</b>0（Pad）と 255（End）は番号だけ。ほかは必ず長さのバイトが続く。</div>
+      <div class="point warn"><b>Cisco の binding の「0100.5079.6668.00」：</b>オプション 61 の値（01＋MAC）を4けたずつ区切って表示したもの。MAC だと思って読むと1バイトずれる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：キャプチャの値から、どのメッセージかを読む</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>ある DHCP パケットのフィールドは次のとおり。<br>
+        op＝1、hops＝1、ciaddr＝0.0.0.0、yiaddr＝0.0.0.0、<b>giaddr＝10.1.20.1</b>、chaddr＝0050.7966.6800、オプション 53＝1、オプション 50＝10.1.20.33<br>
+        ① どのメッセージか ② だれが送った（最後に作り直した）か ③ サーバーはどのプールから選ぶか ④ 返事はどこへ送るか</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>オプション 53＝<b>1</b> → DISCOVER。op＝1 はクライアント側からの印</li>
+        <li>giaddr が 0 でない・hops＝1 → <b>リレーを1回通った</b></li>
+        <li>giaddr 10.1.20.1 を含むサブネット（例 10.1.20.0/24）のプール</li>
+        <li>giaddr の 10.1.20.1 の <b>UDP 67 番</b>へ。リレーが PC に届ける</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">答え</div>
+      <table class="mini">
+        <tr><td style="width:12%">①</td><td><b>DHCPDISCOVER</b></td></tr>
+        <tr><td>②</td><td>10.1.20.1 をもつリレー（L3 スイッチの SVI など）。元はクライアント 0050.7966.6800</td></tr>
+        <tr><td>③</td><td>10.1.20.0/24 のプール</td></tr>
+        <tr><td>④</td><td>10.1.20.1:67 へユニキャスト</td></tr>
+      </table>
+      <div class="point"><b>オプション 50 の意味：</b>前にもらった 10.1.20.33 をまた使いたい、という希望。サーバーはそのアドレスが空いていれば同じものを渡せる。</div>
+      <div class="point warn"><b>ひっかけ：</b>yiaddr が 0 なのは「まだ何も配られていない」から。クライアントの要求では yiaddr はいつも 0。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リースと T1・T2：更新は2段がまえ</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="12" text-anchor="middle">
+      <rect x="30" y="50" width="400" height="30" fill="#c9daf2"/><text x="230" y="70" fill="#1f3a68" font-weight="700">BOUND（ふつうに使う）</text>
+      <rect x="430" y="50" width="300" height="30" fill="#5b80bf"/><text x="580" y="70" fill="#fff" font-weight="700">RENEWING</text>
+      <rect x="730" y="50" width="100" height="30" fill="#b25000"/><text x="780" y="70" fill="#fff" font-weight="700">REBINDING</text>
+      <line x1="30" y1="40" x2="30" y2="90" stroke="#1d1d1f" stroke-width="2"/><text x="30" y="32" fill="#1d1d1f">ACK（0%）</text>
+      <line x1="430" y1="40" x2="430" y2="90" stroke="#1f3a68" stroke-width="2"/><text x="430" y="32" fill="#1f3a68" font-weight="700">T1＝50%</text>
+      <line x1="730" y1="40" x2="730" y2="90" stroke="#b25000" stroke-width="2"/><text x="730" y="32" fill="#b25000" font-weight="700">T2＝87.5%</text>
+      <line x1="830" y1="40" x2="830" y2="90" stroke="#1d1d1f" stroke-width="2"/><text x="822" y="32" fill="#1d1d1f">期限</text>
+      <text x="580" y="108" fill="#1f3a68" font-size="11.5">元のサーバーに REQUEST（ユニキャスト）</text>
+      <text x="740" y="128" fill="#b25000" font-size="11.5">どのサーバーでもよいので REQUEST（ブロードキャスト）</text>
+      <text x="230" y="108" fill="#6e6e73" font-size="11.5">何も送らない</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <table class="mx">
+      <tr><th>状態</th><th class="l">REQUEST の送り方</th><th>ciaddr</th></tr>
+      <tr><td class="t">SELECTING（初めて）</td><td class="l">ブロードキャスト・サーバー ID あり</td><td>0</td></tr>
+      <tr><td class="t">INIT-REBOOT（再起動）</td><td class="l">ブロードキャスト・ほしいアドレスあり</td><td>0</td></tr>
+      <tr><td class="t">RENEWING（T1 から）</td><td class="l"><b>ユニキャスト</b></td><td>今のアドレス</td></tr>
+      <tr><td class="t">REBINDING（T2 から）</td><td class="l"><b>ブロードキャスト</b></td><td>今のアドレス</td></tr>
+    </table>
+    <div>
+      <ul class="anno">
+        <li>T1・T2 はオプション 58・59 でサーバーが決められる。なければ <b>T1＝リースの 0.5 倍</b>、<b>T2＝0.875 倍</b></li>
+        <li>みんなが同時に更新しないよう、少し<b>ばらつき</b>を足すのがよいとされる</li>
+        <li>期限までに ACK がなければ <b>INIT</b> に戻り、すぐに通信をやめて DISCOVER からやり直す</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：リースの長さから T1・T2 と、送り直しの時刻を出す</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>Cisco のプールに <code>lease 8</code>（8 日）を設定した。T1・T2 のオプションは出していない。クライアントは何日目に更新を始め、何日目にどのサーバーにでも頼むようになるか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>T1＝8 日 × 0.5 ＝ <b>4 日</b> → RENEWING（元のサーバーへユニキャスト）</li>
+        <li>T2＝8 日 × 0.875 ＝ <b>7 日</b> → REBINDING（ブロードキャスト）</li>
+        <li>8 日たっても ACK がなければ INIT に戻る</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題2</span>初期値のリース（1 日＝24 時間）のとき、T1 と T2 は？</div>
+      <div class="point"><b>答え：</b>T1＝<b>12 時間</b>、T2＝24×0.875＝<b>21 時間</b>。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題3</span>リース 8 日。T1（4 日目）に REQUEST を出したが返事がない。次に送り直すのはいつか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>RENEWING では「T2 までの残りの半分」待つ</li>
+        <li>T2 まで残り 7−4＝3 日 → 半分は <b>1.5 日</b></li>
+        <li>4＋1.5＝<b>5.5 日目</b>に送り直す。以後も残りの半分ずつ（最短 60 秒）</li>
+      </ol>
+      <div class="point warn"><b>覚え方：</b>「半分で更新、8 分の 7 で再バインド」。0.875＝7/8。リースが切れるまでに 2 回、別の手でチャンスがある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>衝突チェック：サーバーは配る前に ping、クライアントは使う前に ARP</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">サーバー側（Cisco の DHCP サーバー）</div>
+      <ol class="steps">
+        <li>プールから空いているアドレスを選ぶ</li>
+        <li><b>ping を 2 回</b>（待ち時間 2 秒）と <b>gratuitous ARP</b> で、だれも使っていないか確かめる</li>
+        <li>返事があれば<b>衝突</b>：そのアドレスはプールから外し、管理者が直すまで配らない</li>
+        <li>衝突の一覧は <b>show ip dhcp conflict</b>、消すのは clear ip dhcp conflict</li>
+      </ol>
+<pre class="cli small" style="margin-top:6px">ip dhcp ping packets 0     <i>! ping しない</i>
+ip dhcp ping timeout 500   <i>! 待ち時間（ミリ秒）</i></pre>
+    </div>
+    <div>
+      <div class="cap">クライアント側（RFC 2131）</div>
+      <ol class="steps">
+        <li>ACK を受けたら、そのアドレスを <b>ARP で</b>確かめる</li>
+        <li>だれかが答えたら → <b>DHCPDECLINE</b> をサーバーへ送る</li>
+        <li>しばらく待ってから DISCOVER からやり直す</li>
+      </ol>
+      <div class="point"><b>なぜ二重に確かめる？</b>手で同じアドレスを付けた機器があると、どちらの通信も切れる。サーバーとクライアントの両方で見張る。</div>
+      <div class="point warn"><b>ping を止めると速いが：</b>ping packets 0 は割り当てが速くなる代わりに、衝突を見つけられない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>DHCP の設定</h1>
-  <p>サーバーはプールを作る。リレーは ip helper-address。クライアントは ip address dhcp。</p>
-  <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>4.6</span></div>
+  <h1>DHCP サーバーの設定と確認</h1>
+  <p>除外 → プール → 中身の順に書く。配ったアドレスは show ip dhcp binding、プールの残りは show ip dhcp pool で見る。</p>
+  <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>4.3・4.6</span></div>
 </section>
 
 <section class="slide">
@@ -238,28 +566,235 @@ R1(dhcp-config)#<b>lease 7</b></pre>
       <table class="mini">
         <tr><td style="width:34%">excluded-address</td><td><b>グローバル</b>で入れる。手で設定するアドレスを外す（最初 最後）</td></tr>
         <tr><td>network</td><td>配るサブネット。<b>ネットワークアドレス</b>＋マスク（または /長さ）</td></tr>
-        <tr><td>default-router</td><td>PC のゲートウェイ。<b>同じサブネット</b>のアドレス（FHRP なら仮想 IP）</td></tr>
-        <tr><td>dns-server</td><td>PC に配る DNS サーバー（最大8個、優先順）</td></tr>
+        <tr><td>default-router</td><td>PC のゲートウェイ。<b>同じサブネット</b>のアドレス（FHRP なら仮想 IP）。最大 8 個</td></tr>
+        <tr><td>dns-server</td><td>PC に配る DNS サーバー（最大 8 個、優先順）</td></tr>
       </table>
     </div>
     <div>
       <ul class="anno">
         <li>R1 自身のインタフェースのアドレスは<b>自動で除外</b>される。サーバー・プリンターなどほかに手で設定したアドレスは excluded-address が要る</li>
-        <li>VLAN ごとに<b>プールを1つずつ</b>作る（どのプールを使うかは、届いた VLAN か giaddr で決まる）</li>
+        <li>VLAN ごとに<b>プールを1つずつ</b>作る（どのプールを使うかは、届いたインタフェースか giaddr で決まる）</li>
         <li>default-router を忘れると、PC は<b>同じサブネットの中だけ</b>通信できる</li>
         <li>dns-server を忘れると、<b>IP アドレスなら届くが名前で届かない</b></li>
+        <li>DHCP サーバーの機能は IOS では初めから有効（<b>service dhcp</b>）。プールを作れば答え始める</li>
       </ul>
       <div class="point warn"><b>名前の似たコマンド：</b>ip default-gateway・ip name-server はルーター<b>自身</b>の設定。PC に配るのはプールの default-router・dns-server。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/config-dhcp-server.html">「Configuring the Cisco IOS DHCP Server」</a>（ip dhcp excluded-address low-address [high-address]／The IP address configured on a device interface is automatically excluded／network … domain-name … dns-server … up to eight … default-router … should be on the same subnet as the client）。設定はClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>リレー：ブロードキャストを、サーバーへのユニキャストに変えて届ける</h1>
+  <h1>例題：除外を入れたら、プールから配れるアドレスはいくつか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>R1 の設定は次のとおり。G0/0 は 10.1.10.1/24。<br>
+<pre class="cli small" style="margin:6px 0">ip dhcp excluded-address 10.1.10.1 10.1.10.20
+ip dhcp excluded-address 10.1.10.250 10.1.10.254
+ip dhcp pool V10
+ network 10.1.10.0 /24
+ default-router 10.1.10.1</pre>
+      ① PC に配れるアドレスの数 ② 最初に配られそうなアドレス ③ 10.1.10.1 を除外しなかったら何が変わるか</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>/24 のホスト部は 256 − 2（ネットワーク・ブロードキャスト）＝ <b>254</b> 個（.1〜.254）</li>
+        <li>除外：.1〜.20 で <b>20</b> 個、.250〜.254 で <b>5</b> 個 → 25 個</li>
+        <li>254 − 25 ＝ <b>229</b> 個（.21〜.249）</li>
+        <li>空いている中で番号の小さいものから選ばれることが多い → .21 から</li>
+      </ol>
+      <div class="cap" style="margin-top:6px">答え</div>
+      <table class="mini">
+        <tr><td style="width:10%">①</td><td><b>229</b> 個</td></tr>
+        <tr><td>②</td><td>10.1.10.21 あたり</td></tr>
+        <tr><td>③</td><td>何も変わらない。インタフェースのアドレス .1 は<b>自動で除外</b>される</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>手動割り当て：決まった機器に、いつも同じアドレスを渡す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1(config)#<b>ip dhcp pool PRINTER1</b>
+R1(dhcp-config)#<b>host 10.1.10.200 255.255.255.0</b>
+R1(dhcp-config)#<b>client-identifier 0100.5079.6668.01</b>
+R1(dhcp-config)#default-router 10.1.10.1
+R1(dhcp-config)#dns-server 10.1.99.53
+
+<i>! client-identifier を送らない機器（BOOTP など）</i>
+R1(config)#ip dhcp pool OLDHOST
+R1(dhcp-config)#<b>host 10.1.10.201 255.255.255.0</b>
+R1(dhcp-config)#<b>hardware-address 0050.7966.6802</b></pre>
+      <div class="point"><b>client-identifier の書き方：</b><span class="mono">01</span>（イーサネットの種類）＋ MAC の 7 バイト。例 01b7.0813.8811.66。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">コマンド</th><th class="l">中身</th></tr>
+        <tr><td class="t">host</td><td class="l">渡すアドレスとマスク。<b>プール1つに1台</b></td></tr>
+        <tr><td class="t">client-identifier</td><td class="l">オプション 61 で相手を見分ける（Windows などの DHCP クライアント）</td></tr>
+        <tr><td class="t">hardware-address</td><td class="l">chaddr の MAC で見分ける</td></tr>
+      </table>
+      <div class="point warn"><b>どちらを使うか：</b>オプション 61 を送ってくる相手に hardware-address で書くと一致しない。show ip dhcp binding の Client-ID 欄に <b>01 で始まる値</b>が出ていれば client-identifier を使う。</div>
+      <div class="point">手動のバインディングは <b>NVRAM</b> に保存される。動的なバインディングはメモリにあり、残すには<b>データベースエージェント</b>（ip dhcp database）に書き出す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>オプションを足す・プールの値を受け継ぐ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">専用のコマンドがないオプションは option で</div>
+<pre class="cli small">ip dhcp pool V10
+ <b>option 42 ip 10.1.99.123</b>        <i>! NTP サーバー</i>
+ <b>option 66 ascii tftp.example.com</b> <i>! TFTP サーバー名</i>
+ netbios-name-server 10.1.99.44  <i>! WINS（44）</i>
+ netbios-node-type h-node        <i>! 46</i></pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:36%">形</td><td>option 番号 {ascii 文字 | hex 16進 | ip アドレス}</td></tr>
+        <tr><td>番号</td><td>0〜254</td></tr>
+      </table>
+      <div class="point"><b>使いどころ：</b>IP 電話や AP は、設定ファイルのある TFTP サーバーやコントローラーの場所を DHCP のオプションで知ることが多い。</div>
+    </div>
+    <div>
+      <div class="cap">受け継ぎ（attribute inheritance）</div>
+<pre class="cli small">ip dhcp pool ALL           <i>! 大きいネットワーク</i>
+ network 10.1.0.0 255.255.0.0
+ <b>domain-name example.com</b>
+ <b>dns-server 10.1.99.53</b>
+ip dhcp pool V10           <i>! その中のサブネット</i>
+ network 10.1.10.0 255.255.255.0
+ default-router 10.1.10.1</pre>
+      <ul class="anno">
+        <li>サブネットのプールは、上のネットワークのプールの値を<b>受け継ぐ</b>（V10 の PC にも domain-name・dns-server が届く）</li>
+        <li>両方にあれば<b>サブネット側</b>の値が勝つ</li>
+        <li><b>リースは受け継がない</b>。共通の値は上のプールにまとめて書く</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip dhcp binding を読む：だれに、どのアドレスを、いつまで</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">R1#<b>show ip dhcp binding</b>
+IP address      Client-ID/              Lease expiration        Type
+                Hardware address/
+                User name
+<span class="hl">10.1.10.21</span>      <span class="hl">0100.5079.6668.00</span>       Nov 14 2026 10:15 AM    Automatic
+10.1.10.22      0100.5079.6668.03       Nov 14 2026 11:02 AM    Automatic
+10.1.10.200     0100.5079.6668.01       Infinite                Manual</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:30%">列</th><th class="l">読み方</th></tr>
+        <tr><td class="t">IP address</td><td class="l">貸したアドレス</td></tr>
+        <tr><td class="t">Client-ID／Hardware address</td><td class="l">相手の client-identifier（01＋MAC）か MAC</td></tr>
+        <tr><td class="t">Lease expiration</td><td class="l">リースが切れる日時。手動・無期限は Infinite</td></tr>
+        <tr><td class="t">Type</td><td class="l"><b>Automatic</b>（プールから）／<b>Manual</b>（host で決めた）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>PC の MAC を探すとき：</b>Client-ID の先頭 <span class="mono">01</span> を外して読む。0100.5079.6668.00 → MAC は 0050.7966.6800。</div>
+      <div class="point"><b>リレー越しのとき：</b>オプション 82 の remote ID を受け取っていると、行の下に <code>Remote id : …</code> が出る。</div>
+      <div class="point warn"><b>出てこないとき：</b>PC がアドレスをもらえていない → DISCOVER が届いていない（リレー・VLAN）か、プールがない・空きがない。第3章のトラブル表へ。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">消す</span><code>clear ip dhcp binding 10.1.10.22</code>（<code>*</code> で全部）。自動のバインディングだけ消せる</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip dhcp pool を読む：プールはあといくつ配れるか</h1>
+<pre class="cli small">R1#<b>show ip dhcp pool V10</b>
+Pool V10 :
+ Utilization mark (high/low)    : 100 / 0
+ Subnet size (first/next)       : 0 / 0
+ <span class="hl">Total addresses                : 254</span>
+ <span class="hl">Leased addresses               : 2</span>
+ Excluded addresses             : 25
+ Pending event                  : none
+ 1 subnet is currently in the pool :
+ Current index        IP address range                    Leased/Excluded/Total
+ 10.1.10.23           10.1.10.1        - 10.1.10.254       2     / 25    / 254</pre>
+  <div class="cols" style="margin-top:8px">
+    <table class="mx">
+      <tr><th style="width:40%">項目</th><th class="l">意味</th></tr>
+      <tr><td class="t">Total／Leased</td><td class="l">プールの総数／いま貸している数</td></tr>
+      <tr><td class="t">Excluded</td><td class="l">除外した数（自分のアドレスも入る）</td></tr>
+      <tr><td class="t">Current index</td><td class="l">次に配る候補を探し始める位置</td></tr>
+      <tr><td class="t">IP address range</td><td class="l">サブネットの範囲。セカンダリがあれば行が増える</td></tr>
+    </table>
+    <div>
+      <div class="point"><b>空きの出し方：</b>Total − Excluded − Leased ＝ 254 − 25 − 2 ＝ <b>227</b>。</div>
+      <div class="point warn"><b>プールが尽きる：</b>Leased＋Excluded が Total に近いなら、リースを短くする・サブネットを広げる・セカンダリのサブネットを足す。Utilization mark はオンデマンドプールのしきい値。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip dhcp conflict と show ip dhcp server statistics</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1#<b>show ip dhcp conflict</b>
+IP address    Detection method     Detection time
+<span class="hl">10.1.10.25</span>    <span class="hl">Ping</span>                 Nov 07 2026 09:12 AM
+10.1.10.40    Gratuitous ARP       Nov 07 2026 09:30 AM</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:36%">Detection method</td><td><b>Ping</b>（配る前の ping に返事があった）か <b>Gratuitous ARP</b></td></tr>
+        <tr><td>直し方</td><td>手で付けた機器を探して直すか除外に入れる → <code>clear ip dhcp conflict *</code> でプールに戻す</td></tr>
+      </table>
+      <div class="point warn"><b>消さないと：</b>衝突したアドレスは、管理者が消すまで<b>配られない</b>。衝突が多いとプールが減っていく。</div>
+    </div>
+    <div>
+<pre class="cli small">R1#<b>show ip dhcp server statistics</b>
+Memory usage          40392
+Address pools         3
+Database agents       1
+Automatic bindings    190
+Manual bindings       1
+Expired bindings      3
+Malformed messages    0
+...
+Message               Received
+DHCPDISCOVER          200
+DHCPREQUEST           178
+DHCPDECLINE           0
+Message               Sent
+DHCPOFFER             190
+DHCPACK               172
+<span class="hl">DHCPNAK               6</span></pre>
+      <div class="point"><b>読み方：</b>DISCOVER が増えないなら<b>届いていない</b>（リレー側を見る）。OFFER は出ているのに REQUEST が少ないなら、<b>返事が PC に届いていない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>サーバーのコマンド一覧：設定・確認・消す・止める</h1>
+  <table class="mx">
+    <tr><th style="width:34%">コマンド</th><th style="width:16%">モード</th><th class="l">中身</th></tr>
+    <tr><td class="t">ip dhcp excluded-address／ip dhcp pool 名前</td><td>グローバル</td><td class="l">配らないアドレス／プールを作り dhcp-config モードへ</td></tr>
+    <tr><td class="t">network／default-router／dns-server／domain-name／lease</td><td>dhcp-config</td><td class="l">サブネットと配る値。lease の初期値は 1 日</td></tr>
+    <tr><td class="t">host＋client-identifier／hardware-address</td><td>dhcp-config</td><td class="l">手動バインディング</td></tr>
+    <tr><td class="t">ip dhcp ping packets／timeout</td><td>グローバル</td><td class="l">衝突チェックの ping（初期値 2 回・2 秒）</td></tr>
+    <tr><td class="t">ip dhcp database URL／no ip dhcp conflict logging</td><td>グローバル</td><td class="l">自動バインディングを外に保存／衝突の記録をやめる</td></tr>
+    <tr><td class="t">no service dhcp</td><td>グローバル</td><td class="l">DHCP <b>サーバーとリレーを両方</b>止める</td></tr>
+    <tr><td class="t">show ip dhcp binding／pool／conflict／server statistics</td><td>特権 EXEC</td><td class="l">確かめる</td></tr>
+    <tr><td class="t">clear ip dhcp binding／conflict {アドレス | *}</td><td>特権 EXEC</td><td class="l">バインディング・衝突の記録を消す</td></tr>
+  </table>
+  <div class="point warn"><b>ひっかけ：</b><code>no service dhcp</code> が入っていると、ip helper-address を書いても<b>リレーも動かない</b>。切り分けで最初に見る行の1つ。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>リレーとクライアント</h1>
+  <p>ブロードキャストはルーターを越えない。リレーが giaddr を書いてユニキャストに作り直し、サーバーは giaddr でプールを選ぶ。</p>
+  <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>4.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>リレー：ブロードキャストを、サーバーへのユニキャストに作り直す</h1>
   <svg width="856" height="160" viewBox="0 0 856 160">
     <g font-size="12" text-anchor="middle">
-      <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
       <rect x="10" y="50" width="130" height="50" rx="8" fill="#5b80bf"/><text x="75" y="72" fill="#fff" font-weight="700">PC</text><text x="75" y="88" fill="#fff" font-size="10.5">VLAN 10</text>
       <rect x="330" y="40" width="190" height="70" rx="10" fill="#1f3a68"/><text x="425" y="62" fill="#fff" font-weight="700">R1（リレー）</text><text x="425" y="79" fill="#fff" font-size="10.5">G0/0 10.1.10.1</text><text x="425" y="95" fill="#ffd59e" font-size="10.5">ip helper-address 10.1.99.10</text>
       <rect x="706" y="50" width="140" height="50" rx="8" fill="#b25000"/><text x="776" y="72" fill="#fff" font-weight="700">DHCP サーバー</text><text x="776" y="88" fill="#fff" font-size="10.5">10.1.99.10</text>
@@ -278,12 +813,35 @@ R1(config-if)#<b>ip helper-address 10.1.99.10</b></pre>
     <div>
       <ul class="anno">
         <li>ルーターはブロードキャストを転送しないので、別のサブネットのサーバーには<b>そのままでは届かない</b></li>
-        <li><b>giaddr</b>＝helper-address を入れたインタフェースのアドレス。サーバーはこれで<b>どのサブネットのプールか</b>を決める</li>
-        <li>サーバーが何台かあれば、helper-address を<b>1台ずつ</b>書ける</li>
+        <li>リレーは受け取ったメッセージを<b>新しく作り直して</b>別のインタフェースから出す（ブリッジのようにそのまま通すのではない）</li>
+        <li>Cisco のリレーは、そのインタフェースに <b>ip helper-address を入れたときだけ</b>働く</li>
+        <li>リレーがあれば、サブネットごとに DHCP サーバーを置かなくてよい</li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/en/US/docs/ios/12_4t/ip_addr/configuration/guide/htdhcpre.html">IP Addressing Services Configuration Guide 12.4T「Configuring the Cisco IOS DHCP Relay Agent」</a>（the relay agent inserts the IP address of the interface containing the ip helper-address command into the gateway IP address (giaddr) field … sends the local broadcast, via IP unicast, to the DHCP server／you can configure one helper address for each server）。図はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>リレーの流れ図：4つの区間で、IP・ポート・giaddr はどう変わるか</h1>
+  <svg width="856" height="175" viewBox="0 0 856 175">
+    <g font-size="11.5" text-anchor="middle">
+      <defs><marker id="ar7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+      <rect x="6" y="6" width="110" height="36" rx="6" fill="#5b80bf"/><text x="61" y="29" fill="#fff" font-weight="700">PC</text>
+      <rect x="373" y="6" width="110" height="36" rx="6" fill="#1f3a68"/><text x="428" y="22" fill="#fff" font-weight="700">R1 リレー</text><text x="428" y="36" fill="#fff" font-size="10">10.1.10.1</text>
+      <rect x="740" y="6" width="110" height="36" rx="6" fill="#b25000"/><text x="795" y="22" fill="#fff" font-weight="700">サーバー</text><text x="795" y="36" fill="#fff" font-size="10">10.1.99.10</text>
+      <line x1="61" y1="42" x2="61" y2="170" stroke="#c7c7cc" stroke-width="2"/><line x1="428" y1="42" x2="428" y2="170" stroke="#c7c7cc" stroke-width="2"/><line x1="795" y1="42" x2="795" y2="170" stroke="#c7c7cc" stroke-width="2"/>
+      <line x1="63" y1="70" x2="424" y2="70" stroke="#b25000" stroke-width="2" marker-end="url(#ar7)"/><text x="244" y="64" fill="#b25000">① 0.0.0.0:68 → 255.255.255.255:67　giaddr 0</text>
+      <line x1="430" y1="98" x2="791" y2="98" stroke="#b25000" stroke-width="2" marker-end="url(#ar7)"/><text x="611" y="92" fill="#b25000">② → 10.1.99.10:67　giaddr 10.1.10.1・hops 1</text>
+      <line x1="793" y1="128" x2="432" y2="128" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar7)"/><text x="611" y="122" fill="#1f3a68">③ 10.1.99.10 → 10.1.10.1:67（giaddr へ）</text>
+      <line x1="426" y1="158" x2="65" y2="158" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar7)"/><text x="244" y="152" fill="#1f3a68">④ 10.1.10.1 → yiaddr（または全体）:68</text>
+    </g>
+  </svg>
+  <table class="mx" style="margin-top:6px">
+    <tr><th style="width:8%">区間</th><th class="l">リレー・サーバーがすること</th><th class="l" style="width:36%">根拠のきまり</th></tr>
+    <tr><td class="t">②</td><td class="l">giaddr が 0 なら<b>受け取ったインタフェースのアドレス</b>を入れる（0 でなければ変えない）。hops を 1 足す</td><td class="l">RFC 1542：giaddr を埋める・hops を足す</td></tr>
+    <tr><td class="t">③</td><td class="l">サーバーは giaddr のサブネットのプールから選び、返事を <b>giaddr の 67 番</b>へ</td><td class="l">RFC 2131 4.1</td></tr>
+    <tr><td class="t">④</td><td class="l">リレーは返事を PC の<b> 68 番</b>へ。B フラグが 1 ならブロードキャスト</td><td class="l">RFC 1542：宛先ポートは BOOTPC（68）</td></tr>
+  </table>
 </section>
 
 <section class="slide">
@@ -317,104 +875,564 @@ R9(dhcp-config)# default-router 10.1.20.1</pre>
         <tr><td>サーバーから 10.1.20.1 への経路がない</td><td>返事がリレーに戻れない</td></tr>
         <tr><td>default-router が別 VLAN のアドレス</td><td>PC がほかのサブネットへ出られない</td></tr>
       </table>
+      <div class="point"><b>サーバーの経路：</b>返事は giaddr あてなので、R9 の経路表に <b>10.1.20.0/24 へ行く道</b>が要る。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/en/US/docs/ios/12_4t/ip_addr/configuration/guide/htdhcpre.html">「Configuring the Cisco IOS DHCP Relay Agent」</a>（This IP address enables the DHCP server to determine which subnet should receive the offer）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc2131">RFC 2131</a>（the server sends any return messages to the 'DHCP server' port on the BOOTP relay agent whose address appears in 'giaddr'）。設定と失敗の例はClaudeがまとめた</div>
 </section>
 
 <section class="slide">
-  <h1>クライアントの設定と、確かめるコマンド</h1>
+  <h1>例題：giaddr を見て、サーバーはどのプールを選ぶか</h1>
   <div class="cols">
     <div>
-      <div class="cap">ルーターのインタフェースを DHCP クライアントにする</div>
+      <div class="ex"><span class="lbl">例題</span>R9 に次のプールがある。<br>
+<pre class="cli small" style="margin:6px 0">ip dhcp pool A  network 10.1.10.0 /24
+ip dhcp pool B  network 10.1.20.0 /24
+ip dhcp pool C  network 10.1.30.0 /25</pre>
+      次の DISCOVER に、R9 はどのプールから配るか。<br>
+      ① giaddr＝10.1.20.1　② giaddr＝10.1.30.200　③ giaddr＝0.0.0.0（R9 の G0/1 10.1.10.9/24 で直接受けた）</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>giaddr が 0 でなければ、<b>giaddr を含むサブネット</b>のプールを探す</li>
+        <li>0 なら、<b>受け取ったインタフェースのサブネット</b>のプールを探す</li>
+        <li>合うプールがなければ<b>配らない</b>（OFFER が出ない）</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">答え</div>
+      <table class="mx">
+        <tr><th style="width:12%">問</th><th class="l">答えと理由</th></tr>
+        <tr><td class="t">①</td><td class="l"><b>B</b>。10.1.20.1 は 10.1.20.0/24 に入る</td></tr>
+        <tr><td class="t">②</td><td class="x" style="text-align:left">どれでもない。10.1.30.0/25 は .0〜.127 まで。<b>.200 は入らない</b>ので配れない</td></tr>
+        <tr><td class="t">③</td><td class="l"><b>A</b>。直接つながったセグメントなので、G0/1 のサブネット 10.1.10.0/24</td></tr>
+      </table>
+      <div class="point warn"><b>②の直し方：</b>リレー側の SVI のアドレスとマスクを確かめる。プールを /24 にするか、SVI のアドレスをプールの範囲に合わせる。</div>
+      <div class="point"><b>セカンダリ：</b>インタフェースにセカンダリアドレスがあると、主のサブネットのプールが<b>尽きてから</b>セカンダリのプールを使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ip helper-address が運ぶのは DHCP だけではない</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">helper-address を入れると転送される UDP（初期値）</div>
+      <table class="mx">
+        <tr><th style="width:24%">ポート</th><th class="l">サービス</th></tr>
+        <tr><td class="t">67・68</td><td class="l">BOOTP／DHCP（クライアントとサーバー）</td></tr>
+        <tr><td class="t">69</td><td class="l">TFTP</td></tr>
+        <tr><td class="t">53</td><td class="l">DNS</td></tr>
+        <tr><td class="t">37</td><td class="l">Time</td></tr>
+        <tr><td class="t">137・138</td><td class="l">NetBIOS 名前サービス・データグラム</td></tr>
+        <tr><td class="t">49</td><td class="l">TACACS</td></tr>
+        <tr><td class="t">42</td><td class="l">IEN-116 名前サービス</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">R1(config)#<b>no ip forward-protocol udp 137</b>  <i>! NetBIOS は止める</i>
+R1(config)#<b>no ip forward-protocol udp 138</b>
+R1(config)#<b>ip forward-protocol udp 9000</b>   <i>! 足すこともできる</i></pre>
+      <ul class="anno">
+        <li>どのポートを運ぶかは <b>ip forward-protocol udp</b> で増やしたり減らしたりする</li>
+        <li>宛先ポートが 68 のブロードキャストは、初期値では転送しない</li>
+        <li>RIP などを足すのは危ないことがある、とリファレンスは注意している</li>
+      </ul>
+      <div class="point warn"><b>ひっかけ：</b>「ip helper-address は DHCP 専用」は誤り。サーバーに不要なブロードキャストまで届くことがあるので、要らないものは止める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>オプション 82：リレーが「どのポートから来たか」を書き足す</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="4" y="10" width="60" height="34" fill="#b25000"/><text x="34" y="32" fill="#fff" font-weight="700">82</text>
+          <rect x="64" y="10" width="50" height="34" fill="#2f5596"/><text x="89" y="32" fill="#fff">長さ</text>
+          <rect x="114" y="10" width="290" height="34" fill="#c9daf2"/><text x="259" y="32" fill="#1f3a68">サブオプションの並び</text>
+          <rect x="114" y="62" width="40" height="30" fill="#1f3a68"/><text x="134" y="82" fill="#fff">1</text>
+          <rect x="154" y="62" width="40" height="30" fill="#2f5596"/><text x="174" y="82" fill="#fff">長さ</text>
+          <rect x="194" y="62" width="210" height="30" fill="#e8eef8" stroke="#5b80bf"/><text x="299" y="82" fill="#1f3a68">Circuit ID（どのポート・VLAN）</text>
+          <rect x="114" y="100" width="40" height="30" fill="#1f3a68"/><text x="134" y="120" fill="#fff">2</text>
+          <rect x="154" y="100" width="40" height="30" fill="#2f5596"/><text x="174" y="120" fill="#fff">長さ</text>
+          <rect x="194" y="100" width="210" height="30" fill="#e8eef8" stroke="#5b80bf"/><text x="299" y="120" fill="#1f3a68">Remote ID（どの機器）</text>
+          <text x="58" y="88" fill="#6e6e73" font-size="10.5">中身は</text><text x="58" y="104" fill="#6e6e73" font-size="10.5">番号・長さ・値</text>
+        </g>
+      </svg>
+      <ol class="steps">
+        <li>リレーが、クライアントからのメッセージの最後（End の前）に 82 を足す</li>
+        <li>サーバーは 82 を見て配り方を決め、返事に<b>そのまま付けて返す</b></li>
+        <li>リレーは返事から 82 を<b>外して</b>クライアントへ渡す</li>
+      </ol>
+    </div>
+    <div>
+<pre class="cli small">R1(config)#<b>ip dhcp relay information option</b>
+R1(config)#<b>ip dhcp relay information trust-all</b></pre>
+      <ul class="anno">
+        <li>ip dhcp relay information option：リレーがオプション 82 を入れる</li>
+        <li>trust-all：82 付きで届いたメッセージを、すべてのインタフェースで信用する</li>
+        <li>使いどころ：ISP や大きなキャンパスで「どの部屋のポートの機器か」でアドレスやポリシーを変える</li>
+      </ul>
+      <div class="point"><b>DHCP スヌーピングとの関係：</b>Catalyst スイッチは DHCP スヌーピングを有効にすると 82 を入れる（初期値）。Remote ID はスイッチの MAC、Circuit ID はポート（第7章）。</div>
+      <div class="point warn"><b>RFC の勧め：</b>82 を付ける機能は<b>初期値では無効</b>にしておくべき（SHOULD）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>クライアントの設定：ルーターのインタフェースに DHCP でアドレスを付ける</h1>
+  <div class="cols">
+    <div>
 <pre class="cli small">R1(config)#interface GigabitEthernet0/1   <i>! ISP 側</i>
 R1(config-if)#<b>ip address dhcp</b>
 R1(config-if)#no shutdown
 
 R1#<b>show ip interface brief</b>
 Interface   IP-Address    OK? Method Status Protocol
+Gi0/0       10.1.10.1     YES NVRAM  up     up
 Gi0/1       198.51.100.23 YES <span class="hl">DHCP</span>   up     up</pre>
-      <ul class="anno">
-        <li>ip address アドレス マスク の<b>代わり</b>に入れる</li>
-        <li>Method 列が <b>DHCP</b> なら DHCP でもらったアドレス（手で書いたものは manual）</li>
-        <li>Cisco のルーターは、同時に DHCP サーバーにもクライアントにもなれる</li>
-      </ul>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:34%">ip address dhcp</td><td>ip address アドレス マスク の<b>代わり</b>に入れる</td></tr>
+        <tr><td>Method 列</td><td><b>DHCP</b>＝DHCP でもらった。NVRAM・manual＝手で書いた</td></tr>
+      </table>
     </div>
     <div>
-      <div class="cap">サーバー側で確かめる</div>
-<pre class="cli small">R1#<b>show ip dhcp binding</b>
-IP address    Client-ID/            Lease expiration      Type
-              Hardware address
-10.1.10.21    0100.5079.6668.00     Nov 08 2026 10:15 AM  Automatic</pre>
-      <table class="mini">
-        <tr><td style="width:40%">show ip dhcp binding</td><td>貸したアドレス・相手・<b>リースの期限</b></td></tr>
-        <tr><td>show ip dhcp pool</td><td>プールの範囲と使っている数（足りているか）</td></tr>
-        <tr><td>show ip dhcp conflict</td><td>衝突してプールから外したアドレス</td></tr>
-      </table>
-      <div class="point"><b>PC 側：</b>Windows なら ipconfig /all で、もらったアドレス・ゲートウェイ・DNS サーバー・リースを見る。</div>
+      <ul class="anno">
+        <li>Cisco のルーターは、同時に DHCP <b>サーバーにもクライアントにも</b>なれる（家庭用ルーターと同じ形：WAN 側はクライアント、LAN 側はサーバー）</li>
+        <li>クライアントは<b>オプション 61</b>（client identifier）で自分を名乗り、<b>オプション 12</b>でホスト名を送れる</li>
+        <li>サーバーがルーター（3）と classless static route（121）の両方を返したら、ルーターのオプションは使わない</li>
+      </ul>
+      <div class="point"><b>NAT と組み合わせる：</b>ISP からもらうアドレスは変わることがあるので、PAT は <code>ip nat inside source list 1 interface Gi0/1 overload</code> のように<b>インタフェース名で</b>書く（#16）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/config-dhcp-client.html">DHCP Configuration Guide 15M&amp;T「DHCP Client」</a>（Your device can act as both the DHCP client and the DHCP server. Use the ip address dhcp command）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/config-dhcp-server.html">「Configuring the Cisco IOS DHCP Server」</a>（show ip dhcp pool／show ip dhcp binding … lease expiration／show ip dhcp conflict）。出力はその形式にそろえてClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>PC 側で確かめる：ipconfig と 169.254.x.x</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">C:\&gt;<b>ipconfig /all</b>
+   DHCP Enabled. . . . . . . . . . . : Yes
+   IPv4 Address. . . . . . . . . . . : <span class="hl">10.1.10.21</span>(Preferred)
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Lease Obtained. . . . . . . . . . : 2026年11月7日 10:15:02
+   Lease Expires . . . . . . . . . . : 2026年11月14日 10:15:02
+   Default Gateway . . . . . . . . . : 10.1.10.1
+   DHCP Server . . . . . . . . . . . : 10.1.99.10
+   DNS Servers . . . . . . . . . . . : 10.1.99.53</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:36%">ipconfig /release</td><td>DHCPRELEASE を送ってアドレスを返す</td></tr>
+        <tr><td>ipconfig /renew</td><td>もう一度もらう（REQUEST／DORA）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">169.254.x.x になっていたら</div>
+      <ul class="anno">
+        <li>169.254.0.0/16 は<b>リンクローカル</b>のアドレス。DHCP でアドレスがもらえないとき、OS が自分で付ける（Windows では APIPA と呼ぶ）</li>
+        <li>同じリンクの中だけで使え、ルーターは転送しない</li>
+        <li>つまり「<b>DHCP の返事が来なかった</b>」という印。サーバー・リレー・VLAN・ケーブルを疑う</li>
+      </ul>
+      <div class="point"><b>DHCP Server の欄：</b>リレー越しでも、ここには<b>サーバー</b>のアドレス（オプション 54）が出る。リレーのアドレスではない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：DHCP でアドレスがもらえない</h1>
+  <table class="mx">
+    <tr><th style="width:21%">症状</th><th style="width:22%">見るもの</th><th class="l">原因</th><th class="l" style="width:24%">直し方</th></tr>
+    <tr><td class="t">全員 169.254.x.x</td><td>server statistics の DISCOVER</td><td class="l">リレーがない・SVI に helper-address がない・<b>no service dhcp</b></td><td class="l">クライアント側に ip helper-address</td></tr>
+    <tr><td class="t">ある VLAN だけもらえない</td><td>show ip dhcp pool</td><td class="l">その giaddr に合うプールがない／マスクがずれている</td><td class="l">プールを作る・network を直す</td></tr>
+    <tr><td class="t">新しい PC だけもらえない</td><td>pool の Leased／Total</td><td class="l">プールが<b>尽きた</b>（POOL EXHAUSTED）</td><td class="l">リースを短く・範囲を広げる</td></tr>
+    <tr><td class="t">OFFER は出るが ACK まで行かない</td><td>サーバーの経路表</td><td class="l">サーバーから giaddr への<b>戻りの経路</b>がない・ACL で 67／68 を止めている</td><td class="l">経路を足す・ACL を直す</td></tr>
+    <tr><td class="t">起動直後だけ失敗、あとで手動 renew すると成功</td><td>スイッチのポート</td><td class="l">STP の待ち（PortFast 無効）でポートが転送を始める前にあきらめる</td><td class="l">アクセスポートに PortFast</td></tr>
+    <tr><td class="t">一部のアドレスが配られない</td><td>show ip dhcp conflict</td><td class="l">手で付けた機器と衝突してプールから外れた</td><td class="l">除外に入れて clear</td></tr>
+    <tr><td class="t">アドレスはあるが外へ出られない</td><td>ipconfig の Default Gateway</td><td class="l">default-router がない・違う</td><td class="l">プールに default-router</td></tr>
+    <tr><td class="t">IP では届くが名前で届かない</td><td>ipconfig の DNS Servers</td><td class="l">dns-server がない・違う</td><td class="l">プールに dns-server</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>切り分けの順番と debug：DISCOVER はどこまで届いたか</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>物理とリンク</b>：ポートは up か、VLAN は合っているか、PortFast は入っているか</li>
+        <li><b>固定アドレスで試す</b>：PC に手でアドレスを付けて、ゲートウェイとサーバーに ping が通るか</li>
+        <li><b>リレー</b>：クライアント側の SVI に ip helper-address、no service dhcp がないか</li>
+        <li><b>サーバー</b>：giaddr に合うプール、空き（show ip dhcp pool）、衝突（conflict）</li>
+        <li><b>戻り道</b>：サーバーから giaddr への経路、途中の ACL</li>
+      </ol>
+    </div>
+    <div>
+<pre class="cli small">R9#<b>debug ip dhcp server packet</b>
+00:20:54: DHCPD: <span class="hl">setting giaddr to 192.168.1.1.</span>
+<i>（中略）</i>
+00:20:54: DHCPD: forwarding BOOTREPLY to client
+          00e0.1ef2.c441.
+00:20:54: DHCPD: broadcasting BOOTREPLY to client
+          00e0.1ef2.c441.</pre>
+      <ul class="anno">
+        <li>giaddr が出る → リレーを通って届いている</li>
+        <li>何も出ない → サーバーまで届いていない（手順 3 へ戻る）</li>
+      </ul>
+      <div class="point warn"><b>debug の注意：</b>debug ip udp のように広い debug は CPU を食う。本番機では範囲を絞り、終わったら <code>undebug all</code>。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第3章</div>
-  <h1>DNS</h1>
-  <p>名前で指定された相手の IP アドレスを、世界に分かれたデータベースから調べる。</p>
+  <div class="k">第4章</div>
+  <h1>DNS のしくみ</h1>
+  <p>名前で指定された相手の IP アドレスを、世界に分かれた階層型のデータベースから調べる。だれが、どの順で、どう覚えておくか。</p>
   <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>4.3</span></div>
 </section>
 
 <section class="slide">
-  <h1>DNS の役割：名前から相手のアドレスを調べる</h1>
+  <h1>DNS の名前空間：ルートから枝分かれする木</h1>
   <div class="cols">
     <div>
-      <svg width="420" height="250" viewBox="0 0 420 250">
+      <svg width="420" height="290" viewBox="0 0 420 290">
         <g font-size="12" text-anchor="middle">
-          <defs><marker id="ar3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
-          <rect x="10" y="100" width="110" height="50" rx="8" fill="#5b80bf"/><text x="65" y="122" fill="#fff" font-weight="700">PC</text><text x="65" y="138" fill="#fff" font-size="10.5">リゾルバー</text>
-          <rect x="160" y="100" width="120" height="50" rx="8" fill="#1f3a68"/><text x="220" y="120" fill="#fff" font-weight="700">社内 DNS</text><text x="220" y="136" fill="#fff" font-size="10.5">キャッシュあり</text>
-          <rect x="300" y="20" width="110" height="40" rx="8" fill="#6e6e73"/><text x="355" y="45" fill="#fff" font-size="11">ルート</text>
-          <rect x="300" y="105" width="110" height="40" rx="8" fill="#6e6e73"/><text x="355" y="130" fill="#fff" font-size="11">.com</text>
-          <rect x="300" y="190" width="110" height="40" rx="8" fill="#b25000"/><text x="355" y="208" fill="#fff" font-size="11">example.com</text><text x="355" y="222" fill="#fff" font-size="10">権威サーバー</text>
-          <line x1="120" y1="118" x2="158" y2="118" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar3)"/>
-          <line x1="158" y1="134" x2="122" y2="134" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar3)"/>
-          <line x1="280" y1="110" x2="300" y2="45" stroke="#c7c7cc" stroke-width="2"/><line x1="280" y1="125" x2="300" y2="125" stroke="#c7c7cc" stroke-width="2"/><line x1="280" y1="140" x2="300" y2="205" stroke="#c7c7cc" stroke-width="2"/>
-          <text x="140" y="94" fill="#1d1d1f" font-size="10.5">① www.example.com は？</text>
-          <text x="140" y="170" fill="#1d1d1f" font-size="10.5">④ 192.0.2.10</text>
-          <text x="220" y="240" fill="#6e6e73" font-size="10.5">②③ 上から順にたどる（答えは覚えておく）</text>
+          <g stroke="#9db3dc" stroke-width="2">
+            <line x1="210" y1="40" x2="70" y2="100"/><line x1="210" y1="40" x2="210" y2="100"/><line x1="210" y1="40" x2="350" y2="100"/>
+            <line x1="210" y1="120" x2="150" y2="180"/><line x1="210" y1="120" x2="270" y2="180"/>
+            <line x1="150" y1="200" x2="100" y2="250"/><line x1="150" y1="200" x2="200" y2="250"/>
+            <line x1="350" y1="120" x2="350" y2="180"/>
+          </g>
+          <rect x="175" y="10" width="70" height="30" rx="6" fill="#1f3a68"/><text x="210" y="30" fill="#fff" font-weight="700">ルート（.）</text>
+          <rect x="35" y="100" width="70" height="24" rx="6" fill="#2f5596"/><text x="70" y="117" fill="#fff">jp</text>
+          <rect x="175" y="100" width="70" height="24" rx="6" fill="#2f5596"/><text x="210" y="117" fill="#fff">com</text>
+          <rect x="315" y="100" width="70" height="24" rx="6" fill="#2f5596"/><text x="350" y="117" fill="#fff">arpa</text>
+          <rect x="105" y="180" width="90" height="24" rx="6" fill="#5b80bf"/><text x="150" y="197" fill="#fff">example</text>
+          <rect x="225" y="180" width="90" height="24" rx="6" fill="#5b80bf"/><text x="270" y="197" fill="#fff">cisco</text>
+          <rect x="305" y="180" width="90" height="24" rx="6" fill="#5b80bf"/><text x="350" y="197" fill="#fff">in-addr</text>
+          <rect x="65" y="250" width="70" height="24" rx="6" fill="#b25000"/><text x="100" y="267" fill="#fff">www</text>
+          <rect x="165" y="250" width="70" height="24" rx="6" fill="#b25000"/><text x="200" y="267" fill="#fff">mail</text>
+          <text x="20" y="80" fill="#6e6e73" font-size="10.5" text-anchor="start">TLD</text>
+          <text x="20" y="160" fill="#6e6e73" font-size="10.5" text-anchor="start">2 番目のレベル</text>
+          <text x="250" y="267" fill="#1f3a68" font-size="11" text-anchor="start">www.example.com.</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:30%">項目</th><th>内容</th></tr>
-        <tr><td class="t">役割</td><td style="text-align:left">ホスト名と IP アドレスなどの対応を持つ、<b>分散・階層型</b>のデータベース</td></tr>
-        <tr><td class="t">ポート</td><td style="text-align:left">ふつうの問い合わせは <b>UDP 53</b>。ゾーン転送などは <b>TCP 53</b></td></tr>
-        <tr><td class="t">権威サーバー</td><td style="text-align:left">そのゾーンの情報を<b>元から持つ</b>サーバー</td></tr>
-        <tr><td class="t">キャッシュ</td><td style="text-align:left">前の答えを覚えておき、同じ問い合わせを減らす</td></tr>
+        <tr><th style="width:30%">言葉</th><th class="l">意味</th></tr>
+        <tr><td class="t">ラベル</td><td class="l">点で区切られた1つずつの名前（www・example・com）。<b>63 バイト以下</b></td></tr>
+        <tr><td class="t">ドメイン名</td><td class="l">ラベルを下から上へ並べたもの。全体で <b>255 バイト以下</b></td></tr>
+        <tr><td class="t">FQDN</td><td class="l">ルートまで全部書いた名前。最後の「.」がルート</td></tr>
+        <tr><td class="t">TLD</td><td class="l">ルートのすぐ下（com・jp・arpa など）</td></tr>
+        <tr><td class="t">ゾーン</td><td class="l">木を<b>任せる（委任）単位</b>で切ったもの。example.com のゾーンは example.com の管理者が持つ</td></tr>
       </table>
-      <div class="point"><b>DHCP との違い：</b>DHCP は<b>自分の</b>アドレス（と DNS サーバーのアドレス）をもらう。DNS はそれを使って<b>相手の</b>アドレスを調べる。</div>
+      <div class="point"><b>なぜ木か：</b>1か所に全部の名前を置くと、更新も問い合わせも集中する。木に分けて<b>枝ごとに管理者を任せる</b>から、世界中で同時に更新できる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dns/configuration/15-sy/dns-15-sy-book/dns-config-dns.html">DNS Configuration Guide 15SY「Configuring DNS」</a>（distributed database … map hostnames to IP addresses／Name Servers・Cache・Name Resolvers・Authoritative Name Servers）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc1035">RFC 1035</a>（4.2：TCP … port 53 … UDP port 53／UDP is not acceptable for zone transfers）。図はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>登場人物：リゾルバー・フルサービスリゾルバー・権威サーバー</h1>
+  <table class="mx">
+    <tr><th style="width:22%">役</th><th class="l">すること</th><th class="l" style="width:30%">例</th></tr>
+    <tr><td class="t">スタブリゾルバー</td><td class="l">自分では最後まで調べない。<b>再帰の問い合わせ</b>を1つ出して答えを待つだけ</td><td class="l">PC・スマホ・ルーターの OS の中の名前解決</td></tr>
+    <tr><td class="t">フルサービスリゾルバー</td><td class="l">再帰で答えを探し回り、<b>キャッシュ</b>も持つ。キャッシュ DNS サーバー・再帰サーバーとも呼ぶ</td><td class="l">社内の DNS サーバー、ISP の DNS、パブリック DNS</td></tr>
+    <tr><td class="t">ルートサーバー</td><td class="l">ルートゾーンの権威。TLD の権威サーバーを教える（紹介）</td><td class="l">a〜m.root-servers.net の <b>13 の名前</b>。実体は世界中に数百台以上</td></tr>
+    <tr><td class="t">TLD サーバー</td><td class="l">com・jp などのゾーンの権威。その下のドメインの権威サーバーを教える</td><td class="l">.com のネームサーバー</td></tr>
+    <tr><td class="t">権威サーバー</td><td class="l">そのゾーンの情報を<b>元から持ち</b>、最終の答えを返す</td><td class="l">example.com の ns1.example.com</td></tr>
+    <tr><td class="t">フォワーダー</td><td class="l">自分で探さず、問い合わせを別のフルサービスリゾルバーに<b>回す</b></td><td class="l">家庭用ルーター、IOS の ip dns server</td></tr>
+  </table>
+  <div class="point"><b>覚え方：</b>PC は「聞くだけ」（スタブ）、社内 DNS は「探して覚える」（フルサービス）、権威は「元の答えを持つ」。CCNA で言う「DNS サーバー」はたいてい前の2つのどちらか。</div>
+</section>
+
+<section class="slide">
+  <h1>名前解決の流れ図：www.example.com を初めて引くとき</h1>
+  <div class="cols wide-l">
+    <svg width="480" height="330" viewBox="0 0 480 330">
+      <g font-size="12" text-anchor="middle">
+        <defs><marker id="ar8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+        <rect x="6" y="140" width="100" height="50" rx="8" fill="#5b80bf"/><text x="56" y="161" fill="#fff" font-weight="700">PC</text><text x="56" y="178" fill="#fff" font-size="10.5">スタブ</text>
+        <rect x="160" y="140" width="120" height="50" rx="8" fill="#1f3a68"/><text x="220" y="160" fill="#fff" font-weight="700">社内 DNS</text><text x="220" y="177" fill="#fff" font-size="10.5">フルサービス</text>
+        <rect x="350" y="20" width="124" height="44" rx="8" fill="#6e6e73"/><text x="412" y="40" fill="#fff" font-weight="700">ルート</text><text x="412" y="56" fill="#fff" font-size="10.5">"."</text>
+        <rect x="350" y="143" width="124" height="44" rx="8" fill="#2f5596"/><text x="412" y="163" fill="#fff" font-weight="700">TLD</text><text x="412" y="179" fill="#fff" font-size="10.5">com.</text>
+        <rect x="350" y="266" width="124" height="44" rx="8" fill="#b25000"/><text x="412" y="286" fill="#fff" font-weight="700">権威</text><text x="412" y="302" fill="#fff" font-size="10.5">example.com.</text>
+        <line x1="106" y1="152" x2="156" y2="152" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar8)"/><text x="131" y="144" font-size="11" fill="#1d1d1f">①</text>
+        <line x1="158" y1="180" x2="110" y2="180" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar8)"/><text x="131" y="200" font-size="11" fill="#b25000" font-weight="700">⑧</text>
+        <line x1="270" y1="140" x2="350" y2="50" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#ar8)"/><text x="296" y="90" font-size="11">②</text>
+        <line x1="356" y1="62" x2="282" y2="146" stroke="#6e6e73" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar8)"/><text x="336" y="110" font-size="11" fill="#6e6e73">③</text>
+        <line x1="280" y1="158" x2="346" y2="158" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#ar8)"/><text x="313" y="152" font-size="11">④</text>
+        <line x1="348" y1="174" x2="284" y2="174" stroke="#6e6e73" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar8)"/><text x="313" y="190" font-size="11" fill="#6e6e73">⑤</text>
+        <line x1="270" y1="190" x2="350" y2="280" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#ar8)"/><text x="296" y="244" font-size="11">⑥</text>
+        <line x1="356" y1="268" x2="282" y2="186" stroke="#b25000" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar8)"/><text x="336" y="222" font-size="11" fill="#b25000">⑦</text>
+        <text x="130" y="250" fill="#1d1d1f" font-size="11">① RD＝1 の再帰の問い合わせ</text>
+        <text x="130" y="268" fill="#1d1d1f" font-size="11">②④⑥ RD＝0 の反復の問い合わせ</text>
+        <text x="130" y="286" fill="#6e6e73" font-size="11">③⑤ 紹介（NS と glue）</text>
+        <text x="130" y="304" fill="#b25000" font-size="11">⑦ 答え（AA＝1）→ キャッシュ</text>
+      </g>
+    </svg>
+    <ol class="steps">
+      <li>PC が社内 DNS に「www.example.com の A は？」</li>
+      <li>キャッシュになければ、社内 DNS がルートに聞く</li>
+      <li>ルート：「com は知らない。com の権威はこちら」</li>
+      <li>com のサーバーに聞く</li>
+      <li>com：「example.com の権威は ns1.example.com」</li>
+      <li>example.com の権威サーバーに聞く</li>
+      <li>権威：「192.0.2.10、TTL 3600」</li>
+      <li>社内 DNS は覚えてから PC に返す</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>再帰と反復：「最後まで調べて」と「知っている所まで教えて」</h1>
+  <table class="mx">
+    <tr><th style="width:20%"></th><th class="l">再帰（recursive）</th><th class="l">反復（iterative／non-recursive）</th></tr>
+    <tr><td class="t">頼み方</td><td class="l">ヘッダーの <b>RD＝1</b>（Recursion Desired）</td><td class="l"><b>RD＝0</b></td></tr>
+    <tr><td class="t">返ってくるもの</td><td class="l"><b>答えかエラーだけ</b>。紹介は返さない</td><td class="l">答え・エラー・<b>紹介</b>（もっと近いサーバー）のどれか</td></tr>
+    <tr><td class="t">だれがよく使う</td><td class="l">スタブリゾルバー → フルサービスリゾルバー</td><td class="l">フルサービスリゾルバー → ルート・TLD・権威</td></tr>
+    <tr><td class="t">サーバー側</td><td class="l">任意の機能。受けるなら返事に <b>RA＝1</b>。使える相手を絞れる</td><td class="l">すべてのネームサーバーが答えられなければならない</td></tr>
+    <tr><td class="t">よいところ</td><td class="l">クライアントが簡単。キャッシュを1か所に集められる</td><td class="l">サーバーの負担が小さい。紹介の情報も次に役立つ</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>確かめ方：</b>返事で <b>RD と RA が両方 1</b> なら、再帰でやってもらえた。dig の flags に <code>rd ra</code> が並ぶ。</div>
+    <div class="point warn"><b>ひっかけ：</b>「ルートサーバーが答えを探して返す」は誤り。ルートは<b>紹介するだけ</b>。探し回るのはフルサービスリゾルバー。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>キャッシュと TTL：答えを覚えておける時間</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="130" viewBox="0 0 410 130">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="20" y="40" width="300" height="26" fill="#c9daf2"/><text x="170" y="58" fill="#1f3a68" font-weight="700">キャッシュから答える（TTL が減っていく）</text>
+          <rect x="320" y="40" width="70" height="26" fill="#fde7cf"/><text x="355" y="58" fill="#b25000">捨てる</text>
+          <line x1="20" y1="30" x2="20" y2="76" stroke="#1d1d1f" stroke-width="2"/><text x="20" y="22" fill="#1d1d1f">答えを受け取る</text>
+          <line x1="320" y1="30" x2="320" y2="76" stroke="#b25000" stroke-width="2"/><text x="320" y="22" fill="#b25000">TTL 秒たった</text>
+          <text x="205" y="98" fill="#6e6e73">次の問い合わせは、また権威まで聞きに行く</text>
+          <text x="205" y="118" fill="#6e6e73">TTL＝0 なら、その場かぎりで覚えない</text>
+        </g>
+      </svg>
+      <ul class="anno">
+        <li>TTL は各レコードに付く <b>32 ビットの秒数</b>。権威サーバーの管理者が決める</li>
+        <li>キャッシュから返すとき、残りの TTL を減らして返す</li>
+        <li>「<b>ない</b>」という答え（NXDOMAIN）も覚える：<b>ネガティブキャッシュ</b>。時間は SOA の MINIMUM と SOA の TTL の小さいほう</li>
+      </ul>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">TTL</th><th class="l">よいところ／困るところ</th></tr>
+        <tr><td class="t">長い（1日など）</td><td class="l">問い合わせが減る・速い／アドレスを変えても<b>古い答えが残る</b></td></tr>
+        <tr><td class="t">短い（60秒など）</td><td class="l">変更がすぐ伝わる／権威サーバーへの問い合わせが増える</td></tr>
+      </table>
+      <div class="point"><b>実務の手：</b>サーバーを引っ越す前に TTL を短くしておき、切り替えのあとで長く戻す。</div>
+      <div class="point warn"><b>ルーターのキャッシュ：</b>IOS も引いた名前を覚える（show hosts の temp）。Windows は <code>ipconfig /displaydns</code>・<code>ipconfig /flushdns</code>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：TTL から、キャッシュで答えるか聞きに行くかを決める</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>社内 DNS は 10:00:00 に権威サーバーから <code>www.example.com. 3600 IN A 192.0.2.10</code> を受け取った。<br>
+      ① 10:20:00 に PC が同じ名前を聞いた。社内 DNS はどうするか。返す TTL は？<br>
+      ② 10:59:00 に管理者が権威側で A を 192.0.2.20 に変えた。11:00:30 に PC が聞くと、どちらが返るか。<br>
+      ③ nosuch.example.com を聞いて NXDOMAIN が返った。SOA の TTL 3600、MINIMUM 300。何秒「ない」と覚えるか。</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>① 20 分＝1200 秒たった。3600 − 1200 ＝ 残り <b>2400</b> → キャッシュから <b>TTL 2400</b> で返す</li>
+        <li>② 11:00:00 で 3600 秒たち、キャッシュは消えている → 聞き直して <b>192.0.2.20</b></li>
+        <li>（もし 10:59:30 に聞いたら、まだ古い 192.0.2.10 が返る）</li>
+        <li>③ min(3600, 300) ＝ <b>300 秒</b></li>
+      </ol>
+      <div class="point warn"><b>ポイント：</b>権威側で変えても、各地のキャッシュが消えるまで（最長 TTL 秒）は古い答えが返ることがある。「DNS の変更が広まるのを待つ」とはこのこと。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>レコードの種類：何を引くかで使い分ける</h1>
   <table class="mx">
-    <tr><th style="width:12%">レコード</th><th style="width:30%">中身</th><th>例（Claudeが作った例）</th><th style="width:26%">見分けの鍵</th></tr>
-    <tr><td class="t">A</td><td>名前 → <b>IPv4</b></td><td>www.example.com → 192.0.2.10</td><td>正引き（IPv4）</td></tr>
-    <tr><td class="t">AAAA</td><td>名前 → <b>IPv6</b></td><td>www.example.com → 2001:db8::10</td><td>128 ビット＝A の4倍</td></tr>
-    <tr><td class="t">CNAME</td><td>別名 → <b>正規名</b></td><td>web.example.com → www.example.com</td><td>アドレスは書かない</td></tr>
-    <tr><td class="t">MX</td><td>ドメイン → <b>メールサーバー</b></td><td>example.com → 10 mail.example.com</td><td>数が小さいほど優先</td></tr>
-    <tr><td class="t">PTR</td><td><b>IP アドレス → 名前</b></td><td>10.2.0.192.in-addr.arpa → www.example.com</td><td>逆引き。アドレスを逆順に</td></tr>
-    <tr><td class="t">NS</td><td>ゾーン → <b>権威ネームサーバー</b></td><td>example.com → ns1.example.com</td><td>だれが答える責任者か</td></tr>
+    <tr><th style="width:9%">種類</th><th style="width:7%">番号</th><th style="width:22%">中身</th><th class="l">例</th><th style="width:22%">見分けの鍵</th></tr>
+    <tr><td class="t">A</td><td>1</td><td>名前 → <b>IPv4</b></td><td class="l">www.example.com. A 192.0.2.10</td><td>正引き（IPv4）</td></tr>
+    <tr><td class="t">AAAA</td><td>28</td><td>名前 → <b>IPv6</b></td><td class="l">www.example.com. AAAA 2001:db8::10</td><td>128 ビット＝A の4倍</td></tr>
+    <tr><td class="t">CNAME</td><td>5</td><td>別名 → <b>正規名</b></td><td class="l">web.example.com. CNAME www.example.com.</td><td>同じ名前にほかのレコードを置けない</td></tr>
+    <tr><td class="t">MX</td><td>15</td><td>ドメイン → <b>メールサーバー</b></td><td class="l">example.com. MX 10 mail.example.com.</td><td>優先度の数が<b>小さいほど</b>優先</td></tr>
+    <tr><td class="t">NS</td><td>2</td><td>ゾーン → <b>権威サーバー</b></td><td class="l">example.com. NS ns1.example.com.</td><td>委任・紹介に使う</td></tr>
+    <tr><td class="t">PTR</td><td>12</td><td><b>IP アドレス → 名前</b></td><td class="l">10.2.0.192.in-addr.arpa. PTR www.example.com.</td><td>逆引き。アドレスを逆順に</td></tr>
+    <tr><td class="t">SOA</td><td>6</td><td>ゾーンの<b>始まり</b>と管理の値</td><td class="l">example.com. SOA ns1… admin… 2026110701 …</td><td>ゾーンに1つ。シリアル番号</td></tr>
+    <tr><td class="t">TXT</td><td>16</td><td>自由な<b>文字列</b></td><td class="l">example.com. TXT "v=spf1 mx -all"</td><td>SPF・ドメインの持ち主の確認</td></tr>
   </table>
-  <div class="cols" style="margin-top:10px">
-    <div class="point"><b>よく問われる組：</b>「IPv6 を引く」＝AAAA、「逆引き」＝PTR、「メール」＝MX、「別名」＝CNAME。</div>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>よく問われる組：</b>「IPv6 を引く」＝AAAA、「逆引き」＝PTR、「メール」＝MX、「別名」＝CNAME、「権威サーバー」＝NS。</div>
     <div class="point warn"><b>ひっかけ：</b>MX や CNAME はアドレスを直接持たない。最後は A・AAAA を引いてアドレスを得る。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1035">RFC 1035</a>（3.2.2 TYPE values：A 1・NS 2・CNAME 5・PTR 12・MX 15／3.5 IN-ADDR.ARPA domain）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3596">RFC 3596</a>（2.1 AAAA record type … stores a single IPv6 address）</div>
+</section>
+
+<section class="slide">
+  <h1>リソースレコードの形と、ゾーンファイルの書き方</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="190" viewBox="0 0 410 190">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="400" height="28" fill="#1f3a68"/><text x="204" y="29" fill="#fff" font-weight="700">NAME（可変）　持ち主の名前</text>
+          <rect x="4" y="38" width="200" height="28" fill="#2f5596"/><text x="104" y="57" fill="#fff">TYPE (2)　A・MX など</text>
+          <rect x="204" y="38" width="200" height="28" fill="#2f5596"/><text x="304" y="57" fill="#fff">CLASS (2)　IN</text>
+          <rect x="4" y="66" width="400" height="28" fill="#b25000"/><text x="204" y="85" fill="#fff" font-weight="700">TTL (4)　覚えてよい秒数</text>
+          <rect x="4" y="94" width="400" height="28" fill="#5b80bf"/><text x="204" y="113" fill="#fff">RDLENGTH (2)　RDATA の長さ</text>
+          <rect x="4" y="122" width="400" height="34" fill="#c9daf2"/><text x="204" y="144" fill="#1f3a68" font-weight="700">RDATA（可変）　アドレス・名前など中身</text>
+          <text x="204" y="178" fill="#6e6e73" font-size="11">（ ）はバイト数。答え・権威・追加の3つの部分はこの形の並び</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli small">$TTL 3600
+example.com.  IN SOA ns1.example.com. admin.example.com. (
+              2026110701 7200 900 1209600 300 )
+example.com.  IN NS   ns1.example.com.
+example.com.  IN MX   10 mail.example.com.
+ns1           IN A    192.0.2.53
+www           IN A    192.0.2.10
+www           IN AAAA 2001:db8::10
+web           IN CNAME www
+mail          IN A    192.0.2.25</pre>
+      <ul class="anno">
+        <li>左から <b>名前・(TTL)・クラス・種類・中身</b>。CLASS はインターネットなら IN</li>
+        <li>最後に「.」がない名前（www）は、ゾーンの名前が後ろに付く</li>
+      </ul>
+    </div>
+  </div>
+  <div class="point">1つの名前と種類に<b>何本でも</b>レコードを置ける（同じ名前に A が2本なら、2つのアドレスが返る）。この束を <b>RRset</b> と呼び、DNSSEC の署名はこの単位に付く。</div>
+</section>
+
+<section class="slide">
+  <h1>SOA レコード：ゾーンの管理の値</h1>
+  <div class="cols">
+    <table class="mx">
+      <tr><th style="width:26%">フィールド</th><th class="l">意味</th><th style="width:18%">上の例</th></tr>
+      <tr><td class="t">MNAME</td><td class="l">ゾーンの元になる（プライマリの）ネームサーバー</td><td>ns1</td></tr>
+      <tr><td class="t">RNAME</td><td class="l">管理者のメールアドレス（@ を . にして書く）</td><td>admin.</td></tr>
+      <tr><td class="t">SERIAL</td><td class="l">ゾーンの版の番号。<b>直したら増やす</b></td><td>2026110701</td></tr>
+      <tr><td class="t">REFRESH</td><td class="l">セカンダリが更新を確かめる間隔（秒）</td><td>7200</td></tr>
+      <tr><td class="t">RETRY</td><td class="l">確かめに失敗したら、次に試すまで</td><td>900</td></tr>
+      <tr><td class="t">EXPIRE</td><td class="l">確かめられないまま、これを過ぎたら権威として答えない</td><td>1209600</td></tr>
+      <tr><td class="t">MINIMUM</td><td class="l">今は<b>ネガティブキャッシュ</b>の長さに使う</td><td>300</td></tr>
+    </table>
+    <div>
+      <div class="cap">プライマリとセカンダリ</div>
+      <ol class="steps">
+        <li>セカンダリは REFRESH ごとにプライマリの SOA を聞く</li>
+        <li>SERIAL が<b>増えていれば</b>ゾーン転送（AXFR、<b>TCP 53</b>）で全部もらう</li>
+        <li>SERIAL を増やし忘れると、セカンダリは古いまま</li>
+      </ol>
+      <div class="point warn"><b>よくあるミス：</b>ゾーンを直したのに一部の人だけ古い答え → セカンダリの SERIAL を確かめる。</div>
+      <div class="point">RFC 1035 の時代の MINIMUM は「ゾーンの TTL の下限」だった。RFC 2308 で意味が変わった。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：逆引きの名前を作る（IPv4 と IPv6）</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>192.0.2.10 の PTR を引くときの名前は？</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>4つのオクテットを<b>逆の順</b>に並べる：10.2.0.192</li>
+        <li>後ろに <b>.in-addr.arpa.</b> を付ける</li>
+        <li>答え：<b>10.2.0.192.in-addr.arpa.</b></li>
+      </ol>
+      <div class="point"><b>なぜ逆？</b>名前は右ほど上の階層。アドレスは左ほど上（ネットワーク）。逆に並べると、<b>ネットワークごとにゾーンを任せられる</b>（2.0.192.in-addr.arpa＝192.0.2.0/24）。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題2</span>2001:db8::10 の PTR の名前は？</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>省略をもどして 32 けたに：2001:0db8:0000:…:0010</li>
+        <li><b>1けた（4ビット）ずつ</b>逆順に、点で区切る</li>
+        <li>後ろに <b>.ip6.arpa.</b></li>
+      </ol>
+<pre class="cli small" style="margin-top:4px">0.1.0.0.0.0.0.0.0.0.0.0.0.0.0.0.
+0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa.</pre>
+      <div class="point warn"><b>ひっかけ：</b>IPv6 はオクテットではなく<b>ニブル（16進1けた）</b>ずつ。ラベルは 32 個になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：DNS メッセージの形（RFC 1035 4.1）</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="320" viewBox="0 0 400 320">
+        <g font-size="11.5" text-anchor="middle">
+          <text x="10" y="12" fill="#6e6e73" font-size="10">0</text><text x="200" y="12" fill="#6e6e73" font-size="10">8</text><text x="390" y="12" fill="#6e6e73" font-size="10">15</text>
+          <rect x="6" y="18" width="388" height="26" fill="#1f3a68" stroke="#fff"/><text x="200" y="36" fill="#fff" font-weight="700">ID (16 ビット)</text>
+          <rect x="6" y="44" width="24" height="26" fill="#b25000" stroke="#fff"/><text x="18" y="62" fill="#fff" font-size="10">QR</text>
+          <rect x="30" y="44" width="97" height="26" fill="#2f5596" stroke="#fff"/><text x="78" y="62" fill="#fff">Opcode (4)</text>
+          <rect x="127" y="44" width="24" height="26" fill="#5b80bf" stroke="#fff"/><text x="139" y="62" fill="#fff" font-size="10">AA</text>
+          <rect x="151" y="44" width="24" height="26" fill="#5b80bf" stroke="#fff"/><text x="163" y="62" fill="#fff" font-size="10">TC</text>
+          <rect x="175" y="44" width="24" height="26" fill="#b25000" stroke="#fff"/><text x="187" y="62" fill="#fff" font-size="10">RD</text>
+          <rect x="199" y="44" width="24" height="26" fill="#b25000" stroke="#fff"/><text x="211" y="62" fill="#fff" font-size="10">RA</text>
+          <rect x="223" y="44" width="73" height="26" fill="#c7c7cc" stroke="#fff"/><text x="259" y="62" fill="#1d1d1f">Z (3)</text>
+          <rect x="296" y="44" width="98" height="26" fill="#2f5596" stroke="#fff"/><text x="345" y="62" fill="#fff">RCODE (4)</text>
+          <rect x="6" y="70" width="388" height="22" fill="#5b80bf" stroke="#fff"/><text x="200" y="86" fill="#fff">QDCOUNT　質問の数</text>
+          <rect x="6" y="92" width="388" height="22" fill="#5b80bf" stroke="#fff"/><text x="200" y="108" fill="#fff">ANCOUNT　答えの数</text>
+          <rect x="6" y="114" width="388" height="22" fill="#5b80bf" stroke="#fff"/><text x="200" y="130" fill="#fff">NSCOUNT　権威の数</text>
+          <rect x="6" y="136" width="388" height="22" fill="#5b80bf" stroke="#fff"/><text x="200" y="152" fill="#fff">ARCOUNT　追加の数</text>
+          <rect x="6" y="168" width="388" height="26" fill="#c9daf2"/><text x="200" y="186" fill="#1f3a68" font-weight="700">Question　QNAME・QTYPE・QCLASS</text>
+          <rect x="6" y="196" width="388" height="26" fill="#e8eef8" stroke="#5b80bf"/><text x="200" y="214" fill="#1f3a68">Answer　答えの RR</text>
+          <rect x="6" y="224" width="388" height="26" fill="#e8eef8" stroke="#5b80bf"/><text x="200" y="242" fill="#1f3a68">Authority　権威サーバーを指す RR（NS・SOA）</text>
+          <rect x="6" y="252" width="388" height="26" fill="#e8eef8" stroke="#5b80bf"/><text x="200" y="270" fill="#1f3a68">Additional　追加の RR（NS の A など）</text>
+          <text x="200" y="302" fill="#6e6e73" font-size="11">ヘッダーは 12 バイト。問い合わせも返事も同じ形</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">ビット</th><th class="l">意味</th></tr>
+        <tr><td class="t">QR</td><td class="l">0＝問い合わせ、1＝返事</td></tr>
+        <tr><td class="t">AA</td><td class="l">Authoritative Answer：<b>権威サーバー</b>からの答え</td></tr>
+        <tr><td class="t">TC</td><td class="l">TrunCation：長すぎて<b>切れた</b></td></tr>
+        <tr><td class="t">RD</td><td class="l">Recursion Desired：再帰してほしい</td></tr>
+        <tr><td class="t">RA</td><td class="l">Recursion Available：再帰できる</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">RCODE（返事の結果）</div>
+      <table class="mini">
+        <tr><td style="width:12%">0</td><td>NOERROR：エラーなし</td><td style="width:12%">3</td><td><b>NXDOMAIN</b>：その名前はない</td></tr>
+        <tr><td>2</td><td>SERVFAIL：サーバーの失敗</td><td>5</td><td>REFUSED：方針で断った</td></tr>
+      </table>
+      <div class="point"><b>ID の役目：</b>問い合わせと返事を結びつける 16 ビットの番号。キャッシュポイズニングでねらわれる（第7章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>UDP と TCP の 53 番：512 バイトの壁と TC ビット</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>ふつうの問い合わせは<b>まず UDP 53</b> で送る</li>
+        <li>UDP の DNS メッセージは昔のきまりで <b>512 バイトまで</b>（IP・UDP ヘッダーは数えない）</li>
+        <li>入りきらなければ、サーバーは切って <b>TC＝1</b> で返す</li>
+        <li>TC＝1 を見たリゾルバーは、<b>TCP 53</b> で聞き直す</li>
+        <li><b>EDNS(0)</b> を使うと、問い合わせ側が「この大きさまで UDP で受け取れる」と伝え、512 を超えても UDP で返せる</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">場面</th><th class="l">使うもの</th></tr>
+        <tr><td class="t">ふつうの問い合わせ</td><td class="l">UDP 53（だめなら TCP 53）</td></tr>
+        <tr><td class="t">ゾーン転送</td><td class="l"><b>TCP 53</b>（UDP は使えない）</td></tr>
+        <tr><td class="t">大きい返事（DNSSEC など）</td><td class="l">EDNS(0) の UDP か TCP</td></tr>
+        <tr><td class="t">暗号化（第7章）</td><td class="l">DoT＝TCP 853、DoH＝HTTPS 443</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「DNS は UDP だけ」は誤り。今の RFC では、DNS の実装は <b>UDP と TCP の両方</b>に対応しなければならない。ファイアウォールで TCP 53 を止めると、大きい答えが引けなくなる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>DNS の設定と確認</h1>
+  <p>ルーター自身が名前を引く設定（ip name-server・ip domain lookup・ip host）と、PC 側で nslookup・dig の出力を読むところまで。</p>
+  <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>4.3</span></div>
 </section>
 
 <section class="slide">
@@ -422,7 +1440,7 @@ IP address    Client-ID/            Lease expiration      Type
   <div class="cols">
     <div>
 <pre class="cli small">R1(config)#<b>ip domain name example.com</b>
-R1(config)#<b>ip name-server 10.1.99.53</b>
+R1(config)#<b>ip name-server 10.1.99.53 10.1.99.54</b>
 R1(config)#<b>ip domain lookup</b>          <i>! 初期値で有効</i>
 R1(config)#<b>ip host R2 10.1.12.2</b>
 
@@ -431,25 +1449,209 @@ R1#ping server1
 R1#ping R2
 <i>! → ip host の 10.1.12.2 を使う（DNS に聞かない）</i></pre>
       <table class="mini">
-        <tr><td style="width:34%">ip name-server</td><td>ルーターが問い合わせる DNS サーバー（最大6台）</td></tr>
+        <tr><td style="width:34%">ip name-server</td><td>ルーターが問い合わせる DNS サーバー（<b>最大 6 台</b>）</td></tr>
         <tr><td>ip domain name</td><td>ドメインなしの名前の<b>後ろに付ける</b>ドメイン</td></tr>
+        <tr><td>ip domain list</td><td>後ろに付けるドメインを<b>順に何個か</b>試す</td></tr>
         <tr><td>ip domain lookup</td><td>DNS での名前解決を有効にする（初期値で有効）</td></tr>
         <tr><td>ip host</td><td>名前とアドレスを<b>ルーターの中に固定</b>で登録</td></tr>
       </table>
     </div>
     <div>
-      <div class="point warn"><b>打ち間違いで待たされる：</b>知らない単語（例 shwo）を打つと、ルーターはホスト名だと思って DNS で引こうとする。検証環境では <code>no ip domain lookup</code> を入れることが多い。</div>
       <div class="cap">似た名前のコマンドを分ける</div>
       <table class="mx">
         <tr><th style="width:42%">コマンド</th><th>だれのための設定か</th></tr>
         <tr><td class="t">ip name-server</td><td>ルーター<b>自身</b>が名前を引く</td></tr>
         <tr><td class="t">dns-server（DHCP プール）</td><td>DHCP で <b>PC に配る</b></td></tr>
+        <tr><td class="t">ip dns server</td><td>ルーターが <b>DNS サーバーとして答える</b></td></tr>
         <tr><td class="t">ip helper-address</td><td>PC の DHCP を<b>リレー</b>する</td></tr>
       </table>
+      <div class="point"><b>待ち時間：</b>DNS の返事は初期値で <b>3 秒</b>待ち（ip domain timeout）、<b>2 回</b>送り直す（ip domain retry）。</div>
       <div class="ex" style="margin-top:8px"><span class="lbl">関連</span>SSH の鍵を作るには hostname と ip domain name が要る（#11）</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dns/configuration/15-sy/dns-15-sy-book/dns-config-dns.html">DNS Configuration Guide 15SY「Configuring DNS」</a>（ip host … static hostname-to-address mapping／ip domain name … complete unqualified hostnames／ip name-server … up to six／ip domain lookup … DNS is enabled by default）。設定と ping の例はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>名前を打ったとき、ルーターはどう調べるか</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>ip host</b> とキャッシュ（ホスト名キャッシュ）にあれば、それを使う</li>
+        <li>名前に点がなければ、<b>ip domain list</b> か <b>ip domain name</b> を後ろに付ける（server1 → server1.example.com）</li>
+        <li>ip domain lookup が有効なら、ip name-server の順に問い合わせる</li>
+        <li>3 秒待ち、2 回まで送り直す。だめなら次のサーバー</li>
+        <li>答えはキャッシュに <b>temp</b> として入る（show hosts）</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">打ち間違いで待たされるわけ</div>
+<pre class="cli small">R1#<b>shwo</b>
+Translating "shwo"...domain server (255.255.255.255)
+<i>! 知らない単語＝telnet したいホスト名だと思って引きにいく</i>
+<i>! ip name-server がないと、全体へのブロードキャストで聞く</i></pre>
+      <div class="point warn"><b>止め方：</b><code>no ip domain lookup</code>（古い IOS は no ip domain-lookup）。ただし ping 名前 も引けなくなる（ip host は使える）。line の <code>transport preferred none</code> なら、名前解決は残して打ち間違いだけ防げる。</div>
+      <div class="point"><b>ip domain list と ip domain name：</b>list があれば list を順に使い、name は使わない。list がなければ name を使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show hosts を読む：ルーターの名前のキャッシュ</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">R1#<b>show hosts</b>
+Default domain is <span class="hl">example.com</span>
+Name/address lookup uses <span class="hl">domain service</span>
+Name servers are 10.1.99.53, 10.1.99.54
+
+Host                    Flag        Age Type  Address(es)
+R2                      (perm, OK)  0   IP    10.1.12.2
+server1.example.com     (temp, OK)  1   IP    10.1.99.80
+web.example.com         (temp, EX)  24  IP    10.1.99.81</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:24%">Flag</th><th class="l">意味</th></tr>
+        <tr><td class="t">perm</td><td class="l">設定（ip host）で入れた。時間で消えない</td></tr>
+        <tr><td class="t">temp</td><td class="l">ネームサーバーから覚えた。使わずに <b>72 時間</b>たつと消える</td></tr>
+        <tr><td class="t">OK／EX／??</td><td class="l">有効／期限切れ（expired）／あやしいので確かめ直す</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>上の3行で<b>設定</b>が分かる：既定のドメイン、DNS を使うか（ip domain lookup）、ネームサーバーの一覧</li>
+        <li><b>Age</b>：最後に使ってからの<b>時間（hours）</b></li>
+        <li>1つの名前に<b>最大 8 個</b>のアドレスを持てる</li>
+      </ul>
+      <div class="point warn"><b>古い答えが残る：</b>temp の行は、ネームサーバーから覚えた答え。サーバーのアドレスを変えた直後は、ここに古いアドレスが残っていないか見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ルーターを DNS サーバーにする：ip dns server</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1(config)#<b>ip dns server</b>               <i>! DNS サーバーとして答える</i>
+R1(config)#ip name-server 203.0.113.53  <i>! 自分で分からない名前の聞き先</i>
+R1(config)#ip host printer1.example.com 10.1.10.200
+R1(config)#ip domain lookup
+
+R1(config)#ip dhcp pool V10
+R1(dhcp-config)#<b>dns-server 10.1.10.1</b>     <i>! PC には R1 を DNS として配る</i></pre>
+      <ul class="anno">
+        <li>ip host に書いた名前は、R1 が<b>自分で答える</b></li>
+        <li>知らない名前は ip name-server へ<b>中継</b>し、答えを覚えておく（キャッシュするネームサーバー）</li>
+        <li>R1 は <b>UDP 53 番</b>で問い合わせを待つ</li>
+      </ul>
+    </div>
+    <div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="ar9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+          <rect x="4" y="50" width="90" height="44" rx="8" fill="#5b80bf"/><text x="49" y="76" fill="#fff" font-weight="700">PC</text>
+          <rect x="160" y="50" width="100" height="44" rx="8" fill="#1f3a68"/><text x="210" y="70" fill="#fff" font-weight="700">R1</text><text x="210" y="86" fill="#fff" font-size="10">ip dns server</text>
+          <rect x="316" y="50" width="90" height="44" rx="8" fill="#6e6e73"/><text x="361" y="70" fill="#fff" font-weight="700">ISP の</text><text x="361" y="86" fill="#fff" font-size="10.5">DNS</text>
+          <line x1="94" y1="64" x2="156" y2="64" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar9)"/>
+          <line x1="260" y1="64" x2="312" y2="64" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar9)"/>
+          <text x="125" y="40" fill="#1d1d1f" font-size="11">問い合わせ</text><text x="286" y="40" fill="#1d1d1f" font-size="11">知らなければ中継</text>
+          <text x="210" y="124" fill="#1f3a68" font-size="11">printer1 は ip host から即答</text>
+          <text x="210" y="142" fill="#6e6e73" font-size="11">2 回目からはキャッシュから答える</text>
+        </g>
+      </svg>
+      <div class="point"><b>使いどころ：</b>小さい拠点で、ルーターが DHCP と DNS を両方受け持つ。家庭用ルーターと同じ形。</div>
+      <div class="point warn"><b>注意：</b>外（インターネット側）からの問い合わせにも答えると<b>オープンリゾルバー</b>になり、攻撃に使われる（第7章）。ACL で内側だけに絞る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>nslookup の出力を読む</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">C:\&gt;<b>nslookup www.example.com</b>
+Server:  dns1.example.com
+Address:  10.1.99.53                <i>← 聞いた DNS サーバー</i>
+
+<span class="hl">Non-authoritative answer:</span>          <i>← キャッシュ等から</i>
+Name:    www.example.com
+Addresses:  2001:db8::10
+          192.0.2.10
+
+C:\&gt;<b>nslookup -type=MX example.com</b>
+example.com     MX preference = 10, mail exchanger = mail.example.com
+
+C:\&gt;<b>nslookup 192.0.2.10</b>       <i>← アドレスなら PTR を引く</i>
+Name:    www.example.com
+Address:  192.0.2.10</pre>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>最初の2行は、<b>どの DNS サーバーに聞いたか</b>。PC に DHCP で配られた DNS サーバーが出る</li>
+        <li><b>Non-authoritative answer</b>：権威サーバーではないサーバー（フルサービスリゾルバー）が返した答え＝ヘッダーの <b>AA＝0</b></li>
+        <li>2 つ目の引数に DNS サーバーを書くと、そのサーバーに聞ける：<code>nslookup www.example.com 1.1.1.1</code></li>
+        <li><code>-type=AAAA</code>・<code>-type=MX</code> で種類を選ぶ</li>
+      </ul>
+      <table class="mini">
+        <tr><td style="width:40%">Nonexistent domain</td><td>その名前はない（NXDOMAIN）</td></tr>
+        <tr><td>No records</td><td>名前はあるが、その種類のレコードがない</td></tr>
+        <tr><td>timed out</td><td>サーバーから返事がない</td></tr>
+        <tr><td>Refused／Server failure</td><td>断られた／サーバー側の失敗</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dig の出力を読む：ヘッダーのビットがそのまま見える</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">$ <b>dig www.example.com @10.1.99.53</b>
+;; -&gt;&gt;HEADER&lt;&lt;- opcode: QUERY, <span class="hl">status: NOERROR</span>, id: 41562
+;; flags: <span class="hl">qr rd ra</span>; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; QUESTION SECTION:
+;www.example.com.               IN      A
+
+;; ANSWER SECTION:
+www.example.com.        <span class="hl">2400</span>    IN      A       192.0.2.10
+
+;; Query time: 1 msec
+;; SERVER: 10.1.99.53#53(10.1.99.53) (UDP)</pre>
+      <div class="point"><b>よく使う形：</b><code>dig +short 名前</code>（答えだけ）、<code>dig -x 192.0.2.10</code>（逆引き）、<code>dig +trace 名前</code>（ルートからたどる）、<code>dig MX example.com</code>。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">見るところ</th><th class="l">読み方</th></tr>
+        <tr><td class="t">status</td><td class="l">RCODE。NOERROR／NXDOMAIN／SERVFAIL／REFUSED</td></tr>
+        <tr><td class="t">flags qr</td><td class="l">返事である</td></tr>
+        <tr><td class="t">rd ra</td><td class="l">再帰を頼み、やってもらえた</td></tr>
+        <tr><td class="t">aa</td><td class="l">権威サーバーの答え（ないならキャッシュ等から）</td></tr>
+        <tr><td class="t">2400</td><td class="l">残りの TTL（秒）</td></tr>
+        <tr><td class="t">ANSWER: 1</td><td class="l">ANCOUNT。答えの RR の数</td></tr>
+      </table>
+      <div class="point warn"><b>種類を書かないと：</b>dig の初期値は <b>A</b>。IPv6 を見たいなら AAAA を書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：名前で届かない</h1>
+  <table class="mx">
+    <tr><th style="width:22%">症状</th><th style="width:22%">確かめ方</th><th class="l">原因</th><th class="l" style="width:24%">直し方</th></tr>
+    <tr><td class="t">IP では届くが名前で届かない（PC）</td><td>ipconfig /all の DNS Servers</td><td class="l">DHCP で dns-server が配られていない・間違い</td><td class="l">プールに dns-server</td></tr>
+    <tr><td class="t">nslookup が timed out</td><td>DNS サーバーへ ping</td><td class="l">サーバーまで届かない・UDP 53 を ACL で止めている</td><td class="l">経路・ACL を直す</td></tr>
+    <tr><td class="t">Nonexistent domain</td><td>名前のつづり・ドメイン</td><td class="l">名前がない。ドメインの付け忘れ（短い名前だけ打った）</td><td class="l">FQDN で引く・ドメインの検索リスト</td></tr>
+    <tr><td class="t">一部の人だけ古いアドレスへ行く</td><td>dig で TTL、権威に直接聞く</td><td class="l">キャッシュの TTL が残っている・セカンダリの SERIAL が古い</td><td class="l">TTL 切れを待つ・flushdns・SERIAL を上げる</td></tr>
+    <tr><td class="t">ルーターで ping 名前 が失敗</td><td>show hosts・show run | include ip name|domain</td><td class="l">ip name-server がない・no ip domain lookup</td><td class="l">ip name-server・ip domain lookup</td></tr>
+    <tr><td class="t">大きい答えだけ引けない</td><td>dig の結果に TC</td><td class="l">TCP 53 や大きい UDP（EDNS）を途中で止めている</td><td class="l">TCP 53 を通す</td></tr>
+  </table>
+  <div class="point"><b>切り分けの芯：</b>「IP アドレスで届くか」を先に見る。IP で届かないなら DNS ではなく<b>経路やゲートウェイ</b>の問題。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>つなげて見る・比較とひっかけ</h1>
+  <p>電源を入れてから Web を開くまでに DHCP・DNS・ARP がどの順で働くか。似たコマンドと言葉の取り違えを整理する。</p>
+  <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>4.3・4.6</span></div>
 </section>
 
 <section class="slide">
@@ -468,33 +1670,303 @@ R1#ping R2
     <tr><td class="t">169.254.x.x になる・アドレスがない</td><td style="text-align:left">1 DHCP（サーバー・リレー・プール）</td><td>ipconfig／show ip dhcp binding</td></tr>
     <tr><td class="t">IP アドレスなら届くが名前で届かない</td><td style="text-align:left">2 DNS（dns-server の配布・DNS サーバー）</td><td>nslookup 名前</td></tr>
     <tr><td class="t">同じサブネットだけ届く</td><td style="text-align:left">3 ゲートウェイ（default-router）</td><td>ping ゲートウェイ</td></tr>
+    <tr><td class="t">名前も引けてゲートウェイにも届くが、ページが出ない</td><td style="text-align:left">4 相手のサーバー・途中の ACL</td><td>traceroute・telnet 相手 443</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料。流れと症状の表はClaudeがまとめた（169.254.x.x は、DHCP でアドレスをもらえないとき Windows などが自分で付けるリンクローカルアドレス）</div>
+  <div class="point"><b>DNS サーバーに聞くにも ARP が要る：</b>DNS サーバーが別のサブネットなら、2 の前にゲートウェイの ARP が先に走る。DHCP でゲートウェイと DNS サーバーを<b>両方</b>もらう理由。</div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：DHCP と DNS、似たコマンド</h1>
+  <div class="cols">
+    <table class="mx">
+      <tr><th style="width:24%"></th><th>DHCP</th><th>DNS</th></tr>
+      <tr><td class="t">何をもらう</td><td><b>自分の</b>アドレスと設定</td><td><b>相手の</b>アドレス（名前から）</td></tr>
+      <tr><td class="t">トランスポート</td><td>UDP</td><td>UDP と TCP</td></tr>
+      <tr><td class="t">ポート</td><td>サーバー 67・クライアント 68</td><td>53（DoT 853）</td></tr>
+      <tr><td class="t">最初の送り方</td><td>ブロードキャスト</td><td>DNS サーバーへユニキャスト</td></tr>
+      <tr><td class="t">ルーター越え</td><td>リレー（ip helper-address）</td><td>ふつうに転送される</td></tr>
+      <tr><td class="t">期限</td><td>リース（Cisco 初期値 1 日）</td><td>TTL（レコードごと）</td></tr>
+      <tr><td class="t">IPv6 では</td><td>DHCPv6（546／547）・SLAAC</td><td>AAAA・ip6.arpa</td></tr>
+    </table>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">コマンド</th><th class="l">どこで・何を</th></tr>
+        <tr><td class="t">ip helper-address</td><td class="l">クライアント側 IF。DHCP などのブロードキャストを中継</td></tr>
+        <tr><td class="t">ip address dhcp</td><td class="l">IF を DHCP クライアントに</td></tr>
+        <tr><td class="t">default-router</td><td class="l">プール。PC に配るゲートウェイ</td></tr>
+        <tr><td class="t">ip default-gateway</td><td class="l">ルーティングしない機器<b>自身</b>のゲートウェイ</td></tr>
+        <tr><td class="t">dns-server</td><td class="l">プール。PC に配る DNS</td></tr>
+        <tr><td class="t">ip name-server</td><td class="l">ルーター<b>自身</b>の DNS</td></tr>
+        <tr><td class="t">ip dns server</td><td class="l">ルーターが DNS として答える</td></tr>
+        <tr><td class="t">ip host</td><td class="l">ルーターの中の名前の表</td></tr>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>よくあるひっかけ</h1>
   <table class="mx">
     <tr><th style="width:42%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">DHCP の4つは全部ブロードキャスト</td><td style="text-align:left"><b>DISCOVER と REQUEST</b> はブロードキャスト。OFFER・ACK は Cisco の説明ではユニキャスト</td></tr>
+    <tr><td class="t">DHCP の4つは全部ブロードキャスト</td><td style="text-align:left"><b>DISCOVER と REQUEST</b> はブロードキャスト。OFFER・ACK は Cisco の説明ではユニキャスト（B フラグが 1 ならブロードキャスト）</td></tr>
     <tr><td class="t">DHCP は TCP、DNS は UDP だけ</td><td style="text-align:left">DHCP は <b>UDP 67／68</b>。DNS は <b>UDP と TCP の 53</b></td></tr>
     <tr><td class="t">ip helper-address はサーバー側のインタフェースに入れる</td><td style="text-align:left"><b>クライアント側</b>（ブロードキャストを受ける側）に入れる</td></tr>
-    <tr><td class="t">helper-address には DHCP サーバーの MAC を書く</td><td style="text-align:left">サーバーの <b>IP アドレス</b></td></tr>
+    <tr><td class="t">giaddr はクライアントが入れる</td><td style="text-align:left"><b>リレー</b>が、受け取ったインタフェースのアドレスを入れる。クライアントは 0</td></tr>
     <tr><td class="t">excluded-address はプールの中で入れる</td><td style="text-align:left"><b>グローバル設定</b>で入れる</td></tr>
     <tr><td class="t">ルーターに DNS サーバーを教えるのは dns-server</td><td style="text-align:left">ルーター自身は <b>ip name-server</b>。dns-server は PC に配る設定</td></tr>
-    <tr><td class="t">リースの初期値は 8 日</td><td style="text-align:left">Cisco の DHCP サーバーは <b>1日</b></td></tr>
+    <tr><td class="t">リースの初期値は 8 日／T1 はリースの 87.5%</td><td style="text-align:left">Cisco の DHCP サーバーは <b>1日</b>。T1＝<b>50%</b>、T2＝87.5%</td></tr>
     <tr><td class="t">逆引きは A レコード、IPv6 は A6</td><td style="text-align:left">逆引きは <b>PTR</b>、IPv6 は <b>AAAA</b></td></tr>
+    <tr><td class="t">ルートサーバーが答えを探して返す</td><td style="text-align:left">ルートは<b>紹介</b>だけ。探すのはフルサービスリゾルバー</td></tr>
+    <tr><td class="t">MX は優先度の数が大きいほど優先</td><td style="text-align:left"><b>小さいほど</b>優先</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>発展：IPv6・守り・攻撃</h1>
+  <p>DHCPv6、DHCP スヌーピング、DNSSEC、DNS の暗号化（DoT・DoH）、DNS を使った攻撃。CCNP や実務で深まる話。</p>
+  <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：DHCPv6 と DHCPv4 を並べる</h1>
+  <div class="cols">
+    <table class="mx">
+      <tr><th style="width:26%"></th><th>DHCPv4</th><th>DHCPv6</th></tr>
+      <tr><td class="t">ポート</td><td>サーバー 67・クライアント 68</td><td>サーバー・リレー <b>547</b>、クライアント <b>546</b></td></tr>
+      <tr><td class="t">探し方</td><td>ブロードキャスト</td><td>マルチキャスト <b>ff02::1:2</b>（全リレーとサーバー）</td></tr>
+      <tr><td class="t">送信元</td><td>0.0.0.0</td><td>自分の<b>リンクローカル</b>アドレス</td></tr>
+      <tr><td class="t">4つのやりとり</td><td>Discover・Offer・Request・Ack</td><td><b>Solicit・Advertise・Request・Reply</b></td></tr>
+      <tr><td class="t">2つで済ませる</td><td>―</td><td>Rapid Commit（Solicit → Reply）</td></tr>
+      <tr><td class="t">相手の識別</td><td>chaddr・client-id</td><td><b>DUID</b></td></tr>
+      <tr><td class="t">リレー</td><td>giaddr を書く</td><td>Relay-forward（12）で包む・Relay-reply（13）</td></tr>
+    </table>
+    <div>
+      <div class="cap">IPv6 のアドレスのもらい方は3通り</div>
+      <table class="mini">
+        <tr><td style="width:34%">SLAAC</td><td>RA のプレフィックスから自分で作る</td></tr>
+        <tr><td>ステートレス DHCPv6</td><td>アドレスは SLAAC。DNS など<b>ほかの設定だけ</b> DHCPv6（Information-request → Reply）</td></tr>
+        <tr><td>ステートフル DHCPv6</td><td>アドレスも DHCPv6 からリース</td></tr>
+      </table>
+      <div class="point"><b>使う合図：</b>クライアントが DHCPv6 を始めるきっかけの1つは、<b>RA が「DHCPv6 が使える」と示す</b>こと。</div>
+      <div class="point warn"><b>ひっかけ：</b>DHCPv6 はブロードキャストを使わない（IPv6 にブロードキャストはない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：DHCPv6 のリレーは ipv6 dhcp relay destination</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1(config)#interface GigabitEthernet0/0   <i>! クライアント側</i>
+R1(config-if)#ipv6 enable
+R1(config-if)#<b>ipv6 dhcp relay destination 2001:db8:99::10</b>
+
+R1#<b>show ipv6 dhcp interface</b>
+GigabitEthernet0/0 is in relay mode
+  Relay destinations:
+    2001:db8:99::10</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:38%">IPv4</td><td>ip helper-address サーバー</td></tr>
+        <tr><td>IPv6</td><td>ipv6 dhcp relay destination サーバー [出口 IF]</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>入れる場所は IPv4 と同じ<b>クライアント側</b>のインタフェース</li>
+        <li>リレーはクライアントのメッセージを <b>Relay-forward</b> に包んでサーバーへ。サーバーは <b>Relay-reply</b> で返し、リレーが中身をクライアントへ渡す</li>
+        <li>リレーの動きは<b>クライアントからは見えない</b></li>
+        <li>宛先にリンクローカルやマルチキャストを書くときは、出口のインタフェースも書く</li>
+      </ul>
+      <div class="point"><b>IPv4 との違い：</b>giaddr のかわりに、Relay-forward の中に「どのリンクから来たか」を入れて送る。返事をどのインタフェースへ出すかは interface-id で決める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：DHCP スヌーピング ― 偽の DHCP サーバーを止める</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="170" viewBox="0 0 410 170">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="150" y="10" width="110" height="40" rx="8" fill="#1f3a68"/><text x="205" y="35" fill="#fff" font-weight="700">SW1</text>
+          <rect x="300" y="10" width="104" height="40" rx="8" fill="#2f5596"/><text x="352" y="28" fill="#fff" font-size="11">本物の</text><text x="352" y="43" fill="#fff" font-size="11">DHCP サーバー</text>
+          <rect x="20" y="110" width="110" height="40" rx="8" fill="#5b80bf"/><text x="75" y="135" fill="#fff">PC</text>
+          <rect x="270" y="110" width="120" height="40" rx="8" fill="#b25000"/><text x="330" y="128" fill="#fff" font-size="11">偽の DHCP</text><text x="330" y="143" fill="#fff" font-size="11">サーバー</text>
+          <line x1="260" y1="30" x2="300" y2="30" stroke="#1d1d1f" stroke-width="2"/><text x="280" y="64" fill="#1f3a68" font-size="11" font-weight="700">trust</text>
+          <line x1="180" y1="50" x2="90" y2="110" stroke="#1d1d1f" stroke-width="2"/><text x="112" y="80" fill="#6e6e73" font-size="11">untrust</text>
+          <line x1="230" y1="50" x2="320" y2="110" stroke="#1d1d1f" stroke-width="2"/><text x="300" y="86" fill="#6e6e73" font-size="11">untrust</text>
+          <text x="330" y="165" fill="#b25000" font-size="11" font-weight="700">OFFER・ACK を捨てる</text>
+        </g>
+      </svg>
+<pre class="cli small">SW1(config)#ip dhcp snooping
+SW1(config)#ip dhcp snooping vlan 10
+SW1(config)#interface Gi1/0/48       <i>! サーバー・上位への口</i>
+SW1(config-if)#<b>ip dhcp snooping trust</b></pre>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>DHCP スヌーピングは、信用しないホストと DHCP サーバーの間の<b>ファイアウォール</b>のように働く</li>
+        <li>初期値では<b>全部のポートが untrusted</b>。サーバー側のポートだけ trust にする</li>
+        <li>untrusted ポートから来たサーバーのメッセージ（OFFER・ACK・NAK）は捨てる。送信元 MAC と chaddr が違うものも捨てる</li>
+        <li>配られた結果を<b>バインディングデータベース</b>（IP・MAC・リース・VLAN・ポート）に覚える。DAI・IP ソースガードがこれを使う（#23）</li>
+      </ul>
+      <div class="point warn"><b>オプション 82 との関係：</b>有効にするとスイッチは 82 を入れる（初期値）。上の L3 スイッチがそれを untrusted で受けると捨てるので、<code>ip dhcp snooping information option allow-untrusted</code> を使うことがある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：DNSSEC ― 答えが本物で、途中で変えられていないことを確かめる</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="200" viewBox="0 0 410 200">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="ar10" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+          <rect x="10" y="10" width="160" height="40" rx="8" fill="#1f3a68"/><text x="90" y="28" fill="#fff" font-weight="700">ルート（.）</text><text x="90" y="43" fill="#fff" font-size="10.5">DNSKEY（信頼の起点）</text>
+          <rect x="10" y="80" width="160" height="40" rx="8" fill="#2f5596"/><text x="90" y="98" fill="#fff" font-weight="700">com.</text><text x="90" y="113" fill="#fff" font-size="10.5">DS（親が子の鍵を保証）</text>
+          <rect x="10" y="150" width="160" height="40" rx="8" fill="#b25000"/><text x="90" y="168" fill="#fff" font-weight="700">example.com.</text><text x="90" y="183" fill="#fff" font-size="10.5">DNSKEY・RRSIG</text>
+          <line x1="90" y1="50" x2="90" y2="76" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar10)"/>
+          <line x1="90" y1="120" x2="90" y2="146" stroke="#1d1d1f" stroke-width="2" marker-end="url(#ar10)"/>
+          <text x="290" y="70" fill="#1f3a68">親が子の鍵の DS に署名</text>
+          <text x="290" y="90" fill="#1f3a68">→ 信頼の鎖をたどる</text>
+          <text x="290" y="150" fill="#b25000">www の A（RRset）に</text>
+          <text x="290" y="170" fill="#b25000">RRSIG（署名）が付く</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">新しい RR</th><th class="l">中身</th></tr>
+        <tr><td class="t">RRSIG</td><td class="l">RRset への<b>署名</b></td></tr>
+        <tr><td class="t">DNSKEY</td><td class="l">ゾーンの<b>公開鍵</b></td></tr>
+        <tr><td class="t">DS</td><td class="l">子ゾーンの鍵の要約。<b>親ゾーン</b>に置く</td></tr>
+        <tr><td class="t">NSEC</td><td class="l">「その名前は<b>ない</b>」ことの証明</td></tr>
+      </table>
+      <ul class="anno">
+        <li>守るのは<b>出どころの確かさと改ざんの検出</b>。ヘッダーに CD・AD のビットが加わり、EDNS0 が必須</li>
+        <li><b>暗号化はしない</b>（だれが何を引いたかは見える）</li>
+      </ul>
+      <div class="point warn"><b>ひっかけ：</b>「DNSSEC で DNS の通信が暗号化される」は誤り。暗号化は DoT・DoH（次のページ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：DNS の暗号化 ― DoT と DoH</h1>
+  <div class="cols">
+    <table class="mx">
+      <tr><th style="width:24%"></th><th>DoT</th><th>DoH</th></tr>
+      <tr><td class="t">正式名</td><td>DNS over TLS（RFC 7858）</td><td>DNS over HTTPS（RFC 8484）</td></tr>
+      <tr><td class="t">運び方</td><td>TCP の上の <b>TLS</b></td><td><b>HTTPS</b>（HTTP/2 以上）の中</td></tr>
+      <tr><td class="t">ポート</td><td><b>TCP 853</b></td><td>HTTPS と同じ（ふつう 443）</td></tr>
+      <tr><td class="t">中身の形</td><td>ふつうの DNS メッセージ</td><td>media type <b>application/dns-message</b>。GET と POST</td></tr>
+      <tr><td class="t">見分けやすさ</td><td>ポートで分かる</td><td>ふつうの Web の通信にまぎれる</td></tr>
+    </table>
+    <div>
+      <ul class="anno">
+        <li>ふつうの DNS（UDP／TCP 53）は<b>平文</b>。途中のだれでも、どの名前を引いたか読めて、書き換えもできる</li>
+        <li>TLS で包むと、のぞき見と途中での改ざんを防げる</li>
+        <li>守るのは「リゾルバーまでの道」。答えそのものが本物かは <b>DNSSEC</b> の役目。両方は組み合わせられる</li>
+      </ul>
+      <div class="point warn"><b>企業での悩み：</b>ブラウザーが社外の DoH サーバーを直接使うと、社内 DNS でのフィルタリングや記録をすり抜ける。どのリゾルバーを使わせるかを方針で決める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：キャッシュポイズニング ― 偽の答えを先に届ける</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>攻撃者がフルサービスリゾルバーに、まだキャッシュにない名前を引かせる</li>
+        <li>リゾルバーが権威サーバーに問い合わせる</li>
+        <li>本物の答えより先に、権威サーバーのふりをした<b>偽の答え</b>を大量に送る</li>
+        <li>質問・ID・アドレス・ポートが合えば受け入れられ、<b>TTL の間キャッシュに残る</b></li>
+        <li>そのリゾルバーを使う全員が、偽のアドレスへ連れて行かれる</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">リゾルバーが答えを受け入れる条件（RFC 5452）</div>
+      <table class="mini">
+        <tr><td style="width:8%">1</td><td>質問の部分が、待っている問い合わせと同じ</td></tr>
+        <tr><td>2</td><td><b>ID</b>（16 ビット）が同じ</td></tr>
+        <tr><td>3</td><td>問い合わせたアドレスから来た</td></tr>
+        <tr><td>4</td><td>問い合わせを出した<b>ポート</b>に来た</td></tr>
+      </table>
+      <div class="point"><b>守り：</b>ID が 16 ビットだけだと当てられやすい。問い合わせごとに<b>送信元ポートもランダム</b>にすると、ポートが「もう1つの ID」になり、当てるのがずっと難しくなる。根本の対策は <b>DNSSEC</b> の署名の検証。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：DNS 増幅攻撃 ― オープンリゾルバーを踏み台にする</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="170" viewBox="0 0 410 170">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="ar11" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker><marker id="ar12" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="6" y="10" width="110" height="40" rx="8" fill="#6e6e73"/><text x="61" y="35" fill="#fff" font-weight="700">攻撃者</text>
+          <rect x="150" y="65" width="120" height="44" rx="8" fill="#1f3a68"/><text x="210" y="84" fill="#fff" font-weight="700">オープン</text><text x="210" y="100" fill="#fff" font-size="10.5">リゾルバー</text>
+          <rect x="300" y="120" width="106" height="40" rx="8" fill="#b25000"/><text x="353" y="145" fill="#fff" font-weight="700">被害者</text>
+          <line x1="116" y1="35" x2="160" y2="65" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#ar11)"/>
+          <text x="60" y="72" fill="#1d1d1f" font-size="10.5">小さい問い合わせ</text><text x="60" y="87" fill="#1d1d1f" font-size="10.5">送信元＝被害者（偽）</text>
+          <line x1="270" y1="100" x2="304" y2="122" stroke="#b25000" stroke-width="5" marker-end="url(#ar12)"/>
+          <text x="330" y="96" fill="#b25000" font-size="10.5" font-weight="700">大きい返事</text>
+        </g>
+      </svg>
+      <ul class="anno">
+        <li>DNS は UDP なので、送信元アドレスを<b>偽れる</b></li>
+        <li>小さい問い合わせで大きい返事 → 被害者に<b>何倍にもなって</b>届く（反射・増幅）</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">守り</div>
+      <table class="mini">
+        <tr><td style="width:38%">再帰を絞る</td><td>フルサービスリゾルバーは、<b>自分の利用者だけ</b>に再帰を許す（オープンにしない）</td></tr>
+        <tr><td>BCP 38</td><td>ISP や企業の入口で、<b>送信元を偽ったパケット</b>を捨てる（イングレスフィルタリング）</td></tr>
+        <tr><td>IOS では</td><td>ip dns server を使うなら、外側からの UDP 53 を ACL で止める</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>DNS の設計の欠陥というより、UDP と<b>初期設定のままのオープンな再帰</b>が悪用される。権威サーバーも踏み台になりうるが、増える量はずっと小さい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <div class="cols">
+    <ol class="steps">
+      <li>DORA：<b>DISCOVER・REQUEST はブロードキャスト</b>、OFFER・ACK は（Cisco の説明では）ユニキャスト</li>
+      <li>DHCP は <b>UDP</b>。サーバー宛は <b>67</b>、クライアント宛は <b>68</b></li>
+      <li>リレーは <b>ip helper-address</b> を<b>クライアント側</b>の IF（SVI）に</li>
+      <li><b>giaddr</b>＝リレーが入れる、受けた IF のアドレス。サーバーはこれで<b>プールを選び</b>、返事もここへ</li>
+      <li>Cisco のリース初期値は <b>1 日</b>。T1＝50%、T2＝87.5%</li>
+    </ol>
+    <ol class="steps" start="6" style="counter-reset: st 5">
+      <li><b>ip dhcp excluded-address</b> はグローバル。IF のアドレスは自動で除外</li>
+      <li>ルーターをクライアントに：<b>ip address dhcp</b>（show ip interface brief の Method＝DHCP）</li>
+      <li>確認：<b>show ip dhcp binding</b>（貸したアドレス）・pool（残り）・conflict（衝突）</li>
+      <li>DNS は <b>UDP と TCP の 53</b>。A／<b>AAAA</b>（IPv6）／CNAME／MX／NS／<b>PTR</b>（逆引き）</li>
+      <li>ルーター自身：<b>ip name-server</b>（最大 6）・ip domain lookup（初期値で有効）・ip host。PC に配るのはプールの <b>dns-server</b></li>
+    </ol>
+  </div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">DHCP のしくみ<span>DORA・DISCOVER と REQUEST はブロードキャスト・UDP 67／68・リース初期値1日</span></div>
-      <div class="box b2">DHCP の設定<span>サーバー＝excluded-address＋pool／リレー＝クライアント側に ip helper-address（giaddr でプールを選ぶ）／クライアント＝ip address dhcp</span></div>
-      <div class="box b3">DNS<span>名前 → アドレス・UDP／TCP 53・A／AAAA／CNAME／MX／PTR／NS・ルーターは ip name-server</span></div>
+    <div>
+      <div class="cap">流れで覚える</div>
+      <table class="mini">
+        <tr><td style="width:22%">DHCP</td><td>DORA（UDP 67／68）。giaddr・chaddr・yiaddr。リースと T1／T2</td></tr>
+        <tr><td>サーバー</td><td>excluded-address → pool（network・default-router・dns-server・lease）</td></tr>
+        <tr><td>リレー</td><td>クライアント側に ip helper-address。giaddr でプール選び。82 で場所を伝える</td></tr>
+        <tr><td>クライアント</td><td>ip address dhcp。PC は ipconfig、169.254 は失敗の印</td></tr>
+        <tr><td>DNS</td><td>スタブ → フルサービス → ルート → TLD → 権威。再帰と反復。TTL でキャッシュ</td></tr>
+        <tr><td>レコード</td><td>A・AAAA・CNAME・MX・NS・PTR・SOA・TXT</td></tr>
+        <tr><td>ルーター</td><td>ip name-server・ip domain lookup・ip host・show hosts・ip dns server</td></tr>
+        <tr><td>発展</td><td>DHCPv6（546／547）・スヌーピング・DNSSEC・DoT／DoH・ポイズニング・増幅</td></tr>
+      </table>
     </div>
     <div>
       <div class="cap">リレーとクライアントの設定</div>
@@ -504,11 +1976,74 @@ R1#ping R2
 interface GigabitEthernet0/1
  ip address dhcp
 ip name-server 10.1.99.53</pre>
-      <div class="point"><b>確かめる：</b><code>show ip dhcp binding</code>／<code>show ip dhcp pool</code>／<code>show ip dhcp conflict</code>／<code>show ip interface brief</code>（Method DHCP）</div>
+      <div class="point"><b>確かめる：</b><code>show ip dhcp binding</code>／<code>show ip dhcp pool</code>／<code>show ip dhcp conflict</code>／<code>show ip interface brief</code>（Method DHCP）／<code>show hosts</code></div>
       <div class="point"><b>次の分野：</b>#18 で、SNMP・Syslog・TFTP／FTP を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #17 DHCP と DNS</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/3）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2132">RFC 2132 DHCP Options and BOOTP Vendor Extensions</a><span class="pg" data-pages="4,9,12,13">p.4・9・12・13</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2131">RFC 2131 Dynamic Host Configuration Protocol</a><span class="pg" data-pages="4,6,7,8,9,10,11,13,14,15,16,28,34,60">p.4・6・7・8・9・10・11・13・14・15・16・28・34・60</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/dhcp-overview.html">IP Addressing: DHCP Configuration Guide 15M&amp;T「DHCP Overview」</a><span class="pg" data-pages="5,6,20,21,59">p.5・6・20・21・59</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc951">RFC 951 Bootstrap Protocol (BOOTP)</a><span class="pg" data-pages="7">p.7</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1542">RFC 1542 Clarifications and Extensions for the Bootstrap Protocol</a><span class="pg" data-pages="11,28">p.11・28</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr/command/ipaddr-cr-book/ipaddr-l1.html">Cisco IOS IP Addressing Services Command Reference「lease through renew dhcp」</a><span class="pg" data-pages="15,21">p.15・21</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/config-dhcp-server.html">IP Addressing: DHCP Configuration Guide 15M&amp;T「Configuring the Cisco IOS DHCP Server」</a><span class="pg" data-pages="16,18,19,20,22,24,25,29,30">p.16・18・19・20・22・24・25・29・30</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr/command/ipaddr-cr-book/ipaddr-r1.html">Cisco IOS IP Addressing Services Command Reference「reserved-only through show ip irdp」</a><span class="pg" data-pages="22,23,24">p.22・23・24</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/config-dhcp-relay-agent.html">IP Addressing: DHCP Configuration Guide 15M&amp;T「Configuring the Cisco IOS DHCP Relay Agent」</a><span class="pg" data-pages="27,29,32">p.27・29・32</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipapp/command/iap-cr-book/iap-i1.html">Cisco IOS IP Application Services Command Reference「ip accounting through ip sctp authenticate」</a><span class="pg" data-pages="31">p.31</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3046">RFC 3046 DHCP Relay Agent Information Option</a><span class="pg" data-pages="32">p.32</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/15-mt/dhcp-15-mt-book/config-dhcp-client.html">IP Addressing: DHCP Configuration Guide 15M&amp;T「DHCP Client」</a><span class="pg" data-pages="33">p.33</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3442">RFC 3442 The Classless Static Route Option for DHCPv4</a><span class="pg" data-pages="33">p.33</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3927">RFC 3927 Dynamic Configuration of IPv4 Link-Local Addresses</a><span class="pg" data-pages="34,59">p.34・59</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/dynamic-address-allocation-resolution/27470-100.html">Troubleshoot DHCP in Enterprise Networks</a><span class="pg" data-pages="35,36">p.35・36</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1035">RFC 1035 Domain Names - Implementation and Specification</a><span class="pg" data-pages="38,42,43,44,45,46,47,48,49,56,60">p.38・42・43・44・45・46・47・48・49・56・60</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/3）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dns/configuration/15-sy/dns-15-sy-book/dns-config-dns.html">IP Addressing: DNS Configuration Guide 15SY「Configuring DNS」</a><span class="pg" data-pages="38,51,52,54,57">p.38・51・52・54・57</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8499">RFC 8499 DNS Terminology</a><span class="pg" data-pages="39,40,41">p.39・40・41</span></li>
+    <li><a class="src" href="https://www.iana.org/domains/root/servers">IANA「Root Servers」</a><span class="pg" data-pages="39">p.39</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1034">RFC 1034 Domain Names - Concepts and Facilities</a><span class="pg" data-pages="40,41">p.40・41</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2308">RFC 2308 Negative Caching of DNS Queries (DNS NCACHE)</a><span class="pg" data-pages="42,43,46">p.42・43・46</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3596">RFC 3596 DNS Extensions to Support IP Version 6</a><span class="pg" data-pages="44,47">p.44・47</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7208">RFC 7208 Sender Policy Framework (SPF)</a><span class="pg" data-pages="44">p.44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4033">RFC 4033 DNS Security Introduction and Requirements</a><span class="pg" data-pages="45,66">p.45・66</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7766">RFC 7766 DNS Transport over TCP - Implementation Requirements</a><span class="pg" data-pages="49,57">p.49・57</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6891">RFC 6891 Extension Mechanisms for DNS (EDNS(0))</a><span class="pg" data-pages="49">p.49</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/routers/10000-series-routers/46253-ipdomain-lookup.html">Prevent Domain Translation Messages after an Invalid Command Is Entered on a Router</a><span class="pg" data-pages="52">p.52</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fundamentals/command/cf_command_ref/show_gsr_through_show_monitor_event_trace.html">Cisco IOS Configuration Fundamentals Command Reference「show gsr through show monitor event trace」</a><span class="pg" data-pages="52,53">p.52・53</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/nslookup">Microsoft Learn「nslookup」</a><span class="pg" data-pages="55,57">p.55・57</span></li>
+    <li><a class="src" href="https://bind9.readthedocs.io/en/latest/manpages.html">BIND 9 Administrator Reference Manual「Manual Pages」</a><span class="pg" data-pages="56">p.56</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8415">RFC 8415 Dynamic Host Configuration Protocol for IPv6 (DHCPv6)</a><span class="pg" data-pages="60,63">p.60・63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_dhcp/configuration/xe-16-12/dhcp-xe-16-12-book/ip6-dhcp-rel-agent-xe.html">IP Addressing: DHCP Configuration Guide, IOS XE 16.12「IPv6 Access Services: DHCPv6 Relay Agent」</a><span class="pg" data-pages="64">p.64</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/ip/b_179_ip_9300_cg/configuring_dhcp.html">IP Addressing Services Configuration Guide, IOS XE 17.9（Catalyst 9300）「Configuring DHCP」</a><span class="pg" data-pages="65">p.65</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/3）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7858">RFC 7858 Specification for DNS over Transport Layer Security (TLS)</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8484">RFC 8484 DNS Queries over HTTPS (DoH)</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5452">RFC 5452 Measures for Making DNS More Resilient against Forged Answers</a><span class="pg" data-pages="68">p.68</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5358">RFC 5358 Preventing Use of Recursive Nameservers in Reflector Attacks</a><span class="pg" data-pages="69">p.69</span></li>
+  </ol>
 </section>
 
 </body>
+</html>

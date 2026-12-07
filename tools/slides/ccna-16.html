@@ -115,6 +115,19 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
 </style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+<style>
+/* #16 用 */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cli .rw { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.kv td:first-child { font-weight: 700; color: var(--navy); white-space: nowrap; }
+</style>
 </head>
 <body>
 
@@ -122,32 +135,36 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
   <div class="k">CCNA（200-301 v1.1）　4.0 IPサービス　#16</div>
   <h1>NAT と NTP</h1>
   <p>出題範囲 4.1・4.2 ― 内側の送信元アドレスを変換する NAT（スタティック・プール・PAT）と、時刻をそろえる NTP のクライアントとサーバー</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料・RFCを書いた（青い文字を押すと開く）</div>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>4.1 Configure and verify inside source NAT using static and pools／4.2 Configure and verify NTP operating in a client and server mode</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 NAT の4つのアドレス<span>inside local・inside global・outside local・outside global と、ip nat inside／outside</span></div>
-      <div class="box b2">2 NAT の種類と設定<span>スタティック・ダイナミック（プール＋ACL）・PAT（overload）と show ip nat</span></div>
-      <div class="box b3">3 NTP<span>ストラタム・クライアント（ntp server）とサーバー（ntp master）・show ntp・show clock</span></div>
+      <div class="box b1">1 NAT のしくみと4つのアドレス<span>inside／outside × local／global・ヘッダーの書き換え・行きと帰りの流れ</span></div>
+      <div class="box b2">2 NAT の種類と設定<span>スタティック・ダイナミック・PAT・ポートの割り当て・show ip nat の読み方</span></div>
+      <div class="box b3">3 処理順とトラブル<span>ルーティングとの前後・タイムアウト・付け忘れ・ACL・プールの枯渇</span></div>
+      <div class="box b2">4 NTP のしくみ<span>ストラタム・パケット・4つのタイムスタンプ・オフセットと遅延の計算</span></div>
+      <div class="box b3">5 NTP の設定と確認<span>ntp server／master／peer・show ntp・認証・タイムゾーン</span></div>
+      <div class="box b4">6 発展<span>CGN・NAT444・RFC 4787・ヘアピン・ALG・NAT64・PTP・NTS</span></div>
     </div>
     <div>
       <div class="cap">CCNAでの問われ方</div>
       <table>
         <tr><td style="width:26%">Configure and verify</td><td><b>設定コマンドの形</b>と <b>show の読み方</b>が問われる。「この変換表で inside global はどれか」「PAT にするにはどのキーワードか」「ntp server を入れた機器はどちらの役か」</td></tr>
+        <tr><td>4.1 の範囲</td><td><b>inside source</b> の NAT（内側の送信元を書き換える）。static と pool（overload を含む）</td></tr>
+        <tr><td>4.2 の範囲</td><td>NTP の<b>クライアント</b>と<b>サーバー</b>。ストラタムと show ntp</td></tr>
       </table>
       <div class="point"><b>覚え方の芯：</b>NAT は「<b>inside／outside＝だれのアドレスか</b>」「<b>local／global＝どこから見た形か</b>」の2語の組み合わせ。NTP は「<b>ntp server を書いた側がクライアント</b>」。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（4.1・4.2）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>NAT の4つのアドレス</h1>
-  <p>同じパケットのアドレスが、ルーターの内側と外側で違う名前になる。</p>
+  <h1>NAT のしくみと4つのアドレス</h1>
+  <p>同じパケットのアドレスが、ルーターの内側と外側で違う名前になる。ヘッダーのどこを書き換え、帰りはどう戻すのか。</p>
   <div class="foot"><span>CCNA #16 NAT と NTP</span><span>4.1</span></div>
 </section>
 
@@ -185,10 +202,39 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
         <li>インターネットではプライベートアドレスの経路が流れない</li>
         <li>出口のルーターが、送信元を<b>正規アドレスに書き換える</b>＝NAT</li>
       </ol>
-      <div class="ex"><span class="lbl">語</span>NAT＝Network Address Translation（ネットワークのアドレス変換）</div>
+      <div class="ex"><span class="lbl">語</span>NAT＝Network Address Translation（ネットワークのアドレス変換）。ホストの設定は何も変えなくてよい</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1918">RFC 1918</a>（3. Private Address Space）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-addr-consv.html">IOS XE「Configuring NAT for IP Address Conservation」</a>（NAT enables private IP internetworks that use nonregistered IP addresses to connect to the Internet）。図はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>NAT の言葉の整理：RFC の呼び名と Cisco の呼び名</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">RFC 2663・3022 の分類</div>
+      <table class="mini">
+        <tr><th style="width:34%">RFC の名前</th><th>何を変えるか</th></tr>
+        <tr><td><b>Traditional NAT</b></td><td>内側から外へ始まる通信だけを通す NAT。下の2つに分かれる</td></tr>
+        <tr><td>　Basic NAT</td><td><b>IP アドレスだけ</b>を変える（1対1）</td></tr>
+        <tr><td>　NAPT</td><td>IP アドレス<b>＋ポート番号</b>を変える（多対1）</td></tr>
+        <tr><td><b>Bi-directional NAT</b></td><td>外からも内からも通信を始められる（DNS-ALG などと組む）</td></tr>
+        <tr><td><b>Twice NAT</b></td><td>送信元と宛先の<b>両方</b>を変える。アドレスが重なるときに使う</td></tr>
+        <tr><td><b>realm</b></td><td>アドレスの「領域」。内側と外側で別の realm</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">Cisco の設定との対応</div>
+      <table class="mx">
+        <tr><th style="width:38%">RFC</th><th>Cisco の言い方・設定</th></tr>
+        <tr><td class="t">Basic NAT（静的）</td><td>スタティック NAT（static）</td></tr>
+        <tr><td class="t">Basic NAT（動的）</td><td>ダイナミック NAT（list＋pool）</td></tr>
+        <tr><td class="t">NAPT</td><td><b>PAT</b>・NAT overload（overload）</td></tr>
+        <tr><td class="t">Twice NAT</td><td>inside source ＋ <b>outside source</b> を両方使う</td></tr>
+      </table>
+      <div class="point"><b>試験では：</b>Cisco の言葉（static・dynamic・PAT／overload）で問われる。NAPT と PAT は<b>同じもの</b>を指す。</div>
+      <div class="point warn"><b>Twice NAT の名前：</b>RFC 2663 は「Once-NAT という言葉はない」とわざわざ書いている。片方だけ変えるのがふつうの NAT。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -215,7 +261,46 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
     <tr><td class="t">inside（内側のホストのアドレス）</td><td><b>inside local</b>：PC に設定した 192.168.1.10</td><td><b>inside global</b>：外に見せる 203.0.113.5</td></tr>
     <tr><td class="t">outside（外側のホストのアドレス）</td><td><b>outside local</b>：内側から見たサーバー 198.51.100.7</td><td><b>outside global</b>：サーバーの本物 198.51.100.7</td></tr>
   </table>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/4606-8.html">Cisco「NAT: Local and Global Definitions」</a>（Packets sourced on the inside portion of the network have an inside local address as the source address and an outside local address as the destination address … When that same packet gets switched to the outside network, the source … inside global … destination … outside global）。図はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>4つのアドレスを地図にする：縦は「だれの」、横は「どこから見た」</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="330" viewBox="0 0 480 330">
+        <g font-size="12" text-anchor="middle">
+          <rect x="90" y="30" width="185" height="290" fill="#eef2f8"/>
+          <rect x="285" y="30" width="185" height="290" fill="#fdf3ea"/>
+          <text x="182" y="20" fill="#1f3a68" font-weight="700">内側のネットワークで見る＝local</text>
+          <text x="377" y="20" fill="#b25000" font-weight="700">外側のネットワークで見る＝global</text>
+          <line x1="280" y1="30" x2="280" y2="320" stroke="#1f3a68" stroke-width="3" stroke-dasharray="6 4"/>
+          <rect x="250" y="150" width="60" height="30" rx="6" fill="#1f3a68"/><text x="280" y="170" fill="#fff" font-weight="700">R1</text>
+          <text x="40" y="95" fill="#1f3a68" font-weight="700">内側の</text><text x="40" y="111" fill="#1f3a68" font-weight="700">ホスト</text><text x="40" y="127" fill="#6e6e73" font-size="11">inside</text>
+          <text x="40" y="245" fill="#b25000" font-weight="700">外側の</text><text x="40" y="261" fill="#b25000" font-weight="700">ホスト</text><text x="40" y="277" fill="#6e6e73" font-size="11">outside</text>
+          <line x1="80" y1="170" x2="470" y2="170" stroke="#d2d2d7"/>
+          <rect x="105" y="70" width="155" height="64" rx="8" fill="#5b80bf"/><text x="182" y="94" fill="#fff" font-weight="700">inside local</text><text x="182" y="112" fill="#fff" font-size="11">192.168.1.10</text><text x="182" y="126" fill="#fff" font-size="10">PC に設定した本物</text>
+          <rect x="300" y="70" width="155" height="64" rx="8" fill="#b25000"/><text x="377" y="94" fill="#fff" font-weight="700">inside global</text><text x="377" y="112" fill="#fff" font-size="11">203.0.113.5</text><text x="377" y="126" fill="#fff" font-size="10">外に見せる変換後</text>
+          <rect x="105" y="220" width="155" height="64" rx="8" fill="#c9daf2"/><text x="182" y="244" fill="#1f3a68" font-weight="700">outside local</text><text x="182" y="262" fill="#1f3a68" font-size="11">198.51.100.7</text><text x="182" y="276" fill="#1f3a68" font-size="10">内側から見たサーバー</text>
+          <rect x="300" y="220" width="155" height="64" rx="8" fill="#fde7cf"/><text x="377" y="244" fill="#b25000" font-weight="700">outside global</text><text x="377" y="262" fill="#b25000" font-size="11">198.51.100.7</text><text x="377" y="276" fill="#b25000" font-size="10">サーバーに設定した本物</text>
+          <path d="M260 102 L300 102" stroke="#1d1d1f" stroke-width="2" marker-end="url(#a1)"/>
+          <path d="M300 252 L260 252" stroke="#6e6e73" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a1)"/>
+          <text x="182" y="155" fill="#1f3a68" font-size="10.5">inside source NAT が変える</text>
+          <text x="377" y="306" fill="#6e6e73" font-size="10.5">outside source NAT のときだけ変わる</text>
+          <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">読み方の手順</div>
+      <ol class="steps">
+        <li>そのアドレスは<b>どのホストのもの</b>か → 内側のホストなら inside、外側なら outside</li>
+        <li>そのアドレスは<b>どちらの線の上で</b>見えるか → R1 より内側なら local、外側なら global</li>
+        <li>2語をつなげる。例：外の線の上で見える PC のアドレス＝<b>inside global</b></li>
+      </ol>
+      <div class="point"><b>本物はどれか：</b>ホストに設定された本物は、内側のホストなら <b>inside local</b>、外側のホストなら <b>outside global</b>。どちらも「自分の側の形」。</div>
+      <div class="point warn"><b>ひっかけ：</b>local／global は<b>どちら側で見える形か</b>を表す。ふつう inside global は ISP からもらった正規アドレスだが、名前の意味は「外側で見える形」。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -242,16 +327,164 @@ interface GigabitEthernet0/1
         <li>NAT は <b>inside と outside の間を通るパケット</b>だけを変換する</li>
         <li>片方でも付け忘れると<b>変換されない</b>。向きを逆にしてもねらいどおりにならない</li>
         <li>inside＝<b>変換したい組織のネットワーク側</b>。アドレスの種類ではなく、側を表す</li>
+        <li>inside は何個でも付けられる（LAN が 3 つなら 3 つとも inside）</li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/4606-8.html">Cisco「NAT: Local and Global Definitions」</a>（The destination of the packet is known as the inside global address. When the same packet gets switched to the inside network … the destination … inside local）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/13772-12.html">Cisco「Configure Network Address Translation」</a>（The first step to deploy NAT is to define NAT inside and outside interfaces）</div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：NAT が書き換えるフィールド</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="330" viewBox="0 0 480 330">
+        <g font-size="11" text-anchor="middle">
+          <text x="40" y="12" fill="#6e6e73" font-size="10">0</text><text x="150" y="12" fill="#6e6e73" font-size="10">8</text><text x="260" y="12" fill="#6e6e73" font-size="10">16</text><text x="370" y="12" fill="#6e6e73" font-size="10">24</text><text x="472" y="12" fill="#6e6e73" font-size="10">31</text>
+          <text x="14" y="90" fill="#1f3a68" font-weight="700" transform="rotate(-90 14 90)">IPv4 ヘッダー</text>
+          <rect x="30" y="18" width="55" height="26" fill="#e8eef8" stroke="#fff"/><text x="57" y="35">Ver</text>
+          <rect x="85" y="18" width="55" height="26" fill="#e8eef8" stroke="#fff"/><text x="112" y="35">IHL</text>
+          <rect x="140" y="18" width="110" height="26" fill="#e8eef8" stroke="#fff"/><text x="195" y="35">DSCP・ECN</text>
+          <rect x="250" y="18" width="220" height="26" fill="#e8eef8" stroke="#fff"/><text x="360" y="35">Total Length</text>
+          <rect x="30" y="44" width="220" height="26" fill="#e8eef8" stroke="#fff"/><text x="140" y="61">Identification</text>
+          <rect x="250" y="44" width="40" height="26" fill="#e8eef8" stroke="#fff"/><text x="270" y="61">Flags</text>
+          <rect x="290" y="44" width="180" height="26" fill="#e8eef8" stroke="#fff"/><text x="380" y="61">Fragment Offset</text>
+          <rect x="30" y="70" width="110" height="26" fill="#c9daf2" stroke="#fff"/><text x="85" y="87">TTL（ルーターが −1）</text>
+          <rect x="140" y="70" width="110" height="26" fill="#e8eef8" stroke="#fff"/><text x="195" y="87">Protocol（6/17）</text>
+          <rect x="250" y="70" width="220" height="26" fill="#fde7cf" stroke="#fff"/><text x="360" y="87" fill="#b25000" font-weight="700">Header Checksum ← 計算し直す</text>
+          <rect x="30" y="96" width="440" height="26" fill="#b25000" stroke="#fff"/><text x="250" y="113" fill="#fff" font-weight="700">Source Address ← 行きで書き換え（inside local → inside global）</text>
+          <rect x="30" y="122" width="440" height="26" fill="#2f5596" stroke="#fff"/><text x="250" y="139" fill="#fff" font-weight="700">Destination Address ← 帰りで書き換え（inside global → inside local）</text>
+          <text x="14" y="245" fill="#1f3a68" font-weight="700" transform="rotate(-90 14 245)">TCP ヘッダー</text>
+          <rect x="30" y="160" width="220" height="26" fill="#b25000" stroke="#fff"/><text x="140" y="177" fill="#fff" font-weight="700">Source Port ← PAT が行きで</text>
+          <rect x="250" y="160" width="220" height="26" fill="#2f5596" stroke="#fff"/><text x="360" y="177" fill="#fff" font-weight="700">Destination Port ← PAT が帰りで</text>
+          <rect x="30" y="186" width="440" height="26" fill="#e8eef8" stroke="#fff"/><text x="250" y="203">Sequence Number</text>
+          <rect x="30" y="212" width="440" height="26" fill="#e8eef8" stroke="#fff"/><text x="250" y="229">Acknowledgment Number</text>
+          <rect x="30" y="238" width="220" height="26" fill="#e8eef8" stroke="#fff"/><text x="140" y="255">Offset・Flags</text>
+          <rect x="250" y="238" width="220" height="26" fill="#e8eef8" stroke="#fff"/><text x="360" y="255">Window</text>
+          <rect x="30" y="264" width="220" height="26" fill="#fde7cf" stroke="#fff"/><text x="140" y="281" fill="#b25000" font-weight="700">Checksum ← 計算し直す</text>
+          <rect x="250" y="264" width="220" height="26" fill="#e8eef8" stroke="#fff"/><text x="360" y="281">Urgent Pointer</text>
+          <text x="250" y="312" fill="#6e6e73" font-size="10.5">オレンジ＝行きで変える　紺＝帰りで変える　薄オレンジ＝毎回計算し直す</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">フィールド</th><th>NAT がすること</th></tr>
+        <tr><td>Source Address</td><td>行き（内→外）で inside local → inside global</td></tr>
+        <tr><td>Destination Address</td><td>帰り（外→内）で inside global → inside local</td></tr>
+        <tr><td>Header Checksum</td><td>アドレスが変わるので<b>直す</b></td></tr>
+        <tr><td>TCP／UDP Checksum</td><td>疑似ヘッダーに IP アドレスが入るので<b>直す</b>（UDP の 0 はそのまま）</td></tr>
+        <tr><td>ポート番号</td><td><b>PAT（NAPT）のときだけ</b>変える</td></tr>
+        <tr><td>ICMP の Query ID</td><td>PAT のとき、ポートの代わりに ID を変える</td></tr>
+      </table>
+      <div class="point"><b>チェックサムの直し方：</b>1の補数の和なので、全部を計算し直さず「前と後のアドレスの差」を足せば済む（RFC 3022 4.2）。</div>
+      <div class="point warn"><b>ひっかけ：</b>TTL を1減らすのは<b>ルーティング</b>の仕事。NAT の書き換えではない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：1つの通信が NAT を通る前後（PAT の例）</h1>
+  <svg width="856" height="300" viewBox="0 0 856 300">
+    <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="5" y="120" width="90" height="56" rx="8" fill="#5b80bf"/><text x="50" y="143" fill="#fff" font-weight="700">PC</text><text x="50" y="160" fill="#fff" font-size="10.5">192.168.1.10</text>
+      <rect x="370" y="110" width="116" height="76" rx="8" fill="#1f3a68"/><text x="428" y="133" fill="#fff" font-weight="700">R1</text><text x="428" y="150" fill="#fff" font-size="10">変換表</text><text x="428" y="166" fill="#fff" font-size="10">G0/0 in｜G0/1 out</text>
+      <rect x="760" y="120" width="90" height="56" rx="8" fill="#b25000"/><text x="805" y="143" fill="#fff" font-weight="700">サーバー</text><text x="805" y="160" fill="#fff" font-size="10.5">198.51.100.7</text>
+      <line x1="95" y1="148" x2="370" y2="148" stroke="#d2d2d7" stroke-width="6"/><line x1="486" y1="148" x2="760" y2="148" stroke="#d2d2d7" stroke-width="6"/>
+      <path d="M100 100 L360 100" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a2)"/>
+      <path d="M496 100 L752 100" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a2)"/>
+      <path d="M752 196 L496 196" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a2)"/>
+      <path d="M360 196 L100 196" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a2)"/>
+      <circle cx="120" cy="70" r="11" fill="#1f3a68"/><text x="120" y="74" fill="#fff" font-weight="700">1</text>
+      <rect x="136" y="44" width="220" height="44" rx="5" fill="#fff" stroke="#5b80bf"/>
+      <text x="246" y="62" fill="#1f3a68">S 192.168.1.10 : 51000</text><text x="246" y="79" fill="#1f3a68">D 198.51.100.7 : 443</text>
+      <circle cx="428" cy="30" r="11" fill="#1f3a68"/><text x="428" y="34" fill="#fff" font-weight="700">2</text>
+      <text x="428" y="56" fill="#1f3a68" font-size="10.5">経路を引く → 出口は outside</text><text x="428" y="72" fill="#1f3a68" font-size="10.5">ACL に合う → 表に1行作る</text>
+      <circle cx="516" cy="70" r="11" fill="#1f3a68"/><text x="516" y="74" fill="#fff" font-weight="700">3</text>
+      <rect x="532" y="44" width="220" height="44" rx="5" fill="#fff" stroke="#b25000"/>
+      <text x="642" y="62" fill="#b25000" font-weight="700">S 203.0.113.5 : 1024</text><text x="642" y="79" fill="#b25000">D 198.51.100.7 : 443</text>
+      <circle cx="736" cy="226" r="11" fill="#1f3a68"/><text x="736" y="230" fill="#fff" font-weight="700">4</text>
+      <rect x="500" y="208" width="220" height="44" rx="5" fill="#fff" stroke="#b25000"/>
+      <text x="610" y="226" fill="#b25000">S 198.51.100.7 : 443</text><text x="610" y="243" fill="#b25000" font-weight="700">D 203.0.113.5 : 1024</text>
+      <circle cx="428" cy="214" r="11" fill="#1f3a68"/><text x="428" y="218" fill="#fff" font-weight="700">5</text>
+      <text x="428" y="240" fill="#1f3a68" font-size="10.5">表を引く（203.0.113.5:1024）</text><text x="428" y="256" fill="#1f3a68" font-size="10.5">→ 宛先を戻してから経路を引く</text>
+      <circle cx="120" cy="226" r="11" fill="#1f3a68"/><text x="120" y="230" fill="#fff" font-weight="700">6</text>
+      <rect x="136" y="208" width="220" height="44" rx="5" fill="#fff" stroke="#5b80bf"/>
+      <text x="246" y="226" fill="#1f3a68">S 198.51.100.7 : 443</text><text x="246" y="243" fill="#1f3a68" font-weight="700">D 192.168.1.10 : 51000</text>
+      <rect x="190" y="268" width="476" height="26" rx="5" fill="#e8eef8"/><text x="428" y="285" fill="#1f3a68">変換表の行：tcp 203.0.113.5:1024 ↔ 192.168.1.10:51000（51000 はほかの PC が使用中だった例）</text>
+    </g>
+  </svg>
+  <div class="point"><b>2 と 5 の順番が逆：</b>行きは「経路 → NAT」、帰りは「NAT → 経路」。だから帰りの経路は<b>変換後の inside local</b> で引く（第3章）。</div>
+</section>
+
+<section class="slide">
+  <h1>outside source NAT：outside local と outside global が違う値になるとき</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="170" viewBox="0 0 410 170">
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="60" width="95" height="46" rx="8" fill="#5b80bf"/><text x="52" y="80" fill="#fff" font-weight="700">PC</text><text x="52" y="96" fill="#fff" font-size="10">10.1.1.10</text>
+          <rect x="160" y="54" width="90" height="58" rx="8" fill="#1f3a68"/><text x="205" y="78" fill="#fff" font-weight="700">R1</text><text x="205" y="96" fill="#fff" font-size="10">in ｜ out</text>
+          <rect x="310" y="60" width="95" height="46" rx="8" fill="#b25000"/><text x="357" y="80" fill="#fff" font-weight="700">相手の会社</text><text x="357" y="96" fill="#fff" font-size="10">10.1.1.20</text>
+          <line x1="100" y1="83" x2="160" y2="83" stroke="#1d1d1f" stroke-width="2"/><line x1="250" y1="83" x2="310" y2="83" stroke="#1d1d1f" stroke-width="2"/>
+          <text x="205" y="22" fill="#b25000" font-weight="700">両側で 10.1.1.0/24 が重なっている</text>
+          <text x="105" y="135" fill="#1f3a68">内側から見た相手＝</text><text x="105" y="152" fill="#1f3a68" font-weight="700">outside local 172.16.1.20</text>
+          <text x="310" y="135" fill="#b25000">相手の本物＝</text><text x="310" y="152" fill="#b25000" font-weight="700">outside global 10.1.1.20</text>
+        </g>
+      </svg>
+<pre class="cli small">ip nat inside source static 10.1.1.10 203.0.113.10
+<b>ip nat outside source static 10.1.1.20 172.16.1.20</b>
+<i>! outside source static 外側の本物 内側で見せる形</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">アドレス</th><th>値</th></tr>
+        <tr><td class="t">inside local</td><td>10.1.1.10</td></tr>
+        <tr><td class="t">inside global</td><td>203.0.113.10</td></tr>
+        <tr><td class="t">outside local</td><td><b>172.16.1.20</b>（PC はこの宛先に送る）</td></tr>
+        <tr><td class="t">outside global</td><td>10.1.1.20</td></tr>
+      </table>
+      <ul class="anno">
+        <li>同じ 10.1.1.0/24 だと、PC は相手を「自分と同じサブネット」と思って ARP してしまう → 相手を<b>別のアドレスに見せる</b></li>
+        <li>R1 は行きで<b>送信元と宛先の両方</b>を変える＝RFC の Twice NAT</li>
+        <li>会社の合併などで起きる。CCNA 4.1 の範囲（inside source）の外の発展</li>
+      </ul>
+      <div class="point warn"><b>書く順番：</b>outside source static は「<b>outside global → outside local</b>」の順（本物を先）。inside source static の「local → global」と逆に見えるので注意。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：4つのアドレスを答える</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題 1</span>PC 10.0.0.5 が R1 経由で 8.8.8.8 の DNS に問い合わせる。R1 は inside source の PAT で、outside の G0/1 のアドレス 198.51.100.2 を使う。R1 の<b>外側</b>で見たパケットの送信元と宛先は、4つのアドレスのどれか。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>送信元は PC（内側のホスト）のもの → <b>inside</b></li>
+        <li>外側の線の上で見る → <b>global</b> → 送信元＝<b>inside global 198.51.100.2</b></li>
+        <li>宛先は DNS（外側のホスト）のもの、外側で見る → <b>outside global 8.8.8.8</b></li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>送信元＝inside global（198.51.100.2）、宛先＝outside global（8.8.8.8）</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題 2</span>次の変換表の 4 つの値を、名前と組み合わせよ。</div>
+<pre class="cli small" style="margin-top:6px">Pro Inside global      Inside local       Outside local      Outside global
+udp 198.51.100.2:5300  10.0.0.5:5300      8.8.8.8:53         8.8.8.8:53</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:40%">198.51.100.2:5300</td><td>inside global（外に見せる PC の形）</td></tr>
+        <tr><td>10.0.0.5:5300</td><td>inside local（PC の本物）</td></tr>
+        <tr><td>8.8.8.8:53（左）</td><td>outside local（内側で見た DNS）</td></tr>
+        <tr><td>8.8.8.8:53（右）</td><td>outside global（DNS の本物）</td></tr>
+      </table>
+      <div class="point warn"><b>読み違えやすい所：</b>列は<b>左から global → local</b>。ポート 5300 が変わっていないのは、PAT が<b>元のポートをそのまま使えた</b>から（第2章）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
   <h1>NAT の種類と設定</h1>
-  <p>1対1で固定するスタティック、プールから貸すダイナミック、ポート番号で多数をまとめる PAT。</p>
+  <p>1対1で固定するスタティック、プールから貸すダイナミック、ポート番号で多数をまとめる PAT。設定と show ip nat の読み方。</p>
   <div class="foot"><span>CCNA #16 NAT と NTP</span><span>4.1</span></div>
 </section>
 
@@ -291,7 +524,7 @@ interface GigabitEthernet0/1
       <ul class="anno"><li><b>1つの正規アドレス</b>を多数で共有</li><li>TCP・UDP の<b>ポート番号</b>で見分ける</li><li>RFC 3022 では NAPT と呼ぶ</li></ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-addr-consv.html">IOS XE「Configuring NAT for IP Address Conservation」</a>Types of NAT（Static … one-to-one … Dynamic … from a pool … Overloading … many to one … by using different ports）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3022">RFC 3022</a>（Basic NAT と NAPT）。図はClaudeが作った例</div>
+  <div class="point"><b>選び方：</b>外から始まる通信を受けるサーバー → スタティック。社員の PC をまとめて外へ出す → PAT。ダイナミック NAT（1対1）は、正規アドレスが十分あるときだけ。</div>
 </section>
 
 <section class="slide">
@@ -314,12 +547,47 @@ Pro Inside global      Inside local       Outside local      Outside global
         <li><b>Pro が「---」</b>の行がスタティック。通信がなくても<b>いつも出る</b></li>
         <li>外のホストは 203.0.113.20 宛てに送れば、R1 が宛先を 192.168.1.20 に戻す＝<b>外から始められる</b></li>
         <li>ダイナミックや PAT は、内側が通信を始めるまで行がないので、外からは始められない</li>
+        <li>203.0.113.20 は outside のサブネットのアドレスでよい。R1 がそのアドレスの ARP に答える</li>
       </ul>
       <div class="point warn"><b>順番のひっかけ：</b><code>static 203.0.113.20 192.168.1.20</code> と逆に書くと、203.0.113.20 を内側のホストとして扱ってしまう。</div>
       <div class="ex"><span class="lbl">例</span>メールサーバー・Web サーバーを外に公開するときに使う</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-addr-consv.html">IOS XE「Configuring NAT for IP Address Conservation」</a>Configuring Static Translation of Inside Source Addresses（ip nat inside source static local-ip global-ip … useful when a host on the inside must be accessible by a fixed address from the outside）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/13772-12.html">Doc 13772</a>（permanent entry … enables both inside and outside hosts to initiate a connection）</div>
+</section>
+
+<section class="slide">
+  <h1>スタティック PAT（ポートフォワード）：1つのアドレスでサーバーを何台も公開する</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! 203.0.113.5 の 80 番 → Web サーバー 192.168.1.20 の 80 番</i>
+ip nat inside source static <b>tcp</b> 192.168.1.20 <b>80</b> 203.0.113.5 <b>80</b>
+<i>! 203.0.113.5 の 25 番 → メールサーバー 192.168.1.21 の 25 番</i>
+ip nat inside source static <b>tcp</b> 192.168.1.21 <b>25</b> 203.0.113.5 <b>25</b>
+<i>! 203.0.113.5 の 8080 番 → 管理画面 192.168.1.22 の 80 番</i>
+ip nat inside source static <b>tcp</b> 192.168.1.22 <b>80</b> 203.0.113.5 <b>8080</b>
+
+R1#<b>show ip nat translations</b>
+Pro Inside global      Inside local       Outside local      Outside global
+tcp 203.0.113.5:80     192.168.1.20:80    ---                ---
+tcp 203.0.113.5:25     192.168.1.21:25    ---                ---
+tcp 203.0.113.5:8080   192.168.1.22:80    ---                ---</pre>
+      <div class="formula" style="font-size:15px">static {tcp|udp} <b>local-ip local-port</b> <b>global-ip global-port</b></div>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>アドレスだけでなく<b>ポートまで</b>固定で対応させる。Pro の列が tcp／udp になる</li>
+        <li>外から <b>203.0.113.5:8080</b> へ来た通信は 192.168.1.22:80 へ届く</li>
+        <li>正規アドレスが<b>1つしかない</b>小さな拠点で、サーバーを公開するときに使う</li>
+        <li>社員の PC は同じアドレスで PAT（overload）して外へ出られる</li>
+      </ul>
+      <table class="mx" style="margin-top:6px">
+        <tr><th></th><th>スタティック NAT</th><th>スタティック PAT</th></tr>
+        <tr><td class="t">対応</td><td>アドレス 1対1</td><td>アドレス＋ポート 1対1</td></tr>
+        <tr><td class="t">公開できる数</td><td>正規アドレスの数</td><td>ポートの数</td></tr>
+        <tr><td class="t">Pro の列</td><td>---</td><td>tcp／udp</td></tr>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -336,6 +604,7 @@ R1(config)#<b>ip nat inside source list 1 pool POOL1</b></pre>
         <tr><td style="width:30%">ip nat pool</td><td>名前・<b>最初 最後</b>・netmask か prefix-length（どちらか）</td></tr>
         <tr><td>access-list</td><td>パケットを止めるためでなく<b>変換する相手を選ぶ</b>。最後に暗黙の deny</td></tr>
         <tr><td>list N pool 名</td><td>「ACL N に合った送信元を、プールのアドレスに変える」</td></tr>
+        <tr><td>prefix-length</td><td><code>... 203.0.113.14 prefix-length 24</code> と書いてもよい</td></tr>
       </table>
     </div>
     <div>
@@ -348,21 +617,46 @@ R1(config)#<b>ip nat inside source list 1 pool POOL1</b></pre>
       <div class="point warn"><b>ACL のひっかけ：</b>permit に入らない送信元は変換されない。Cisco は広すぎる ACL（permit any など）を NAT に使わないよう注意している。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-addr-consv.html">IOS XE「Configuring NAT for IP Address Conservation」</a>Configuring Dynamic Translation of Inside Source Addresses（ip nat pool name start-ip end-ip { netmask | prefix-length }／The access list must permit only those addresses that are to be translated … implicit "deny all"）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/13772-12.html">Doc 13772</a>（translation table … initially empty）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：プールが 5 個で、6 台目の PC が外へ出ようとしたら</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>前のページの設定（POOL1 = 203.0.113.10〜.14、overload なし）。PC1〜PC5 が通信中のまま、PC6（192.168.1.16）が Web を見ようとした。どうなるか。また、どう直すか。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>PC1〜PC5 が .10〜.14 を<b>1つずつ</b>使っている（1対1）</li>
+        <li>PC6 のパケットは ACL 1 に合う → プールから空きを探す → <b>空きがない</b></li>
+        <li>変換できないパケットは<b>捨てられる</b>。statistics の pool の <b>misses</b> が増える</li>
+        <li>PC1 の行がタイムアウトで消えれば、そのアドレスが空いて PC6 も出られる</li>
+      </ol>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">答え</span>PC6 は外へ出られない（プールの枯渇）。</div>
+      <div class="cap" style="margin-top:8px">直し方は3つ</div>
+      <table class="mini">
+        <tr><td style="width:40%"><b>overload を足す</b></td><td><code>ip nat inside source list 1 pool POOL1 overload</code> → 5 個のアドレスをポートで共有</td></tr>
+        <tr><td>プールを広げる</td><td>正規アドレスが買えるなら。現実には難しい</td></tr>
+        <tr><td>タイムアウトを短く</td><td><code>ip nat translation timeout</code> を小さく。根本の解決ではない</td></tr>
+      </table>
+      <div class="point"><b>覚える：</b>overload なしのダイナミック NAT で、同時に外へ出られる台数 ＝ <b>プールのアドレスの数</b>。</div>
+      <div class="point warn"><b>Cisco のチェックリスト：</b>プールの数の確認が要るのは<b>overload でないときだけ</b>。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>PAT：overload を付けると、1つのアドレスを多数で共有する</h1>
   <div class="cols wide-r">
     <div>
-      <div class="cap">変換表（Claudeが作った例）</div>
+      <div class="cap">変換表の例</div>
       <table class="mx">
         <tr><th>Inside local</th><th>Inside global</th></tr>
-        <tr><td class="t">192.168.1.10:51000</td><td>203.0.113.5:<b>1024</b></td></tr>
-        <tr><td class="t">192.168.1.11:51000</td><td>203.0.113.5:<b>1025</b></td></tr>
-        <tr><td class="t">192.168.1.12:49152</td><td>203.0.113.5:<b>1026</b></td></tr>
+        <tr><td class="t">192.168.1.10:51000</td><td>203.0.113.5:<b>51000</b></td></tr>
+        <tr><td class="t">192.168.1.11:51000</td><td>203.0.113.5:<b>1024</b></td></tr>
+        <tr><td class="t">192.168.1.12:49152</td><td>203.0.113.5:<b>49152</b></td></tr>
       </table>
-      <div class="ex" style="margin-top:8px"><span class="lbl">要</span>返事の宛先ポート（1024 など）で、どの PC に戻すかを決める</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">要</span>返事の宛先ポート（51000・1024 など）で、どの PC に戻すかを決める。2台目は 51000 がふさがっていたので別のポートになった</div>
     </div>
     <div>
       <div class="cap">書き方は2つ</div>
@@ -374,112 +668,732 @@ ip nat pool ONE 203.0.113.5 203.0.113.5 netmask 255.255.255.0
 ip nat inside source list 1 <span class="hl">pool ONE overload</span></pre>
       <ul class="anno">
         <li>overload がなければ1対1のダイナミック NAT</li>
-        <li>多数のホストを外へ出す設定＝PAT。変換表の行は<b>アドレス:ポート</b>の形になる（extended エントリー）</li>
-        <li>list の後ろが「interface 名」か「pool 名」かの違い</li>
+        <li>変換表の行は<b>アドレス:ポート</b>の形になる（extended エントリー）</li>
+        <li>A は DHCP で outside のアドレスが変わっても追いかける。家庭や小さな拠点の定番</li>
+        <li>PAT で変換できるのは <b>TCP・UDP・ICMP</b> など、ポートや ID のあるプロトコル</li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-addr-consv.html">IOS XE「Configuring NAT for IP Address Conservation」</a>Overloading of Inside Global Addresses（the TCP or UDP port numbers of each inside host distinguish between local addresses … extended entry）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/13772-12.html">Doc 13772</a>（ip nat inside source list 7 interface serial 0 overload／the NAT pool ovrld only has a range of one address）</div>
 </section>
 
 <section class="slide">
-  <h1>確かめる：show ip nat translations と show ip nat statistics</h1>
+  <h1>PAT のポートの選び方：元のポート → 同じ範囲の空き → 次のアドレス</h1>
   <div class="cols">
+    <div>
+      <svg width="410" height="200" viewBox="0 0 410 200">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="10" y="10" width="390" height="34" rx="6" fill="#1f3a68"/><text x="205" y="32" fill="#fff" font-weight="700">内側から来た送信元ポート p</text>
+          <path d="M205 44 L205 60" stroke="#1d1d1f" stroke-width="2"/>
+          <rect x="10" y="60" width="390" height="34" rx="6" fill="#2f5596"/><text x="205" y="82" fill="#fff">① inside global の p が空き → <tspan font-weight="700">p をそのまま使う</tspan></text>
+          <path d="M205 94 L205 110" stroke="#1d1d1f" stroke-width="2"/>
+          <rect x="10" y="110" width="390" height="34" rx="6" fill="#5b80bf"/><text x="205" y="132" fill="#fff">② ふさがっている → p と<tspan font-weight="700">同じ範囲の先頭から</tspan>空きを探す</text>
+          <path d="M205 144 L205 160" stroke="#1d1d1f" stroke-width="2"/>
+          <rect x="10" y="160" width="390" height="34" rx="6" fill="#c9daf2"/><text x="205" y="182" fill="#1f3a68">③ 範囲に空きがない → プールの<tspan font-weight="700">次のアドレス</tspan>。なければ捨てる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">IOS の PAT が分ける3つの範囲（TCP・UDP）</div>
+      <table class="mx">
+        <tr><th style="width:36%">範囲</th><th>どんなポートか</th></tr>
+        <tr><td class="t">0〜511</td><td>古くからのよく知られたポート</td></tr>
+        <tr><td class="t">512〜1023</td><td>残りのよく知られたポート</td></tr>
+        <tr><td class="t">1024〜65535</td><td>ふつうのクライアントが使う範囲</td></tr>
+      </table>
+      <ul class="anno">
+        <li>ICMP はポートの代わりに <b>Query ID</b> を同じように割り当てる</li>
+        <li>範囲を分けるのは、特権ポートからの通信を特権ポートのままにするため</li>
+        <li>1つの global アドレスで使えるのは、プロトコルごとにこのポートの数まで</li>
+      </ul>
+      <div class="point warn"><b>思い込み：</b>「PAT は必ずポートを変える」は誤り。空いていれば<b>元のポートのまま</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：PAT のポートの割り当て</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span><code>ip nat inside source list 1 interface g0/1 overload</code>（g0/1 は 203.0.113.5）。変換表は空。次の順に通信が始まった。それぞれの inside global を答えよ（使われていないポートはすべて空いているものとする）。</div>
+      <table class="mx" style="margin-top:6px">
+        <tr><th>#</th><th>送信元（inside local）</th><th>宛先</th></tr>
+        <tr><td class="t">A</td><td>192.168.1.10:<b>51000</b></td><td>TCP 443</td></tr>
+        <tr><td class="t">B</td><td>192.168.1.11:<b>51000</b></td><td>TCP 443</td></tr>
+        <tr><td class="t">C</td><td>192.168.1.12:<b>123</b></td><td>UDP 123（NTP）</td></tr>
+        <tr><td class="t">D</td><td>192.168.1.13:<b>123</b></td><td>UDP 123（NTP）</td></tr>
+        <tr><td class="t">E</td><td>192.168.1.14:<b>51000</b></td><td>UDP 53</td></tr>
+      </table>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>A：TCP 51000 は空き → <b>203.0.113.5:51000</b></li>
+        <li>B：TCP 51000 はふさがり → 1024〜65535 の先頭から探す → <b>203.0.113.5:1024</b></li>
+        <li>C：UDP 123 は空き → <b>203.0.113.5:123</b></li>
+        <li>D：UDP 123 はふさがり → 123 は <b>0〜511</b> の範囲 → その範囲の先頭から見て<b>最初の空き</b>（1024 以上にはならない）</li>
+        <li>E：<b>UDP</b> の 51000 はまだ空き（A・B は TCP）→ <b>203.0.113.5:51000</b></li>
+      </ol>
+      <div class="point warn"><b>ポイント：</b>ポートの空きは <b>TCP と UDP で別</b>に数える。範囲をまたいで探さない（D は 1024 にならない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip nat translations を読む：1行ずつ、どの種類の変換かを当てる</h1>
+  <div class="cols wide-l">
     <div>
 <pre class="cli small">R1#<b>show ip nat translations</b>
 Pro Inside global      Inside local       Outside local      Outside global
-tcp <span class="hl">203.0.113.5:1024</span>   <span class="hl">192.168.1.10:51000</span> 198.51.100.7:443   198.51.100.7:443
---- 203.0.113.20       192.168.1.20       ---                ---
-
-R1#<b>show ip nat statistics</b>
-Total active translations: 2 (1 static, 1 dynamic; 1 extended)
-Outside interfaces:
-  GigabitEthernet0/1
-Inside interfaces:
-  GigabitEthernet0/0
-Hits: 120  Misses: 0
-Dynamic mappings:
--- Inside Source
-[Id: 1] access-list 1 interface GigabitEthernet0/1 refcount 1</pre>
+<span class="hl">①</span>--- 203.0.113.20       192.168.1.20       ---                ---
+<span class="hl">②</span>tcp 203.0.113.5:80     192.168.1.21:80    ---                ---
+<span class="hl">③</span>tcp 203.0.113.5:51000  192.168.1.10:51000 198.51.100.7:443   198.51.100.7:443
+<span class="hl">④</span>tcp 203.0.113.5:1024   192.168.1.11:51000 198.51.100.7:443   198.51.100.7:443
+<span class="hl">⑤</span>udp 203.0.113.5:5300   192.168.1.12:5300  8.8.8.8:53         8.8.8.8:53
+<span class="hl">⑥</span>--- 203.0.113.11       192.168.1.30       ---                ---
+Total number of translations: 6</pre>
+      <div class="point"><b>読む順番：</b>① Pro（--- か tcp／udp）→ ② Outside の列が --- か → ③ ポートがあるか。この3つで種類が決まる。</div>
     </div>
     <div>
+      <table class="mini">
+        <tr><th style="width:12%">行</th><th>種類と読み方</th></tr>
+        <tr><td>①</td><td><b>スタティック NAT</b>（設定の行。Outside が ---）</td></tr>
+        <tr><td>②</td><td><b>スタティック PAT</b>（ポートつき・Outside が ---）</td></tr>
+        <tr><td>③</td><td><b>PAT</b> の通信中の行。元のポートのまま</td></tr>
+        <tr><td>④</td><td>PAT。ポートが 1024 に変わった</td></tr>
+        <tr><td>⑤</td><td>PAT。DNS（UDP 53）への問い合わせ</td></tr>
+        <tr><td>⑥</td><td><b>ダイナミック NAT</b> の1対1（またはスタティック。設定と見比べる）</td></tr>
+      </table>
       <ul class="anno">
-        <li><b>列の順番</b>：Inside global が<b>先</b>、Inside local が次。左から「外に見せる形 → 内側の実アドレス」</li>
-        <li>1行目：192.168.1.10 が 203.0.113.5 になり、198.51.100.7 の <b>443（HTTPS）</b>と通信中</li>
-        <li>2行目：Pro が --- ＝スタティック</li>
-        <li>statistics：<b>inside と outside のインタフェース</b>、変換の数（extended＝PAT）、使っている規則（list と interface／pool）が一目でわかる</li>
+        <li>行の先頭の ①〜⑥ は説明のための番号。実際の出力にはない</li>
+        <li>Outside が --- の行は、相手を決めずに作られた<b>土台の行</b>（Cisco は simple entry と呼ぶ）。通信が始まると相手つきの extended の行が増える</li>
       </ul>
-      <div class="point"><b>使い分け：</b>「だれがどう変換されたか」は translations、「設定の向きと数」は statistics。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/4606-8.html">Cisco「NAT: Local and Global Definitions」</a>（show ip nat translations の列）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-9300-series-switches/217419-configure-and-verify-nat-on-catalyst-900.html">Cisco「Configure and Verify NAT on Catalyst 9000 Switches」</a>（show ip nat statistics の出力）。出力はその形式にそろえてClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>変換されないときの確かめ方と、変換が消えるまでの時間</h1>
+  <h1>show ip nat statistics を読む：向き・数・プールの減り方</h1>
   <div class="cols">
     <div>
-      <div class="cap">上から順に確かめる</div>
-      <table class="mx">
-        <tr><th style="width:8%">#</th><th>見るところ</th><th style="width:38%">コマンド</th></tr>
-        <tr><td class="t">1</td><td style="text-align:left">inside と outside が<b>両方</b>、正しい向きで付いているか</td><td>show ip nat statistics</td></tr>
-        <tr><td class="t">2</td><td style="text-align:left">ACL が変換したい送信元を <b>permit</b> しているか</td><td>show access-lists</td></tr>
-        <tr><td class="t">3</td><td style="text-align:left">list の番号・pool の名前が、作ったものと合っているか</td><td>show running-config</td></tr>
-        <tr><td class="t">4</td><td style="text-align:left">overload なしで、プールが足りていないか</td><td>show ip nat translations</td></tr>
-        <tr><td class="t">5</td><td style="text-align:left">外へ出る経路（デフォルトルート）があるか</td><td>show ip route</td></tr>
+<pre class="cli small">R1#<b>show ip nat statistics</b>
+Total active translations: 5 (0 static, 5 dynamic; 0 extended)
+Outside interfaces:
+  <span class="hl">GigabitEthernet0/1</span>
+Inside interfaces:
+  <span class="hl">GigabitEthernet0/0</span>
+Hits: 1350  Misses: 12
+Expired translations: 7
+Dynamic mappings:
+-- Inside Source
+access-list 1 pool POOL1 refcount 5
+ pool POOL1: netmask 255.255.255.0
+        start 203.0.113.10 end 203.0.113.14
+        type generic, total addresses 5, <span class="hl">allocated 5 (100%), misses 3</span></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:34%">行</th><th>意味</th></tr>
+        <tr><td>Total active</td><td>今ある変換の数。static／dynamic と、うち extended（ポートつき）</td></tr>
+        <tr><td>Outside／Inside</td><td><b>ip nat outside／inside</b> を付けたインタフェース。向きの確かめ</td></tr>
+        <tr><td>Hits</td><td>表を引いて<b>行が見つかった</b>回数</td></tr>
+        <tr><td>Misses</td><td>行がなく、<b>新しく作ろうとした</b>回数</td></tr>
+        <tr><td>Expired</td><td>起動してからタイムアウトで消えた数</td></tr>
+        <tr><td>access-list … pool</td><td>どの ACL をどのプールに結んだか。refcount＝使っている行の数</td></tr>
+        <tr><td>allocated／misses</td><td>プールの使用数と、<b>割り当てに失敗</b>した数</td></tr>
+      </table>
+      <div class="point warn"><b>この出力の読み：</b>allocated 5 (100%) で misses 3 → <b>プールが枯渇</b>して3回変換できなかった。overload を足すか、プールを増やす。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>もっと詳しく見る・消す：verbose と clear ip nat translation</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1#<b>show ip nat translations verbose</b>
+Pro Inside global   Inside local   Outside local  Outside global
+--- 203.0.113.11    192.168.1.30   ---            ---
+    create <span class="hl">00:05:59</span>, use <span class="hl">00:03:39</span>, left <span class="hl">23:56:20</span>,
+    Map-Id(In): 1, flags: none, use_count: 0</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:24%">create</td><td>行ができてからの時間</td></tr>
+        <tr><td>use</td><td>最後に使われてからの時間</td></tr>
+        <tr><td>left</td><td>あと何で消えるか（24 時間から減る）</td></tr>
+        <tr><td>flags</td><td>static・extended などの印</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">タイムアウトの初期値</div>
-      <table class="mini">
-        <tr><td style="width:48%">ip nat translation timeout</td><td><b>24 時間</b>（86400 秒）</td></tr>
-        <tr><td>ip nat translation udp-timeout</td><td>300 秒</td></tr>
-        <tr><td>スタティックの行</td><td>タイムアウトで<b>消えない</b>（設定がある間ずっと）</td></tr>
-      </table>
-      <div class="point" style="margin-top:8px"><b>なぜ大事か：</b>ダイナミック NAT（1対1）では、使い終わった行が残っている間、そのアドレスはプールに戻らない。</div>
+      <div class="cap">変換を消す（タイムアウトを待たない）</div>
+<pre class="cli small"><i>! ダイナミックの行を全部消す</i>
+R1#<b>clear ip nat translation *</b>
+<i>! 1行だけ（global → local の順）</i>
+R1#<b>clear ip nat translation inside</b>
+      <b>203.0.113.11 192.168.1.30</b>
+<i>! Hits・Misses などを 0 に戻す</i>
+R1#<b>clear ip nat statistics</b></pre>
+      <ul class="anno">
+        <li>プールや ACL を変えたあとは、<b>古い行が残る</b>と新しい設定が効かない → clear してから試す</li>
+        <li>スタティックの行は clear では消えない（設定から作られる）</li>
+        <li>トラブルでは「clear statistics → 通信を流す → Hits が増えるか」を見る</li>
+      </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-addr-consv.html">IOS XE「Configuring NAT for IP Address Conservation」</a>Configuring Address Translation Timeouts（The default timeout is 24 hours … udp-timeout … The default is 300 seconds）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/13772-12.html">Doc 13772</a>（static … permanent entry in the NAT table as long as the configuration is present）。確かめる順番はClaudeがまとめた</div>
+</section>
+
+<section class="slide">
+  <h1>設定例：小さな拠点 ― PC は PAT で外へ、Web サーバーだけ公開</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="120" viewBox="0 0 410 120">
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="10" width="110" height="34" rx="6" fill="#5b80bf"/><text x="60" y="31" fill="#fff">PC 192.168.1.0/24</text>
+          <rect x="5" y="66" width="110" height="34" rx="6" fill="#5b80bf"/><text x="60" y="87" fill="#fff">Web 192.168.1.20</text>
+          <rect x="160" y="34" width="90" height="46" rx="8" fill="#1f3a68"/><text x="205" y="55" fill="#fff" font-weight="700">R1</text><text x="205" y="71" fill="#fff" font-size="10">g0/0 in｜g0/1 out</text>
+          <ellipse cx="345" cy="57" rx="58" ry="34" fill="#fff4e8" stroke="#b25000"/><text x="345" y="54" fill="#b25000">ISP</text><text x="345" y="70" fill="#b25000" font-size="10">203.0.113.5/29</text>
+          <line x1="115" y1="27" x2="160" y2="50" stroke="#1d1d1f"/><line x1="115" y1="83" x2="160" y2="64" stroke="#1d1d1f"/><line x1="250" y1="57" x2="287" y2="57" stroke="#1d1d1f" stroke-width="2"/>
+        </g>
+      </svg>
+<pre class="cli small">interface g0/0
+ ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+interface g0/1
+ ip address 203.0.113.5 255.255.255.248
+ ip nat outside
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 interface g0/1 overload
+ip nat inside source static 192.168.1.20 203.0.113.6</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>inside／outside を付ける</li>
+        <li>外への<b>デフォルトルート</b>（NAT の前に経路を引くので必須）</li>
+        <li>ACL 1 で変換する送信元（社内 /24）を選ぶ</li>
+        <li>PAT：g0/1 のアドレス 203.0.113.5 を共有</li>
+        <li>スタティック：Web は 203.0.113.6 で公開。外から始められる</li>
+      </ol>
+      <div class="point"><b>どちらが勝つか：</b>192.168.1.20 は ACL 1 にも合うが、<b>スタティックの行が先に使われる</b>。Web サーバーから外へ出る通信も 203.0.113.6 になる。</div>
+      <div class="point warn"><b>忘れがち：</b>外から Web へ入れるようにしても、outside の ACL で TCP 80／443 を許可しないと届かない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>比べる：4つの NAT の設定と動き</h1>
+  <table class="mx">
+    <tr><th style="width:15%"></th><th>スタティック NAT</th><th>スタティック PAT</th><th>ダイナミック NAT</th><th>PAT（overload）</th></tr>
+    <tr><td class="t">対応</td><td>1対1・固定</td><td>アドレス＋ポートで1対1</td><td>1対1・プールから</td><td><b>多対1</b>・ポートで区別</td></tr>
+    <tr><td class="t">設定</td><td style="font-size:11.5px">static 内 外</td><td style="font-size:11.5px">static tcp 内 内ポート 外 外ポート</td><td style="font-size:11.5px">pool＋ACL＋list N pool 名</td><td style="font-size:11.5px">list N interface 名／pool 名 <b>overload</b></td></tr>
+    <tr><td class="t">表に載る時</td><td>設定した時から</td><td>設定した時から</td><td>内側が始めた時</td><td>内側が始めた時</td></tr>
+    <tr><td class="t">外から始める</td><td><b>できる</b></td><td><b>できる</b>（そのポートだけ）</td><td>できない</td><td>できない</td></tr>
+    <tr><td class="t">同時に出られる数</td><td>設定した台数</td><td>設定した組の数</td><td>プールの数</td><td>アドレス×ポートの数</td></tr>
+    <tr><td class="t">Pro の列</td><td>---</td><td>tcp／udp</td><td>---（土台の行）</td><td>tcp／udp／icmp</td></tr>
+    <tr><td class="t">使う場面</td><td>サーバーの公開</td><td>アドレス1つでの公開</td><td>アドレスが十分ある時</td><td>社内 PC のインターネット接続</td></tr>
+  </table>
+  <div class="point"><b>RFC の言葉では：</b>スタティック NAT・ダイナミック NAT＝Basic NAT、PAT とスタティック PAT＝NAPT。</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第3章</div>
-  <h1>NTP</h1>
-  <p>正確な時計から段々に時刻を受け渡し、ネットワークの全機器の時計をそろえる。</p>
+  <h1>NAT の処理順とトラブル</h1>
+  <p>行きは「経路 → NAT」、帰りは「NAT → 経路」。この順番が分かると、ACL と経路の書き方、変換されない原因が読める。</p>
+  <div class="foot"><span>CCNA #16 NAT と NTP</span><span>4.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>NAT の処理順：ルーティングの前か後か</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">inside → outside（行き）</div>
+      <table class="mini">
+        <tr><td style="width:10%">1</td><td>（IPsec なら）入力 ACL を確かめる・復号</td></tr>
+        <tr><td>2</td><td><b>入力 ACL</b>（inside の in）</td></tr>
+        <tr><td>3</td><td>入力の帯域制限・アカウンティング・Web キャッシュへの転送</td></tr>
+        <tr><td>4</td><td>ポリシールーティング</td></tr>
+        <tr><td>5</td><td><b>ルーティング</b>（宛先＝outside global で引く）</td></tr>
+        <tr><td>6</td><td class="hl">NAT inside → outside（local → global）</td></tr>
+        <tr><td>7</td><td>crypto マップ・<b>出力 ACL</b>（outside の out）</td></tr>
+        <tr><td>8</td><td>CBAC・TCP intercept・暗号化・キュー</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">outside → inside（帰り）</div>
+      <table class="mini">
+        <tr><td style="width:10%">1</td><td>（IPsec なら）入力 ACL を確かめる・復号</td></tr>
+        <tr><td>2</td><td><b>入力 ACL</b>（outside の in）← まだ global</td></tr>
+        <tr><td>3</td><td>入力の帯域制限・アカウンティング・Web キャッシュへの転送</td></tr>
+        <tr><td>4</td><td class="hl">NAT outside → inside（global → local）</td></tr>
+        <tr><td>5</td><td>ポリシールーティング</td></tr>
+        <tr><td>6</td><td><b>ルーティング</b>（宛先＝inside local で引く）</td></tr>
+        <tr><td>7</td><td>crypto マップ・<b>出力 ACL</b>（inside の out）</td></tr>
+        <tr><td>8</td><td>CBAC・TCP intercept・暗号化・キュー</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="point"><b>芯：</b>入力 ACL は<b>いつも NAT の前</b>、出力 ACL は<b>いつも NAT の後</b>。ルーティングは、行きは NAT の前、帰りは NAT の後。</div>
+</section>
+
+<section class="slide">
+  <h1>処理順から分かること：経路と ACL はどのアドレスで書くか</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="10" width="120" height="30" rx="5" fill="#5b80bf"/><text x="65" y="30" fill="#fff">入力 ACL（in）</text>
+          <rect x="145" y="10" width="110" height="30" rx="5" fill="#1f3a68"/><text x="200" y="30" fill="#fff">ルーティング</text>
+          <rect x="275" y="10" width="130" height="30" rx="5" fill="#b25000"/><text x="340" y="30" fill="#fff">NAT（local→global）</text>
+          <path d="M125 25 L143 25" stroke="#1d1d1f" marker-end="url(#a3)"/><path d="M255 25 L273 25" stroke="#1d1d1f" marker-end="url(#a3)"/>
+          <text x="205" y="58" fill="#1f3a68" font-weight="700">行き：経路は外の宛先で引けばよい</text>
+          <rect x="5" y="80" width="120" height="30" rx="5" fill="#5b80bf"/><text x="65" y="100" fill="#fff">入力 ACL（in）</text>
+          <rect x="145" y="80" width="110" height="30" rx="5" fill="#b25000"/><text x="200" y="100" fill="#fff">NAT（global→local）</text>
+          <rect x="275" y="80" width="130" height="30" rx="5" fill="#1f3a68"/><text x="340" y="100" fill="#fff">ルーティング</text>
+          <path d="M125 95 L143 95" stroke="#1d1d1f" marker-end="url(#a3)"/><path d="M255 95 L273 95" stroke="#1d1d1f" marker-end="url(#a3)"/>
+          <text x="205" y="132" fill="#b25000" font-weight="700">帰り：inside local への経路が要る</text>
+        </g>
+      </svg>
+      <table class="mini">
+        <tr><th style="width:44%">場所</th><th>そこで見えるアドレス</th></tr>
+        <tr><td>inside の in の ACL</td><td>送信元＝<b>inside local</b></td></tr>
+        <tr><td>outside の out の ACL</td><td>送信元＝<b>inside global</b>（変換後）</td></tr>
+        <tr><td>outside の in の ACL</td><td>宛先＝<b>inside global</b>（変換前）</td></tr>
+        <tr><td>inside の out の ACL</td><td>宛先＝<b>inside local</b>（変換後）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>Web サーバー 192.168.1.20 を static で 203.0.113.6 に公開した。outside（g0/1）の in に ACL を付けて、外から Web（TCP 80）だけ通したい。ACL の宛先はどちらで書くか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>outside の in の ACL は、処理順で <b>NAT より前</b></li>
+        <li>その時点の宛先はまだ <b>203.0.113.6</b>（inside global）</li>
+      </ol>
+<pre class="cli small">ip access-list extended FROM-NET
+ permit tcp any host <b>203.0.113.6</b> eq 80
+interface g0/1
+ ip access-group FROM-NET in</pre>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>inside global（203.0.113.6）で書く。192.168.1.20 で書くと一致しない。</div>
+      <div class="point warn"><b>経路：</b>R1 に 192.168.1.20 への経路（直結など）がないと、戻したあとに届けられない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>変換が消えるまでの時間：タイムアウト</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IOS XE の NAT の手引きにある値</div>
+      <table class="mini">
+        <tr><th style="width:52%">コマンド</th><th>初期値・意味</th></tr>
+        <tr><td>ip nat translation timeout 秒</td><td><b>24 時間</b>（86400 秒）。PAT でない行と、半分の行（half-entry）にも効く</td></tr>
+        <tr><td>ip nat translation udp-timeout 秒</td><td><b>300 秒</b></td></tr>
+        <tr><td>ip nat translation tcp-timeout 秒</td><td><b>7440 秒</b>（2 時間 4 分）</td></tr>
+        <tr><td>ip nat translation dns-timeout 秒</td><td>DNS の行だけ短くできる</td></tr>
+        <tr><td>ip nat translation finrst-timeout 秒</td><td>両方の FIN か RST を見た後</td></tr>
+        <tr><td>ip nat translation syn-timeout 秒</td><td>SYN だけ見た状態。SYN-ACK で TCP の値へ</td></tr>
+        <tr><td>ip nat translation icmp-timeout 秒</td><td>ICMP（ping など）の行</td></tr>
+        <tr><td>スタティックの行</td><td>タイムアウトで<b>消えない</b>（設定がある間ずっと）</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>udp・tcp の初期値は、全体の <code>ip nat translation timeout</code> を<b>設定していないとき</b>だけ使われる</li>
+        <li>古い IOS の FAQ：TCP は 3-way ハンドシェイクが済むと 24 時間、途中までや FIN・RST の後は 60 秒</li>
+        <li>RFC 5382：TCP の確立した通信は <b>2 時間 4 分以上</b>残すこと → 7440 秒はこれと同じ</li>
+        <li>RFC 4787：UDP は <b>2 分以上</b>、5 分以上がよい → 300 秒はこれと同じ</li>
+      </ul>
+      <div class="point"><b>なぜ大事か：</b>ダイナミック NAT（1対1）では、使い終わった行が残っている間、そのアドレスは<b>プールに戻らない</b>。PAT ではポートが戻らない。</div>
+      <div class="point warn"><b>短すぎると：</b>長く黙っている通信（SSH・VPN など）の行が消え、返事が戻らなくなる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：症状 → 見る show → 原因 → 直し方</h1>
+  <table class="mx">
+    <tr><th style="width:21%">症状</th><th style="width:23%">見る show</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">変換表に<b>何も出ない</b></td><td>show ip nat statistics</td><td style="text-align:left">ip nat inside／outside の<b>付け忘れ・逆</b></td><td style="text-align:left">LAN 側に inside、WAN 側に outside</td></tr>
+    <tr><td style="text-align:left">一部の PC だけ出られない</td><td>show access-lists</td><td style="text-align:left">NAT の <b>ACL</b> がその送信元を permit していない（暗黙の deny）</td><td style="text-align:left">ACL にそのサブネットを足す</td></tr>
+    <tr><td style="text-align:left">何台かは出られ、残りが出られない</td><td>show ip nat statistics（allocated・misses）</td><td style="text-align:left"><b>プールの枯渇</b>（overload なし）</td><td style="text-align:left">overload を付ける・プールを広げる</td></tr>
+    <tr><td style="text-align:left">設定したのに変換が起きない</td><td>show running-config | include ip nat</td><td style="text-align:left">list の番号・pool の名前の<b>書き違い</b></td><td style="text-align:left">名前と番号をそろえる</td></tr>
+    <tr><td style="text-align:left">行は出るが返事が来ない</td><td>show ip route（相手側も）</td><td style="text-align:left">相手が inside global への<b>経路を持たない</b>／R1 に inside local への経路がない</td><td style="text-align:left">経路を足す</td></tr>
+    <tr><td style="text-align:left">Hits が増えない</td><td>clear ip nat statistics → 通信 → show</td><td style="text-align:left">パケットが NAT のルールに合っていない</td><td style="text-align:left">ACL・インタフェースを見直す</td></tr>
+    <tr><td style="text-align:left">外から公開サーバーに入れない</td><td>show ip nat translations／show access-lists</td><td style="text-align:left">static がない・outside の in の ACL が global で書かれていない</td><td style="text-align:left">static を足す・ACL を inside global で書く</td></tr>
+    <tr><td style="text-align:left">変換は正しいのに通じない</td><td>show interfaces・show arp</td><td style="text-align:left">L2・L3 の問題、途中のフィルター</td><td style="text-align:left">NAT の外を順に調べる</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>切り分けフロー：PC が外へ出られない</h1>
+  <svg width="856" height="330" viewBox="0 0 856 330">
+    <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="20" y="10" width="250" height="44" rx="8" fill="#1f3a68"/><text x="145" y="30" fill="#fff" font-weight="700">① show ip nat statistics</text><text x="145" y="46" fill="#fff" font-size="10.5">Inside／Outside の欄は正しい？</text>
+      <rect x="20" y="96" width="250" height="44" rx="8" fill="#2f5596"/><text x="145" y="116" fill="#fff" font-weight="700">② show ip nat translations</text><text x="145" y="132" fill="#fff" font-size="10.5">その PC の行がある？</text>
+      <rect x="20" y="182" width="250" height="44" rx="8" fill="#5b80bf"/><text x="145" y="202" fill="#fff" font-weight="700">③ Hits が増える？ 返事は？</text><text x="145" y="218" fill="#fff" font-size="10.5">clear ip nat statistics → ping</text>
+      <rect x="20" y="268" width="250" height="44" rx="8" fill="#c9daf2"/><text x="145" y="288" fill="#1f3a68" font-weight="700">④ debug ip nat（最後の手段）</text><text x="145" y="304" fill="#1f3a68" font-size="10.5">行きと帰りの両方が出るか</text>
+      <path d="M145 54 L145 94" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a4)"/><text x="160" y="80" fill="#6e6e73" font-size="11" text-anchor="start">はい</text>
+      <path d="M145 140 L145 180" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a4)"/><text x="160" y="166" fill="#6e6e73" font-size="11" text-anchor="start">ある</text>
+      <path d="M145 226 L145 266" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a4)"/><text x="160" y="252" fill="#6e6e73" font-size="11" text-anchor="start">返事がない</text>
+      <path d="M270 32 L400 32" stroke="#b25000" stroke-width="1.5" marker-end="url(#a4)"/><text x="335" y="25" fill="#b25000" font-size="11">いいえ</text>
+      <path d="M270 118 L400 118" stroke="#b25000" stroke-width="1.5" marker-end="url(#a4)"/><text x="335" y="111" fill="#b25000" font-size="11">ない</text>
+      <path d="M270 204 L400 204" stroke="#b25000" stroke-width="1.5" marker-end="url(#a4)"/><text x="335" y="197" fill="#b25000" font-size="11">Hits が増えない</text>
+      <rect x="402" y="10" width="440" height="44" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="622" y="30" fill="#b25000" font-weight="700">ip nat inside／outside を付け直す</text><text x="622" y="46" fill="#b25000" font-size="10.5">LAN 側が inside、インターネット側が outside</text>
+      <rect x="402" y="96" width="440" height="44" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="622" y="116" fill="#b25000" font-weight="700">ACL が permit しているか／プールの misses／名前の書き違い</text><text x="622" y="132" fill="#b25000" font-size="10.5">show access-lists・statistics の allocated・show run | include ip nat</text>
+      <rect x="402" y="182" width="440" height="44" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="622" y="202" fill="#b25000" font-weight="700">外へのデフォルトルートがあるか</text><text x="622" y="218" fill="#b25000" font-size="10.5">行きは NAT の前に経路を引く。出口が outside でないと変換されない</text>
+      <rect x="402" y="268" width="440" height="44" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="622" y="288" fill="#b25000" font-weight="700">帰りが出ない → 相手側の経路・途中の ACL</text><text x="622" y="304" fill="#b25000" font-size="10.5">相手は inside global 宛ての経路を持っているか</text>
+    </g>
+  </svg>
+</section>
+
+<section class="slide">
+  <h1>debug ip nat を読む：行きと帰りの2行がそろうか</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1#<b>debug ip nat</b>
+IP NAT debugging is on
+NAT: s=<span class="hl">10.10.50.4->172.16.11.70</span>, d=172.16.11.7 [70]
+NAT*: s=172.16.11.7, d=<span class="hl">172.16.11.70->10.10.50.4</span> [70]</pre>
+      <table class="mini" style="margin-top:8px">
+        <tr><th style="width:28%">部分</th><th>意味</th></tr>
+        <tr><td>s=A->B</td><td>送信元を A から B に変えた（行き：inside local → inside global）</td></tr>
+        <tr><td>d=A->B</td><td>宛先を A から B に変えた（帰り：inside global → inside local）</td></tr>
+        <tr><td>[70]</td><td>行きと帰りで同じ番号が並ぶ。この2行が1組の通信</td></tr>
+        <tr><td>行の数</td><td>ping 1回で行きと帰りの2行。片方しかなければ、そこが切れ目</td></tr>
+      </table>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>1行目しか出ない → 行きは変換された。<b>返事が戻ってきていない</b> → 相手側の経路・途中の ACL</li>
+        <li>何も出ない → パケットが NAT のルールに合っていない（inside／outside・ACL）</li>
+        <li>両方出るのに通じない → R1 から PC までの経路・L2 を見る</li>
+      </ol>
+      <div class="point warn"><b>本番の機器では：</b>debug は CPU を使い切って機器を止めることがある。Cisco も「debug は最後の手段、まず show から」としている。使うなら通信の少ない時間に短く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>NAT のよくあるひっかけ</h1>
+  <table class="mx">
+    <tr><th style="width:42%">よくある思い込み</th><th>正しくは</th></tr>
+    <tr><td class="t">inside global は内側の PC に設定したアドレス</td><td style="text-align:left">PC に設定したのは <b>inside local</b>。inside global は外に見せる変換後のアドレス</td></tr>
+    <tr><td class="t">show ip nat translations の左の列は Inside local</td><td style="text-align:left">左が <b>Inside global</b>、その右が Inside local</td></tr>
+    <tr><td class="t">static は「外 内」の順に書く</td><td style="text-align:left"><b>static inside local inside global</b>（内 → 外）</td></tr>
+    <tr><td class="t">ダイナミック NAT で外から通信を始められる</td><td style="text-align:left">行は内側が始めたときにできる。外から始めるなら<b>スタティック</b></td></tr>
+    <tr><td class="t">プールが1個なら1台しか出られない</td><td style="text-align:left"><b>overload</b> を付ければ PAT で多数が共有できる</td></tr>
+    <tr><td class="t">NAT の ACL はパケットを止める</td><td style="text-align:left">変換する<b>送信元を選ぶ</b>だけ。permit にないものは変換されない</td></tr>
+    <tr><td class="t">PAT は必ずポート番号を変える</td><td style="text-align:left">空いていれば<b>元のポートのまま</b>。ふさがっているときだけ変える</td></tr>
+    <tr><td class="t">NAT はルーティングの後に必ず動く</td><td style="text-align:left">行きは経路 → NAT、帰りは <b>NAT → 経路</b></td></tr>
+    <tr><td class="t">outside の in の ACL は inside local で書く</td><td style="text-align:left">入力 ACL は NAT の前 → <b>inside global</b> で書く</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>NTP のしくみ</h1>
+  <p>正確な時計から段々に時刻を受け渡す。4つのタイムスタンプから「ずれ」と「往復の時間」を計算して、時計を少しずつ合わせる。</p>
   <div class="foot"><span>CCNA #16 NAT と NTP</span><span>4.2</span></div>
 </section>
 
 <section class="slide">
-  <h1>NTP とストラタム：時刻源から何段目か</h1>
+  <h1>なぜ時刻をそろえるか、NTP の基本の値</h1>
   <div class="cols">
     <div>
-      <svg width="410" height="270" viewBox="0 0 410 270">
-        <g font-size="12" text-anchor="middle">
-          <rect x="140" y="6" width="130" height="34" rx="6" fill="#6e6e73"/><text x="205" y="28" fill="#fff">原子時計・GPS</text>
-          <rect x="140" y="62" width="130" height="38" rx="8" fill="#1f3a68"/><text x="205" y="80" fill="#fff" font-weight="700">サーバー A</text><text x="205" y="94" fill="#fff" font-size="10.5">ストラタム 1</text>
-          <rect x="140" y="124" width="130" height="38" rx="8" fill="#3d5f99"/><text x="205" y="142" fill="#fff" font-weight="700">10.0.0.1</text><text x="205" y="156" fill="#fff" font-size="10.5">ストラタム 2</text>
-          <rect x="140" y="186" width="130" height="38" rx="8" fill="#5b80bf"/><text x="205" y="204" fill="#fff" font-weight="700">R1</text><text x="205" y="218" fill="#fff" font-size="10.5">ストラタム 3</text>
-          <rect x="30" y="234" width="120" height="32" rx="6" fill="#9db3dc"/><text x="90" y="254" fill="#1f3a68" font-size="11">SW1 ストラタム 4</text>
-          <rect x="260" y="234" width="120" height="32" rx="6" fill="#9db3dc"/><text x="320" y="254" fill="#1f3a68" font-size="11">SW2 ストラタム 4</text>
-          <line x1="205" y1="40" x2="205" y2="62" stroke="#1d1d1f" stroke-width="2"/><line x1="205" y1="100" x2="205" y2="124" stroke="#1d1d1f" stroke-width="2"/><line x1="205" y1="162" x2="205" y2="186" stroke="#1d1d1f" stroke-width="2"/>
-          <line x1="180" y1="224" x2="110" y2="234" stroke="#1d1d1f" stroke-width="2"/><line x1="230" y1="224" x2="300" y2="234" stroke="#1d1d1f" stroke-width="2"/>
-          <text x="340" y="145" fill="#b25000" font-size="11">直結＝1</text><text x="340" y="161" fill="#b25000" font-size="11">同期すると＋1</text>
+      <div class="cap">時刻がずれていると困ること</div>
+      <table class="mini">
+        <tr><td style="width:30%"><b>ログ</b></td><td>機器ごとの Syslog を並べても、どれが先に起きたか分からない</td></tr>
+        <tr><td><b>監視</b></td><td>性能の記録（SNMP・NetFlow など）を時刻で突き合わせられない</td></tr>
+        <tr><td><b>証明書</b></td><td>有効期限の確かめが狂う（まだ有効なのに期限切れと判断など）</td></tr>
+        <tr><td><b>時刻で動く設定</b></td><td>時間帯つき ACL（time-range）などが、ずれた時刻で効く</td></tr>
+      </table>
+      <div class="point">Cisco の手引きは、時刻の同期を「見落とされがちだが欠かせない」とし、これがないと性能の監視が役に立たないと書いている。</div>
+    </div>
+    <div>
+      <div class="cap">NTP の基本の値</div>
+      <table class="mx">
+        <tr><th style="width:36%">項目</th><th>値</th></tr>
+        <tr><td class="t">運ぶもの</td><td><b>UDP 123</b>（送信元・宛先とも）</td></tr>
+        <tr><td class="t">今の版</td><td><b>NTPv4</b>（RFC 5905）。IOS XE の初期値も v4</td></tr>
+        <tr><td class="t">問い合わせの間隔</td><td><b>64〜1024 秒</b>（2<sup>6</sup>〜2<sup>10</sup>）。状況に合わせて伸び縮み</td></tr>
+        <tr><td class="t">精度の目安</td><td>LAN で <b>約 1 ms</b>、WAN で約 10 ms</td></tr>
+        <tr><td class="t">運ぶ時刻</td><td><b>UTC</b>（タイムゾーンは運ばない）</td></tr>
+        <tr><td class="t">未同期の印</td><td>ストラタム <b>16</b></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ストラタムの階層図：時刻源から何段目か</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="340" viewBox="0 0 480 340">
+        <g font-size="11.5" text-anchor="middle">
+          <text x="30" y="30" fill="#6e6e73" font-size="11">段</text>
+          <text x="30" y="58" fill="#6e6e73">0</text><text x="30" y="118" fill="#1f3a68" font-weight="700">1</text><text x="30" y="178" fill="#1f3a68" font-weight="700">2</text><text x="30" y="238" fill="#1f3a68" font-weight="700">3</text><text x="30" y="298" fill="#1f3a68" font-weight="700">4</text>
+          <rect x="90" y="38" width="120" height="30" rx="6" fill="#6e6e73"/><text x="150" y="58" fill="#fff">GPS 受信機</text>
+          <rect x="290" y="38" width="120" height="30" rx="6" fill="#6e6e73"/><text x="350" y="58" fill="#fff">原子時計</text>
+          <rect x="90" y="98" width="120" height="34" rx="7" fill="#1f3a68"/><text x="150" y="119" fill="#fff" font-weight="700">一次サーバー A</text>
+          <rect x="290" y="98" width="120" height="34" rx="7" fill="#1f3a68"/><text x="350" y="119" fill="#fff" font-weight="700">一次サーバー B</text>
+          <rect x="90" y="158" width="120" height="34" rx="7" fill="#2f5596"/><text x="150" y="179" fill="#fff">ISP の NTP</text>
+          <rect x="290" y="158" width="120" height="34" rx="7" fill="#2f5596"/><text x="350" y="179" fill="#fff">ISP の NTP</text>
+          <rect x="160" y="218" width="160" height="34" rx="7" fill="#5b80bf"/><text x="240" y="239" fill="#fff" font-weight="700">R1（コアの機器）</text>
+          <rect x="70" y="278" width="130" height="34" rx="7" fill="#c9daf2"/><text x="135" y="299" fill="#1f3a68">SW1（アクセス）</text>
+          <rect x="280" y="278" width="130" height="34" rx="7" fill="#c9daf2"/><text x="345" y="299" fill="#1f3a68">SW2（アクセス）</text>
+          <line x1="150" y1="68" x2="150" y2="98" stroke="#1d1d1f" stroke-width="2"/><line x1="350" y1="68" x2="350" y2="98" stroke="#1d1d1f" stroke-width="2"/>
+          <line x1="150" y1="132" x2="150" y2="158" stroke="#1d1d1f" stroke-width="2"/><line x1="350" y1="132" x2="350" y2="158" stroke="#1d1d1f" stroke-width="2"/>
+          <line x1="210" y1="115" x2="290" y2="115" stroke="#5b80bf" stroke-width="2" stroke-dasharray="4 3"/><text x="250" y="108" fill="#5b80bf" font-size="10">peer</text>
+          <line x1="150" y1="192" x2="210" y2="218" stroke="#1d1d1f" stroke-width="2"/><line x1="350" y1="192" x2="270" y2="218" stroke="#1d1d1f" stroke-width="2"/>
+          <line x1="210" y1="252" x2="150" y2="278" stroke="#1d1d1f" stroke-width="2"/><line x1="270" y1="252" x2="330" y2="278" stroke="#1d1d1f" stroke-width="2"/>
+          <text x="440" y="178" fill="#b25000" font-size="10.5">相手＋1</text>
+          <text x="440" y="238" fill="#b25000" font-size="10.5">2＋1＝3</text>
+          <text x="440" y="298" fill="#b25000" font-size="10.5">3＋1＝4</text>
+          <text x="240" y="332" fill="#6e6e73" font-size="10.5">段は電線の数ではなく「NTP で何回受け渡したか」</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:32%">項目</th><th>内容</th></tr>
-        <tr><td class="t">運ぶもの</td><td><b>UDP 123</b>（今の版は NTPv4、RFC 5905）</td></tr>
-        <tr><td class="t">ストラタム 1</td><td>原子時計・GPS などに直結したサーバー</td></tr>
-        <tr><td class="t">ストラタム 2〜15</td><td>NTP で上から受け取った機器（相手＋1）</td></tr>
-        <tr><td class="t">ストラタム 16</td><td><b>同期していない</b></td></tr>
-        <tr><td class="t">選び方</td><td>通信できる中で<b>いちばん小さい</b>ストラタム</td></tr>
+        <tr><th style="width:34%">ストラタム</th><th>意味（RFC 5905）</th></tr>
+        <tr><td class="t">0</td><td>パケットでは「不明・無効」。時計そのもの（GPS など）を指す呼び方にも使う</td></tr>
+        <tr><td class="t">1</td><td><b>一次サーバー</b>：GPS・原子時計などを直結</td></tr>
+        <tr><td class="t">2〜15</td><td><b>二次サーバー</b>：NTP で受け取った機器</td></tr>
+        <tr><td class="t">16</td><td><b>同期していない</b></td></tr>
       </table>
-      <div class="point"><b>目的：</b>時刻がずれていると、機器ごとのログを並べても順番がわからない。同期していない機器には、だれも同期しない。</div>
+      <ul class="anno">
+        <li>機器は、通信できる中で<b>ストラタムの小さい</b>相手を選ぶ（距離や遅延も合わせて判断）</li>
+        <li>同期していない相手には、だれも同期しない</li>
+        <li>Cisco の推奨：コア・ディストリビューション・アクセスのように<b>階層</b>で配る。時刻源は<b>3つ以上</b></li>
+      </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/administering_the_device.html">System Management CG IOS XE 17.9（Catalyst 9300）「Administering the Device」</a>NTP Stratum（A stratum 1 time server has a radio or atomic clock directly attached … chooses … the lowest stratum number … never synchronizing to a device that is not synchronized）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5905">RFC 5905</a>（PORT 123／Figure 11：16 unsynchronized）。図はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：NTP のパケット（RFC 5905 Figure 8）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="335" viewBox="0 0 480 335">
+        <g font-size="11" text-anchor="middle">
+          <text x="30" y="12" fill="#6e6e73" font-size="10">0</text><text x="140" y="12" fill="#6e6e73" font-size="10">8</text><text x="250" y="12" fill="#6e6e73" font-size="10">16</text><text x="360" y="12" fill="#6e6e73" font-size="10">24</text><text x="466" y="12" fill="#6e6e73" font-size="10">31</text>
+          <rect x="20" y="18" width="27" height="26" fill="#c9daf2" stroke="#fff"/><text x="33" y="35" font-size="10">LI</text>
+          <rect x="47" y="18" width="41" height="26" fill="#c9daf2" stroke="#fff"/><text x="67" y="35" font-size="10">VN</text>
+          <rect x="88" y="18" width="42" height="26" fill="#c9daf2" stroke="#fff"/><text x="109" y="35" font-size="10">Mode</text>
+          <rect x="130" y="18" width="110" height="26" fill="#1f3a68" stroke="#fff"/><text x="185" y="35" fill="#fff" font-weight="700">Stratum</text>
+          <rect x="240" y="18" width="110" height="26" fill="#e8eef8" stroke="#fff"/><text x="295" y="35">Poll</text>
+          <rect x="350" y="18" width="110" height="26" fill="#e8eef8" stroke="#fff"/><text x="405" y="35">Precision</text>
+          <rect x="20" y="44" width="440" height="24" fill="#e8eef8" stroke="#fff"/><text x="240" y="60">Root Delay（時刻源までの往復の合計）</text>
+          <rect x="20" y="68" width="440" height="24" fill="#e8eef8" stroke="#fff"/><text x="240" y="84">Root Dispersion（時刻源までの誤差の見積り）</text>
+          <rect x="20" y="92" width="440" height="24" fill="#c9daf2" stroke="#fff"/><text x="240" y="108">Reference ID（同期先：IPv4 アドレス、ストラタム1は "GPS" など）</text>
+          <rect x="20" y="116" width="440" height="40" fill="#e8eef8" stroke="#fff"/><text x="240" y="140">Reference Timestamp（64）最後に合わせた時刻</text>
+          <rect x="20" y="156" width="440" height="40" fill="#2f5596" stroke="#fff"/><text x="240" y="180" fill="#fff" font-weight="700">Origin Timestamp（64）＝ T1</text>
+          <rect x="20" y="196" width="440" height="40" fill="#2f5596" stroke="#fff"/><text x="240" y="220" fill="#fff" font-weight="700">Receive Timestamp（64）＝ T2</text>
+          <rect x="20" y="236" width="440" height="40" fill="#2f5596" stroke="#fff"/><text x="240" y="260" fill="#fff" font-weight="700">Transmit Timestamp（64）＝ T3</text>
+          <rect x="20" y="276" width="440" height="24" fill="#fdf3ea" stroke="#fff"/><text x="240" y="292" fill="#b25000">拡張フィールド（任意。NTS などが使う）</text>
+          <rect x="20" y="300" width="440" height="24" fill="#fde7cf" stroke="#fff"/><text x="240" y="316" fill="#b25000">Key Identifier ＋ dgst（認証するときだけ）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">フィールド</th><th>中身</th></tr>
+        <tr><td>LI（2 bit）</td><td>うるう秒の予告。<b>3＝未同期</b></td></tr>
+        <tr><td>VN（3 bit）</td><td>版。今は <b>4</b></td></tr>
+        <tr><td>Mode（3 bit）</td><td>3＝client、4＝server、1／2＝symmetric など（次のページ）</td></tr>
+        <tr><td>Stratum（8 bit）</td><td>送り手のストラタム</td></tr>
+        <tr><td>Poll（8 bit）</td><td>間隔を 2 の何乗秒かで。6＝64 秒、10＝1024 秒</td></tr>
+        <tr><td>Precision</td><td>時計の細かさ（2 の何乗秒）。−18 で約 1 µs</td></tr>
+        <tr><td>Timestamp</td><td>64 bit＝秒 32 bit＋小数 32 bit。<b>1900 年 1 月 1 日</b>が 0。2036 年に一周する</td></tr>
+      </table>
+      <div class="point">基本のヘッダーは 32 bit × 12 語＝<b>48 バイト</b>。T4（受け取った時刻）はパケットに入れず、受け手が自分で記録する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>NTP のモード：パケットの Mode と Cisco のコマンド</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:14%">値</th><th style="width:36%">Mode（RFC 5905）</th><th>Cisco の設定</th></tr>
+        <tr><td class="t">1</td><td>symmetric active</td><td><b>ntp peer</b> を書いた側</td></tr>
+        <tr><td class="t">2</td><td>symmetric passive</td><td>peer から来た相手が答える</td></tr>
+        <tr><td class="t">3</td><td><b>client</b></td><td><b>ntp server</b> を書いた側</td></tr>
+        <tr><td class="t">4</td><td><b>server</b></td><td>同期済みの機器が client に答える</td></tr>
+        <tr><td class="t">5</td><td>broadcast</td><td>ntp broadcast（同じサブネットへ配る）</td></tr>
+        <tr><td class="t">6</td><td>制御メッセージ</td><td>状態の問い合わせ（ntpq など）</td></tr>
+        <tr><td class="t">0・7</td><td>予約</td><td>―</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">3つの関係</div>
+      <ul class="anno">
+        <li><b>client／server</b>：client が問い合わせ、server が答える。時刻は<b>下へだけ</b>流れる。CCNA 4.2 の中心</li>
+        <li><b>symmetric（peer）</b>：おたがいに問い合わせ、よいほうに合わせる。同じ段のサーバーどうしの<b>予備</b>。Cisco は認証を必ず付けるよう勧める</li>
+        <li><b>broadcast</b>：サーバーが配り、client は聞くだけ（一方向）。サーバーと client は<b>同じサブネット</b></li>
+      </ul>
+      <div class="point warn"><b>名前のひっかけ：</b>「ntp server X」は「X をサーバーとして使う」の意味。書いた機器は <b>client（Mode 3）</b> のパケットを出す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：4つのタイムスタンプ T1〜T4</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="320" viewBox="0 0 480 320">
+        <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="40" y="6" width="120" height="30" rx="6" fill="#5b80bf"/><text x="100" y="26" fill="#fff" font-weight="700">クライアント A</text>
+          <rect x="320" y="6" width="120" height="30" rx="6" fill="#1f3a68"/><text x="380" y="26" fill="#fff" font-weight="700">サーバー B</text>
+          <line x1="100" y1="36" x2="100" y2="310" stroke="#5b80bf" stroke-width="3"/>
+          <line x1="380" y1="36" x2="380" y2="310" stroke="#1f3a68" stroke-width="3"/>
+          <path d="M100 70 L376 140" stroke="#1d1d1f" stroke-width="2" marker-end="url(#a5)"/>
+          <path d="M380 190 L104 260" stroke="#1d1d1f" stroke-width="2" marker-end="url(#a5)"/>
+          <circle cx="100" cy="70" r="5" fill="#b25000"/><text x="70" y="66" fill="#b25000" font-weight="700">T1</text><text x="62" y="82" fill="#6e6e73" font-size="10">送った</text>
+          <circle cx="380" cy="140" r="5" fill="#b25000"/><text x="410" y="136" fill="#b25000" font-weight="700">T2</text><text x="418" y="152" fill="#6e6e73" font-size="10">受けた</text>
+          <circle cx="380" cy="190" r="5" fill="#b25000"/><text x="410" y="194" fill="#b25000" font-weight="700">T3</text><text x="418" y="210" fill="#6e6e73" font-size="10">返した</text>
+          <circle cx="100" cy="260" r="5" fill="#b25000"/><text x="70" y="264" fill="#b25000" font-weight="700">T4</text><text x="62" y="280" fill="#6e6e73" font-size="10">受けた</text>
+          <text x="240" y="92" fill="#1f3a68" font-size="11">要求（Mode 3）：T1 を入れる</text>
+          <text x="240" y="250" fill="#1f3a68" font-size="11">応答（Mode 4）：T1・T2・T3 を入れる</text>
+          <text x="240" y="170" fill="#6e6e73" font-size="11">B の中の時間 T3−T2</text>
+          <text x="100" y="304" fill="#5b80bf" font-size="10.5">A の時計で読む</text><text x="380" y="304" fill="#1f3a68" font-size="10.5">B の時計で読む</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>A が自分の時計で <b>T1</b> を記録して要求を送る</li>
+        <li>B が受け取った時刻 <b>T2</b> を、B の時計で記録</li>
+        <li>B が返す直前の時刻 <b>T3</b> を記録し、T1・T2・T3 を入れて返す</li>
+        <li>A が受け取った時刻 <b>T4</b> を、A の時計で記録</li>
+        <li>A は4つの値から、ずれ（offset）と往復の時間（delay）を計算する</li>
+      </ol>
+      <div class="point"><b>大事な点：</b>T1・T4 は A の時計、T2・T3 は B の時計。違う時計の値を<b>引き算の組み合わせで打ち消す</b>のが NTP の工夫。</div>
+      <div class="point warn"><b>偽の応答よけ：</b>応答の Origin（T1）が、自分が送った T1 と違えば捨てる（bogus）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>式：オフセット（ずれ）と遅延（往復の時間）</h1>
+  <div class="cols">
+    <div>
+      <div class="formula">offset θ ＝ {（T2 − T1）＋（T3 − T4）} ÷ 2</div>
+      <div class="formula">delay δ ＝（T4 − T1）−（T3 − T2）</div>
+      <table class="mini">
+        <tr><th style="width:28%">記号</th><th>意味</th></tr>
+        <tr><td>θ（シータ）</td><td>B（NTP サーバー）の時計 − A（NTP クライアント）の時計。<b>正なら A が遅れている</b></td></tr>
+        <tr><td>δ（デルタ）</td><td>往復にかかった時間。B の中の処理時間（T3−T2）は除く</td></tr>
+        <tr><td>T2−T1</td><td>行きの時間 ＋ ずれ</td></tr>
+        <tr><td>T3−T4</td><td>−帰りの時間 ＋ ずれ</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">なぜこの式になるか</div>
+      <ol class="steps">
+        <li>行きの時間を d1、帰りを d2、ずれを θ とする</li>
+        <li>T2 − T1 ＝ d1 ＋ θ（B の時計は θ だけ進んでいる）</li>
+        <li>T4 − T3 ＝ d2 − θ → T3 − T4 ＝ θ − d2</li>
+        <li>足すと 2θ ＋ d1 − d2。<b>d1 ＝ d2</b> と仮定して 2 で割ると θ</li>
+        <li>δ ＝ d1 ＋ d2：（T4−T1）から B の中の時間を引く</li>
+      </ol>
+      <div class="point warn"><b>仮定：</b>行きと帰りの時間が<b>同じ</b>と見なしている。違うと、その差の半分だけ θ が狂う（例題 2）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 1：オフセットと遅延を計算する</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>R1（NTP クライアント）が NTP サーバーに問い合わせた。時刻は秒の小数部分だけを書く（10:00:00 は同じ）。R1 の時計はどれだけずれているか。往復の遅延はいくつか。</div>
+      <table class="mx" style="margin-top:6px">
+        <tr><th>記号</th><th>だれの時計</th><th>値</th></tr>
+        <tr><td class="t">T1</td><td>R1</td><td>.000</td></tr>
+        <tr><td class="t">T2</td><td>サーバー</td><td>.120</td></tr>
+        <tr><td class="t">T3</td><td>サーバー</td><td>.122</td></tr>
+        <tr><td class="t">T4</td><td>R1</td><td>.042</td></tr>
+      </table>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>T2 − T1 ＝ 0.120 − 0.000 ＝ <b>0.120</b></li>
+        <li>T3 − T4 ＝ 0.122 − 0.042 ＝ <b>0.080</b></li>
+        <li>θ ＝（0.120 ＋ 0.080）÷ 2 ＝ <b>0.100 秒</b></li>
+        <li>T4 − T1 ＝ 0.042、T3 − T2 ＝ 0.002</li>
+        <li>δ ＝ 0.042 − 0.002 ＝ <b>0.040 秒</b></li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>offset ＝ ＋100 ms（R1 は 100 ms <b>遅れている</b>。進める）、delay ＝ 40 ms（片道 約 20 ms）</div>
+      <div class="point"><b>確かめ：</b>R1 が 100 ms 遅れ、片道 20 ms なら、本当の送信は .100、到着 .120（＝T2）、返信 .122、R1 到着は本当の .142 ＝ R1 の時計で .042（＝T4）。合っている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 2：行きと帰りの時間が違うと、ずれの計算が狂う</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>R1 の時計は<b>正しい</b>（本当のずれ 0）。行きは 30 ms、帰りは 10 ms かかる回線（上りが混んでいる）。サーバーの処理は 2 ms。NTP が計算する θ と δ はいくつか。</div>
+      <table class="mx" style="margin-top:6px">
+        <tr><th>記号</th><th>値（ms）</th><th>理由</th></tr>
+        <tr><td class="t">T1</td><td>0</td><td>送った</td></tr>
+        <tr><td class="t">T2</td><td>30</td><td>行き 30 ms</td></tr>
+        <tr><td class="t">T3</td><td>32</td><td>処理 2 ms</td></tr>
+        <tr><td class="t">T4</td><td>42</td><td>帰り 10 ms</td></tr>
+      </table>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>θ ＝ {（30 − 0）＋（32 − 42）} ÷ 2 ＝（30 − 10）÷ 2 ＝ <b>10 ms</b></li>
+        <li>δ ＝（42 − 0）−（32 − 30）＝ <b>40 ms</b></li>
+        <li>本当のずれは 0 なのに、θ は 10 ms ＝（行き − 帰り）÷ 2</li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>θ ＝ 10 ms（誤差）、δ ＝ 40 ms</div>
+      <div class="point"><b>誤差の上限：</b>どれだけ偏っても、θ の誤差は <b>δ ÷ 2</b> を超えない。だから NTP は<b>遅延の小さい</b>サーバー・サンプルを信用する。</div>
+      <div class="point warn"><b>設計の教え：</b>NTP サーバーはなるべく<b>近く</b>（遅延が小さく、行きと帰りの経路が同じ所）に置く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>時計の直し方：少しずつ（slew）か、一気に（step）か</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="60" width="390" height="24" fill="#e8eef8"/>
+          <rect x="10" y="60" width="90" height="24" fill="#5b80bf"/><text x="55" y="77" fill="#fff" font-weight="700">ADJ</text>
+          <rect x="100" y="60" width="200" height="24" fill="#2f5596"/><text x="200" y="77" fill="#fff" font-weight="700">STEP</text>
+          <rect x="300" y="60" width="100" height="24" fill="#b25000"/><text x="350" y="77" fill="#fff" font-weight="700">PANIC</text>
+          <text x="100" y="104" fill="#1d1d1f">125 ms</text><line x1="100" y1="56" x2="100" y2="90" stroke="#1d1d1f" stroke-width="2"/>
+          <text x="300" y="104" fill="#1d1d1f">1000 秒</text><line x1="300" y1="56" x2="300" y2="90" stroke="#1d1d1f" stroke-width="2"/>
+          <text x="10" y="40" fill="#6e6e73" text-anchor="start">ずれ（offset）の大きさ →</text>
+          <text x="55" y="130" fill="#5b80bf">周波数を調整</text><text x="55" y="144" fill="#5b80bf">して寄せる</text>
+          <text x="200" y="130" fill="#2f5596">一気に合わせる</text><text x="200" y="144" fill="#2f5596">（関係を作り直す）</text>
+          <text x="350" y="130" fill="#b25000">大きすぎ</text><text x="350" y="144" fill="#b25000">手で直すべき</text>
+        </g>
+      </svg>
+      <table class="mini">
+        <tr><td style="width:30%">STEPT</td><td>ステップのしきい値 <b>125 ms</b></td></tr>
+        <tr><td>PANICT</td><td>パニックのしきい値 <b>1000 秒</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <ul class="anno">
+        <li><b>ADJ（slew）</b>：小さなずれは、時計の進む速さを少し変えてなめらかに寄せる。時刻が<b>巻き戻らない</b>のでログが乱れない</li>
+        <li><b>STEP</b>：125 ms を超えると一度に合わせる。それまでのデータは使えないので、相手との関係を最初からやり直す</li>
+        <li><b>PANIC</b>：1000 秒を超えるずれは異常とみなし、ログに出して止まるべき、と RFC は書く</li>
+        <li>だから、起動直後に時計が大きくずれた機器は、<code>clock set</code> で先に大まかに合わせておくと早く同期する</li>
+      </ul>
+      <div class="point"><b>同期にかかる時間：</b>Cisco の資料は、NTP の同期には <b>15〜20 分</b>ほどかかることがあると書いている。設定してすぐ unsynchronized でもあわてない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>NTP の設定と確認</h1>
+  <p>ntp server でクライアントに、同期すればサーバーにもなる。show ntp associations の記号、認証、タイムゾーンと show clock。</p>
+  <div class="foot"><span>CCNA #16 NAT と NTP</span><span>4.2</span></div>
 </section>
 
 <section class="slide">
@@ -492,10 +1406,10 @@ Dynamic mappings:
         <tr><td class="t">ntp master [1〜15]</td><td>外の時刻源なしで時刻を配る<b>権威のあるサーバー</b>。省略時ストラタム <b>8</b></td><td>配る側</td></tr>
         <tr><td class="t">ntp peer アドレス</td><td>対等に合わせ合う</td><td>おたがい（symmetric active）</td></tr>
       </table>
-      <div class="point warn"><b>ntp master の注意：</b>小さいストラタムを付けると正しい時刻源より優先されてしまう。何台にも入れると時刻が乱れる。Cisco の機器は原子時計を直結できないので、本当のストラタム1にはならない。</div>
+      <div class="point"><b>サーバーになるのに特別なコマンドは要らない：</b>NTP で同期できた機器は、自分を ntp server で指定してきた機器に、自動で時刻を返す。</div>
     </div>
     <div>
-      <div class="cap">組み合わせの例（Claudeが作った例）</div>
+      <div class="cap">組み合わせの例</div>
 <pre class="cli small"><i>! R1：上流 10.0.0.1 のクライアント</i>
 R1(config)#<b>ntp server 10.0.0.1 prefer</b>
 R1(config)#<b>ntp server 10.0.0.2</b>
@@ -504,121 +1418,724 @@ R1(config)#<b>ntp source Loopback0</b>
 <i>! SW1：R1（Loopback0＝1.1.1.1）のクライアント</i>
 SW1(config)#<b>ntp server 1.1.1.1</b></pre>
       <ul class="anno">
-        <li>R1 は上流には<b>クライアント</b>、SW1 には<b>サーバー</b>。同期できた機器は、指定してきた相手に時刻を返す</li>
+        <li>R1 は上流には<b>クライアント</b>、SW1 には<b>サーバー</b></li>
         <li><b>prefer</b>：優先するサーバー。切り替えを減らす</li>
-        <li><b>ntp source</b>：送信元を Loopback0 に固定（初期値は出ていくインタフェース）</li>
+        <li><b>ntp source</b>：送信元を Loopback0 に固定（初期値は出ていくインタフェース。リンクが切れても送信元が変わらない）</li>
+        <li>ほかのオプション：<b>version</b>（初期値 4）・<b>key</b>（認証）・<b>minpoll／maxpoll</b>（初期値 6／10）・<b>iburst</b>（最初に続けて送り早く同期）</li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/administering_the_device.html">IOS XE 17.9「Administering the Device」</a>Poll-Based NTP Associations・Authoritative NTP Server（ntp server … client mode／ntp peer … symmetric active mode／ntp master … Use … with caution）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/command/bsm-cr-book/bsm-cr-n1.html">Basic System Management CR</a>（ntp master：stratum 1 to 15, default 8／ntp server：prefer／ntp source：Source address is determined by the outgoing interface）</div>
 </section>
 
 <section class="slide">
-  <h1>確かめる：show ntp associations・show ntp status・show clock</h1>
+  <h1>ntp master：外の時刻源がないとき、自分の時計を配る</h1>
   <div class="cols">
     <div>
-<pre class="cli small">R1#<b>show ntp associations</b>
-  address         ref clock       st   when   poll reach  delay  offset   disp
-<span class="hl">*</span>~10.0.0.1        192.0.2.1        <span class="hl">2</span>     29     64   377    1.2   0.35    1.6
-+~10.0.0.2        192.0.2.1        2     40     64   377    2.1   0.80    1.9
- * master (synced), # master (unsynced), + selected, - candidate, ~ configured
+<pre class="cli small"><i>! 閉じたネットワーク：外の NTP サーバーに届かない</i>
+CORE(config)#<b>ntp master 4</b>
 
-R1#<b>show ntp status</b>
-Clock is <span class="hl">synchronized</span>, stratum <span class="hl">3</span>, reference is 10.0.0.1
-
-R1#<b>show clock</b>
-10:15:03.158 JST Sat Nov 7 2026</pre>
-      <div class="cap">show clock の先頭の記号</div>
-      <table class="mini">
-        <tr><td style="width:18%"><b>*</b></td><td>正しくない（同期していない・一度も設定していない）</td></tr>
-        <tr><td>（なし）</td><td>正しい</td></tr>
-        <tr><td><b>.</b></td><td>正しかったが、NTP の相手と連絡が取れなくなった</td></tr>
-      </table>
+<i>! ほかの機器は CORE（10.9.9.1）をサーバーにする</i>
+DIST(config)#<b>ntp server 10.9.9.1</b>
+ACC(config)#<b>ntp server 10.9.9.2</b>   <i>! DIST のアドレス</i></pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>上の設定で、同期したあとの CORE・DIST・ACC のストラタムはいくつか。</div>
+      <ol class="steps">
+        <li>CORE は ntp master 4 → 自分を<b>ストラタム 4</b> として配る</li>
+        <li>DIST は CORE（4）に同期 → 4＋1＝<b>5</b></li>
+        <li>ACC は DIST（5）に同期 → <b>6</b></li>
+      </ol>
+      <div class="ex"><span class="lbl">答え</span>CORE 4、DIST 5、ACC 6。ntp master の数字を省略すると CORE は 8、DIST 9、ACC 10</div>
     </div>
     <div>
       <ul class="anno">
-        <li>associations の <b>*</b>＝今同期している相手。<b>+</b>＝選ばれた候補、<b>-</b>＝候補、<b>~</b>＝設定した相手</li>
-        <li><b>st</b>＝<b>相手</b>のストラタム（2）</li>
-        <li>status の stratum＝<b>自分</b>のストラタム（3＝相手＋1）。reference＝同期先</li>
-        <li>同期していなければ <b>unsynchronized</b>、相手の st は 16</li>
-        <li>NTPv4 では同期までに 15〜20 分かかることがある</li>
+        <li>ntp master は「自分の時計は正しい」と宣言するコマンド。時計そのものが正しいかは確かめない</li>
+        <li>上流の ntp server と一緒に書くと、上流に届かないときの<b>予備</b>になる（上流が届けばそちらの小さいストラタムが勝つ）</li>
+        <li>だから予備にするときは、上流より<b>大きい数</b>（例：8）にする</li>
       </ul>
+      <div class="point warn"><b>Cisco の注意：</b>「ntp master は慎重に使う」。小さい数を付けると正しい時刻源より優先されてしまう。何台にも入れて時刻が食い違うと、時刻が不安定になる。</div>
+      <div class="point"><b>本当のストラタム1：</b>Cisco の機器は原子時計を直結できないので、ntp master 1 と書いても本物の一次サーバーではない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/command/bsm-cr-book/bsm-cr-n1.html">Basic System Management CR</a>（show ntp associations：* master (synced) … ~ configured／show ntp status：synchronized・stratum・reference／show clock：* not authoritative, (blank) authoritative, . authoritative but NTP is not synchronized／NTPv4 … 15 to 20 minutes）。出力はその形式にそろえてClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>ntp peer：同じ段のサーバーどうしで、おたがいの予備になる</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="170" viewBox="0 0 410 170">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="20" y="10" width="140" height="34" rx="6" fill="#6e6e73"/><text x="90" y="31" fill="#fff">ISP-A の NTP（st 2）</text>
+          <rect x="250" y="10" width="140" height="34" rx="6" fill="#6e6e73"/><text x="320" y="31" fill="#fff">ISP-B の NTP（st 2）</text>
+          <rect x="20" y="90" width="140" height="40" rx="8" fill="#1f3a68"/><text x="90" y="108" fill="#fff" font-weight="700">CORE1</text><text x="90" y="123" fill="#fff" font-size="10">st 3</text>
+          <rect x="250" y="90" width="140" height="40" rx="8" fill="#1f3a68"/><text x="320" y="108" fill="#fff" font-weight="700">CORE2</text><text x="320" y="123" fill="#fff" font-size="10">st 3</text>
+          <line x1="90" y1="44" x2="90" y2="90" stroke="#1d1d1f" stroke-width="2"/><line x1="320" y1="44" x2="320" y2="90" stroke="#1d1d1f" stroke-width="2"/>
+          <line x1="160" y1="110" x2="250" y2="110" stroke="#5b80bf" stroke-width="3" stroke-dasharray="6 4"/><text x="205" y="102" fill="#5b80bf">ntp peer</text>
+          <text x="205" y="158" fill="#6e6e73" font-size="10.5">CORE1 の上流が切れたら、CORE2 経由の時刻に合わせる</text>
+        </g>
+      </svg>
+<pre class="cli small">CORE1(config)#ntp server 192.0.2.1
+CORE1(config)#<b>ntp peer 10.0.0.2</b>
+CORE2(config)#ntp server 198.51.100.1
+CORE2(config)#<b>ntp peer 10.0.0.1</b></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%"></th><th>ntp server</th><th>ntp peer</th></tr>
+        <tr><td class="t">関係</td><td>client → server</td><td>symmetric（対等）</td></tr>
+        <tr><td class="t">時刻の向き</td><td>サーバーから<b>もらうだけ</b></td><td><b>どちら向きにも</b>合わせ得る</td></tr>
+        <tr><td class="t">Mode</td><td>3（client）</td><td>1（symmetric active）</td></tr>
+        <tr><td class="t">使う所</td><td>ふつうの機器</td><td>同じ段の NTP サーバーどうし</td></tr>
+      </table>
+      <ul class="anno">
+        <li>peer の相手が同期していないとき（st 16）は、その相手には合わせない</li>
+        <li>peer は相手の時刻で<b>自分が変えられる</b>関係なので、Cisco は<b>認証を必ず付ける</b>よう勧める</li>
+      </ul>
+      <div class="point warn"><b>ひっかけ：</b>アクセススイッチどうしを peer にする理由はない。ふつうの機器は server（クライアント）で十分。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>設定例：会社全体の時刻をそろえる</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="8" width="120" height="28" rx="5" fill="#6e6e73"/><text x="70" y="26" fill="#fff">NTP-A 192.0.2.1</text>
+          <rect x="150" y="8" width="120" height="28" rx="5" fill="#6e6e73"/><text x="210" y="26" fill="#fff">NTP-B 192.0.2.2</text>
+          <rect x="290" y="8" width="110" height="28" rx="5" fill="#6e6e73"/><text x="345" y="26" fill="#fff">NTP-C 192.0.2.3</text>
+          <rect x="140" y="62" width="140" height="34" rx="7" fill="#1f3a68"/><text x="210" y="78" fill="#fff" font-weight="700">R1</text><text x="210" y="91" fill="#fff" font-size="9.5">Lo0 1.1.1.1</text>
+          <rect x="40" y="114" width="120" height="30" rx="6" fill="#5b80bf"/><text x="100" y="133" fill="#fff">SW1</text>
+          <rect x="260" y="114" width="120" height="30" rx="6" fill="#5b80bf"/><text x="320" y="133" fill="#fff">SW2</text>
+          <line x1="70" y1="36" x2="180" y2="62" stroke="#1d1d1f"/><line x1="210" y1="36" x2="210" y2="62" stroke="#1d1d1f"/><line x1="345" y1="36" x2="240" y2="62" stroke="#1d1d1f"/>
+          <line x1="170" y1="96" x2="100" y2="114" stroke="#1d1d1f"/><line x1="250" y1="96" x2="320" y2="114" stroke="#1d1d1f"/>
+        </g>
+      </svg>
+<pre class="cli small"><i>! R1</i>
+clock timezone JST 9 0
+ntp source Loopback0
+ntp server 192.0.2.1 prefer
+ntp server 192.0.2.2
+ntp server 192.0.2.3
+ntp master 10
+ntp update-calendar
+<i>! SW1・SW2</i>
+clock timezone JST 9 0
+ntp server 1.1.1.1</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>R1 は外の NTP を<b>3台</b>。1台が狂っても多数決で見抜ける（Cisco は 3 つ以上を推奨）</li>
+        <li><b>ntp source Loopback0</b>：SW が 1.1.1.1 を指せば、どのリンクが切れても届く</li>
+        <li><b>ntp master 10</b>：外に届かないときの予備。ふだんは外（st 1〜2 ＋1）のほうが小さいので使われない</li>
+        <li><b>ntp update-calendar</b>：ハードウェアの時計も NTP の時刻で更新</li>
+        <li>SW は R1 だけを指す。<b>階層</b>にすると外への問い合わせが減る</li>
+        <li>タイムゾーンは<b>全部の機器</b>に書く（NTP は UTC だけを運ぶ）</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ntp associations を読む：列と記号</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Router#<b>show ntp associations</b>
+  address         ref clock       st   when   poll reach  delay  offset   disp
+ ~172.31.32.2     172.31.32.1      5     29   1024   377    4.2   -8.59    1.6
+<span class="hl">+</span>~192.168.13.33   192.168.1.111    3     69    128   377    4.1    3.48    2.3
+<span class="hl">*</span>~192.168.13.57   192.168.1.111    3     32    128   377    7.9   11.18    3.6
+ * master (synced), # master (unsynced), + selected, - candidate, ~ configured</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><th style="width:18%">列</th><th>意味</th></tr>
+        <tr><td>address／ref clock</td><td>相手／相手が同期している先（相手の上流）</td></tr>
+        <tr><td>st</td><td><b>相手の</b>ストラタム</td></tr>
+        <tr><td>when</td><td>最後に相手からパケットを受けてからの秒数</td></tr>
+        <tr><td>poll</td><td>問い合わせの間隔（秒）。64〜1024</td></tr>
+        <tr><td>reach</td><td>最近 8 回の応答の有無（8 進数）。377＝8 回とも届いた</td></tr>
+        <tr><td>delay／offset／disp</td><td>往復の遅延・ずれ・ばらつき</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">印</th><th>意味</th></tr>
+        <tr><td class="t">*</td><td><b>今の同期先</b>（sys.peer）</td></tr>
+        <tr><td class="t">#</td><td>同期先の候補だが、まだ同期していない</td></tr>
+        <tr><td class="t">+</td><td>選ばれた（時刻の計算に使う仲間）</td></tr>
+        <tr><td class="t">-</td><td>候補（今は使っていない）</td></tr>
+        <tr><td class="t">~</td><td>設定で作った相手（動的にできた相手ではない）</td></tr>
+      </table>
+      <ul class="anno">
+        <li>上の例：同期先は 192.168.13.57（st 3）→ この機器は <b>st 4</b></li>
+        <li>新しい資料は master を <b>primary</b> と書く（意味は同じ）</li>
+      </ul>
+      <div class="point warn"><b>ひっかけ：</b>st 列は<b>相手</b>の値。自分のストラタムは show ntp status で見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：reach の 8 進数を読む</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:16px">show ntp associations の reach：8 進の各けた → 2 進 3 けた。右端が<b>最新</b></div>
+      <table class="mx">
+        <tr><th style="width:18%">reach</th><th style="width:30%">2 進（8 回分）</th><th>読み方</th></tr>
+        <tr><td class="t">377</td><td class="mono">11 111 111</td><td>8 回とも応答あり。<b>安定</b></td></tr>
+        <tr><td class="t">1</td><td class="mono">00 000 001</td><td>最新の 1 回だけ。<b>設定した直後</b>など</td></tr>
+        <tr><td class="t">17</td><td class="mono">00 001 111</td><td>4 回続けて応答。起動後、育っている途中</td></tr>
+        <tr><td class="t">376</td><td class="mono">11 111 110</td><td><b>最新の 1 回</b>が届かなかった</td></tr>
+        <tr><td class="t">357</td><td class="mono">11 101 111</td><td>5 回前の 1 回だけ届かなかった（今は回復）</td></tr>
+        <tr><td class="t">0</td><td class="mono">00 000 000</td><td>1 度も届いていない → 経路・ACL・相手を調べる</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>reach が 1 → 3 → 7 → 17 → 37 → 77 と変わった。何が起きているか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>ポーリング間隔ごとに1けた左へ動き、右端に新しい結果（届いた＝1）が入る</li>
+        <li>1＝1、3＝11、7＝111、17＝1111、37＝11111、77＝111111</li>
+        <li>毎回応答があり、<b>6 回分</b>たまった。あと 2 回で 377</li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>設定（または起動）してから 6 回、すべて応答が届いている。正常</div>
+      <div class="point warn"><b>10 進ではない：</b>377 は「377 回」ではなく、8 進の 377＝2 進の 11111111。0 のままなら NTP サーバーに届いていない（未同期のまま）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ntp status を読む：自分は同期しているか</h1>
+<pre class="cli small">Router#<b>show ntp status</b>
+Clock is <span class="hl">synchronized</span>, stratum <span class="hl">2</span>, reference assoc id 1, reference is <span class="hl">192.0.2.1</span>
+nominal freq is 250.0000 Hz, actual freq is 250.0000 Hz, precision is 2**7
+reference time is D2352258.243DDF14 (06:12:40.141 IST Tue Oct 4 2011)
+clock offset is 0.0000 msec, root delay is 0.00 msec, time resolution 1000 (1 msec),
+root dispersion is 15.91 msec, peer dispersion is 8.01 msec
+loopfilter state is 'CTRL' (Normal Controlled Loop), drift is 0.000000000 s/s
+system poll interval is 16, last update was 6 sec ago.</pre>
+  <div class="cols" style="margin-top:8px">
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">行</th><th>読み方</th></tr>
+        <tr><td>Clock is synchronized</td><td>同期している。<b>unsynchronized</b> なら未同期</td></tr>
+        <tr><td>stratum 2</td><td><b>自分の</b>ストラタム（同期先＋1）</td></tr>
+        <tr><td>reference is</td><td>同期先（associations の * の行）</td></tr>
+        <tr><td>clock offset／root delay</td><td>同期先とのずれ／時刻源までの往復の遅延</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>associations で「*~10.0.0.1 … st 3」。status の stratum はいくつか。　<b>答え</b>：3 ＋ 1 ＝ <b>4</b>。reference is 10.0.0.1</div>
+      <div class="point"><b>associations との違い：</b>associations は<b>相手ごと</b>（st は相手の値）、status は<b>自分</b>。Cisco も2つを<b>一緒に</b>見るよう勧める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>NTP の認証：決めた鍵を持つサーバーにだけ合わせる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! クライアント（R1）</i>
+R1(config)#<b>ntp authentication-key 1 md5 NtpK3y</b>   <i>! ① 鍵を作る</i>
+R1(config)#<b>ntp authenticate</b>                   <i>! ② 認証を有効に</i>
+R1(config)#<b>ntp trusted-key 1</b>                  <i>! ③ 信じる鍵</i>
+R1(config)#<b>ntp server 10.0.0.1 key 1</b>          <i>! ④ サーバーと鍵を結ぶ</i>
+
+<i>! サーバー（10.0.0.1）にも同じ番号・同じ値の鍵</i>
+SRV(config)#<b>ntp authentication-key 1 md5 NtpK3y</b></pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:40%">ntp authentication-key</td><td>番号・種類・値。種類は md5・cmac-aes-128・hmac-sha1・hmac-sha2-256（IOS XE 17.9）</td></tr>
+        <tr><td>ntp authenticate</td><td>認証を有効にする</td></tr>
+        <tr><td>ntp trusted-key</td><td>同期してよい鍵の番号（範囲も書ける）</td></tr>
+        <tr><td>ntp server … key</td><td>このサーバーに使う鍵</td></tr>
+      </table>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>クライアントは鍵 1 でパケットの<b>ダイジェスト</b>を付けて送る（Key Identifier＋dgst）</li>
+        <li>サーバーは同じ鍵でダイジェストを付けて答える</li>
+        <li>クライアントは、trusted-key にある鍵で検証できた応答だけを使う</li>
+      </ol>
+      <div class="point warn"><b>つまずき：</b>4つのうち1つでも欠けると同期しない。特に trusted-key の書き忘れ。<code>debug ntp validity</code> で「Authentication failed」と出る。</div>
+      <div class="point"><b>目的：</b>偽のサーバーに時刻をずらされないため。暗号化ではなく<b>改ざん・なりすましの検出</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ntp access-group：だれに答え、だれに合わせるかを ACL で決める</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">種類</th><th>許すこと</th></tr>
+        <tr><td class="t">peer</td><td>時刻の要求・制御の問い合わせに答える。<b>その相手に同期もする</b>（いちばん緩い）</td></tr>
+        <tr><td class="t">serve</td><td>時刻の要求・制御の問い合わせに答える。<b>同期はしない</b></td></tr>
+        <tr><td class="t">serve-only</td><td><b>時刻の要求にだけ</b>答える</td></tr>
+        <tr><td class="t">query-only</td><td>制御の問い合わせ（状態を見る）にだけ答える</td></tr>
+      </table>
+      <div class="point">コマンドリファレンス：緩いほうから <b>peer → query-only → serve → serve-only</b> の順に調べ、最初に合ったもので決まる。</div>
+    </div>
+    <div>
+<pre class="cli small">access-list 10 permit 192.0.2.1
+access-list 10 permit 192.0.2.2
+access-list 20 permit 10.0.0.0 0.255.255.255
+<i>! 上流 2 台：合わせてよい相手</i>
+ntp access-group <b>peer</b> 10
+<i>! 社内の機器：時刻を返すだけ</i>
+ntp access-group <b>serve-only</b> 20</pre>
+      <ul class="anno">
+        <li>上流の NTP サーバーは <b>peer</b> に入れないと、その相手に同期できなくなる</li>
+        <li>社内の NTP クライアントは serve-only：答えるが、彼らの時刻には合わせない</li>
+        <li>インタフェースの ACL で <b>UDP 123</b> を止めていないかも合わせて確かめる</li>
+      </ul>
+      <div class="point warn"><b>名前のひっかけ：</b>この「peer」は ntp peer コマンドとは別物。「同期まで許す」という<b>許可の強さ</b>の名前。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>時計の設定：中の時刻は UTC、タイムゾーンは表示だけ</h1>
   <div class="cols">
     <div>
-<pre class="cli small">R1(config)#<b>clock timezone JST 9</b>
+<pre class="cli small">R1(config)#<b>clock timezone JST 9 0</b>
 R1(config)#<b>ntp server 10.0.0.1</b>
 R1(config)#<b>ntp update-calendar</b>
 
 R1#<b>show clock detail</b>
 10:15:03.158 JST Sat Nov 7 2026
-Time source is NTP</pre>
+Time source is NTP
+
+R1#<b>show clock</b>      <i>! 同期する前</i>
+<span class="hl">*</span>01:15:03.158 UTC Sat Nov 7 2026</pre>
       <table class="mini">
-        <tr><td style="width:36%">clock timezone</td><td>名前と UTC からの時差。中の時刻は<b>いつも UTC</b>なので、<b>表示</b>（と手で合わせるとき）にだけ効く</td></tr>
-        <tr><td>ntp update-calendar</td><td>NTP の時刻でハードウェアの時計（calendar）を定期的に更新。初期値は<b>しない</b></td></tr>
-        <tr><td>show clock detail</td><td>時刻源（NTP など）も表示する</td></tr>
+        <tr><td style="width:36%">clock timezone</td><td>名前と UTC からの時差（時・分）。初期値は UTC</td></tr>
+        <tr><td>clock summer-time</td><td>夏時間。<code>clock summer-time 名前 recurring</code>（引数なしは米国の規則、ずらす量の初期値 60 分）。日本は不要</td></tr>
+        <tr><td>clock set</td><td>手で合わせる（特権 EXEC）。設定したタイムゾーンの時刻で入れる</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">2つの時計</div>
+      <div class="cap">show clock の先頭の記号</div>
+      <table class="mx">
+        <tr><th style="width:18%">印</th><th>意味</th></tr>
+        <tr><td class="t">*</td><td>時刻が<b>正しくない</b>（authoritative でない）。表示だけの時刻</td></tr>
+        <tr><td class="t">（なし）</td><td>正しい</td></tr>
+        <tr><td class="t">.</td><td>正しかったが、<b>NTP の同期が外れた</b></td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">2つの時計</div>
       <table class="mx">
         <tr><th style="width:30%"></th><th>ソフトウェアの時計</th><th>ハードウェアの時計</th></tr>
-        <tr><td class="t">見るコマンド</td><td>show clock</td><td>show calendar</td></tr>
-        <tr><td class="t">合わせ方</td><td>NTP・手で設定</td><td>ntp update-calendar など</td></tr>
+        <tr><td class="t">見る</td><td>show clock</td><td>show calendar</td></tr>
+        <tr><td class="t">合わせ方</td><td>NTP・clock set</td><td>ntp update-calendar など</td></tr>
         <tr><td class="t">電源を切ると</td><td>止まる</td><td>電池で動き続ける</td></tr>
       </table>
-      <div class="point"><b>ポイント：</b>NTP が運ぶのは UTC。タイムゾーンは NTP では配られないので、各機器で clock timezone を設定する。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/administering_the_device.html">IOS XE 17.9「Administering the Device」</a>（clock timezone … Internal time is kept in Coordinated Universal Time (UTC), so this command is used only for display purposes and when the time is manually set）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/command/bsm-cr-book/bsm-cr-n1.html">Basic System Management CR</a>（ntp update-calendar：The hardware clock (calendar) is not updated … runs continuously, even if the router is powered off／show clock detail）</div>
 </section>
 
 <section class="slide">
-  <h1>よくあるひっかけ</h1>
+  <h1>例題：UTC と JST、show clock の記号を読む</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題 1</span>R1 には <code>clock timezone JST 9 0</code> がある。NTP サーバーが運んだ時刻は UTC の <b>23:40:00（11 月 6 日）</b>。R1 の show clock は何と出るか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>NTP は UTC を運ぶ → 中の時刻は 23:40 UTC</li>
+        <li>表示は ＋9 時間 → 23:40 ＋ 9:00 ＝ 翌日の <b>08:40</b></li>
+      </ol>
+      <div class="ex"><span class="lbl">答え</span><code>08:40:00.000 JST Sat Nov 7 2026</code>（日付も1日進む）</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題 2</span>SW1 だけログの時刻が 9 時間ずれている。NTP は同期済み。原因は。</div>
+      <div class="ex"><span class="lbl">答え</span>SW1 に <b>clock timezone がない</b>（UTC で表示）。NTP はタイムゾーンを運ばない</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題 3</span>次の3つの出力は、それぞれどんな状態か。</div>
+<pre class="cli small" style="margin-top:6px">A: *01:15:03.158 UTC Sat Nov 7 2026
+B:  10:15:03.158 JST Sat Nov 7 2026
+C: .10:15:03.158 JST Sat Nov 7 2026</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:12%">A</td><td>* → 時刻が正しくない。<b>一度も合わせていない</b>か、NTP がまだ同期していない。timezone もない</td></tr>
+        <tr><td>B</td><td>記号なし → 正しい（NTP で同期中）</td></tr>
+        <tr><td>C</td><td>. → 正しかったが、<b>NTP サーバーと連絡が取れなくなった</b>。今は自分の時計で進んでいる</td></tr>
+      </table>
+      <div class="point warn"><b>* の害：</b>時刻が正しくない機器は、ほかの機器に時刻を配っても相手が同期しない。ログの時刻にも * が付く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>NTP のトラブル表：症状 → 見る show → 原因 → 直し方</h1>
+  <table class="mx">
+    <tr><th style="width:22%">症状</th><th style="width:22%">見る show・debug</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">reach が <b>0</b> のまま</td><td>show ntp associations</td><td style="text-align:left">途中の ACL が <b>UDP 123</b> を止めている・経路がない・相手が落ちている</td><td style="text-align:left">ACL で UDP 123 を許可・経路を足す</td></tr>
+    <tr><td style="text-align:left">reach はあるのに * が付かない</td><td>show ntp associations（st・disp）</td><td style="text-align:left">相手が <b>st 16</b>（未同期）・disp が大きい</td><td style="text-align:left">相手側の同期を直す。15〜20 分待つ</td></tr>
+    <tr><td style="text-align:left">鍵を設定したら同期しない</td><td>debug ntp validity</td><td style="text-align:left">鍵の番号・値の違い、<b>trusted-key</b> の書き忘れ</td><td style="text-align:left">両側の鍵をそろえる</td></tr>
+    <tr><td style="text-align:left">Stratum out of bound</td><td>debug ntp validity</td><td style="text-align:left">相手のストラタムが範囲外（未同期など）</td><td style="text-align:left">上流を直す・ntp master を見直す</td></tr>
+    <tr><td style="text-align:left">サーバー側で答えていない</td><td>show run | include ntp</td><td style="text-align:left">ntp access-group に送信元が入っていない／送信元アドレスが想定と違う</td><td style="text-align:left">ACL を直す・<b>ntp source</b> で固定</td></tr>
+    <tr><td style="text-align:left">時刻が 9 時間ずれる</td><td>show clock detail</td><td style="text-align:left">clock timezone がない</td><td style="text-align:left">全機器に clock timezone</td></tr>
+    <tr><td style="text-align:left">show clock に「.」</td><td>show ntp associations</td><td style="text-align:left">同期していたサーバーに届かなくなった</td><td style="text-align:left">経路・サーバーを確かめる</td></tr>
+    <tr><td style="text-align:left">同期・外れの様子を見たい</td><td>debug ntp events／debug ntp sync</td><td style="text-align:left">―</td><td style="text-align:left">短く使う</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>NTP のよくあるひっかけ</h1>
   <table class="mx">
     <tr><th style="width:42%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">inside global は内側の PC に設定したアドレス</td><td style="text-align:left">PC に設定したのは <b>inside local</b>。inside global は外に見せる変換後のアドレス</td></tr>
-    <tr><td class="t">show ip nat translations の左の列は Inside local</td><td style="text-align:left">左が <b>Inside global</b>、その右が Inside local</td></tr>
-    <tr><td class="t">static は「外 内」の順に書く</td><td style="text-align:left"><b>static inside local inside global</b>（内 → 外）</td></tr>
-    <tr><td class="t">ダイナミック NAT で外から通信を始められる</td><td style="text-align:left">行は内側が始めたときにできる。外から始めるなら<b>スタティック</b></td></tr>
-    <tr><td class="t">プールが1個なら1台しか出られない</td><td style="text-align:left"><b>overload</b> を付ければ PAT で多数が共有できる</td></tr>
-    <tr><td class="t">NAT の ACL はパケットを止める</td><td style="text-align:left">変換する<b>送信元を選ぶ</b>だけ。permit にないものは変換されない</td></tr>
     <tr><td class="t">ntp server を入れた機器が NTP サーバーになる</td><td style="text-align:left">入れた機器は<b>クライアント</b>。サーバーは後ろに書いた相手</td></tr>
+    <tr><td class="t">NTP サーバーにするには ntp master が必要</td><td style="text-align:left">同期できた機器は<b>自動で</b>答える。ntp master は外の時刻源がないときだけ</td></tr>
     <tr><td class="t">ストラタムは大きいほど正確、0 は未同期</td><td style="text-align:left"><b>小さい</b>ほど時刻源に近い。未同期は <b>16</b></td></tr>
+    <tr><td class="t">ntp master の省略時のストラタムは 1</td><td style="text-align:left">省略時は <b>8</b></td></tr>
+    <tr><td class="t">show ntp associations の st は自分の値</td><td style="text-align:left"><b>相手</b>の値。自分は status（相手＋1）</td></tr>
+    <tr><td class="t">reach 377 は 377 回届いた</td><td style="text-align:left">8 進。<b>最近 8 回すべて</b>届いた</td></tr>
     <tr><td class="t">NTP は TCP 123</td><td style="text-align:left"><b>UDP</b> 123（SNMP は UDP 161、Syslog は UDP 514）</td></tr>
+    <tr><td class="t">NTP がタイムゾーンも配る</td><td style="text-align:left">運ぶのは <b>UTC</b> だけ。各機器に clock timezone</td></tr>
+    <tr><td class="t">show clock の * は「同期済み」</td><td style="text-align:left">* は<b>正しくない</b>。記号なしが正しい</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>発展：CGN・NAT の振る舞い・NAT64・PTP・NTS</h1>
+  <p>ISP の大きな NAT、NAT が守るべき決まり（RFC 4787）、ヘアピンと ALG、IPv6 への橋渡し、NTP より細かい PTP、暗号で守る NTS。CCNP や実務で深まる話。</p>
+  <div class="foot"><span>CCNA #16 NAT と NTP</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：CGN と NAT444 ― ISP の中でもう一度 NAT する</h1>
+  <svg width="856" height="160" viewBox="0 0 856 160">
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="5" y="55" width="110" height="46" rx="8" fill="#5b80bf"/><text x="60" y="75" fill="#fff" font-weight="700">家の PC</text><text x="60" y="91" fill="#fff" font-size="10.5">192.168.1.10</text>
+      <rect x="190" y="49" width="130" height="58" rx="8" fill="#2f5596"/><text x="255" y="71" fill="#fff" font-weight="700">家のルーター</text><text x="255" y="87" fill="#fff" font-size="10.5">NAT ①（CPE）</text><text x="255" y="101" fill="#fff" font-size="9.5">WAN 100.64.1.20</text>
+      <rect x="430" y="49" width="130" height="58" rx="8" fill="#1f3a68"/><text x="495" y="71" fill="#fff" font-weight="700">CGN</text><text x="495" y="87" fill="#fff" font-size="10.5">NAT ②（ISP）</text><text x="495" y="101" fill="#fff" font-size="9.5">外 192.0.2.1</text>
+      <ellipse cx="760" cy="78" rx="85" ry="38" fill="#fff4e8" stroke="#b25000"/><text x="760" y="75" fill="#b25000" font-weight="700">インターネット</text><text x="760" y="92" fill="#b25000" font-size="10.5">IPv4 のグローバル</text>
+      <line x1="115" y1="78" x2="190" y2="78" stroke="#1d1d1f" stroke-width="2"/><line x1="320" y1="78" x2="430" y2="78" stroke="#1d1d1f" stroke-width="2"/><line x1="560" y1="78" x2="675" y2="78" stroke="#1d1d1f" stroke-width="2"/>
+      <text x="152" y="130" fill="#5b80bf" font-weight="700">IPv4 ① プライベート</text>
+      <text x="375" y="130" fill="#2f5596" font-weight="700">IPv4 ② 共有アドレス</text><text x="375" y="146" fill="#2f5596" font-size="10.5">100.64.0.0/10</text>
+      <text x="617" y="130" fill="#b25000" font-weight="700">IPv4 ③ グローバル</text>
+      <text x="428" y="22" fill="#1f3a68" font-weight="700">3 つの IPv4 の領域を 2 回の NAT でつなぐ ＝ NAT444</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><td style="width:30%"><b>CGN</b></td><td>Carrier-Grade NAT。<b>ISP の網の中</b>に置き、多くの契約者で1つの IPv4 アドレスを共有させる NAT。契約者は設定できない</td></tr>
+        <tr><td><b>100.64.0.0/10</b></td><td>RFC 6598 の<b>共有アドレス空間</b>。CPE と CGN の間で使う。RFC 1918 とは別</td></tr>
+        <tr><td><b>なぜ別の範囲</b></td><td>家の LAN（RFC 1918）と ISP 側が同じ範囲だと<b>重なって</b>ルーティングできない</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>「carrier-grade」の意味：</b>品質が高いという意味ではなく、<b>置き場所</b>（ISP の網の中）を表す、と RFC 6888 は書いている。</div>
+      <div class="point warn"><b>困ること：</b>外から家の機器へ通信を始められない（2 段の NAT）。1つの IPv4 を大勢で使うので、ポートの数や<b>だれが使ったか</b>の記録が問題になる（次のページ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：CGN に求められること（RFC 6888）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:14%">REQ</th><th>内容</th><th style="width:30%">ねらい</th></tr>
+        <tr><td class="t">2</td><td>IP アドレスの割り当ては <b>Paired</b>（同じ契約者には同じ外のアドレス）</td><td>アプリが混乱しない</td></tr>
+        <tr><td class="t">4</td><td>契約者ごとに使える<b>ポートの数を制限</b>できること</td><td>1 人が使い切らない（公平）</td></tr>
+        <tr><td class="t">7</td><td>マッピングは endpoint-independent を勧める</td><td>NAT 越えの技術が働く</td></tr>
+        <tr><td class="t">9</td><td>契約者が自分で対応を作れる仕組み（<b>PCP</b>）</td><td>外から受ける通信</td></tr>
+        <tr><td class="t">12</td><td>宛先のアドレス・ポートは<b>記録しない</b>のがよい</td><td>プライバシー</td></tr>
+        <tr><td class="t">13〜15</td><td>ポートの割り当ては、使い切らず・ログを少なく・推測しにくく</td><td>両立が難しい</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">記録（ログ）の問題</div>
+      <ul class="anno">
+        <li>外から見ると、大勢が<b>同じ IPv4</b>。だれの通信だったかは「外のアドレス＋<b>ポート</b>＋時刻」でしか分からない</li>
+        <li>だから CGN は対応の作成・削除を記録する。量が多くなりがち</li>
+        <li>ポートを<b>まとめて（ブロックで）</b>契約者に割り当てると、ログを減らせる（REQ-14 の考え方）</li>
+      </ul>
+      <div class="point"><b>CCNA とのつながり：</b>CGN も中身は第2章の <b>PAT</b>。「アドレス:ポート」で多数を見分けるしくみを、ISP の規模でしている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：NAT の振る舞いの決まり（RFC 4787）― マッピングとフィルタリング</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">マッピング：同じ内側 X:x に、同じ外側のポートを使い続けるか</div>
+      <table class="mini">
+        <tr><td style="width:40%"><b>Endpoint-Independent</b></td><td>宛先がどこでも同じ X':x'（<b>MUST</b>）</td></tr>
+        <tr><td>Address-Dependent</td><td>宛先の IP が同じ間だけ同じ</td></tr>
+        <tr><td>Address and Port-Dependent</td><td>宛先の IP とポートが同じ間だけ同じ</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">フィルタリング：外からの返事をどこまで通すか</div>
+      <table class="mini">
+        <tr><td style="width:40%">Endpoint-Independent</td><td>X:x 宛てなら、だれからでも通す</td></tr>
+        <tr><td>Address-Dependent</td><td>X:x が送ったことのある <b>IP</b> からだけ</td></tr>
+        <tr><td>Address and Port-Dependent</td><td>送ったことのある <b>IP とポート</b>からだけ</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>マッピングを Endpoint-Independent にしないと、STUN などの <b>NAT 越え</b>の技術が働かず、中継サーバーが要る</li>
+        <li>フィルタリングは、アプリの通りやすさ重視なら Endpoint-Independent、厳しくしたいなら Address-Dependent を勧める</li>
+        <li>セキュリティの強さは<b>フィルタリング</b>で決まる。マッピングの選び方は関係しない、と RFC は書く</li>
+      </ul>
+      <table class="mx" style="margin-top:6px">
+        <tr><th>タイマー</th><th>RFC の決まり</th></tr>
+        <tr><td class="t">UDP（RFC 4787）</td><td><b>2 分</b>より短くしない。5 分以上を推奨</td></tr>
+        <tr><td class="t">TCP（RFC 5382）</td><td>確立後は <b>2 時間 4 分</b>より短くしない</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ヘアピン ― 内側どうしが、外向けのアドレスで話す</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="250" viewBox="0 0 410 250">
+        <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="30" width="120" height="44" rx="8" fill="#5b80bf"/><text x="65" y="50" fill="#fff" font-weight="700">PC（X1）</text><text x="65" y="65" fill="#fff" font-size="10">192.168.1.10</text>
+          <rect x="5" y="170" width="120" height="44" rx="8" fill="#5b80bf"/><text x="65" y="190" fill="#fff" font-weight="700">Web（X2）</text><text x="65" y="205" fill="#fff" font-size="10">192.168.1.20</text>
+          <rect x="230" y="80" width="110" height="80" rx="10" fill="#1f3a68"/><text x="285" y="112" fill="#fff" font-weight="700">NAT</text><text x="285" y="130" fill="#fff" font-size="10">203.0.113.6 ＝</text><text x="285" y="144" fill="#fff" font-size="10">Web の外向け</text>
+          <path d="M125 50 Q 230 50 250 82" stroke="#1d1d1f" stroke-width="2" fill="none" marker-end="url(#a6)"/>
+          <path d="M250 158 Q 230 192 129 192" stroke="#b25000" stroke-width="2" fill="none" marker-end="url(#a6)"/>
+          <text x="180" y="22" fill="#1f3a68">① 宛先 203.0.113.6（外向け）</text>
+          <text x="190" y="232" fill="#b25000">② 宛先を 192.168.1.20 に戻して折り返す</text>
+          <line x1="340" y1="120" x2="400" y2="120" stroke="#d2d2d7" stroke-width="4"/><text x="372" y="110" fill="#6e6e73" font-size="10">外へは</text><text x="372" y="140" fill="#6e6e73" font-size="10">出ない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>社内の PC が、公開 Web サーバーを <b>DNS で引いた外向けのアドレス</b>（inside global 203.0.113.6）で呼ぶ場面</li>
+        <li>NAT は変換表を引き、内側から来たパケットを inside local の 192.168.1.20 へ<b>折り返す</b>＝ヘアピン（U ターン）</li>
+        <li>RFC 4787：NAT はヘアピンを<b>サポートしなければならない</b>（MUST）。折り返すときの送信元は<b>外向けの形</b>（X1':x1'）にする</li>
+        <li>送信元を内側のままにすると、Web は PC に直接返事を出し、PC は「知らない相手から来た」と捨ててしまう</li>
+      </ul>
+      <div class="point"><b>実務の別解：</b>社内の DNS では Web を<b>内側のアドレス</b>で答える（スプリット DNS）。ヘアピンを使わずに済む。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ALG ― 中身にアドレスを書くアプリを NAT が直す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">困る例：FTP のアクティブモード</div>
+<pre class="cli small"><i>! PC（192.168.1.10）がサーバーに送る制御コマンド</i>
+PORT <span class="hl">192,168,1,10</span>,200,10
+<i>! 「192.168.1.10 の 51210 番に、データをつないでくれ」</i>
+
+<i>! ALG なし：サーバーはプライベートアドレスへつなごうとして失敗</i>
+<i>! ALG あり：NAT が中身も書き換える</i>
+PORT <span class="hl">203,0,113,5</span>,4,0</pre>
+      <ul class="anno">
+        <li>IP ヘッダーだけでなく、<b>アプリのデータの中</b>に IP アドレス・ポートが入っている</li>
+        <li>長さが変わると TCP のシーケンス番号もずれるので、ALG は番号も直す</li>
+      </ul>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">項目</th><th>内容</th></tr>
+        <tr><td>ALG</td><td>Application Level Gateway。アプリごとの変換係。NAT の状態を使って、データの中のアドレス・ポートを書き換える</td></tr>
+        <tr><td>IOS XE の対応</td><td>DNS・FTP・H.323・ICMP・NetBIOS・RTSP・SCCP・SIP・TFTP など</td></tr>
+        <tr><td>初期値</td><td><b>SIP と H.323 は有効</b></td></tr>
+        <tr><td>PAT の制限</td><td>ポート番号の分かるプロトコルだけ（TCP・UDP・ICMP）</td></tr>
+      </table>
+      <div class="point warn"><b>実務の注意：</b>ALG はデータの中身を読んで直すので、中身が<b>暗号化</b>されていると書き換えられない。</div>
+      <div class="point"><b>もう1つの道：</b>アプリ側で NAT を越える方法もある（STUN など）。RFC 4787 の決まりは、こうした方法が働くためのもの。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：NAT64 と DNS64 ― IPv6 だけの端末から IPv4 のサーバーへ</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <defs><marker id="a7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+    <g font-size="11" text-anchor="middle">
+      <rect x="5" y="60" width="120" height="46" rx="8" fill="#5b80bf"/><text x="65" y="80" fill="#fff" font-weight="700">IPv6 だけの端末</text><text x="65" y="96" fill="#fff" font-size="10">2001:db8::10</text>
+      <rect x="250" y="4" width="130" height="40" rx="8" fill="#2f5596"/><text x="315" y="22" fill="#fff" font-weight="700">DNS64</text><text x="315" y="37" fill="#fff" font-size="10">AAAA を作って答える</text>
+      <rect x="370" y="60" width="130" height="46" rx="8" fill="#1f3a68"/><text x="435" y="80" fill="#fff" font-weight="700">NAT64</text><text x="435" y="96" fill="#fff" font-size="10">IPv6 ⇄ IPv4 を翻訳</text>
+      <rect x="720" y="60" width="130" height="46" rx="8" fill="#b25000"/><text x="785" y="80" fill="#fff" font-weight="700">IPv4 のサーバー</text><text x="785" y="96" fill="#fff" font-size="10">192.0.2.33</text>
+      <path d="M125 70 L248 30" stroke="#1d1d1f" marker-end="url(#a7)"/><text x="170" y="40" fill="#1f3a68">① AAAA を問う</text>
+      <path d="M125 90 L366 90" stroke="#1d1d1f" stroke-width="2" marker-end="url(#a7)"/><text x="245" y="83" fill="#1f3a68">② 宛先 64:ff9b::192.0.2.33</text>
+      <path d="M500 83 L716 83" stroke="#b25000" stroke-width="2" marker-end="url(#a7)"/><text x="608" y="76" fill="#b25000">③ 送信元 IPv4（共有）→ 192.0.2.33</text>
+      <text x="428" y="138" fill="#6e6e73">IPv4 のアドレスを、決まった /96 の後ろ 32 bit に埋め込んだ IPv6 アドレスで表す</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><td style="width:32%"><b>DNS64</b></td><td>サーバーに AAAA がないとき、A の値（IPv4）から <b>AAAA を作って</b>答える</td></tr>
+        <tr><td><b>NAT64</b></td><td>IPv6 のパケットを IPv4 に翻訳する。外の IPv4 アドレスを大勢で共有する（stateful）</td></tr>
+        <tr><td><b>64:ff9b::/96</b></td><td>RFC 6052 の<b>よく知られたプレフィックス</b>。64:ff9b::192.0.2.33 のように書く</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>NAT との関係：</b>NAT64 も、IPv4 側は <b>PAT と同じ</b>く「アドレス:ポート」で多数を見分ける。違うのは、IPv6 ⇄ IPv4 と<b>ヘッダーの形まで</b>変えること。</div>
+      <div class="point">RFC 6146：DNS64 と組めば、ふつうは IPv6 の端末にも IPv4 のサーバーにも<b>変更が要らない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：PTP（IEEE 1588）― NTP より細かく時刻を合わせる</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="190" viewBox="0 0 410 190">
+        <g font-size="11" text-anchor="middle">
+          <rect x="140" y="6" width="130" height="36" rx="7" fill="#1f3a68"/><text x="205" y="22" fill="#fff" font-weight="700">グランドマスター</text><text x="205" y="36" fill="#fff" font-size="10">GM：時刻の源</text>
+          <rect x="140" y="72" width="130" height="36" rx="7" fill="#2f5596"/><text x="205" y="88" fill="#fff" font-weight="700">境界クロック BC</text><text x="205" y="102" fill="#fff" font-size="10">受けて、配り直す</text>
+          <rect x="20" y="140" width="120" height="36" rx="7" fill="#5b80bf"/><text x="80" y="156" fill="#fff" font-weight="700">透過クロック TC</text><text x="80" y="170" fill="#fff" font-size="10">通過時間を足す</text>
+          <rect x="270" y="140" width="120" height="36" rx="7" fill="#c9daf2"/><text x="330" y="156" fill="#1f3a68" font-weight="700">普通クロック OC</text><text x="330" y="170" fill="#1f3a68" font-size="10">ポート1つの端末</text>
+          <line x1="205" y1="42" x2="205" y2="72" stroke="#1d1d1f" stroke-width="2"/><line x1="180" y1="108" x2="100" y2="140" stroke="#1d1d1f" stroke-width="2"/><line x1="230" y1="108" x2="310" y2="140" stroke="#1d1d1f" stroke-width="2"/>
+        </g>
+      </svg>
+      <ul class="anno">
+        <li>メッセージ：Announce（自分の時計の質を知らせる）・Sync・Follow_Up・Delay_Req・Delay_Resp</li>
+        <li>BC は <b>BMCA</b> でいちばんよい時計を選ぶ</li>
+      </ul>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>NTP</th><th>PTP</th></tr>
+        <tr><td class="t">規格</td><td>IETF RFC 5905</td><td>IEEE 1588</td></tr>
+        <tr><td class="t">途中のスイッチ</td><td>ふつうの転送だけ</td><td>BC・TC として時刻に<b>参加する</b></td></tr>
+        <tr><td class="t">遅延の扱い</td><td>往復の半分と見なす</td><td>TC が<b>機器の中の通過時間を足す</b></td></tr>
+        <tr><td class="t">精度の目安</td><td>LAN で約 1 ms</td><td>それより<b>ずっと細かい</b></td></tr>
+        <tr><td class="t">運び方</td><td>UDP 123</td><td>Ethernet（802.3）でも運べる</td></tr>
+      </table>
+      <div class="point">Cisco の Catalyst 9000 の資料は、TC が時間の欄を補正する精度を「<b>1 ピコ秒以内</b>」と書いている。<code>show ptp clock</code>・<code>show ptp brief</code> で確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：NTS（RFC 8915）― NTP を暗号で守る</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="200" viewBox="0 0 410 200">
+        <defs><marker id="a8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="70" width="100" height="50" rx="8" fill="#5b80bf"/><text x="55" y="92" fill="#fff" font-weight="700">クライアント</text>
+          <rect x="290" y="10" width="115" height="44" rx="8" fill="#1f3a68"/><text x="347" y="30" fill="#fff" font-weight="700">NTS-KE サーバー</text><text x="347" y="45" fill="#fff" font-size="10">TCP 4460・TLS 1.3</text>
+          <rect x="290" y="140" width="115" height="44" rx="8" fill="#2f5596"/><text x="347" y="160" fill="#fff" font-weight="700">NTP サーバー</text><text x="347" y="175" fill="#fff" font-size="10">UDP 123</text>
+          <path d="M105 80 L286 36" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a8)"/>
+          <path d="M286 48 L109 90" stroke="#b25000" stroke-width="1.5" marker-end="url(#a8)"/>
+          <text x="190" y="40" fill="#1f3a68">① TLS で鍵を決める</text><text x="200" y="82" fill="#b25000">② cookie の束と相手</text>
+          <path d="M105 108 L286 156" stroke="#1d1d1f" stroke-width="1.5" marker-end="url(#a8)"/>
+          <path d="M286 168 L109 118" stroke="#b25000" stroke-width="1.5" marker-end="url(#a8)"/>
+          <text x="160" y="150" fill="#1f3a68">③ NTP＋cookie＋認証タグ</text><text x="230" y="192" fill="#b25000">④ 認証つきの応答＋新しい cookie</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>NTS-KE</b>：クライアントは TCP <b>4460</b> で TLS（<b>1.3 以上</b>）の握手をし、鍵の材料と <b>cookie</b> の束、使う NTP サーバーを受け取る。終わったら接続を閉じる</li>
+        <li><b>NTS の拡張フィールド</b>：ふつうの NTP（UDP 123）に、cookie と認証タグを付けて送る</li>
+        <li>サーバーは cookie から鍵を取り出して検証し、認証つきで答える。<b>クライアントごとの状態を持たない</b></li>
+        <li>毎回<b>新しい cookie</b> をもらう → 通信を外から結び付けにくい</li>
+      </ol>
+      <div class="point"><b>対称鍵（ntp authentication-key）との違い：</b>鍵を前もって配らなくてよい。公開の NTP サーバーでも使える。対象は <b>client-server モード</b>だけ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <div class="cols">
+    <ol class="steps">
+      <li><b>inside local</b>＝PC の本物、<b>inside global</b>＝外に見せる形。inside source NAT では outside local＝outside global</li>
+      <li>show ip nat translations の列は <b>Inside global → Inside local → Outside local → Outside global</b></li>
+      <li><code>ip nat inside source static <b>local global</b></code>。スタティックだけ外から始められる</li>
+      <li>ダイナミック：<b>pool＋ACL＋list N pool 名</b>。同時に出られるのはプールの数まで</li>
+      <li>PAT＝<b>overload</b>（interface 名 overload／pool 名 overload）。ポートで見分ける</li>
+    </ol>
+    <ol class="steps" start="6" style="counter-reset: st 5">
+      <li>ip nat inside／outside の<b>付け忘れ・逆</b>、ACL の permit 漏れ、プールの枯渇が三大トラブル</li>
+      <li>NTP は <b>UDP 123</b>。ストラタムは小さいほど近く、<b>16＝未同期</b>。同期すると相手＋1</li>
+      <li><b>ntp server を書いた側がクライアント</b>。ntp master の省略時は <b>8</b></li>
+      <li>show ntp associations の <b>*</b>＝同期先、+＝選ばれた、-＝候補、~＝設定。st は<b>相手</b>の値</li>
+      <li>NTP は UTC を運ぶ。表示は <b>clock timezone</b>。show clock の <b>*</b> は時刻が正しくない</li>
+    </ol>
+  </div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">4つのアドレス<span>inside／outside＝だれの、local／global＝どこから見た形。ip nat inside・outside を両方付ける</span></div>
-      <div class="box b2">NAT の3種類<span>static（1対1固定・外から始められる）／pool（1対1・空きを貸す）／overload（多対1・ポート）</span></div>
-      <div class="box b3">NTP<span>UDP 123・ストラタム小さいほど近い・16 は未同期・ntp server でクライアント・ntp master で配る</span></div>
+    <div>
+      <div class="cap">NAT と NTP の流れ</div>
+      <table class="mini">
+        <tr><td style="width:24%">4つのアドレス</td><td>inside／outside＝だれの、local／global＝どちら側で見える形</td></tr>
+        <tr><td>書き換え</td><td>行きは送信元、帰りは宛先。チェックサムも直す。PAT はポートも</td></tr>
+        <tr><td>種類</td><td>static（固定・公開）／pool（1対1）／overload（多対1）／static PAT</td></tr>
+        <tr><td>処理順</td><td>行き：経路 → NAT、帰り：NAT → 経路。入力 ACL は NAT の前</td></tr>
+        <tr><td>確認</td><td>show ip nat translations／statistics（allocated・misses）・debug ip nat</td></tr>
+        <tr><td>NTP</td><td>T1〜T4 で offset＝{(T2−T1)＋(T3−T4)}÷2、delay＝(T4−T1)−(T3−T2)</td></tr>
+        <tr><td>NTP の確認</td><td>show ntp associations（* と reach 377）／status（自分の st）／show clock</td></tr>
+        <tr><td>発展</td><td>CGN・NAT444（100.64/10）・RFC 4787・ヘアピン・ALG・NAT64・PTP・NTS</td></tr>
+      </table>
     </div>
     <div>
       <div class="cap">PAT と NTP の設定</div>
 <pre class="cli small">access-list 1 permit 192.168.1.0 0.0.0.255
 ip nat inside source list 1 interface g0/1 overload
+ip nat inside source static 192.168.1.20 203.0.113.6
 interface g0/0
  ip nat inside
 interface g0/1
  ip nat outside
 ntp server 10.0.0.1 prefer
-clock timezone JST 9</pre>
-      <div class="point"><b>確かめる：</b><code>show ip nat translations</code>／<code>show ip nat statistics</code>／<code>show ntp associations</code>／<code>show ntp status</code>／<code>show clock</code></div>
+ntp source Loopback0
+clock timezone JST 9 0</pre>
       <div class="point"><b>次の分野：</b>#17 DHCP と DNS で、アドレスの配布と名前解決を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #16 NAT と NTP</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1918">RFC 1918 Address Allocation for Private Internets</a><span class="pg" data-pages="4">p.4</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-addr-consv.html">IP Addressing: NAT Configuration Guide, Cisco IOS XE「Configuring NAT for IP Address Conservation」</a><span class="pg" data-pages="4,10,11,14,15,17,19,21,24,25,26,30">p.4・10・11・14・15・17・19・21・24・25・26・30</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2663">RFC 2663 IP Network Address Translator (NAT) Terminology and Considerations</a><span class="pg" data-pages="5,11,64">p.5・11・64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3022">RFC 3022 Traditional IP Network Address Translator (Traditional NAT)</a><span class="pg" data-pages="5,9,14,26,64">p.5・9・14・26・64</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/4606-8.html">Cisco「Use Local and Global NAT Terms」</a><span class="pg" data-pages="6,7,8,12,34">p.6・7・8・12・34</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/13772-12.html">Cisco「Configure Network Address Translation」</a><span class="pg" data-pages="8,15,17,19">p.8・15・17・19</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/6209-5.html">Cisco「Understand the NAT Order of Operation」</a><span class="pg" data-pages="10,25,28,29,32,34">p.10・25・28・29・32・34</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/26704-nat-faq-00.html">Cisco「Network Address Translation (NAT) Frequently Asked Questions」</a><span class="pg" data-pages="12,16,18,20,21,30">p.12・16・18・20・21・30</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr/command/ipaddr-cr-book/ipaddr-i3.html">Cisco IOS IP Addressing Services Command Reference「ip nat inside source」</a><span class="pg" data-pages="16">p.16</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-address-translation-nat/8605-13.html">Cisco「Verify and Troubleshoot Basic NAT Connectivity」</a><span class="pg" data-pages="18,22,23,24,29,31,32,33">p.18・22・23・24・29・31・32・33</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/ios-xml/ios/ipaddr_nat/configuration/15-2s/iadnat-monmain.html">IP Addressing: NAT Configuration Guide, Cisco IOS Release 15.2S「Monitoring and Maintaining NAT」</a><span class="pg" data-pages="22,23,24">p.22・23・24</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5382">RFC 5382 NAT Behavioral Requirements for TCP</a><span class="pg" data-pages="30,62">p.30・62</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/availability/high-availability/19643-ntpm.html">Cisco「Use Best Practices for Network Time Protocol」</a><span class="pg" data-pages="36,37,39,48,49,54,66">p.36・37・39・48・49・54・66</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5905">RFC 5905 Network Time Protocol Version 4: Protocol and Algorithms Specification</a><span class="pg" data-pages="36,37,38,39,40,41,42,43,44,58">p.36・37・38・39・40・41・42・43・44・58</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/administering_the_device.html">System Management Configuration Guide, Cisco IOS XE 17.9（Catalyst 9300）「Administering the Device」</a><span class="pg" data-pages="36,37,39,46,47,53,54,55,56">p.36・37・39・46・47・53・54・55・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/E-Learning/bulk/public/tac/cim/cib/using_cisco_ios_software/cmdrefs/show_clock.htm">Cisco IOS Command Reference「show clock」</a><span class="pg" data-pages="44,55,56,58">p.44・55・56・58</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/command/bsm-cr-book/bsm-cr-n1.html">Cisco IOS Basic System Management Command Reference「ntp」コマンド</a><span class="pg" data-pages="46,47,48,49,50,52,53,54,55,58">p.46・47・48・49・50・52・53・54・55・58</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/technical-details/220303-verify-ntp-status-with-the-show-ntp-asso.html">Cisco「Verify NTP Status with the Show NTP Associations Command」</a><span class="pg" data-pages="50,51,52">p.50・51・52</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/network-time-protocol-ntp/116161-trouble-ntp-00.html">Cisco「Troubleshoot and Debug Network Time Protocol Issues」</a><span class="pg" data-pages="53,57">p.53・57</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6888">RFC 6888 Common Requirements for Carrier-Grade NATs (CGNs)</a><span class="pg" data-pages="60,61">p.60・61</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6598">RFC 6598 IANA-Reserved IPv4 Prefix for Shared Address Space</a><span class="pg" data-pages="60">p.60</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4787">RFC 4787 Network Address Translation (NAT) Behavioral Requirements for Unicast UDP</a><span class="pg" data-pages="62,63">p.62・63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipaddr_nat/configuration/xe-16/nat-xe-16-book/iadnat-applvlgw.html">IP Addressing: NAT Configuration Guide, Cisco IOS XE「Using Application-Level Gateways with NAT」</a><span class="pg" data-pages="64">p.64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6146">RFC 6146 Stateful NAT64: Network Address and Protocol Translation from IPv6 Clients to IPv4 Servers</a><span class="pg" data-pages="65">p.65</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6052">RFC 6052 IPv6 Addressing of IPv4/IPv6 Translators</a><span class="pg" data-pages="65">p.65</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-9300-series-switches/221062-troubleshoot-precision-time-protocol-pt.html">Cisco「Troubleshoot Precision Time Protocol on Catalyst 9000 Switches」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8915">RFC 8915 Network Time Security for the Network Time Protocol</a><span class="pg" data-pages="67">p.67</span></li>
+  </ol>
 </section>
 
 </body>
+</html>
