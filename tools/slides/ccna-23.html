@@ -118,24 +118,48 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 <style>
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
 </style>
+<style>
+/* #23 で追加（#21 と同じ） */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cols.w37 { grid-template-columns: 0.75fr 1.25fr; }
+.cols.g20 { gap: 20px; }
+code { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 0.92em; }
+.mx td.l, .mx th.l { text-align: left; }
+.mx.tight td, .mx.tight th { padding: 4px 4px; }
+.mx.f12 td, .mx.f12 th { font-size: 12px; line-height: 1.35; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　5.0 セキュリティの基礎　#23</div>
   <h1>レイヤ2と無線のセキュリティ</h1>
-  <p>出題範囲 5.7・5.9・5.10 ― スイッチのポートで守る3つの機能（DHCP スヌーピング・DAI・ポートセキュリティ）と、WLC の画面で WPA2 PSK の無線 LAN を作る手順</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料を書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 5.7・5.9・5.10 ― LAN の中の攻撃（偽 DHCP・枯渇・ARP スプーフィング・MAC フラッディング）と、スイッチで守る機能（DHCP スヌーピング・DAI・IP ソースガード・ポートセキュリティ）、9800 の GUI で WPA2／WPA3 の WLAN を作る手順</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>5.7 Configure and verify Layer 2 security features／5.9・5.10 wireless security</small></h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">1 DHCP スヌーピング<span>偽の DHCP サーバーを止める。信頼ポートと信頼しないポート、バインディングテーブル、レート制限</span></div>
-      <div class="box b2">2 DAI と IP ソースガード<span>ARP スプーフィングを止める。表との照合、ARP ACL、validate、15 pps</span></div>
-      <div class="box b3">3 ポートセキュリティ<span>ポートにつなげる MAC アドレスを制限。最大数、スティッキー、違反モード、err-disabled</span></div>
-      <div class="box b4">4 WPA2 PSK の WLAN<span>9800 の GUI で作る手順。Layer 2 Security Mode、AES、AKM、鍵の形式</span></div>
+    <div>
+      <div class="cap">この資料の章立て</div>
+      <table class="mx f12">
+        <tr><td class="t" style="width:16%">1</td><td class="l">レイヤ2を狙う攻撃：何が起きて、どの機能で守るか</td></tr>
+        <tr><td class="t">2</td><td class="l"><b>DHCP スヌーピング</b>：偽 DHCP サーバー・DHCP 枯渇攻撃、信頼ポート、バインディングテーブル、オプション 82</td></tr>
+        <tr><td class="t">3</td><td class="l"><b>ARP と DAI</b>：ARP スプーフィング、判定フロー、validate、レート制限</td></tr>
+        <tr><td class="t">4</td><td class="l"><b>IP ソースガード</b>：送信元 IP（と MAC）のなりすましを止める</td></tr>
+        <tr><td class="t">5</td><td class="l"><b>ポートセキュリティ</b>：MAC フラッディング、最大数、スティッキー、違反モード、エージング</td></tr>
+        <tr><td class="t">6</td><td class="l"><b>err-disabled</b>：止まったポートの見つけ方と戻し方</td></tr>
+        <tr><td class="t">7</td><td class="l"><b>無線 LAN</b>：WPA2／WPA3、9800 の GUI で PSK の WLAN を作る</td></tr>
+        <tr><td class="t">8・9</td><td class="l">トラブルシューティング／発展（MACsec・RA ガード・ストーム制御・PVLAN・WIPS）</td></tr>
+      </table>
     </div>
     <div>
       <div class="cap">3つの機能の関係</div>
@@ -156,22 +180,228 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point"><b>芯：</b>端末をつなぐポートは<b>信頼しない</b>、上流とサーバーのポートだけ<b>信頼する</b>。違反やレート超えでポートは <b>err-disabled</b> になる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（5.7・5.9・5.10）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_dynamic_arp_inspection.html">Security CG 17.9（9300）「Dynamic ARP Inspection」</a>（Dynamic ARP inspection depends on the entries in the DHCP snooping binding database）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
+  <h1>レイヤ2を狙う攻撃</h1>
+  <p>同じ VLAN の中は「信頼されている」。そこを突く攻撃と、スイッチでの守り方の地図。</p>
+  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>レイヤ2の攻撃の一覧：何をされて、どの機能で守るか</h1>
+  <table class="mx f12">
+    <tr><th style="width:17%">攻撃</th><th class="l">攻撃者がすること</th><th class="l" style="width:24%">起きること</th><th style="width:19%">守る機能</th></tr>
+    <tr><td class="t">MAC フラッディング</td><td class="l">うその送信元 MAC を大量に送って <b>MAC アドレステーブル（CAM）</b>をあふれさせる</td><td class="l">スイッチがハブのように<b>フラッディング</b>し、盗み見される</td><td>ポートセキュリティ</td></tr>
+    <tr><td class="t">MAC スプーフィング</td><td class="l">他人の MAC を名乗って送る</td><td class="l">相手あての通信が攻撃者のポートへ</td><td>ポートセキュリティ・IP ソースガード（mac-check）</td></tr>
+    <tr><td class="t">DHCP 枯渇攻撃</td><td class="l">MAC を変えながら DHCP の要求を大量に出す</td><td class="l">アドレスのプールが空になる</td><td>DHCP スヌーピング（MAC の照合・レート制限）</td></tr>
+    <tr><td class="t">偽の DHCP サーバー</td><td class="l">自分を既定ゲートウェイ・DNS として配る</td><td class="l">通信が攻撃者を通る（中間者）</td><td>DHCP スヌーピング</td></tr>
+    <tr><td class="t">ARP スプーフィング</td><td class="l">うその ARP 応答（GARP）を流す</td><td class="l">ARP キャッシュが書き換わり中間者</td><td>DAI</td></tr>
+    <tr><td class="t">IP スプーフィング</td><td class="l">隣の端末の IP を名乗って送る</td><td class="l">なりすまし・ACL のすり抜け</td><td>IP ソースガード</td></tr>
+    <tr><td class="t">偽の RA（IPv6）</td><td class="l">ルーター広告を出して自分をルーターにする</td><td class="l">IPv6 の通信が攻撃者へ</td><td>RA ガード（発展）</td></tr>
+    <tr><td class="t">ブロードキャストストーム</td><td class="l">（ループや故障で）ブロードキャストが増え続ける</td><td class="l">帯域と CPU が埋まる</td><td>ストーム制御（発展）</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>どこで何を守るか：アクセススイッチに機能を重ねる</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="300" viewBox="0 0 470 300">
+        <g font-size="11" text-anchor="middle">
+          <rect x="150" y="8" width="170" height="36" rx="6" fill="#1f3a68"/><text x="235" y="24" fill="#fff">ディストリビューション</text><text x="235" y="38" fill="#fff" font-size="10">DHCP サーバー・ゲートウェイの側</text>
+          <line x1="235" y1="44" x2="235" y2="100" stroke="#1f3a68" stroke-width="3"/>
+          <rect x="245" y="58" width="150" height="34" rx="4" fill="#eef2f8" stroke="#1f3a68"/><text x="320" y="72" fill="#1f3a68" font-size="10">アップリンク（トランク）</text><text x="320" y="86" fill="#1f3a68" font-size="10" font-weight="700">DHCP・DAI とも trust</text>
+          <rect x="60" y="100" width="350" height="56" rx="8" fill="#5b80bf"/><text x="235" y="122" fill="#fff" font-weight="700">アクセススイッチ</text><text x="235" y="142" fill="#fff" font-size="10.5">VLAN ごと：DHCP スヌーピング・DAI　／　全体：errdisable recovery</text>
+          <line x1="110" y1="156" x2="70" y2="222" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="200" y1="156" x2="190" y2="222" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="280" y1="156" x2="300" y2="222" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="360" y1="156" x2="410" y2="222" stroke="#5b80bf" stroke-width="2"/>
+          <rect x="20" y="222" width="100" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="243" fill="#1f3a68">PC</text>
+          <rect x="140" y="222" width="100" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="190" y="243" fill="#1f3a68">IP 電話＋PC</text>
+          <rect x="250" y="222" width="100" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="300" y="243" fill="#1f3a68">プリンター（固定 IP）</text>
+          <rect x="360" y="222" width="100" height="34" rx="6" fill="#b25000"/><text x="410" y="243" fill="#fff">攻撃者</text>
+          <text x="235" y="278" fill="#1f3a68" font-size="10.5">端末のポート：untrusted ＋ ポートセキュリティ ＋ IP ソースガード ＋ レート制限</text>
+          <text x="300" y="296" fill="#b25000" font-size="10">固定 IP の機器は表に載らない → ARP ACL・静的バインディング</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:38%">機能</th><th>有効にする単位</th></tr>
+        <tr><td class="t">DHCP スヌーピング</td><td>全体 ＋ VLAN</td></tr>
+        <tr><td class="t">DAI</td><td>VLAN</td></tr>
+        <tr><td class="t">IP ソースガード</td><td>ポート（L2）</td></tr>
+        <tr><td class="t">ポートセキュリティ</td><td>ポート</td></tr>
+        <tr><td class="t">信頼（trust）</td><td>ポート（上流・サーバー）</td></tr>
+      </table>
+      <div class="point"><b>考え方：</b>守る機能はどれも「入ってくる」通信を見る。<b>端末の近く（アクセス層）</b>で止めるほど、被害が VLAN の中に広がらない。</div>
+      <div class="point warn"><b>注意：</b>上流を untrusted のままにすると、DHCP の応答も ARP も捨てられて<b>全員が通信できなくなる</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
   <h1>DHCP スヌーピング</h1>
   <p>DHCP のやり取りをのぞき見て、偽のサーバーを止め、正しい配布を記録する。</p>
   <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.7</span></div>
 </section>
 
 <section class="slide">
-  <h1>偽の DHCP サーバーと信頼ポート</h1>
+  <h1>DHCP のおさらい：4 つのメッセージ（DORA）</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="270" viewBox="0 0 410 270">
+        <defs><marker id="d1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="6" width="110" height="34" rx="6" fill="#5b80bf"/><text x="65" y="27" fill="#fff">クライアント</text>
+          <rect x="290" y="6" width="110" height="34" rx="6" fill="#1f3a68"/><text x="345" y="27" fill="#fff">DHCP サーバー</text>
+          <line x1="65" y1="40" x2="65" y2="262" stroke="#5b80bf" stroke-dasharray="4 3"/>
+          <line x1="345" y1="40" x2="345" y2="262" stroke="#1f3a68" stroke-dasharray="4 3"/>
+          <line x1="65" y1="70" x2="343" y2="90" stroke="#1f3a68" stroke-width="2" marker-end="url(#d1)"/><text x="205" y="70" fill="#1f3a68">① DHCPDISCOVER（ブロードキャスト）</text>
+          <line x1="345" y1="120" x2="67" y2="140" stroke="#1f3a68" stroke-width="2" marker-end="url(#d1)"/><text x="205" y="120" fill="#1f3a68">② DHCPOFFER（アドレスの提案）</text>
+          <line x1="65" y1="170" x2="343" y2="190" stroke="#1f3a68" stroke-width="2" marker-end="url(#d1)"/><text x="205" y="170" fill="#1f3a68">③ DHCPREQUEST（これにします）</text>
+          <line x1="345" y1="220" x2="67" y2="240" stroke="#b25000" stroke-width="2" marker-end="url(#d1)"/><text x="205" y="220" fill="#b25000">④ DHCPACK（決定）→ 表に記録</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:34%">メッセージ</th><th style="width:18%">出す側</th><th class="l">意味</th></tr>
+        <tr><td class="t">DHCPDISCOVER</td><td>クライアント</td><td class="l">サーバーを探すブロードキャスト</td></tr>
+        <tr><td class="t">DHCPOFFER</td><td><b>サーバー</b></td><td class="l">設定の提案</td></tr>
+        <tr><td class="t">DHCPREQUEST</td><td>クライアント</td><td class="l">1 つのサーバーの提案を選ぶ・更新する</td></tr>
+        <tr><td class="t">DHCPACK</td><td><b>サーバー</b></td><td class="l">アドレスを決めて渡す</td></tr>
+        <tr><td class="t">DHCPNAK</td><td><b>サーバー</b></td><td class="l">そのアドレスは使えない</td></tr>
+        <tr><td class="t">DHCPRELEASE／DECLINE</td><td>クライアント</td><td class="l">返す／重複していたので断る</td></tr>
+      </table>
+      <div class="point"><b>UDP</b>：サーバーあては <b>67</b>、クライアントあては <b>68</b>。最初は IP がないので DISCOVER は<b>ブロードキャスト</b> ― だから同じ VLAN の<b>偽サーバーにも届く</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：DHCP のメッセージ（RFC 2131）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="320" viewBox="0 0 480 320">
+        <g font-size="11" text-anchor="middle">
+          <text x="20" y="12" fill="#6e6e73" font-size="9.5">0</text><text x="125" y="12" fill="#6e6e73" font-size="9.5">8</text><text x="235" y="12" fill="#6e6e73" font-size="9.5">16</text><text x="345" y="12" fill="#6e6e73" font-size="9.5">24</text><text x="455" y="12" fill="#6e6e73" font-size="9.5">31</text>
+          <rect x="20" y="18" width="110" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="75" y="35" fill="#1f3a68">op（1）</text>
+          <rect x="130" y="18" width="110" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="185" y="35" fill="#1f3a68">htype（1）</text>
+          <rect x="240" y="18" width="110" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="295" y="35" fill="#1f3a68">hlen（1）</text>
+          <rect x="350" y="18" width="110" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="405" y="35" fill="#1f3a68">hops（1）</text>
+          <rect x="20" y="44" width="440" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="60" fill="#1f3a68">xid（4）取引の番号</text>
+          <rect x="20" y="68" width="220" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="130" y="84" fill="#1f3a68">secs（2）</text>
+          <rect x="240" y="68" width="220" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="350" y="84" fill="#1f3a68">flags（2）</text>
+          <rect x="20" y="92" width="440" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="108" fill="#1f3a68">ciaddr（4）クライアントの今の IP</text>
+          <rect x="20" y="116" width="440" height="24" fill="#5b80bf"/><text x="240" y="132" fill="#fff">yiaddr（4）配る IP（"your" address）</text>
+          <rect x="20" y="140" width="440" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="156" fill="#1f3a68">siaddr（4）次のサーバー</text>
+          <rect x="20" y="164" width="440" height="24" fill="#b25000"/><text x="240" y="180" fill="#fff">giaddr（4）リレーエージェントの IP ← 端末からは 0.0.0.0 のはず</text>
+          <rect x="20" y="188" width="440" height="40" fill="#b25000"/><text x="240" y="212" fill="#fff">chaddr（16）クライアントのハードウェア（MAC）アドレス</text>
+          <rect x="20" y="228" width="440" height="22" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="243" fill="#1f3a68">sname（64）・file（128）</text>
+          <rect x="20" y="250" width="440" height="26" fill="#1f3a68"/><text x="240" y="267" fill="#fff">options（可変）メッセージの種類（DHCP message type）・オプション 82 など</text>
+          <text x="240" y="300" fill="#b25000" font-size="10.5">オレンジ＝DHCP スヌーピングが確かめる欄</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">欄</th><th class="l">スヌーピングでの使い道</th></tr>
+        <tr><td class="t">chaddr</td><td class="l">フレームの<b>送信元 MAC と同じか</b>（MAC の照合）。違えば捨てる</td></tr>
+        <tr><td class="t">giaddr</td><td class="l">信頼しないポートで <b>0.0.0.0 以外</b>なら捨てる（端末がリレーを装っている）</td></tr>
+        <tr><td class="t">yiaddr</td><td class="l">DHCPACK の値が<b>バインディングテーブル</b>の IP になる</td></tr>
+        <tr><td class="t">options</td><td class="l">メッセージの種類を見て、サーバーの出すもの（OFFER・ACK・NAK）か判断。オプション 82 を足す</td></tr>
+      </table>
+      <div class="point">DHCP は BOOTP の形をそのまま使う。<b>op</b> は 1＝要求（BOOTREQUEST）、2＝応答（BOOTREPLY）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>攻撃の流れ①：偽の DHCP サーバー</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="300" viewBox="0 0 420 300">
+        <defs><marker id="r1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker><marker id="n1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="150" y="120" width="120" height="40" rx="6" fill="#5b80bf"/><text x="210" y="145" fill="#fff">スイッチ</text>
+          <rect x="10" y="10" width="120" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="35" fill="#1f3a68">利用者の PC</text>
+          <rect x="290" y="10" width="120" height="40" rx="6" fill="#1f3a68"/><text x="350" y="28" fill="#fff">本物の DHCP</text><text x="350" y="42" fill="#fff" font-size="10">（ルーターの先）</text>
+          <rect x="290" y="236" width="120" height="44" rx="6" fill="#b25000"/><text x="350" y="255" fill="#fff">攻撃者</text><text x="350" y="270" fill="#fff" font-size="10">偽の DHCP サーバー</text>
+          <line x1="110" y1="50" x2="170" y2="120" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="310" y1="50" x2="250" y2="120" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="250" y1="160" x2="320" y2="236" stroke="#5b80bf" stroke-width="2"/>
+          <path d="M90,56 L90,190" stroke="#1f3a68" stroke-width="2" fill="none" marker-end="url(#n1)"/>
+          <text x="20" y="210" text-anchor="start" fill="#1f3a68" font-size="10.5">① DISCOVER は VLAN 中へ</text>
+          <path d="M300,232 C230,215 140,200 100,60" stroke="#b25000" stroke-width="2" fill="none" stroke-dasharray="5 3" marker-end="url(#r1)"/>
+          <text x="230" y="205" fill="#b25000" font-size="10.5">② 先に OFFER</text>
+          <text x="20" y="250" text-anchor="start" fill="#b25000" font-size="10.5">GW＝攻撃者　DNS＝攻撃者</text>
+          <text x="210" y="296" fill="#1f3a68" font-size="10.5">遠くの本物より、同じ VLAN の偽物のほうが速く答える</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>PC が <b>DHCPDISCOVER</b> をブロードキャストする。同じ VLAN の攻撃者にも届く</li>
+        <li>攻撃者の<b>偽サーバー</b>が先に DHCPOFFER を返す。中身は「既定ゲートウェイ＝攻撃者」「DNS＝攻撃者」</li>
+        <li>PC は最初に来た提案を選び、REQUEST → ACK で決まる</li>
+        <li>PC の外向きの通信が<b>すべて攻撃者を通る</b>（中間者）。偽の DNS で偽サイトへ誘うこともできる</li>
+      </ol>
+      <div class="point"><b>守り方：</b>DHCP スヌーピングで、信頼しないポートに来た <b>OFFER・ACK・NAK</b>（サーバーの出すメッセージ）を捨てる。② の時点で止まる。</div>
+      <div class="mini">攻撃でなくても、利用者が家庭用ルーターをつないで「DHCP サーバーが 2 台」になる事故も同じしくみで防げる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>攻撃の流れ②：DHCP 枯渇攻撃（DHCP スタベーション）</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="290" viewBox="0 0 420 290">
+        <defs><marker id="r2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="20" width="110" height="44" rx="6" fill="#b25000"/><text x="65" y="40" fill="#fff">攻撃者</text><text x="65" y="55" fill="#fff" font-size="10">MAC を毎回変える</text>
+          <g font-size="9.5" fill="#b25000" text-anchor="start">
+            <text x="135" y="20">DISCOVER chaddr=0000.0000.0001</text>
+            <text x="135" y="34">DISCOVER chaddr=0000.0000.0002</text>
+            <text x="135" y="48">DISCOVER chaddr=0000.0000.0003</text>
+            <text x="135" y="62">… 何千回も</text>
+          </g>
+          <line x1="120" y1="70" x2="290" y2="110" stroke="#b25000" stroke-width="2" marker-end="url(#r2)"/>
+          <rect x="290" y="90" width="120" height="44" rx="6" fill="#1f3a68"/><text x="350" y="110" fill="#fff">本物の DHCP</text><text x="350" y="125" fill="#fff" font-size="10">プール 254 個</text>
+          <rect x="290" y="150" width="120" height="22" fill="#b25000"/><text x="350" y="165" fill="#fff" font-size="10">空き 0（全部貸し出し中）</text>
+          <rect x="10" y="190" width="110" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="65" y="214" fill="#1f3a68">本物の利用者</text>
+          <line x1="120" y1="210" x2="288" y2="168" stroke="#5b80bf" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="200" y="214" fill="#b25000" font-size="10.5">✕ もらえない</text>
+          <text x="210" y="258" fill="#1f3a68" font-size="10.5">③ そのあと偽の DHCP サーバーを立てると、</text>
+          <text x="210" y="276" fill="#1f3a68" font-size="10.5">利用者は偽物からしかアドレスをもらえない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>攻撃者が<b>送信元 MAC（と chaddr）を変えながら</b> DISCOVER・REQUEST を大量に送る</li>
+        <li>サーバーは別々の端末だと思って、プールのアドレスを全部貸し出す（DoS）</li>
+        <li>本物の端末はアドレスをもらえない。続けて<b>偽の DHCP サーバー</b>を立てれば攻撃①へつながる</li>
+      </ol>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:44%">守り方</th><th class="l">効くところ</th></tr>
+        <tr><td class="t">DHCP スヌーピングのレート制限</td><td class="l">1 ポートの DHCP の数を抑える。超えたら err-disabled</td></tr>
+        <tr><td class="t">MAC の照合（既定で有効）</td><td class="l">送信元 MAC ≠ chaddr のものを捨てる</td></tr>
+        <tr><td class="t">ポートセキュリティ</td><td class="l">1 ポートの送信元 MAC の数を制限</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>信頼ポートと信頼しないポート</h1>
   <div class="cols wide-r">
     <div>
       <svg width="400" height="300" viewBox="0 0 400 300">
-        <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
         <g font-size="11" text-anchor="middle">
           <rect x="140" y="10" width="120" height="36" rx="6" fill="#1f3a68"/><text x="200" y="26" fill="#fff">本物の DHCP</text><text x="200" y="40" fill="#fff" font-size="10">サーバー</text>
           <rect x="130" y="110" width="140" height="40" rx="6" fill="#5b80bf"/><text x="200" y="135" fill="#fff">スイッチ</text>
@@ -195,49 +425,128 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
         <tr><td class="t">既定</td><td>―</td><td><b>すべてのポート</b></td></tr>
         <tr><td class="t">サーバーのメッセージ</td><td>通す</td><td><b>捨てる</b></td></tr>
         <tr><td class="t">表への記録</td><td>しない</td><td>する</td></tr>
+        <tr><td class="t">設定</td><td>ip dhcp snooping trust</td><td>（何もしない）</td></tr>
       </table>
-      <div class="point"><b>偽の DHCP サーバー</b>はうその既定ゲートウェイや DNS を配って通信を横取りする。DHCP スヌーピングは、信頼しないポートに来た <b>DHCPOFFER・DHCPACK・DHCPNAK</b> を捨てて防ぐ。</div>
+      <div class="point">DHCP スヌーピングは「信頼しない端末と DHCP サーバーの間の<b>ファイアウォール</b>」のように働く。本物のサーバーは<b>必ず信頼ポートの先</b>に置く。</div>
       <div class="point warn"><b>落とし穴：</b>上流（サーバー側）を trust にし忘れると、<b>本物の応答まで捨てられて</b>誰もアドレスをもらえない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/ip/b_179_ip_9300_cg/configuring_dhcp.html">IP Addressing Services CG 17.9（9300）「Configuring DHCP」</a>（DHCP snooping acts like a firewall between untrusted hosts and DHCP servers／By default, the switch considers all interfaces untrusted／all DHCP servers must be connected to the switch through trusted interfaces）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html">Cisco Doc 217055</a>（This prevents a rogue DHCP server …）</div>
 </section>
 
 <section class="slide">
-  <h1>何を捨て、何を記録するか</h1>
-  <div class="cols">
+  <h1>判定フロー：信頼しないポートに DHCP が来たら</h1>
+  <div class="cols wide-l">
     <div>
-      <div class="cap">信頼しないポートで捨てるもの</div>
-      <table class="mx">
-        <tr><th style="width:44%">パケット</th><th>防ぐもの</th></tr>
-        <tr><td class="t">サーバーが出すメッセージ（OFFER・ACK・NAK・LEASEQUERY）</td><td>偽の DHCP サーバー</td></tr>
-        <tr><td class="t">送信元 MAC ≠ クライアントのハードウェアアドレス（chaddr）</td><td>MAC を変えた大量の要求（DoS）</td></tr>
-        <tr><td class="t">表と<b>ちがうポート</b>から来た RELEASE・DECLINE</td><td>他人のアドレスを勝手に返す</td></tr>
-        <tr><td class="t">giaddr が 0.0.0.0 でない／オプション 82 付き</td><td>端末がリレーを装う</td></tr>
-      </table>
-      <div class="mini">MAC の照合は既定で有効。オプション 82 は、スイッチが「どのポートから来たか」を書き足す欄。</div>
+      <svg width="470" height="330" viewBox="0 0 470 330">
+        <defs><marker id="f1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="90" y="2" width="200" height="26" rx="13" fill="#1f3a68"/><text x="190" y="19" fill="#fff">信頼しないポートに DHCP</text>
+          <rect x="60" y="40" width="260" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="190" y="59" fill="#1f3a68">① サーバーの出すもの？（OFFER・ACK・NAK など）</text>
+          <rect x="60" y="88" width="260" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="190" y="107" fill="#1f3a68">② 送信元 MAC ≠ chaddr？</text>
+          <rect x="60" y="136" width="260" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="190" y="155" fill="#1f3a68">③ giaddr ≠ 0.0.0.0 か、オプション 82 付き？</text>
+          <rect x="60" y="184" width="260" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="190" y="203" fill="#1f3a68">④ RELEASE・DECLINE が表と違うポートから？</text>
+          <rect x="60" y="232" width="260" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="190" y="251" fill="#1f3a68">⑤ レート制限を超えた？</text>
+          <rect x="90" y="286" width="200" height="30" rx="6" fill="#5b80bf"/><text x="190" y="305" fill="#fff">転送（ACK なら表に記録）</text>
+          <g stroke="#1f3a68" stroke-width="1.6">
+            <line x1="190" y1="28" x2="190" y2="38" marker-end="url(#f1)"/>
+            <line x1="190" y1="70" x2="190" y2="86" marker-end="url(#f1)"/>
+            <line x1="190" y1="118" x2="190" y2="134" marker-end="url(#f1)"/>
+            <line x1="190" y1="166" x2="190" y2="182" marker-end="url(#f1)"/>
+            <line x1="190" y1="214" x2="190" y2="230" marker-end="url(#f1)"/>
+            <line x1="190" y1="262" x2="190" y2="284" marker-end="url(#f1)"/>
+          </g>
+          <g font-size="10" fill="#1f3a68"><text x="202" y="82">No</text><text x="202" y="130">No</text><text x="202" y="178">No</text><text x="202" y="226">No</text><text x="202" y="278">No</text></g>
+          <g stroke="#b25000" stroke-width="1.6"><line x1="320" y1="55" x2="368" y2="55"/><line x1="320" y1="103" x2="368" y2="103"/><line x1="320" y1="151" x2="368" y2="151"/><line x1="320" y1="199" x2="368" y2="199"/><line x1="320" y1="247" x2="368" y2="247"/></g>
+          <g font-size="10.5" fill="#b25000" text-anchor="start"><text x="372" y="59">Yes → 捨てる</text><text x="372" y="107">Yes → 捨てる</text><text x="372" y="155">Yes → 捨てる</text><text x="372" y="203">Yes → 捨てる</text><text x="372" y="244">Yes → ポートを</text><text x="372" y="258">err-disabled</text></g>
+        </g>
+      </svg>
     </div>
     <div>
-      <div class="cap">バインディングテーブル（Cisco の出力例）</div>
-<pre class="cli small">Switch# show ip dhcp snooping binding
-MacAddress         IpAddress  Lease(sec) Type          VLAN Interface
-00:A3:D1:44:20:46  10.0.0.3   85556      dhcp-snooping 10   Fo1/0/2</pre>
-      <table class="mx">
-        <tr><th style="width:34%">入るもの</th><td style="text-align:left">MAC・IP・リース時間・種類・VLAN・ポート</td></tr>
-        <tr><th>入らないもの</th><td style="text-align:left"><b>信頼ポートの先</b>の端末</td></tr>
-        <tr><th>消えるとき</th><td style="text-align:left">リースが切れたとき、RELEASE を受けたとき</td></tr>
-        <tr><th>使う機能</th><td style="text-align:left"><b>DAI・IP ソースガード</b></td></tr>
+      <table class="mx f12">
+        <tr><th style="width:12%"></th><th class="l">防いでいるもの</th></tr>
+        <tr><td class="t">①</td><td class="l">偽の DHCP サーバー</td></tr>
+        <tr><td class="t">②</td><td class="l">MAC を変えた大量の要求（枯渇攻撃）</td></tr>
+        <tr><td class="t">③</td><td class="l">端末がリレーエージェントを装う</td></tr>
+        <tr><td class="t">④</td><td class="l">他人のアドレスを勝手に返させる（DoS）</td></tr>
+        <tr><td class="t">⑤</td><td class="l">DHCP の洪水。既定は制限なし</td></tr>
+      </table>
+      <div class="point">ほかに、スヌーピングの<b>待ち行列（1000）</b>があふれたときも捨てる。信頼ポートに来たものは①〜④を調べずに通す。</div>
+      <div class="mini">③ は ip dhcp snooping information option allow-untrusted で、82 付きを受け入れられる（集約スイッチ用）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>バインディングテーブル：何が入り、いつ消えるか</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">表ができるまで</div>
+      <ol class="steps">
+        <li>信頼しないポートの端末が DISCOVER・REQUEST を出す（スイッチは<b>ポートと VLAN</b>を覚えておく）</li>
+        <li>信頼ポートからサーバーの <b>DHCPACK</b> が返る</li>
+        <li>ACK の yiaddr（IP）・chaddr（MAC）・リース時間を、ポート・VLAN と組にして<b>表に書く</b></li>
+        <li>リースが切れるか <b>DHCPRELEASE</b> を受けたら消す</li>
+      </ol>
+      <div class="point warn"><b>表に入らないもの：</b><b>信頼ポートの先</b>の端末、<b>固定 IP</b> の端末。DAI・IP ソースガードを使うなら、固定 IP は <b>ARP ACL</b> や<b>静的バインディング</b>で足す。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">入るもの</th><th class="l">例</th></tr>
+        <tr><td class="t">MAC アドレス</td><td class="l">00:A3:D1:44:20:46</td></tr>
+        <tr><td class="t">IP アドレス</td><td class="l">10.0.0.3</td></tr>
+        <tr><td class="t">リース時間</td><td class="l">残りの秒数</td></tr>
+        <tr><td class="t">種類</td><td class="l">dhcp-snooping（DHCP から学んだもの）</td></tr>
+        <tr><td class="t">VLAN・ポート</td><td class="l">10・Fo1/0/2</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">再起動で消さないために（データベースエージェント）</div>
+<pre class="cli small">ip dhcp snooping database tftp://10.90.90.90/snooping-rp2
+ip dhcp snooping database write-delay 300  <i>! 既定 300 秒</i>
+ip dhcp snooping database timeout 300      <i>! 既定 300 秒</i></pre>
+      <div class="mini">表は最大 64,000 件。エージェントがないと、再起動で表が消え、DAI や IP ソースガードを使う端末が<b>通信できなくなる</b>ことがある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：オプション 82（RFC 3046 リレーエージェント情報）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="200" viewBox="0 0 480 200">
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="14" text-anchor="start" fill="#1f3a68" font-weight="700">オプション全体</text>
+          <rect x="10" y="22" width="60" height="28" fill="#1f3a68"/><text x="40" y="40" fill="#fff">Code 82</text>
+          <rect x="70" y="22" width="50" height="28" fill="#5b80bf"/><text x="95" y="40" fill="#fff">Len N</text>
+          <rect x="120" y="22" width="350" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="295" y="40" fill="#1f3a68">Agent Information Field（サブオプションの並び）</text>
+          <text x="10" y="82" text-anchor="start" fill="#1f3a68" font-weight="700">サブオプション 1：Agent Circuit ID</text>
+          <rect x="10" y="90" width="60" height="28" fill="#b25000"/><text x="40" y="108" fill="#fff">1</text>
+          <rect x="70" y="90" width="50" height="28" fill="#5b80bf"/><text x="95" y="108" fill="#fff">Len</text>
+          <rect x="120" y="90" width="350" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="295" y="108" fill="#1f3a68">どの回線（ポート）から来たか　Cisco 既定：vlan-mod-port</text>
+          <text x="10" y="150" text-anchor="start" fill="#1f3a68" font-weight="700">サブオプション 2：Agent Remote ID</text>
+          <rect x="10" y="158" width="60" height="28" fill="#b25000"/><text x="40" y="176" fill="#fff">2</text>
+          <rect x="70" y="158" width="50" height="28" fill="#5b80bf"/><text x="95" y="176" fill="#fff">Len</text>
+          <rect x="120" y="158" width="350" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="295" y="176" fill="#1f3a68">どの機器が足したか　Cisco 既定：スイッチの MAC</text>
+        </g>
+      </svg>
+      <div class="mini">各欄は 1 バイト（Code・Len・SubOpt）。Len は値の部分のバイト数。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:34%">決まり</th><th class="l">中身</th></tr>
+        <tr><td class="t">足す人</td><td class="l">リレーエージェント（DHCP スヌーピングのスイッチ）が<b>クライアント→サーバー</b>の向きで足す</td></tr>
+        <tr><td class="t">外す人</td><td class="l">サーバーが返した 82 は、足した機器が<b>外してから</b>端末へ</td></tr>
+        <tr><td class="t">端末から来たら</td><td class="l">giaddr＝0 なのに 82 付き → <b>捨てる</b>（RFC も Cisco も）</td></tr>
+        <tr><td class="t">9300 の既定</td><td class="l">挿入は<b>有効</b>（スヌーピングを全体で有効にしたとき）</td></tr>
+        <tr><td class="t">使い道</td><td class="l">サーバーがポートごとにアドレスを決める・1 つのリモート ID に貸す数を制限する</td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/ip/b_179_ip_9300_cg/configuring_dhcp.html">IP Addressing Services CG 17.9（9300）「Configuring DHCP」</a>（The switch drops a DHCP packet when one of these situations occurs …／The DHCP snooping binding database has the MAC address, the IP address, the lease time, the binding type, the VLAN number, and the interface information … It does not have information regarding hosts interconnected with a trusted interface）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html">Cisco Doc 217055</a>（出力例／DHCP Snooping removes the entry … when the IP address lease expires or the switch receives a DHCPRELEASE）</div>
 </section>
 
 <section class="slide">
-  <h1>設定と確認</h1>
+  <h1>設定：全体・VLAN・信頼ポート・レート制限</h1>
   <div class="cols">
     <div>
-      <div class="cap">Cisco の例（Catalyst 9000）</div>
+      <div class="cap">Catalyst 9000 の例</div>
 <pre class="cli small">ip dhcp snooping                <i>! 全体で有効</i>
 ip dhcp snooping vlan 10        <i>! VLAN ごとに有効</i>
 !
@@ -248,38 +557,221 @@ interface Fo1/0/10              <i>! サーバーへの上流</i>
 interface Fo1/0/2               <i>! 利用者（信頼しない）</i>
  switchport access vlan 10
  switchport mode access
- ip dhcp snooping limit rate 10 <i>! 1秒に10個まで</i></pre>
+ ip dhcp snooping limit rate 10 <i>! 1秒に10個まで</i>
+!
+errdisable recovery cause dhcp-rate-limit</pre>
       <div class="mini">全体（ip dhcp snooping）と VLAN（ip dhcp snooping vlan）の<b>両方</b>がないと働かない。</div>
     </div>
     <div>
-      <div class="cap">レート制限</div>
-      <table class="mx">
-        <tr><th style="width:36%"></th><th>DHCP スヌーピング</th></tr>
-        <tr><td class="t">既定</td><td>制限なし</td></tr>
-        <tr><td class="t">Cisco の勧め</td><td>信頼しないポートは <b>100 pps 以下</b></td></tr>
-        <tr><td class="t">超えたら</td><td>ポートが <b>err-disabled</b></td></tr>
-        <tr><td class="t">自動で戻す</td><td>errdisable recovery cause <b>dhcp-rate-limit</b></td></tr>
+      <div class="cap">既定値（9300）</div>
+      <table class="mx f12">
+        <tr><th style="width:52%">項目</th><th>既定</th></tr>
+        <tr><td class="t">DHCP スヌーピング（全体・VLAN）</td><td>無効</td></tr>
+        <tr><td class="t">ポートの信頼</td><td>untrusted</td></tr>
+        <tr><td class="t">MAC の照合</td><td><b>有効</b></td></tr>
+        <tr><td class="t">オプション 82 の挿入</td><td>有効</td></tr>
+        <tr><td class="t">82 付きを untrusted で受ける</td><td>無効</td></tr>
+        <tr><td class="t">レート制限</td><td>設定なし（制限なし）</td></tr>
       </table>
-      <div class="cap" style="margin-top:8px">確かめるコマンド</div>
-      <table class="mx">
-        <tr><td class="t" style="width:52%">show ip dhcp snooping</td><td>有効な VLAN、各ポートの信頼とレート</td></tr>
-        <tr><td class="t">show ip dhcp snooping binding</td><td>配られたアドレスの表</td></tr>
-        <tr><td class="t">show ip dhcp snooping statistics</td><td>捨てた数などの統計</td></tr>
-      </table>
+      <div class="point"><b>レート制限：</b>Cisco の勧めは信頼しないポートで <b>100 pps 以下</b>。超えると<b>ポートが err-disabled</b>。信頼ポート（トランク）に付けるなら、集まる数に合わせて大きくする。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html">Cisco Doc 217055</a>（設定例）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst3560/software/release/15-0_1_se/configuration/guide/scg3560/swdhcp82.html">Catalyst 3560 CG 15.0(1)SE「Configuring DHCP Features」</a>（By default, no rate limit is configured. We recommend an untrusted rate limit of not more than 100 packets per second）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst4500/XE3-11-0E/configuration/guide/xe-311-cg/dhcp.html">Catalyst 4500 CG IOS XE 3.11.0E「DHCP Snooping」</a>（the switch places the port in the errdisabled state／errdisable recovery cause dhcp-rate-limit）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/ip/b_179_ip_9300_cg/configuring_dhcp.html">IP Addressing Services CG 17.9（9300）</a>（Monitoring DHCP Snooping Information）</div>
+</section>
+
+<section class="slide">
+  <h1>show ip dhcp snooping の読み方</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Switch# <b>show ip dhcp snooping</b>
+Switch DHCP snooping is <span class="hl">enabled</span>
+Switch DHCP gleaning is disabled
+DHCP snooping is configured on following VLANs:
+<span class="hl">10-11</span>
+DHCP snooping is operational on following VLANs:
+10-11
+DHCP snooping is configured on the following L3 Interfaces:
+
+Insertion of option 82 is disabled
+   circuit-id default format: vlan-mod-port
+   remote-id: 00a3.d144.1a80 (MAC)
+Option 82 on untrusted port is not allowed
+Verification of hwaddr field is <span class="hl">enabled</span>
+Verification of giaddr field is enabled
+DHCP snooping trust/rate is configured on the following Interfaces:
+
+Interface                  Trusted    Allow option    Rate limit (pps)
+-----------------------    -------    ------------    ----------------
+FortyGigabitEthernet1/0/2  <span class="hl">no</span>         no              <span class="hl">10</span>
+  Custom circuit-ids:
+FortyGigabitEthernet1/0/10 <span class="hl">yes</span>        yes             unlimited
+  Custom circuit-ids:</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:38%">行</th><th class="l">読み方</th></tr>
+        <tr><td class="t">snooping is enabled</td><td class="l">全体のスイッチ（ip dhcp snooping）</td></tr>
+        <tr><td class="t">configured on VLANs</td><td class="l">設定した VLAN</td></tr>
+        <tr><td class="t">operational on VLANs</td><td class="l">実際に動いている VLAN。configured にあって<b>ここにない</b>なら VLAN が無い・止まっている</td></tr>
+        <tr><td class="t">option 82</td><td class="l">挿入の有無と、circuit-id・remote-id の形</td></tr>
+        <tr><td class="t">hwaddr</td><td class="l">MAC の照合（chaddr）</td></tr>
+        <tr><td class="t">Trusted</td><td class="l">yes＝信頼ポート。<b>表に出ないポートは no</b></td></tr>
+        <tr><td class="t">Rate limit</td><td class="l">pps。unlimited＝制限なし</td></tr>
+      </table>
+      <div class="mini">この例の機器は 82 の挿入を無効にしてある（9300 の既定は有効）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip dhcp snooping binding と statistics の読み方</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Switch# <b>show ip dhcp snooping binding</b>
+MacAddress         IpAddress  Lease(sec) Type          VLAN Interface
+------------------ ---------- ---------- ------------- ---- ---------------
+00:11:85:A5:7B:F5  10.0.0.2   86391      dhcp-snooping 1    FastEthernet1/0/1
+00:11:85:8D:9A:F9  10.0.0.3   86313      dhcp-snooping 1    FastEthernet1/0/2
+Total number of bindings: 2</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:28%">列</th><th class="l">読み方</th></tr>
+        <tr><td class="t">MacAddress・IpAddress</td><td class="l">配られた組。DAI・IP ソースガードはこの組と比べる</td></tr>
+        <tr><td class="t">Lease(sec)</td><td class="l"><b>残り</b>の秒数。0 になると消える</td></tr>
+        <tr><td class="t">Type</td><td class="l">dhcp-snooping＝学んだもの</td></tr>
+        <tr><td class="t">Interface</td><td class="l">端末のつながる<b>信頼しないポート</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">確かめるコマンド</div>
+      <table class="mx f12">
+        <tr><td class="t" style="width:52%">show ip dhcp snooping</td><td class="l">有効な VLAN、信頼とレート</td></tr>
+        <tr><td class="t">show ip dhcp snooping binding</td><td class="l">配られたアドレスの表</td></tr>
+        <tr><td class="t">show ip dhcp snooping statistics</td><td class="l">転送した数・捨てた数などの統計</td></tr>
+        <tr><td class="t">show ip dhcp snooping database</td><td class="l">エージェントの保存先と成功・失敗</td></tr>
+        <tr><td class="t">show ip source binding</td><td class="l">表（静的な登録も含む）</td></tr>
+        <tr><td class="t">clear ip dhcp snooping statistics</td><td class="l">カウンターを 0 に</td></tr>
+      </table>
+      <div class="point warn"><b>表が空のとき：</b>端末が<b>信頼ポートの先</b>にいる、VLAN でスヌーピングが動いていない、サーバーの ACK が来ていない（上流が untrusted）を疑う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：この DHCP パケットは捨てられるか</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>VLAN 10 で DHCP スヌーピングが有効。Gi1/0/24 は上流で <code>ip dhcp snooping trust</code>、Gi1/0/1〜23 は既定のまま。MAC の照合は既定。次の 5 つは転送されるか。</div>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:8%"></th><th style="width:16%">受けたポート</th><th class="l">パケット</th><th style="width:14%">答え</th></tr>
+        <tr><td class="t">ア</td><td>Gi1/0/5</td><td class="l">DHCPOFFER（家庭用ルーターから）</td><td class="x">捨てる</td></tr>
+        <tr><td class="t">イ</td><td>Gi1/0/24</td><td class="l">DHCPACK（本物のサーバーから）</td><td class="t">通す</td></tr>
+        <tr><td class="t">ウ</td><td>Gi1/0/7</td><td class="l">DISCOVER。送信元 MAC 0011.1111.1111、chaddr 0022.2222.2222</td><td class="x">捨てる</td></tr>
+        <tr><td class="t">エ</td><td>Gi1/0/3</td><td class="l">DHCPRELEASE。表では 10.0.0.9 は Gi1/0/8 の端末</td><td class="x">捨てる</td></tr>
+        <tr><td class="t">オ</td><td>Gi1/0/2</td><td class="l">DISCOVER。giaddr 0.0.0.0、送信元 MAC ＝ chaddr</td><td class="t">通す</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>受けたポートは trust か？ trust なら<b>調べずに通す</b>（イ）</li>
+        <li>サーバーの出すもの（OFFER・ACK・NAK）か？ untrusted なら<b>捨てる</b>（ア）</li>
+        <li>送信元 MAC と chaddr は同じか？ 違えば捨てる（ウ）</li>
+        <li>RELEASE・DECLINE は表のポートと同じか？ 違えば捨てる（エ）</li>
+        <li>giaddr が 0 で 82 なし、レート内 → 通す（オ）</li>
+      </ol>
+      <div class="point"><b>答え：</b>通すのは <b>イ・オ</b>。ア・ウ・エは捨てて、ログ（syslog）に残す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ログで分かること：DHCP スヌーピングの syslog</h1>
+  <table class="mx f12">
+    <tr><th style="width:42%">メッセージ（DHCP_SNOOPING-…）</th><th class="l">意味</th><th class="l" style="width:26%">疑うこと</th></tr>
+    <tr><td class="t">5-DHCP_SNOOPING_UNTRUSTED_PORT</td><td class="l">信頼しないポートで、サーバーの出すメッセージを捨てた</td><td class="l"><b>偽の DHCP サーバー</b>。または上流を trust にし忘れ</td></tr>
+    <tr><td class="t">5-DHCP_SNOOPING_MATCH_MAC_FAIL</td><td class="l">chaddr と送信元 MAC が合わないので捨てた</td><td class="l">枯渇攻撃・なりすまし</td></tr>
+    <tr><td class="t">5-DHCP_SNOOPING_NONZERO_GIADDR</td><td class="l">信頼しないポートで giaddr ≠ 0 か 82 付きを捨てた</td><td class="l">偽のリレー。下にスイッチがある（allow-untrusted が要る）</td></tr>
+    <tr><td class="t">5-DHCP_SNOOPING_FAKE_INTERFACE</td><td class="l">表と違うポートから来たメッセージを捨てた</td><td class="l">他人のアドレスを返させる DoS</td></tr>
+    <tr><td class="t">4-DHCP_SNOOPING_RATE_LIMIT_EXCEEDED</td><td class="l">ポートがしきい値より多く受けている</td><td class="l">DHCP の洪水</td></tr>
+    <tr><td class="t">4-DHCP_SNOOPING_ERRDISABLE_WARNING</td><td class="l">レート超えで err-disabled にする前の警告</td><td class="l">→ ポートが止まる</td></tr>
+    <tr><td class="t">4-AGENT_OPERATION_FAILED</td><td class="l">表の保存（転送）に失敗。URL に届かない</td><td class="l">TFTP サーバー・ファイル</td></tr>
+  </table>
+  <div class="point"><b>読み方：</b>数字は重大度（<b>4＝warning、5＝notification</b>）。名前の後ろ半分が理由。<code>show ip dhcp snooping statistics</code> の捨てた数と合わせて見る。</div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第2章</div>
-  <h1>DAI と IP ソースガード</h1>
-  <p>バインディングテーブルと比べて、なりすましの ARP と IP を止める。</p>
+  <div class="k">第3章</div>
+  <h1>ARP と DAI</h1>
+  <p>ARP は「来た応答を信じる」。バインディングテーブルと比べて、なりすましの ARP を止める。</p>
   <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.7</span></div>
 </section>
 
 <section class="slide">
-  <h1>ARP スプーフィング（ARP キャッシュポイズニング）</h1>
+  <h1>ヘッダーで見る：ARP のパケット（RFC 826）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="250" viewBox="0 0 480 250">
+        <g font-size="11" text-anchor="middle">
+          <text x="20" y="12" fill="#6e6e73" font-size="9.5">0</text><text x="240" y="12" fill="#6e6e73" font-size="9.5">16</text><text x="455" y="12" fill="#6e6e73" font-size="9.5">31</text>
+          <rect x="20" y="18" width="220" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="130" y="35" fill="#1f3a68">ハードウェアの種類 ar$hrd（Ethernet＝1）</text>
+          <rect x="240" y="18" width="220" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="350" y="35" fill="#1f3a68">プロトコルの種類 ar$pro（IP）</text>
+          <rect x="20" y="44" width="110" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="75" y="61" fill="#1f3a68">ar$hln＝6</text>
+          <rect x="130" y="44" width="110" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="185" y="61" fill="#1f3a68">ar$pln＝4</text>
+          <rect x="240" y="44" width="220" height="26" fill="#1f3a68"/><text x="350" y="61" fill="#fff">ar$op（要求＝1・応答＝2）</text>
+          <rect x="20" y="70" width="440" height="30" fill="#b25000"/><text x="240" y="90" fill="#fff">送信者の MAC　ar$sha（6 バイト）</text>
+          <rect x="20" y="100" width="440" height="26" fill="#b25000"/><text x="240" y="118" fill="#fff">送信者の IP　ar$spa（4 バイト）</text>
+          <rect x="20" y="126" width="440" height="30" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="146" fill="#1f3a68">ターゲットの MAC　ar$tha（6 バイト。要求では決まっていない）</text>
+          <rect x="20" y="156" width="440" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="174" fill="#1f3a68">ターゲットの IP　ar$tpa（4 バイト）</text>
+          <text x="240" y="204" fill="#1f3a68" font-size="10.5">Ethernet と IPv4 では 2＋2＋1＋1＋2＋6＋4＋6＋4 ＝ 28 バイト</text>
+          <text x="240" y="226" fill="#b25000" font-size="10.5">オレンジ＝DAI がバインディングテーブルと比べる「送信者の組」</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">要求と応答</div>
+      <table class="mx f12">
+        <tr><th style="width:22%"></th><th class="l">要求（op＝1）</th><th class="l">応答（op＝2）</th></tr>
+        <tr><td class="t">宛先 MAC</td><td class="l">ブロードキャスト</td><td class="l">要求した人（ユニキャスト）</td></tr>
+        <tr><td class="t">送信者</td><td class="l">自分の MAC・IP</td><td class="l">答える人の MAC・IP</td></tr>
+        <tr><td class="t">ターゲット</td><td class="l">知りたい IP（MAC は空）</td><td class="l">要求した人の MAC・IP</td></tr>
+      </table>
+      <div class="point"><b>GARP（gratuitous ARP）</b>：だれにも聞かれていないのに、自分の IP と MAC を知らせる ARP。アドレスの変更を知らせる正しい使い道もあるが、<b>うその GARP</b> は攻撃に使われる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>なぜだまされるのか：RFC 826 の受け取り方</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="300" viewBox="0 0 420 300">
+        <defs><marker id="g1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="110" y="4" width="200" height="26" rx="13" fill="#1f3a68"/><text x="210" y="21" fill="#fff">ARP パケットを受けた</text>
+          <rect x="40" y="46" width="340" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="65" fill="#1f3a68">送信者の IP がもう表にある？</text>
+          <rect x="40" y="96" width="340" height="40" rx="4" fill="#b25000"/><text x="210" y="113" fill="#fff">ある → 表の MAC を<tspan font-weight="700">新しい送信者 MAC で上書き</tspan></text><text x="210" y="129" fill="#fff" font-size="10">（要求か応答かは、まだ見ていない）</text>
+          <rect x="40" y="156" width="340" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="175" fill="#1f3a68">ターゲットの IP は自分？　Yes → 表に追加</text>
+          <rect x="40" y="206" width="340" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="225" fill="#1f3a68">ここで初めて op を見る：要求なら応答を返す</text>
+          <g stroke="#1f3a68" stroke-width="1.6"><line x1="210" y1="30" x2="210" y2="44" marker-end="url(#g1)"/><line x1="210" y1="76" x2="210" y2="94" marker-end="url(#g1)"/><line x1="210" y1="136" x2="210" y2="154" marker-end="url(#g1)"/><line x1="210" y1="186" x2="210" y2="204" marker-end="url(#g1)"/></g>
+          <text x="210" y="266" fill="#b25000" font-size="10.5">認証の手順がない ＝ 送った人が本当にその IP の持ち主か確かめない</text>
+          <text x="210" y="286" fill="#1f3a68" font-size="10.5">→ うその応答・GARP でも表が書き換わる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">RFC 826 の考え方</div>
+      <table class="mx f12">
+        <tr><th style="width:34%">決まり</th><th class="l">結果</th></tr>
+        <tr><td class="t">op を見る前に表を更新</td><td class="l">「A が B と話すなら B も A と話すはず」という前提。要求でも応答でも覚える</td></tr>
+        <tr><td class="t">新しい MAC が古いものに勝つ</td><td class="l">あとから来たうその組で上書きされる</td></tr>
+        <tr><td class="t">持ち主の確認なし</td><td class="l">IP を名乗るのはだれでもできる</td></tr>
+      </table>
+      <div class="point warn"><b>だから：</b>端末の側では防ぎにくい。<b>スイッチが入口で ARP を調べる（DAI）</b>のが CCNA の答え。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>攻撃の流れ③：ARP スプーフィング（ARP キャッシュポイズニング）</h1>
   <div class="cols">
     <div>
       <svg width="420" height="290" viewBox="0 0 420 290">
@@ -294,25 +786,59 @@ interface Fo1/0/2               <i>! 利用者（信頼しない）</i>
           <line x1="210" y1="150" x2="210" y2="210" stroke="#5b80bf" stroke-width="2"/>
           <path d="M150,230 C60,220 40,140 60,82" fill="none" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a2)"/>
           <path d="M270,230 C360,220 380,140 360,82" fill="none" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#a2)"/>
-          <text x="64" y="172" text-anchor="start" fill="#b25000" font-size="10">A へ「IB の MAC は MC」</text>
-          <text x="356" y="172" text-anchor="end" fill="#b25000" font-size="10">B へ「IA の MAC は MC」</text>
+          <text x="64" y="172" text-anchor="start" fill="#b25000" font-size="10">① A へ「IB の MAC は MC」</text>
+          <text x="356" y="172" text-anchor="end" fill="#b25000" font-size="10">② B へ「IA の MAC は MC」</text>
           <text x="210" y="284" fill="#1f3a68" font-size="10.5">うその ARP 応答で、A と B の通信が C を通る（中間者攻撃）</text>
         </g>
       </svg>
     </div>
     <div>
-      <div class="cap">なぜ成り立つか</div>
-      <div class="point">ARP は<b>頼んでいない応答（gratuitous ARP）</b>でも受け取って ARP キャッシュを書き換える。攻撃者がうその応答を流すと、ほかの機器はその IP の宛先 MAC を攻撃者のものと覚えてしまう。</div>
-      <div class="cap" style="margin-top:8px">DAI の考え方</div>
       <ol class="steps">
-        <li>信頼しないポートの ARP（要求と応答）を<b>すべて受け止める</b></li>
-        <li>送信者の IP と MAC の組を<b>バインディングテーブル</b>と比べる</li>
-        <li>合えば転送、合わなければ<b>捨ててログに残す</b></li>
+        <li>C が A に「<b>IB の MAC は MC</b>」といううその応答（GARP）を送る。A の ARP キャッシュが書き換わる</li>
+        <li>C が B にも「<b>IA の MAC は MC</b>」と送る</li>
+        <li>A→B のフレームは宛先 MAC＝MC になり、スイッチは<b>正しく C のポートへ</b>届ける</li>
+        <li>C は中身を見て（書き換えて）から本物へ転送する。A も B も気づかない</li>
+        <li>キャッシュが切れる前に、C はうその応答を<b>くり返し</b>送り続ける</li>
       </ol>
-      <div class="mini">攻撃は同じブロードキャストドメイン（VLAN）の中で起きる。</div>
+      <div class="point"><b>DAI はここで止める：</b>① ② の ARP の「IB と MC」「IA と MC」という組は、バインディングテーブルにない → <b>捨ててログに残す</b>。</div>
+      <div class="mini">攻撃は同じブロードキャストドメイン（VLAN）の中で起きる。スイッチの MAC テーブルはだまされていない点に注意。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_dynamic_arp_inspection.html">Security CG 17.9（9300）「Dynamic ARP Inspection」</a>（ARP allows a gratuitous reply from a host even if an ARP request was not received …／Figure 1. ARP Cache Poisoning（Host C … broadcasting forged ARP responses with bindings for a host with an IP address of IA (or IB) and a MAC address of MC）／It intercepts, logs, and discards ARP packets with invalid IP-to-MAC address bindings）。図は Cisco の図をもとに Claude が書き直した</div>
+</section>
+
+<section class="slide">
+  <h1>DAI の判定フロー：この ARP を通すか</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="330" viewBox="0 0 480 330">
+        <defs><marker id="h1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="70" y="2" width="220" height="26" rx="13" fill="#1f3a68"/><text x="180" y="19" fill="#fff">DAI が有効な VLAN に ARP</text>
+          <rect x="40" y="40" width="280" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="58" fill="#1f3a68">① 受けたポートは trust？</text>
+          <rect x="40" y="84" width="280" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="102" fill="#1f3a68">② レート制限（既定 15 pps）を超えた？</text>
+          <rect x="40" y="128" width="280" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="146" fill="#1f3a68">③ ARP ACL に当たる？（filter があれば）</text>
+          <rect x="40" y="172" width="280" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="190" fill="#1f3a68">④ 送信者 IP・MAC がバインディングにある？</text>
+          <rect x="40" y="216" width="280" height="28" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="234" fill="#1f3a68">⑤ validate（src-mac・dst-mac・ip）に合う？</text>
+          <rect x="80" y="276" width="200" height="30" rx="6" fill="#5b80bf"/><text x="180" y="295" fill="#fff">転送する</text>
+          <g stroke="#1f3a68" stroke-width="1.6"><line x1="180" y1="28" x2="180" y2="38" marker-end="url(#h1)"/><line x1="180" y1="68" x2="180" y2="82" marker-end="url(#h1)"/><line x1="180" y1="112" x2="180" y2="126" marker-end="url(#h1)"/><line x1="180" y1="156" x2="180" y2="170" marker-end="url(#h1)"/><line x1="180" y1="200" x2="180" y2="214" marker-end="url(#h1)"/><line x1="180" y1="244" x2="180" y2="274" marker-end="url(#h1)"/></g>
+          <g font-size="10" fill="#1f3a68" text-anchor="start"><text x="186" y="80">No</text><text x="186" y="124">No</text><text x="186" y="168">当たらない（static なし）</text><text x="186" y="212">ある</text><text x="186" y="264">合う</text></g>
+          <g stroke="#b25000" stroke-width="1.6"><line x1="320" y1="54" x2="340" y2="54"/><line x1="320" y1="98" x2="340" y2="98"/><line x1="320" y1="142" x2="340" y2="142"/><line x1="320" y1="186" x2="340" y2="186"/><line x1="320" y1="230" x2="340" y2="230"/></g>
+          <g font-size="10.5" text-anchor="start"><text x="344" y="58" fill="#1f3a68">Yes → 調べずに通す</text><text x="344" y="102" fill="#b25000">Yes → err-disabled</text><text x="344" y="139" fill="#1f3a68">permit → 通す</text><text x="344" y="153" fill="#b25000">deny → 捨てる</text><text x="344" y="190" fill="#b25000">ない → 捨てる</text><text x="344" y="234" fill="#b25000">合わない → 捨てる</text></g>
+          <text x="240" y="324" fill="#1f3a68" font-size="10">捨てたものはログのバッファ（既定 32 件）と syslog に残る</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:18%"></th><th class="l">ポイント</th></tr>
+        <tr><td class="t">①</td><td class="l">信頼ポートは<b>すべてのチェックを飛ばす</b></td></tr>
+        <tr><td class="t">③</td><td class="l">ARP ACL は表より<b>先</b>。deny なら表に正しい組があっても捨てる。<b>static</b> を付けると「当たらない」も捨てる（表を見ない）</td></tr>
+        <tr><td class="t">④</td><td class="l">表は DHCP スヌーピングのもの。<b>MAC アドレステーブルではない</b></td></tr>
+        <tr><td class="t">⑤</td><td class="l">validate は既定では何もしない（追加のチェック）</td></tr>
+      </table>
+      <div class="point">DAI は<b>入ってくる</b> ARP だけを見る（ingress）。出ていく ARP は調べない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -324,57 +850,334 @@ ip dhcp snooping vlan 10
 ip arp inspection vlan 10                <i>! VLAN ごとに有効</i>
 ip arp inspection validate src-mac dst-mac ip
 !
-interface g1/0/1                         <i>! 隣のスイッチ</i>
+interface g1/0/24                        <i>! 隣のスイッチ</i>
  ip arp inspection trust
+!
+interface range g1/0/1 - 23              <i>! 端末</i>
+ ip arp inspection limit rate 15         <i>! 既定と同じ</i>
 !
 arp access-list SRV                      <i>! 固定 IP の機器</i>
  permit ip host 10.2.2.2 mac host 0018.bad8.3fbd
-ip arp inspection filter SRV vlan 10</pre>
-      <div class="mini">ARP ACL はバインディングテーブルより<b>先に</b>調べられる。ACL で deny なら、表に正しい組があっても捨てる。</div>
+ip arp inspection filter SRV vlan 10
+!
+errdisable recovery cause arp-inspection</pre>
+      <div class="mini">書式：ip arp inspection limit {rate <i>pps</i> [burst interval <i>秒</i>] | none}</div>
     </div>
     <div>
-      <table class="mx">
+      <table class="mx f12">
         <tr><th style="width:34%">項目</th><th>既定</th></tr>
         <tr><td class="t">DAI</td><td>どの VLAN でも<b>無効</b></td></tr>
         <tr><td class="t">ポートの信頼</td><td>すべて<b>信頼しない</b></td></tr>
-        <tr><td class="t">レート制限</td><td>信頼しない <b>15 pps</b>／信頼は制限なし。超えたら err-disabled</td></tr>
+        <tr><td class="t">レート制限</td><td>信頼しない <b>15 pps</b>／信頼は制限なし</td></tr>
+        <tr><td class="t">バースト間隔</td><td>1 秒</td></tr>
+        <tr><td class="t">ARP ACL</td><td>なし</td></tr>
         <tr><td class="t">validate</td><td>追加のチェックなし</td></tr>
+        <tr><td class="t">ログ</td><td>捨てたものを全部記録</td></tr>
       </table>
-      <div class="cap" style="margin-top:8px">validate の3つ</div>
-      <table class="mx">
-        <tr><td class="t" style="width:24%">src-mac</td><td>ヘッダーの送信元 MAC ＝ ARP の送信者 MAC か</td></tr>
-        <tr><td class="t">dst-mac</td><td>（応答）ヘッダーの宛先 MAC ＝ ARP のターゲット MAC か</td></tr>
-        <tr><td class="t">ip</td><td>0.0.0.0・255.255.255.255・マルチキャストを捨てる</td></tr>
-      </table>
+      <div class="point warn"><b>順番：</b>DAI は DHCP スヌーピングの表を使うので、<b>先にスヌーピングを有効</b>にして表を作っておく。固定 IP の機器は ARP ACL で足さないと、<b>その機器の ARP が全部捨てられる</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_dynamic_arp_inspection.html">Security CG 17.9（9300）「Dynamic ARP Inspection」</a>（Default Dynamic ARP Inspection Configuration／ip arp inspection validate {[src-mac] [dst-mac] [ip]}／permit ip host 10.2.2.2 mac host 0018.bad8.3fbd／ARP ACLs take precedence over entries in the DHCP snooping binding database）</div>
 </section>
 
 <section class="slide">
-  <h1>3つの機能を比べる</h1>
-  <table class="mx">
-    <tr><th style="width:16%"></th><th>DHCP スヌーピング</th><th>DAI</th><th>IP ソースガード</th><th>ポートセキュリティ</th></tr>
-    <tr><td class="t">調べるもの</td><td>DHCP のメッセージ</td><td>ARP の要求と応答</td><td>ふつうの IP の送信元</td><td>送信元 MAC の数と値</td></tr>
-    <tr><td class="t">比べる相手</td><td>ポートの信頼・chaddr</td><td>バインディングテーブル・ARP ACL</td><td>バインディングテーブル・静的な登録</td><td>セキュア MAC アドレス</td></tr>
-    <tr><td class="t">防ぐもの</td><td>偽の DHCP サーバー</td><td>ARP スプーフィング（中間者）</td><td>隣の IP のなりすまし</td><td>許していない機器の接続</td></tr>
-    <tr><td class="t">有効にする単位</td><td>全体＋VLAN</td><td>VLAN</td><td>ポート（ip verify source）</td><td>ポート</td></tr>
-    <tr><td class="t">既定のポート</td><td>信頼しない</td><td>信頼しない</td><td>―</td><td>無効</td></tr>
-    <tr><td class="t">止まり方</td><td>レート超えで err-disabled</td><td>レート超え（15 pps）で err-disabled</td><td>合わないパケットを捨てる</td><td>違反モードしだい（既定 shutdown）</td></tr>
-  </table>
-  <div class="point" style="margin-top:10px"><b>IP ソースガード：</b>DAI が ARP を見るのに対し、IP ソースガードは<b>ふつうの IP パケット</b>を見る。有効にしたポートでは、DHCP スヌーピングが通す DHCP のほかは、<b>表に載った送信元 IP（mac-check を付ければ MAC も）</b>だけが通る。</div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ip_source_guard.html">Security CG 17.9（9300）「IP Source Guard」</a>（prevent traffic attacks if a host tries to use the IP address of its neighbor … the switch blocks all IP traffic received on the interface except for DHCP packets allowed by DHCP snooping）／同 CG の Dynamic ARP Inspection・Port Security／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/ip/b_179_ip_9300_cg/configuring_dhcp.html">IP Addressing Services CG 17.9（9300）</a>。表は Claude がまとめた</div>
+  <h1>validate の 3 つ：ARP の中身とヘッダーを見比べる</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <defs><marker id="v1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="14" text-anchor="start" fill="#1f3a68" font-weight="700">Ethernet ヘッダー</text>
+          <rect x="10" y="22" width="130" height="30" fill="#1f3a68"/><text x="75" y="41" fill="#fff">宛先 MAC</text>
+          <rect x="140" y="22" width="130" height="30" fill="#1f3a68"/><text x="205" y="41" fill="#fff">送信元 MAC</text>
+          <rect x="270" y="22" width="140" height="30" fill="#5b80bf"/><text x="340" y="41" fill="#fff">タイプ（ARP）</text>
+          <text x="10" y="94" text-anchor="start" fill="#1f3a68" font-weight="700">ARP の中身</text>
+          <rect x="10" y="102" width="100" height="30" fill="#b25000"/><text x="60" y="121" fill="#fff">送信者 MAC</text>
+          <rect x="110" y="102" width="100" height="30" fill="#b25000"/><text x="160" y="121" fill="#fff">送信者 IP</text>
+          <rect x="210" y="102" width="100" height="30" fill="#eef2f8" stroke="#5b80bf"/><text x="260" y="121" fill="#1f3a68">ターゲット MAC</text>
+          <rect x="310" y="102" width="100" height="30" fill="#eef2f8" stroke="#5b80bf"/><text x="360" y="121" fill="#1f3a68">ターゲット IP</text>
+          <path d="M205,52 C205,75 60,75 60,100" fill="none" stroke="#b25000" stroke-width="2" marker-end="url(#v1)"/><text x="150" y="72" fill="#b25000" font-size="10.5">src-mac</text>
+          <path d="M75,52 C75,85 260,70 260,100" fill="none" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#v1)"/><text x="300" y="78" fill="#b25000" font-size="10.5">dst-mac（応答だけ）</text>
+          <text x="210" y="160" fill="#1f3a68" font-size="10.5">ip：ARP の中の IP が 0.0.0.0・255.255.255.255・</text>
+          <text x="210" y="178" fill="#1f3a68" font-size="10.5">マルチキャストなら捨てる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:22%">キーワード</th><th class="l">比べるもの</th><th style="width:20%">対象</th></tr>
+        <tr><td class="t">src-mac</td><td class="l">ヘッダーの<b>送信元 MAC</b> ＝ ARP の<b>送信者 MAC</b></td><td>要求・応答</td></tr>
+        <tr><td class="t">dst-mac</td><td class="l">ヘッダーの<b>宛先 MAC</b> ＝ ARP の<b>ターゲット MAC</b></td><td>応答だけ</td></tr>
+        <tr><td class="t">ip</td><td class="l">ありえない IP（0.0.0.0・255.255.255.255・マルチキャスト）</td><td>要求・応答</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>validate のコマンドは<b>前の設定を上書き</b>する。<code>validate src-mac</code> のあとに <code>validate ip</code> と打つと、src-mac のチェックは<b>消える</b>。使うものは 1 行にまとめて書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>どのポートを trust にするか：スイッチ 2 台の例</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="250" viewBox="0 0 420 250">
+        <g font-size="11" text-anchor="middle">
+          <rect x="20" y="70" width="150" height="50" rx="8" fill="#1f3a68"/><text x="95" y="92" fill="#fff">スイッチ A</text><text x="95" y="108" fill="#fff" font-size="10">DAI ＋ スヌーピング</text>
+          <rect x="250" y="70" width="150" height="50" rx="8" fill="#1f3a68"/><text x="325" y="92" fill="#fff">スイッチ B</text><text x="325" y="108" fill="#fff" font-size="10">DAI ＋ スヌーピング</text>
+          <line x1="170" y1="95" x2="250" y2="95" stroke="#b25000" stroke-width="4"/>
+          <text x="210" y="84" fill="#b25000" font-size="10.5" font-weight="700">trust</text>
+          <rect x="20" y="10" width="150" height="34" rx="6" fill="#5b80bf"/><text x="95" y="31" fill="#fff">DHCP サーバー</text>
+          <line x1="95" y1="44" x2="95" y2="70" stroke="#5b80bf" stroke-width="2"/>
+          <rect x="20" y="170" width="150" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="95" y="191" fill="#1f3a68">ホスト 1</text>
+          <rect x="250" y="170" width="150" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="325" y="191" fill="#1f3a68">ホスト 2</text>
+          <line x1="95" y1="120" x2="95" y2="170" stroke="#5b80bf" stroke-width="2"/><line x1="325" y1="120" x2="325" y2="170" stroke="#5b80bf" stroke-width="2"/>
+          <text x="105" y="150" text-anchor="start" fill="#5b80bf" font-size="10">untrusted</text><text x="335" y="150" text-anchor="start" fill="#5b80bf" font-size="10">untrusted</text>
+          <text x="210" y="232" fill="#1f3a68" font-size="10.5">両方で DAI が動くなら、つなぐポートは trust でよい</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:36%">つなぐ先</th><th class="l">設定</th></tr>
+        <tr><td class="t">端末</td><td class="l">untrusted（既定）</td></tr>
+        <tr><td class="t">DAI が動くスイッチ</td><td class="l"><b>trust</b>。相手が入口で調べている</td></tr>
+        <tr><td class="t">DAI が動かないスイッチ</td><td class="l">untrusted のまま。相手の先の端末は<b>表にない</b>ので ARP ACL で許す</td></tr>
+      </table>
+      <div class="point warn"><b>どちらに間違えても困る：</b>trust にしすぎると<b>セキュリティの穴</b>。untrusted にしすぎると、隣のスイッチの端末の ARP が捨てられて<b>通信が切れる</b>（スイッチ A だけが DAI を動かしているとき、B 側の端末は A の表にない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DAI のレート制限と err-disabled</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <g font-size="11" text-anchor="middle">
+          <line x1="40" y1="170" x2="400" y2="170" stroke="#1f3a68"/><line x1="40" y1="20" x2="40" y2="170" stroke="#1f3a68"/>
+          <text x="30" y="110" fill="#1f3a68" font-size="10" transform="rotate(-90 30 110)">ARP の数（1 秒ごと）</text>
+          <line x1="40" y1="110" x2="400" y2="110" stroke="#b25000" stroke-dasharray="5 3"/><text x="395" y="104" text-anchor="end" fill="#b25000" font-size="10">15 pps（既定）</text>
+          <rect x="70" y="150" width="30" height="20" fill="#5b80bf"/><rect x="120" y="140" width="30" height="30" fill="#5b80bf"/><rect x="170" y="145" width="30" height="25" fill="#5b80bf"/>
+          <rect x="220" y="60" width="30" height="110" fill="#b25000"/>
+          <text x="235" y="52" fill="#b25000" font-size="10.5" font-weight="700">超えた</text>
+          <rect x="280" y="40" width="110" height="40" rx="6" fill="#b25000"/><text x="335" y="58" fill="#fff" font-size="10.5">ポートが</text><text x="335" y="73" fill="#fff" font-size="10.5">err-disabled</text>
+          <text x="220" y="190" fill="#1f3a68" font-size="10">時間（バースト間隔 1 秒で数える）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:38%">項目</th><th class="l">値・決まり</th></tr>
+        <tr><td class="t">信頼しないポート</td><td class="l"><b>15 pps</b>（範囲 0〜2048）</td></tr>
+        <tr><td class="t">信頼ポート</td><td class="l">制限なし</td></tr>
+        <tr><td class="t">超えたとき</td><td class="l">ポートを <b>err-disabled</b></td></tr>
+        <tr><td class="t">自動復旧</td><td class="l">既定は無効。<code>errdisable recovery cause arp-inspection</code>、間隔は既定 300 秒</td></tr>
+        <tr><td class="t">トランク</td><td class="l">集まる数に合わせて<b>大きく</b>する</td></tr>
+        <tr><td class="t">EtherChannel</td><td class="l">メンバーの信頼をそろえる。超えたら<b>チャネル全体</b>が止まる</td></tr>
+      </table>
+      <div class="point">レート制限は、<b>ARP を大量に送る端末</b>をポートごと止めるしかけ。止まったポートは原因を直してから戻す（第6章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show ip arp inspection の読み方</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Switch# <b>show ip arp inspection vlan 1</b>
+
+Source Mac Validation      : <span class="hl">Disabled</span>
+Destination Mac Validation : Disabled
+IP Address Validation      : Disabled
+
+ Vlan     Configuration    Operation   ACL Match          Static ACL
+ ----     -------------    ---------   ---------          ----------
+    1     <span class="hl">Enabled</span>          <span class="hl">Active</span>
+
+ Vlan     ACL Logging      DHCP Logging
+ ----     -----------      ------------
+    1     Deny             Deny</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:36%">行・列</th><th class="l">読み方</th></tr>
+        <tr><td class="t">… Validation</td><td class="l">validate の src-mac・dst-mac・ip の有無</td></tr>
+        <tr><td class="t">Configuration／Operation</td><td class="l">設定した（Enabled）／実際に動いている（Active）</td></tr>
+        <tr><td class="t">ACL Match・Static ACL</td><td class="l">filter で付けた ARP ACL と static の有無</td></tr>
+        <tr><td class="t">ACL／DHCP Logging</td><td class="l">ログに残すもの（Deny＝捨てたもの）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">確かめるコマンド</div>
+      <table class="mx f12">
+        <tr><td class="t" style="width:56%">show ip arp inspection vlan 10</td><td class="l">VLAN の設定と動作</td></tr>
+        <tr><td class="t">show ip arp inspection interfaces</td><td class="l">各ポートの信頼とレート</td></tr>
+        <tr><td class="t">show ip arp inspection statistics</td><td class="l">転送・捨てた数</td></tr>
+        <tr><td class="t">show ip arp inspection log</td><td class="l">捨てた ARP の記録</td></tr>
+        <tr><td class="t">show arp access-list</td><td class="l">ARP ACL の中身</td></tr>
+        <tr><td class="t">show ip dhcp snooping binding</td><td class="l">比べる相手の表</td></tr>
+      </table>
+      <div class="point warn"><b>見るところ：</b>Configuration が Enabled でも、Operation が Active でなければ DAI は働いていない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：この ARP は捨てられるか</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>VLAN 10 で DAI 有効、<code>validate src-mac</code>。Gi1/0/24 だけ trust。表：10.0.0.2＝0011.85A5.7BF5（Gi1/0/1）、10.0.0.3＝0011.858D.9AF9（Gi1/0/2）。ARP ACL：<code>permit ip host 10.0.0.50 mac host 0011.2233.4455</code>（filter で VLAN 10 に適用、static なし）。</div>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:7%"></th><th style="width:13%">ポート</th><th class="l">ARP（送信者 IP／送信者 MAC）</th><th style="width:13%">答え</th></tr>
+        <tr><td class="t">ア</td><td>Gi1/0/2</td><td class="l">応答：10.0.0.1／0011.858D.9AF9（GW を名乗る）</td><td class="x">捨てる</td></tr>
+        <tr><td class="t">イ</td><td>Gi1/0/1</td><td class="l">要求：10.0.0.2／0011.85A5.7BF5。ヘッダーの送信元も同じ</td><td class="t">通す</td></tr>
+        <tr><td class="t">ウ</td><td>Gi1/0/1</td><td class="l">要求：10.0.0.2／0011.85A5.7BF5。ヘッダーの送信元は 0011.9999.9999</td><td class="x">捨てる</td></tr>
+        <tr><td class="t">エ</td><td>Gi1/0/24</td><td class="l">GARP：10.0.0.1／ルーターの MAC</td><td class="t">通す</td></tr>
+        <tr><td class="t">オ</td><td>Gi1/0/5</td><td class="l">要求：10.0.0.50／0011.2233.4455（固定 IP のプリンター）</td><td class="t">通す</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方</div>
+      <ol class="steps">
+        <li>trust のポート？ → エは<b>調べずに通す</b></li>
+        <li>ARP ACL に当たる？ → オは permit で通す</li>
+        <li>送信者の組は表にある？ → アの「10.0.0.1 と 9AF9」は<b>ない</b>ので捨てる</li>
+        <li>validate src-mac：ウは送信者 MAC とヘッダーの送信元が違うので捨てる</li>
+      </ol>
+      <div class="point"><b>答え：</b>通すのは <b>イ・エ・オ</b>。アは ARP スプーフィングそのもの。ウは <code>validate src-mac</code> がなければ通っていた。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第3章</div>
-  <h1>ポートセキュリティ</h1>
-  <p>このポートで使ってよい MAC アドレスを決める。</p>
+  <div class="k">第4章</div>
+  <h1>IP ソースガード</h1>
+  <p>ふつうの IP パケットの送信元を、バインディングテーブルと比べる。</p>
   <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.7</span></div>
 </section>
 
 <section class="slide">
-  <h1>ポートセキュリティの設定</h1>
+  <h1>IP ソースガードのしくみ：表からポートの ACL を作る</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="270" viewBox="0 0 420 270">
+        <defs><marker id="i1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="10" width="190" height="56" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="105" y="30" fill="#1f3a68" font-weight="700">バインディングテーブル</text><text x="105" y="46" fill="#1f3a68" font-size="10">Gi1/0/1：10.0.0.2／0011.85A5.7BF5</text><text x="105" y="60" fill="#1f3a68" font-size="10">（DHCP か ip source binding）</text>
+          <line x1="200" y1="38" x2="248" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#i1)"/>
+          <rect x="250" y="10" width="160" height="56" rx="6" fill="#1f3a68"/><text x="330" y="32" fill="#fff">Gi1/0/1 のポート ACL</text><text x="330" y="50" fill="#fff" font-size="10">送信元 10.0.0.2 だけ許す</text>
+          <rect x="10" y="110" width="400" height="34" rx="6" fill="#5b80bf"/><text x="210" y="132" fill="#fff">Gi1/0/1 に入ってくる IP パケット</text>
+          <rect x="10" y="170" width="190" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="105" y="188" fill="#1f3a68">送信元 10.0.0.2</text><text x="105" y="203" fill="#1f3a68" font-size="10">→ 通す</text>
+          <rect x="220" y="170" width="190" height="40" rx="6" fill="#b25000"/><text x="315" y="188" fill="#fff">送信元 10.0.0.3（隣の IP）</text><text x="315" y="203" fill="#fff" font-size="10">→ 捨てる</text>
+          <line x1="105" y1="144" x2="105" y2="168" stroke="#1f3a68" stroke-width="2" marker-end="url(#i1)"/><line x1="315" y1="144" x2="315" y2="168" stroke="#1f3a68" stroke-width="2" marker-end="url(#i1)"/>
+          <text x="210" y="240" fill="#1f3a68" font-size="10.5">アドレスをもらう前は DHCP だけ通る（スヌーピングが許すもの）</text>
+          <text x="210" y="258" fill="#1f3a68" font-size="10.5">ACK を受けて表ができたら、その IP が通るようになる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%"></th><th>IP だけ</th><th>IP ＋ MAC</th></tr>
+        <tr><td class="t">コマンド</td><td>ip verify source</td><td>ip verify source <b>mac-check</b></td></tr>
+        <tr><td class="t">見るもの</td><td>送信元 IP</td><td>送信元 IP と送信元 MAC</td></tr>
+        <tr><td class="t">防ぐもの</td><td>IP のなりすまし</td><td>IP と MAC のなりすまし</td></tr>
+      </table>
+      <div class="point"><b>DAI との違い：</b>DAI は <b>ARP</b> を見る。IP ソースガードは <b>ふつうの IP パケット</b>を見る。どちらも同じバインディングテーブルを使う。</div>
+      <div class="point warn"><b>前提：</b>そのポートのアクセス VLAN で <b>DHCP スヌーピングが有効</b>なこと。L2 のポート（アクセス・トランク）だけ。固定 IP の端末は <code>ip source binding</code> で登録する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IP ソースガードの設定と show ip verify source</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">ip dhcp snooping
+ip dhcp snooping vlan 1
+!
+interface Fa1/0/1
+ switchport mode access
+ ip verify source               <i>! IP だけ</i>
+!
+interface Fa1/0/3
+ ip verify source mac-check     <i>! IP ＋ MAC</i>
+!
+<i>! 固定 IP の端末を表に足す（グローバル）</i>
+ip source binding 0011.2233.4455 vlan 1 10.0.0.50 interface Fa1/0/3</pre>
+<pre class="cli small" style="margin-top:8px">Switch# <b>show ip verify source</b>
+Interface  Filter-type  Filter-mode  IP-address  Mac-address  Vlan
+---------  -----------  -----------  ----------  -----------  ----
+Fa1/0/1    <span class="hl">ip</span>           <span class="hl">active</span>       10.0.0.2                 1</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">列</th><th class="l">読み方</th></tr>
+        <tr><td class="t">Filter-type</td><td class="l">ip＝送信元 IP だけを見ている</td></tr>
+        <tr><td class="t">Filter-mode</td><td class="l">active＝表をもとに絞っている</td></tr>
+        <tr><td class="t">IP-address</td><td class="l">このポートで許す送信元 IP</td></tr>
+        <tr><td class="t">Mac-address</td><td class="l">IP だけのときは空</td></tr>
+      </table>
+      <div class="point warn"><b>トランクでの注意：</b>複数の VLAN を通すトランクでは、スヌーピングが有効な VLAN すべてに効く。動作中にトランクの VLAN のスヌーピングを入れたり切ったりすると、正しく絞れないことがある。</div>
+      <div class="mini">静的バインディングは、ルーテッドポートには設定できない（L2 のポートだけ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>比べて覚える：表を使う機能と、MAC だけ見る機能</h1>
+  <table class="mx">
+    <tr><th style="width:16%"></th><th>DHCP スヌーピング</th><th>DAI</th><th>IP ソースガード</th><th>ポートセキュリティ</th></tr>
+    <tr><td class="t">調べるもの</td><td>DHCP のメッセージ</td><td>ARP の要求と応答</td><td>ふつうの IP の送信元</td><td>送信元 MAC の数と値</td></tr>
+    <tr><td class="t">比べる相手</td><td>ポートの信頼・chaddr</td><td>バインディングテーブル・ARP ACL</td><td>バインディングテーブル・静的な登録</td><td>セキュア MAC アドレス</td></tr>
+    <tr><td class="t">防ぐもの</td><td>偽の DHCP サーバー・枯渇</td><td>ARP スプーフィング（中間者）</td><td>隣の IP のなりすまし</td><td>許していない機器・MAC フラッディング</td></tr>
+    <tr><td class="t">有効にする単位</td><td>全体＋VLAN</td><td>VLAN</td><td>ポート（ip verify source）</td><td>ポート</td></tr>
+    <tr><td class="t">既定のポート</td><td>信頼しない</td><td>信頼しない</td><td>―</td><td>無効</td></tr>
+    <tr><td class="t">止まり方</td><td>レート超えで err-disabled</td><td>レート超え（15 pps）で err-disabled</td><td>合わないパケットを捨てる</td><td>違反モードしだい（既定 shutdown）</td></tr>
+    <tr><td class="t">固定 IP の端末</td><td>表に入らない</td><td>ARP ACL で許す</td><td>ip source binding</td><td>関係なし（MAC を見る）</td></tr>
+  </table>
+  <div class="point" style="margin-top:10px"><b>覚え方：</b>DHCP スヌーピングが<b>表を作り</b>、DAI（ARP）と IP ソースガード（IP）が<b>表を使う</b>。ポートセキュリティだけは表と関係なく、<b>MAC の数と値</b>で守る。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>ポートセキュリティ</h1>
+  <p>このポートで使ってよい MAC アドレスの数と値を決める。MAC フラッディングとなりすましを止める。</p>
+  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>攻撃の流れ④：MAC フラッディング（CAM テーブルのあふれ）</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="290" viewBox="0 0 420 290">
+        <defs><marker id="m1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="10" width="120" height="44" rx="6" fill="#b25000"/><text x="70" y="30" fill="#fff">攻撃者</text><text x="70" y="46" fill="#fff" font-size="10">送信元 MAC を毎回変える</text>
+          <line x1="130" y1="32" x2="208" y2="70" stroke="#b25000" stroke-width="2" marker-end="url(#m1)"/>
+          <rect x="210" y="10" width="200" height="120" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="310" y="28" fill="#1f3a68" font-weight="700">MAC アドレステーブル</text>
+          <g font-size="10" fill="#b25000"><text x="310" y="48">aaaa.0000.0001 → Gi1/0/9</text><text x="310" y="64">aaaa.0000.0002 → Gi1/0/9</text><text x="310" y="80">aaaa.0000.0003 → Gi1/0/9</text><text x="310" y="96">…（うその MAC で満杯）</text></g>
+          <text x="310" y="120" fill="#1f3a68" font-size="10">本物の端末の MAC が入れない</text>
+          <rect x="10" y="170" width="120" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="194" fill="#1f3a68">PC A</text>
+          <rect x="290" y="170" width="120" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="350" y="194" fill="#1f3a68">PC B（表にない）</text>
+          <line x1="130" y1="190" x2="288" y2="190" stroke="#1f3a68" stroke-width="2"/>
+          <text x="210" y="182" fill="#1f3a68" font-size="10">A → B</text>
+          <text x="210" y="236" fill="#b25000" font-size="10.5">宛先が表にない → 同じ VLAN の全ポートへフラッディング</text>
+          <text x="210" y="256" fill="#b25000" font-size="10.5">→ 攻撃者のポートにも届き、盗み見される</text>
+          <text x="210" y="280" fill="#1f3a68" font-size="10">広がるのは同じ VLAN の中だけ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>攻撃者がうその送信元 MAC のフレームを大量に送る</li>
+        <li>スイッチは送信元 MAC を覚えるので、<b>MAC アドレステーブル（CAM）</b>が満杯になる</li>
+        <li>本物の端末の MAC を覚えられない。宛先が表にないフレームは<b>フラッディング</b>される</li>
+        <li>スイッチが<b>ハブのよう</b>になり、攻撃者に他人の通信が届く</li>
+      </ol>
+      <div class="point"><b>守り方：</b>ポートセキュリティで、<b>1 ポートで覚える MAC の数</b>を制限する（既定は 1 個）。2 個目からは違反になる。</div>
+      <div class="mini">MAC スプーフィング（他人の MAC を名乗る）も、決めた MAC 以外を違反にすることで防ぐ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ポートセキュリティの設定と既定値</h1>
   <div class="cols">
     <div>
 <pre class="cli small">interface g1/0/1
@@ -384,105 +1187,327 @@ ip arp inspection filter SRV vlan 10</pre>
  switchport port-security violation restrict
  switchport port-security mac-address sticky
  switchport port-security aging time 120
- switchport port-security aging type inactivity</pre>
-      <table class="mx" style="margin-top:6px">
-        <tr><th style="width:42%">既定</th><th>値</th></tr>
+ switchport port-security aging type inactivity
+!
+interface fa1/0/2                       <i>! 静的に 1 台だけ許す</i>
+ switchport mode access
+ switchport port-security
+ switchport port-security mac-address 0011.858D.9AF9
+ switchport port-security violation shutdown</pre>
+      <div class="mini">最後の <code>switchport port-security</code> がないと、ほかの行を入れても<b>働かない</b>。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:46%">既定</th><th>値</th></tr>
         <tr><td class="t">ポートセキュリティ</td><td>無効</td></tr>
         <tr><td class="t">最大数</td><td><b>1</b></td></tr>
         <tr><td class="t">違反モード</td><td><b>shutdown</b></td></tr>
-        <tr><td class="t">スティッキー学習・エージング</td><td>無効</td></tr>
+        <tr><td class="t">スティッキー学習</td><td>無効</td></tr>
+        <tr><td class="t">エージング時間</td><td>0（エージングしない）</td></tr>
+        <tr><td class="t">エージングの種類</td><td>absolute</td></tr>
+        <tr><td class="t">静的アドレスのエージング</td><td>無効</td></tr>
       </table>
-    </div>
-    <div>
-      <div class="cap">セキュア MAC アドレスの3種類</div>
-      <table class="mx">
-        <tr><th style="width:24%">種類</th><th>覚え方</th><th>running-config</th><th>再起動後</th></tr>
-        <tr><td class="t">静的</td><td>手で書く</td><td>入る</td><td>保存すれば残る</td></tr>
-        <tr><td class="t">動的</td><td>自動</td><td>入らない</td><td>消える</td></tr>
-        <tr><td class="t">スティッキー</td><td>自動（手でも可）</td><td><b>入る</b></td><td><b>保存すれば残る</b></td></tr>
-      </table>
-      <div class="point warn"><b>前提：</b>既定の <b>dynamic auto</b> のポートには設定できない（アクセスかトランクに固定）。EtherChannel のポートでは使えない。</div>
-      <div class="mini">IP 電話の先に PC をつなぐポートは最大数 2（電話1・PC1）。</div>
+      <div class="point warn"><b>前提：</b>既定の <b>dynamic auto</b> のポートには設定できない（アクセスかトランクに固定）。EtherChannel・プライベート VLAN のポート、SPAN の宛先ポートでは使えない。802.1X のポートでは勧められない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/port_security.html">Security CG 17.9（9300）「Port Security」</a>（Types of Secure MAC Addresses／Default Port Security Configuration／an interface in the default mode (dynamic auto) cannot be configured as a secure port／Port Security is not supported on EtherChanel interfaces／set the maximum allowed secure addresses on the port to two／The sticky secure MAC addresses do not automatically become part of the configuration file）</div>
 </section>
 
 <section class="slide">
-  <h1>違反モードと err-disabled</h1>
+  <h1>セキュア MAC アドレスの 3 種類とスティッキーの動き</h1>
   <div class="cols">
     <div>
-      <div class="cap">違反になるとき</div>
+      <table class="mx f12">
+        <tr><th style="width:22%">種類</th><th>覚え方</th><th>running-config</th><th>再起動後</th></tr>
+        <tr><td class="t">静的</td><td>手で書く（mac-address）</td><td>入る</td><td>保存すれば残る</td></tr>
+        <tr><td class="t">動的</td><td>自動で学ぶ</td><td>入らない</td><td><b>消える</b></td></tr>
+        <tr><td class="t">スティッキー</td><td>自動（手でも可）</td><td><b>入る</b></td><td><b>保存すれば残る</b></td></tr>
+      </table>
+      <svg width="410" height="150" viewBox="0 0 410 150" style="margin-top:8px">
+        <defs><marker id="s1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="20" width="110" height="44" rx="6" fill="#5b80bf"/><text x="60" y="40" fill="#fff">端末がつながる</text><text x="60" y="56" fill="#fff" font-size="10">MAC を学ぶ</text>
+          <rect x="150" y="20" width="110" height="44" rx="6" fill="#1f3a68"/><text x="205" y="40" fill="#fff">running-config</text><text x="205" y="56" fill="#fff" font-size="10">sticky の行が入る</text>
+          <rect x="295" y="20" width="110" height="44" rx="6" fill="#b25000"/><text x="350" y="40" fill="#fff">startup-config</text><text x="350" y="56" fill="#fff" font-size="10">copy run start で</text>
+          <line x1="115" y1="42" x2="148" y2="42" stroke="#1f3a68" stroke-width="2" marker-end="url(#s1)"/>
+          <line x1="260" y1="42" x2="293" y2="42" stroke="#1f3a68" stroke-width="2" marker-end="url(#s1)"/>
+          <text x="205" y="94" fill="#1f3a68" font-size="10.5">保存しないで再起動 → スティッキーも消えて、また学び直す</text>
+          <text x="205" y="114" fill="#1f3a68" font-size="10.5">保存して再起動 → 同じ端末だけが使える（学び直さない）</text>
+          <text x="205" y="138" fill="#b25000" font-size="10.5">スティッキーはエージングで消えない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">スティッキーの決まり</div>
       <ol class="steps">
-        <li>最大数まで覚えたあと、<b>知らない MAC</b> の機器が来た</li>
-        <li>あるセキュアポートで覚えた MAC が、<b>同じ VLAN の別のセキュアポート</b>に現れた</li>
+        <li><code>mac-address sticky</code> を入れると、<b>今の動的アドレスもスティッキーに変わる</b></li>
+        <li>学んだアドレスは running-config に自動で書かれる</li>
+        <li><code>no … mac-address sticky</code> で動的に戻り、running-config から消える</li>
+        <li>スティッキーのアドレスを手で書く（<code>mac-address sticky 0011.2233.4455</code>）には、<b>先に sticky を有効</b>にする。でないとエラー</li>
       </ol>
-      <table class="mx" style="margin-top:6px">
-        <tr><th style="width:24%">モード</th><th>知らない送信元</th><th>知らせる</th><th>カウンター</th><th>ポート</th></tr>
-        <tr><td class="t">protect</td><td>捨てる</td><td>×</td><td>×</td><td>動く</td></tr>
-        <tr><td class="t">restrict</td><td>捨てる</td><td>syslog・トラップ</td><td>○</td><td>動く</td></tr>
-        <tr><td class="t">shutdown</td><td>全部止まる</td><td>―</td><td>○</td><td><b>err-disabled</b></td></tr>
-        <tr><td class="t">shutdown vlan</td><td>その VLAN が止まる</td><td>―</td><td>○</td><td>VLAN だけ</td></tr>
+      <div class="point"><b>使い道：</b>「最初につないだ機器をそのポートの持ち主にする」。手で MAC を調べて書く手間がいらない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フレームが来たときの判定：学ぶか、通すか、違反か</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="300" viewBox="0 0 470 300">
+        <defs><marker id="j1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="70" y="2" width="220" height="26" rx="13" fill="#1f3a68"/><text x="180" y="19" fill="#fff">セキュアポートにフレーム</text>
+          <rect x="40" y="42" width="280" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="61" fill="#1f3a68">① 送信元 MAC はセキュア MAC？</text>
+          <rect x="40" y="92" width="280" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="111" fill="#1f3a68">② 同じ VLAN の別のセキュアポートで登録済み？</text>
+          <rect x="40" y="142" width="280" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="161" fill="#1f3a68">③ 今の数 ＜ 最大数？</text>
+          <rect x="70" y="196" width="220" height="30" rx="6" fill="#5b80bf"/><text x="180" y="215" fill="#fff">学んで通す（動的かスティッキー）</text>
+          <rect x="40" y="250" width="280" height="40" rx="6" fill="#b25000"/><text x="180" y="267" fill="#fff" font-weight="700">セキュリティ違反</text><text x="180" y="282" fill="#fff" font-size="10">違反モード（protect／restrict／shutdown）の動き</text>
+          <g stroke="#1f3a68" stroke-width="1.6"><line x1="180" y1="28" x2="180" y2="40" marker-end="url(#j1)"/><line x1="180" y1="72" x2="180" y2="90" marker-end="url(#j1)"/><line x1="180" y1="122" x2="180" y2="140" marker-end="url(#j1)"/><line x1="180" y1="172" x2="180" y2="194" marker-end="url(#j1)"/></g>
+          <g font-size="10" fill="#1f3a68" text-anchor="start"><text x="186" y="86">No</text><text x="186" y="136">No</text><text x="186" y="188">Yes</text></g>
+          <g stroke="#1f3a68" stroke-width="1.6"><line x1="320" y1="57" x2="345" y2="57"/></g><text x="350" y="61" text-anchor="start" fill="#1f3a68" font-size="10.5">Yes → 通す</text>
+          <g stroke="#b25000" stroke-width="1.6" fill="none"><path d="M320,107 L440,107 L440,270 L322,270" marker-end="url(#j1)"/><path d="M320,157 L440,157"/></g>
+          <text x="380" y="101" fill="#b25000" font-size="10.5">Yes</text><text x="380" y="151" fill="#b25000" font-size="10.5">No（満杯）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">違反になる 2 つの場合</div>
+      <table class="mx f12">
+        <tr><th style="width:14%"></th><th class="l">中身</th></tr>
+        <tr><td class="t">③</td><td class="l">最大数まで覚えたあと、<b>知らない MAC</b> の機器が来た</td></tr>
+        <tr><td class="t">②</td><td class="l">あるセキュアポートで覚えた（書いた）MAC が、<b>同じ VLAN の別のセキュアポート</b>に現れた</td></tr>
+      </table>
+      <div class="point"><b>ポイント：</b>違反を起こすのは「知らない送信元」だけ。<b>セキュア MAC のフレームはそのまま通る</b>（protect・restrict のとき）。</div>
+      <div class="mini">端末が外れると、動的なセキュア MAC はすぐ消える（IP 電話の先の PC など、つながったままなら残る）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>違反モードの比較：protect・restrict・shutdown・shutdown vlan</h1>
+  <table class="mx">
+    <tr><th style="width:15%">モード</th><th>知らない送信元のフレーム</th><th>SNMP トラップ</th><th>syslog</th><th>違反カウンター</th><th>ポート</th></tr>
+    <tr><td class="t">protect</td><td>捨てる</td><td>×</td><td>×</td><td>×（増えない）</td><td>動く</td></tr>
+    <tr><td class="t">restrict</td><td>捨てる</td><td>○</td><td>○</td><td>○</td><td>動く</td></tr>
+    <tr><td class="t">shutdown（既定）</td><td>ポートごと止まる</td><td>―</td><td>―</td><td>○</td><td><b>err-disabled</b>（LED も消える）</td></tr>
+    <tr><td class="t">shutdown vlan</td><td>その VLAN だけ止まる</td><td>―</td><td>○</td><td>○</td><td>違反した VLAN だけ err-disabled</td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+    <div>
+      <div class="point"><b>見分け方：</b><br>・だれにも気づかれず捨てるだけ ＝ <b>protect</b><br>・捨てて<b>知らせる</b>が、ポートは止めない ＝ <b>restrict</b><br>・ポートを<b>止める</b>（手で戻す）＝ <b>shutdown（既定）</b></div>
+    </div>
+    <div>
+      <div class="point warn"><b>ひっかけ：</b>protect は<b>カウンターも増えず</b>ログも出ない ― 「違反を数えたい」なら restrict 以上。shutdown では<b>許した MAC の通信まで止まる</b>。</div>
+      <div class="mini">「―」：shutdown の通知は、Cisco の表と本文の説明で書き方が分かれている。違反が起きたことは err-disabled と違反カウンターで分かる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：最大数とスティッキー ― 何台目で何が起きるか</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>Gi1/0/5（VLAN 10）に次を設定した。保存はしていない。</div>
+<pre class="cli small" style="margin-top:6px">interface g1/0/5
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security mac-address sticky
+ switchport port-security violation restrict</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:8%"></th><th class="l">出来事</th><th class="l" style="width:42%">どうなるか</th></tr>
+        <tr><td class="t">1</td><td class="l">PC-A（…00AA）をつなぐ</td><td class="l">スティッキーで学ぶ（1/2）。running-config に書かれる</td></tr>
+        <tr><td class="t">2</td><td class="l">IP 電話の先の PC-B（…00BB）</td><td class="l">学ぶ（2/2）</td></tr>
+        <tr><td class="t">3</td><td class="l">ハブを挿して PC-C（…00CC）</td><td class="l"><b>違反</b>。C のフレームを捨て、通知、カウンター＋1。A・B は通る</td></tr>
+        <tr><td class="t">4</td><td class="l">スイッチを再起動</td><td class="l">保存していないので A・B も<b>消える</b>。また先着 2 台を学ぶ</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">err-disabled からの戻し方</div>
-<pre class="cli small">interface g1/0/1
- shutdown
- no shutdown                <i>! 手で戻す</i>
-!
-errdisable recovery cause psecure-violation  <i>! 自動で戻す</i></pre>
-      <table class="mx">
-        <tr><th style="width:44%">原因</th><th>自動復旧の cause</th></tr>
-        <tr><td class="t">ポートセキュリティの違反</td><td>psecure-violation</td></tr>
-        <tr><td class="t">DHCP のレート超え</td><td>dhcp-rate-limit</td></tr>
-      </table>
-      <div class="point"><b>見分け方：</b>気づけないのは <b>protect</b>。知らせるがポートを止めないのは <b>restrict</b>。止めるのが <b>shutdown（既定）</b>。</div>
-      <div class="mini">確かめる：show port-security interface g1/0/1（最大数・今の数・違反の回数・違反モード）</div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>最大数と今の数を数える（ここでは 2）</li>
+        <li>来た MAC がセキュア MAC か見る。知らない MAC で<b>満杯なら違反</b></li>
+        <li>違反モードで動きを決める：restrict ＝ 捨てて知らせる、ポートは動く</li>
+        <li>スティッキーは running-config だけ。<b>保存の有無</b>で再起動後が決まる</li>
+      </ol>
+      <div class="point"><b>もし violation shutdown なら：</b>3 でポートが err-disabled になり、<b>A・B も通信できなくなる</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/port_security.html">Security CG 17.9（9300）「Port Security」</a>（Security Violations／Security Violation Mode Actions の表／errdisable recovery cause psecure-violation … or … shutdown and no shut down／Monitoring Port Security）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst4500/XE3-11-0E/configuration/guide/xe-311-cg/dhcp.html">Catalyst 4500 CG IOS XE 3.11.0E</a>（errdisable recovery cause dhcp-rate-limit）。「知らせる」の列の「―」は、Cisco の表と手順の説明で書き方が分かれているので空けた</div>
+</section>
+
+<section class="slide">
+  <h1>エージング：absolute と inactivity の違い</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="230" viewBox="0 0 420 230">
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">absolute（既定）：学んでから 10 分で消える</text>
+          <line x1="20" y1="50" x2="400" y2="50" stroke="#1f3a68"/>
+          <rect x="20" y="36" width="250" height="28" fill="#5b80bf"/><text x="145" y="55" fill="#fff">通信していても数え続ける</text>
+          <text x="20" y="80" fill="#1f3a68" font-size="10">0 分 学ぶ</text><text x="270" y="80" fill="#b25000" font-size="10">10 分 消える</text>
+          <text x="10" y="120" text-anchor="start" fill="#1f3a68" font-weight="700">inactivity：10 分「黙っていた」ら消える</text>
+          <line x1="20" y1="154" x2="400" y2="154" stroke="#1f3a68"/>
+          <rect x="20" y="140" width="120" height="28" fill="#5b80bf"/><text x="80" y="159" fill="#fff">通信あり</text>
+          <rect x="140" y="140" width="250" height="28" fill="#eef2f8" stroke="#b25000"/><text x="265" y="159" fill="#b25000">通信なし 10 分</text>
+          <text x="140" y="184" fill="#1f3a68" font-size="10">最後の通信</text><text x="390" y="184" fill="#b25000" font-size="10">消える</text>
+          <text x="210" y="214" fill="#1f3a68" font-size="10.5">消えると数が減り、別の端末を学べる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:36%">設定</th><th class="l">意味</th></tr>
+        <tr><td class="t">aging time 10</td><td class="l">分で指定。範囲 <b>0〜1440 分</b>。0 ＝ エージングしない（既定）</td></tr>
+        <tr><td class="t">aging type absolute</td><td class="l">時間がたてば<b>必ず</b>消える（既定）</td></tr>
+        <tr><td class="t">aging type inactivity</td><td class="l">その時間<b>通信がなかったとき</b>だけ消える</td></tr>
+        <tr><td class="t">aging static</td><td class="l">手で書いた静的アドレスもエージングする</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>最大数 1・inactivity 10 分。PC-A が 9 時に学ばれ、9:30 まで通信して外された。9:35 に PC-B をつなぐと？ ― <b>答え：違反</b>（A は 9:40 まで残る）。absolute なら A は 9:10 に消えているので B を学ぶ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show port-security interface の読み方</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Switch# <b>show port-security interface fastEthernet 1/0/2</b>
+Port Security              : <span class="hl">Enabled</span>
+Port Status                : <span class="hl">Secure-shutdown</span>
+Violation Mode             : Shutdown
+Aging Time                 : 0 mins
+Aging Type                 : Absolute
+SecureStatic Address Aging : Disabled
+Maximum MAC Addresses      : <span class="hl">1</span>
+Total MAC Addresses        : 1
+Configured MAC Addresses   : 1
+Sticky MAC Addresses       : 0
+Last Source Address:Vlan   : <span class="hl">0011.8565.4B75:1</span>
+Security Violation Count   : <span class="hl">1</span></pre>
+      <div class="mini">違反が起きたあとの出力。設定する前は Port Security : Disabled、Port Status : Secure-down。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:42%">行</th><th class="l">読み方</th></tr>
+        <tr><td class="t">Port Status</td><td class="l">Secure-up＝動作中。<b>Secure-shutdown＝違反で止まった</b></td></tr>
+        <tr><td class="t">Violation Mode</td><td class="l">違反モード</td></tr>
+        <tr><td class="t">Maximum／Total</td><td class="l">最大数と今のセキュア MAC の数</td></tr>
+        <tr><td class="t">Configured／Sticky</td><td class="l">手で書いた数・スティッキーの数</td></tr>
+        <tr><td class="t">Last Source Address:Vlan</td><td class="l">最後に来た送信元 MAC と VLAN。<b>違反した機器</b>が分かる</td></tr>
+        <tr><td class="t">Security Violation Count</td><td class="l">違反の回数（protect では増えない）</td></tr>
+      </table>
+      <div class="point">この例：最大 1 で、手で書いた 0011.858D.9AF9 とは<b>別の MAC（…4B75）</b>が来たので違反 → shutdown。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>確かめるコマンドと、IP 電話のポート</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">show port-security の仲間</div>
+      <table class="mx f12">
+        <tr><th style="width:50%">コマンド</th><th class="l">出るもの</th></tr>
+        <tr><td class="t">show port-security</td><td class="l">全ポートの一覧：最大数・今の数・違反の回数・違反モード</td></tr>
+        <tr><td class="t">show port-security interface g1/0/1</td><td class="l">1 ポートのくわしい状態（前のページ）</td></tr>
+        <tr><td class="t">show port-security address</td><td class="l">全ポートのセキュア MAC の一覧</td></tr>
+        <tr><td class="t">show running-config interface g1/0/1</td><td class="l">スティッキーで学んだ MAC の行</td></tr>
+        <tr><td class="t">show interfaces status</td><td class="l">Status 列で err-disabled のポートが分かる</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">IP 電話の先に PC があるポート</div>
+      <svg width="400" height="110" viewBox="0 0 400 110">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="30" width="100" height="40" rx="6" fill="#5b80bf"/><text x="60" y="55" fill="#fff">スイッチ</text>
+          <rect x="150" y="30" width="100" height="40" rx="6" fill="#1f3a68"/><text x="200" y="48" fill="#fff">IP 電話</text><text x="200" y="62" fill="#fff" font-size="10">音声 VLAN</text>
+          <rect x="290" y="30" width="100" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="340" y="48" fill="#1f3a68">PC</text><text x="340" y="62" fill="#1f3a68" font-size="10">データ VLAN</text>
+          <line x1="110" y1="50" x2="150" y2="50" stroke="#1f3a68" stroke-width="2"/><line x1="250" y1="50" x2="290" y2="50" stroke="#1f3a68" stroke-width="2"/>
+          <text x="200" y="98" fill="#b25000" font-size="10.5">1 本のポートに MAC が 2 つ → 最大数 1 では違反</text>
+        </g>
+      </svg>
+      <div class="point">音声 VLAN のポートは、最大数を <b>2</b> にする（電話 1・PC 1）。データ用と音声用で別々に最大数を決めることもできる（<code>maximum 10 vlan access</code>・<code>maximum 10 vlan voice</code>）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第4章</div>
-  <h1>WPA2 PSK の無線 LAN</h1>
-  <p>Catalyst 9800 の GUI で作る（無線のしくみは #10）。</p>
-  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.9・5.10</span></div>
+  <div class="k">第6章</div>
+  <h1>err-disabled と復旧</h1>
+  <p>違反やレート超えで止まったポートを見つけ、原因を直してから戻す。</p>
+  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.7</span></div>
 </section>
 
 <section class="slide">
-  <h1>9800 の GUI で WPA2 PSK の WLAN を作る</h1>
+  <h1>err-disabled とは：スイッチが自分でポートを止めた状態</h1>
   <div class="cols">
     <div>
-      <ol class="steps">
-        <li><b>Configuration > Tags &amp; Profiles > WLANs</b> で <b>Add</b></li>
-        <li><b>General</b> タブ：Profile Name・SSID・WLAN ID を入れ、Status を有効にする</li>
-        <li><b>Security > Layer2</b> タブ：Layer 2 Security Mode ＝ <b>WPA + WPA2</b>、<b>WPA2 Policy</b> にチェック、暗号は <b>AES</b></li>
-        <li>同じタブの認証キーの管理（AKM）：<b>802.1X を外し、PSK</b> にチェック。PSK Format（ASCII／Hex）と鍵を入れる</li>
-        <li><b>Apply to Device</b> で反映（端末に出すには、ポリシータグで AP に付ける：#10）</li>
-      </ol>
-      <div class="point warn"><b>落とし穴：</b>WPA・WPA2 の既定の AKM は <b>802.1X</b>。PSK に変え忘れると RADIUS を探しに行き、鍵を入れてもつながらない。</div>
+      <div class="cap">主な原因（errdisable の cause）</div>
+      <table class="mx f12">
+        <tr><th style="width:46%">原因</th><th class="l">この資料での場所</th></tr>
+        <tr><td class="t">ポートセキュリティの違反</td><td class="l">第5章（psecure-violation）</td></tr>
+        <tr><td class="t">DHCP スヌーピングのレート超え</td><td class="l">第2章（dhcp-rate-limit）</td></tr>
+        <tr><td class="t">DAI のレート超え</td><td class="l">第3章（arp-inspection）</td></tr>
+        <tr><td class="t">BPDU ガード</td><td class="l">#09 スパニングツリー（bpduguard）</td></tr>
+        <tr><td class="t">UDLD・リンクのばたつき</td><td class="l">片方向のリンク・不安定な線</td></tr>
+        <tr><td class="t">EtherChannel の設定違い</td><td class="l">#08 EtherChannel</td></tr>
+        <tr><td class="t">ストーム制御（shutdown）</td><td class="l">第9章 発展</td></tr>
+      </table>
     </div>
     <div>
-      <div class="cap">同じ設定を CLI で（Cisco の例をもとに）</div>
-<pre class="cli small">wlan SHOP 1 SHOP
- no security wpa akm dot1x
- security wpa wpa2
- security wpa wpa2 ciphers aes
- security wpa akm psk
- security wpa psk set-key ascii 0 Cisco123
+<pre class="cli small">Switch# <b>show interfaces status</b>
+Port      Name   Status        Vlan  Duplex Speed Type
+Gi1/0/4          connected     10    a-full a-1000 10/100/1000BaseTX
+Gi1/0/5          <span class="hl">err-disabled</span>  10      auto   auto 10/100/1000BaseTX</pre>
+      <div class="point"><b>状態：</b>err-disabled のポートは「<b>実質的に shutdown</b>」で、何も送らず受けない。管理者の shutdown とは別で、<b>自動復旧は既定で無効</b>。</div>
+      <div class="point warn"><b>順番が大事：</b>原因を直さずに戻すと、<b>すぐまた err-disabled</b> になる。違反した機器を外す・設定を直す → それから戻す。</div>
+      <div class="mini">理由（psecure-violation など）はコンソールと syslog のメッセージに出る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>戻し方：手で戻す・自動で戻す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">手で戻す</div>
+<pre class="cli small">interface g1/0/5
+ shutdown
  no shutdown</pre>
-      <table class="mx">
-        <tr><th style="width:36%">項目</th><th>決まり</th></tr>
-        <tr><td class="t">鍵（ASCII）</td><td><b>8〜63 文字</b>（% は避ける）</td></tr>
-        <tr><td class="t">鍵（Hex）</td><td><b>64 けた</b></td></tr>
-        <tr><td class="t">SSID</td><td>32 文字まで</td></tr>
-        <tr><td class="t">鍵の使われ方</td><td>端末との間の <b>PMK</b> になる</td></tr>
+      <div class="cap" style="margin-top:8px">自動で戻す（原因ごとに有効にする）</div>
+<pre class="cli small">errdisable recovery cause psecure-violation
+errdisable recovery cause dhcp-rate-limit
+errdisable recovery cause arp-inspection
+errdisable recovery interval 300     <i>! 既定 300 秒</i></pre>
+<pre class="cli small" style="margin-top:8px">Switch# <b>show errdisable recovery</b>
+ErrDisable Reason            Timer Status
+-----------------            --------------
+psecure-violation            <span class="hl">Enabled</span>
+…
+Timer interval: <span class="hl">300 seconds</span></pre>
+    </div>
+    <div>
+      <div class="cap">切り分けの手順</div>
+      <ol class="steps">
+        <li><code>show interfaces status</code> で Status が err-disabled のポートを探し、syslog で理由を見る</li>
+        <li>理由に合わせて調べる：<code>show port-security interface</code>（Last Source Address）、DHCP・ARP の統計</li>
+        <li>原因を直す（機器を外す・最大数を見直す・レートを上げる・trust を直す）</li>
+        <li><b>shutdown → no shutdown</b> で戻す。自動復旧なら<b>間隔（既定 300 秒）</b>を待つ</li>
+      </ol>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:40%"></th><th class="l">決まり</th></tr>
+        <tr><td class="t">自動復旧</td><td class="l">既定は<b>無効</b>。cause ごと（all で全部）</td></tr>
+        <tr><td class="t">間隔</td><td class="l">既定 300 秒（30〜86400 秒）</td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wlan_security_9800.html">Catalyst 9800 CG 17.9「WLAN Security」</a>（click Security > Layer2. From Layer 2 Security Mode drop-down menu, select WPA + WPA2／By default, both WPA1 and WPA2 use the 802.1X for authenticated key management／This key is used as the Pairwise Master Key (PMK)／WPA preshared keys must contain 8 to 63 ASCII text characters or 64 hexadecimal characters）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wlan_9800.html">同「WLANs」</a>（Configuration > Tags &amp; Profiles > WLANs page, click Add／A valid SSID can be up to 32 characters）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wpa3.html">同「WPA3」</a>（no security wpa akm dot1x／security wpa wpa2 ciphers aes／security wpa psk set-key ascii 0 Cisco123）。CLI の並びは Claude が WPA2 PSK だけに組み直した</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>無線 LAN のセキュリティ</h1>
+  <p>WPA・WPA2・WPA3 の違いと、Catalyst 9800 の GUI で PSK の WLAN を作る手順（無線のしくみは #10）。</p>
+  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.9・5.10</span></div>
 </section>
 
 <section class="slide">
@@ -491,53 +1516,615 @@ errdisable recovery cause psecure-violation  <i>! 自動で戻す</i></pre>
     <tr><th style="width:14%"></th><th>暗号化（既定）</th><th>個人向け（Personal）</th><th>会社向け（Enterprise）</th><th>9800 の Layer 2 Security Mode</th></tr>
     <tr><td class="t">WPA</td><td>TKIP（古い）</td><td>PSK</td><td>802.1X</td><td>WPA + WPA2 の中の WPA Policy</td></tr>
     <tr><td class="t">WPA2</td><td><b>AES-CCMP</b></td><td><b>PSK</b></td><td>802.1X（RADIUS）</td><td><b>WPA + WPA2</b> の中の WPA2 Policy</td></tr>
-    <tr><td class="t">WPA3</td><td>AES（CCMP・GCMP）</td><td><b>SAE</b></td><td>802.1X（SHA256 など）</td><td>WPA3 か WPA2 + WPA3</td></tr>
+    <tr><td class="t">WPA3</td><td>AES（CCMP・GCMP）</td><td><b>SAE</b></td><td>802.1X（192 ビットは GCMP-256）</td><td>WPA3 か WPA2 + WPA3</td></tr>
   </table>
   <div class="cols" style="margin-top:10px">
     <div class="point"><b>WPA2 Personal と Enterprise：</b>Personal（PSK）は全員で同じ鍵を使い、利用者を区別できない。Enterprise（802.1X）は利用者ごとに RADIUS で認証する。会社では Enterprise。</div>
-    <div class="point warn"><b>WPA3 の決まり：</b>WPA3 では <b>PMF（管理フレームの保護）が必須</b>。WPA2 と WPA3 を同じ WLAN で出す（SAE と PSK を両方）ときは PMF は任意だが、無効にはできない。</div>
+    <div class="point warn"><b>WPA3 の決まり：</b>WPA3 では <b>PMF（管理フレームの保護）が必須</b>。Wi-Fi Alliance は新しく認定する機器に <b>WPA3 と PMF を必須</b>にしている。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wlan_security_9800.html">Catalyst 9800 CG 17.9「WLAN Security」</a>（WPA1 using TKIP and WPA2 using AES-CCMP … support multiple authentication options including 802.1X, PSK）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wpa3.html">同「WPA3」</a>（For WPA3, PMF is mandatory／If both WPA2 and WPA3 are supported (SAE and PSK together), it is optional to configure PMF. However, you cannot disable PMF／Layer 2 Security Mode … WPA2+WPA3 or WPA3）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wlan_9800.html">同「WLANs」</a>（WPA3 + GCMP256 cipher …）</div>
+</section>
+
+<section class="slide">
+  <h1>PSK と 802.1X：鍵のもと（PMK）をどこから得るか</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="270" viewBox="0 0 420 270">
+        <defs><marker id="w1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">Personal（WPA2 PSK）</text>
+          <rect x="10" y="26" width="90" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="55" y="50" fill="#1f3a68">端末</text>
+          <rect x="160" y="26" width="90" height="40" rx="6" fill="#5b80bf"/><text x="205" y="50" fill="#fff">AP／WLC</text>
+          <line x1="100" y1="46" x2="158" y2="46" stroke="#1f3a68" stroke-width="2"/>
+          <rect x="280" y="26" width="130" height="40" rx="6" fill="#b25000"/><text x="345" y="43" fill="#fff">同じ PSK</text><text x="345" y="58" fill="#fff" font-size="10">＝ PMK（全員共通）</text>
+          <text x="210" y="90" fill="#1f3a68" font-size="10.5">両側があらかじめ同じ鍵を持つ。サーバーは要らない</text>
+          <text x="10" y="134" text-anchor="start" fill="#1f3a68" font-weight="700">Enterprise（WPA2 802.1X）</text>
+          <rect x="10" y="144" width="90" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="55" y="162" fill="#1f3a68">端末</text><text x="55" y="176" fill="#1f3a68" font-size="10">ID・証明書</text>
+          <rect x="160" y="144" width="90" height="40" rx="6" fill="#5b80bf"/><text x="205" y="168" fill="#fff">AP／WLC</text>
+          <rect x="310" y="144" width="100" height="40" rx="6" fill="#1f3a68"/><text x="360" y="162" fill="#fff">RADIUS</text><text x="360" y="176" fill="#fff" font-size="10">（ISE など）</text>
+          <line x1="100" y1="164" x2="158" y2="164" stroke="#1f3a68" stroke-width="2"/><line x1="250" y1="164" x2="308" y2="164" stroke="#1f3a68" stroke-width="2"/>
+          <text x="210" y="210" fill="#1f3a68" font-size="10.5">利用者ごとに認証して、利用者ごとの PMK ができる</text>
+          <text x="210" y="240" fill="#b25000" font-size="10.5">どちらも PMK をもとに、端末ごと・接続ごとの暗号の鍵を作る</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:26%"></th><th>PSK（Personal）</th><th>802.1X（Enterprise）</th></tr>
+        <tr><td class="t">9800 の AKM</td><td><b>PSK</b></td><td><b>802.1X</b>（既定）</td></tr>
+        <tr><td class="t">要るもの</td><td>鍵（パスフレーズ）</td><td>RADIUS サーバー</td></tr>
+        <tr><td class="t">利用者の区別</td><td>できない</td><td>できる</td></tr>
+        <tr><td class="t">人がやめたら</td><td>全員の鍵を変える</td><td>その人のアカウントを止める</td></tr>
+      </table>
+      <div class="point"><b>Cisco の説明：</b>事前共有鍵は、端末と認証する側の間の <b>PMK（Pairwise Master Key）</b>として使われる。鍵が漏れると、同じ鍵の WLAN 全体が危ない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>9800 の GUI で WPA2 PSK の WLAN を作る：手順</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>Configuration &gt; Tags &amp; Profiles &gt; WLANs</b> で <b>Add</b></li>
+        <li><b>General</b> タブ：Profile Name・SSID・WLAN ID を入れ、Status を有効にする</li>
+        <li><b>Security &gt; Layer2</b> タブ：Layer 2 Security Mode ＝ <b>WPA + WPA2</b></li>
+        <li>WPA Parameters：<b>WPA2 Policy</b> にチェック（WPA Policy は外す）、暗号は <b>AES</b></li>
+        <li>Auth Key Mgmt（AKM）：<b>802.1X を外し、PSK</b> にチェック。<b>PSK Format</b>（ASCII／Hex）と<b>鍵</b>を入れる</li>
+        <li><b>Save &amp; Apply to Device</b> で反映。電波に出すには<b>ポリシータグ</b>で AP に付ける</li>
+      </ol>
+      <div class="point warn"><b>落とし穴：</b>WPA・WPA2 の既定の AKM は <b>802.1X</b>。PSK に変え忘れると RADIUS を探しに行き、鍵を入れてもつながらない。</div>
+    </div>
+    <div>
+      <div class="cap">同じ設定を CLI で</div>
+<pre class="cli small">wlan SHOP 1 SHOP          <i>! プロファイル名・ID・SSID</i>
+ no security wpa akm dot1x
+ security wpa wpa2
+ security wpa wpa2 ciphers aes
+ security wpa akm psk
+ security wpa psk set-key ascii 0 Cisco123
+ no shutdown</pre>
+      <table class="mx f12">
+        <tr><th style="width:34%">項目</th><th>決まり</th></tr>
+        <tr><td class="t">鍵（ASCII）</td><td><b>8〜63 文字</b>（% は避ける）</td></tr>
+        <tr><td class="t">鍵（Hex）</td><td><b>64 けた</b></td></tr>
+        <tr><td class="t">SSID</td><td>32 文字まで（空白も可）</td></tr>
+        <tr><td class="t">WLAN ID</td><td>1〜512</td></tr>
+        <tr><td class="t">数</td><td>AP ごとに 16 まで電波に出せる。全体で 4096 まで作れる</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>画面の項目：Edit WLAN の Security &gt; Layer2 タブ</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="330" viewBox="0 0 480 330">
+        <g font-size="11">
+          <rect x="2" y="2" width="476" height="326" rx="6" fill="#fff" stroke="#5b80bf"/>
+          <rect x="2" y="2" width="476" height="26" rx="6" fill="#1f3a68"/><text x="14" y="20" fill="#fff" font-weight="700">Edit WLAN</text>
+          <g font-size="10.5"><text x="14" y="46" fill="#6e6e73">General</text><text x="74" y="46" fill="#1f3a68" font-weight="700">Security</text><text x="138" y="46" fill="#6e6e73">Advanced</text></g>
+          <line x1="70" y1="50" x2="126" y2="50" stroke="#1f3a68" stroke-width="2"/>
+          <g font-size="10.5"><text x="14" y="68" fill="#1f3a68" font-weight="700">Layer2</text><text x="64" y="68" fill="#6e6e73">Layer3</text><text x="114" y="68" fill="#6e6e73">AAA</text></g>
+          <text x="14" y="94" fill="#1f3a68">Layer 2 Security Mode</text><rect x="190" y="82" width="150" height="18" rx="3" fill="#eef2f8" stroke="#b25000"/><text x="198" y="95" fill="#b25000" font-weight="700">WPA + WPA2 ▼</text>
+          <text x="14" y="120" fill="#1f3a68">Protected Management Frame</text><rect x="190" y="108" width="185" height="18" rx="3" fill="#eef2f8" stroke="#5b80bf"/><text x="198" y="121" fill="#1f3a68">Disabled／Optional／Required</text>
+          <text x="14" y="150" fill="#1f3a68" font-weight="700">WPA Parameters</text>
+          <text x="30" y="170" fill="#1f3a68">☐ WPA Policy　　<tspan fill="#b25000" font-weight="700">☑ WPA2 Policy</tspan>　　☐ WPA3 Policy</text>
+          <text x="30" y="190" fill="#1f3a68">WPA2 Encryption　<tspan fill="#b25000" font-weight="700">☑ AES</tspan></text>
+          <text x="14" y="218" fill="#1f3a68" font-weight="700">Auth Key Mgmt</text>
+          <text x="30" y="238" fill="#1f3a68">☐ 802.1x（既定はこちら → 外す）　<tspan fill="#b25000" font-weight="700">☑ PSK</tspan>　☐ FT + PSK</text>
+          <text x="14" y="266" fill="#1f3a68">PSK Format</text><rect x="190" y="254" width="150" height="18" rx="3" fill="#eef2f8" stroke="#5b80bf"/><text x="198" y="267" fill="#1f3a68">ASCII ▼（または HEX）</text>
+          <text x="14" y="290" fill="#1f3a68">PSK Type</text><rect x="190" y="278" width="150" height="18" rx="3" fill="#eef2f8" stroke="#5b80bf"/><text x="198" y="291" fill="#1f3a68">▼</text>
+          <text x="14" y="314" fill="#1f3a68">Pre-Shared Key</text><rect x="190" y="302" width="150" height="18" rx="3" fill="#eef2f8" stroke="#b25000"/><text x="198" y="315" fill="#b25000">••••••••（8〜63 文字）</text>
+          <rect x="370" y="296" width="100" height="24" rx="4" fill="#1f3a68"/><text x="420" y="312" fill="#fff" text-anchor="middle" font-size="10">Apply to Device</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:40%">項目</th><th class="l">WPA2 PSK で選ぶもの</th></tr>
+        <tr><td class="t">Layer 2 Security Mode</td><td class="l"><b>WPA + WPA2</b>（ほかに None・Static WEP など）</td></tr>
+        <tr><td class="t">PMF</td><td class="l">WPA2 だけなら Disabled か Optional</td></tr>
+        <tr><td class="t">WPA2 Policy・暗号</td><td class="l">チェック・<b>AES</b></td></tr>
+        <tr><td class="t">Auth Key Mgmt</td><td class="l"><b>PSK</b>（802.1x を外す）</td></tr>
+        <tr><td class="t">PSK Format・鍵</td><td class="l">ASCII なら 8〜63 文字</td></tr>
+      </table>
+      <div class="point">画面の並びは版で少し違うが、<b>モード → ポリシー → 暗号 → AKM → 鍵</b>の順に決める点は同じ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>WLAN を電波に出す：プロファイルとタグ</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="250" viewBox="0 0 420 250">
+        <defs><marker id="t1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="20" width="150" height="50" rx="6" fill="#1f3a68"/><text x="85" y="40" fill="#fff">WLAN プロファイル</text><text x="85" y="58" fill="#fff" font-size="10">SSID・WPA2・PSK</text>
+          <rect x="10" y="110" width="150" height="50" rx="6" fill="#5b80bf"/><text x="85" y="130" fill="#fff">ポリシープロファイル</text><text x="85" y="148" fill="#fff" font-size="10">VLAN・中央／ローカル</text>
+          <rect x="210" y="65" width="90" height="50" rx="6" fill="#b25000"/><text x="255" y="86" fill="#fff">ポリシー</text><text x="255" y="102" fill="#fff">タグ</text>
+          <rect x="330" y="65" width="80" height="50" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="370" y="94" fill="#1f3a68">AP</text>
+          <line x1="160" y1="45" x2="208" y2="80" stroke="#1f3a68" stroke-width="2" marker-end="url(#t1)"/>
+          <line x1="160" y1="135" x2="208" y2="100" stroke="#1f3a68" stroke-width="2" marker-end="url(#t1)"/>
+          <line x1="300" y1="90" x2="328" y2="90" stroke="#1f3a68" stroke-width="2" marker-end="url(#t1)"/>
+          <text x="210" y="200" fill="#1f3a68" font-size="10.5">タグ ＝「この WLAN を、このポリシーで出す」という組み合わせ</text>
+          <text x="210" y="222" fill="#b25000" font-size="10.5">WLAN を作っただけでは、どの AP からも電波に出ない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:34%">部品</th><th class="l">決めること</th></tr>
+        <tr><td class="t">WLAN プロファイル</td><td class="l">SSID とセキュリティ（この章の設定）</td></tr>
+        <tr><td class="t">ポリシープロファイル</td><td class="l">つなぐ VLAN など、端末の扱い</td></tr>
+        <tr><td class="t">ポリシータグ</td><td class="l">WLAN プロファイルとポリシープロファイルの<b>組</b></td></tr>
+        <tr><td class="t">AP</td><td class="l">ポリシータグを付ける</td></tr>
+      </table>
+      <div class="point">Cisco の言い方：「ポリシータグは、WLAN プロファイルとポリシープロファイルの<b>対応づけ</b>」。くわしい流れは #10 無線LAN。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：WPA3 の SAE と、WPA2 からの移り方</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">SAE（Simultaneous Authentication of Equals）</div>
+      <table class="mx f12">
+        <tr><th style="width:36%">PSK（WPA2）の弱点</th><th class="l">SAE（WPA3-Personal）</th></tr>
+        <tr><td class="t">やり取りを録って、あとで鍵を総当たり（オフライン辞書攻撃）</td><td class="l">パスワードを<b>推測できる回数を制限</b>し、オフラインの辞書攻撃に強い</td></tr>
+        <tr><td class="t">鍵が漏れると過去の通信も読める</td><td class="l"><b>前方秘匿性（forward secrecy）</b>：あとで鍵が漏れても過去の通信は守られる</td></tr>
+      </table>
+      <div class="mini">Wi-Fi Enhanced Open（OWE）：パスワードなしの WLAN でも、Diffie-Hellman で暗号化する。</div>
+    </div>
+    <div>
+      <div class="cap">9800 で WPA3 SAE の WLAN</div>
+<pre class="cli small">wlan HOME-WPA3 2 HOME-WPA3
+ no security wpa akm dot1x
+ security wpa wpa3
+ security wpa akm sae
+ security pmf mandatory
+ security wpa psk set-key ascii 0 Cisco123</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:36%">モード</th><th class="l">GUI での選び方</th></tr>
+        <tr><td class="t">WPA3 だけ</td><td class="l">WPA3 Policy・AES・<b>SAE</b>、PMF ＝ <b>Required</b></td></tr>
+        <tr><td class="t">移行モード</td><td class="l">WPA2 + WPA3：PSK と SAE の両方。PMF ＝ Optional（無効にはできない）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：PMF（802.11w）― 管理フレームを守る</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="220" viewBox="0 0 420 220">
+        <defs><marker id="p1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="40" width="100" height="44" rx="6" fill="#5b80bf"/><text x="60" y="66" fill="#fff">AP</text>
+          <rect x="310" y="40" width="100" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="360" y="66" fill="#1f3a68">端末</text>
+          <rect x="160" y="140" width="100" height="44" rx="6" fill="#b25000"/><text x="210" y="160" fill="#fff">攻撃者</text><text x="210" y="175" fill="#fff" font-size="10">AP を名乗る</text>
+          <path d="M260,150 C300,130 330,110 350,88" stroke="#b25000" stroke-width="2" fill="none" stroke-dasharray="5 3" marker-end="url(#p1)"/>
+          <text x="330" y="140" fill="#b25000" font-size="10.5">うその「切断」</text>
+          <text x="210" y="24" fill="#1f3a68" font-size="10.5">PMF なし：うその切断フレームで端末が切られる</text>
+          <text x="210" y="210" fill="#1f3a68" font-size="10.5">PMF あり：守られた管理フレームしか受け入れない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">PMF の設定</th><th class="l">意味</th><th style="width:28%">使う場面</th></tr>
+        <tr><td class="t">Disabled</td><td class="l">使わない</td><td>WPA2 だけの古い端末</td></tr>
+        <tr><td class="t">Optional</td><td class="l">使える端末とだけ使う</td><td>WPA2 + WPA3 移行モード</td></tr>
+        <tr><td class="t">Required</td><td class="l">使えない端末はつなげない</td><td><b>WPA3 だけ</b>・6 GHz</td></tr>
+      </table>
+      <div class="point">データは WPA2 でも暗号化されるが、<b>切断（deauthentication）などの管理フレーム</b>は守られていなかった。PMF はそれを守る。aWIPS も deauthentication の洪水を見つける対象にしている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>WPA2 PSK の WLAN につながらない：見るところ</h1>
+  <table class="mx f12">
+    <tr><th style="width:24%">症状</th><th class="l">原因</th><th class="l" style="width:34%">直し方</th></tr>
+    <tr><td class="t">SSID が見えない</td><td class="l">WLAN の Status が無効。ポリシータグに入っていない・AP に付いていない</td><td class="l">Status を有効、タグに WLAN とポリシーを入れて AP に付ける</td></tr>
+    <tr><td class="t">鍵を入れても認証が進まない</td><td class="l">AKM が既定の <b>802.1X</b> のまま（RADIUS を探す）</td><td class="l">802.1X を外し <b>PSK</b> にチェック</td></tr>
+    <tr><td class="t">鍵が保存できない</td><td class="l">ASCII で 8 文字未満・64 文字以上、Hex で 64 けたでない</td><td class="l">8〜63 文字（Hex は 64 けた）</td></tr>
+    <tr><td class="t">一部の端末だけ入れない</td><td class="l">鍵に % を使った。古い端末が AES・PMF に対応しない</td><td class="l">% を避ける。PMF を Optional、移行モードを検討</td></tr>
+    <tr><td class="t">WPA3 にした古い端末が入れない</td><td class="l">SAE・PMF に対応していない</td><td class="l">WPA2 + WPA3 の移行モード（PMF Optional）</td></tr>
+    <tr><td class="t">つながるが通信できない</td><td class="l">ポリシープロファイルの VLAN・DHCP の問題</td><td class="l">VLAN と DHCP（スヌーピングの trust も）を確かめる</td></tr>
+  </table>
+  <div class="point warn"><b>最初に確かめる 3 つ：</b>Layer 2 Security Mode ＝ WPA + WPA2、<b>AKM ＝ PSK</b>、鍵の長さと形式。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>トラブルシューティング</h1>
+  <p>守る機能を入れたら通信が止まった ― どの show を見て、どこを直すか。</p>
+  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>5.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>切り分けフロー：端末が通信できない</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="330" viewBox="0 0 480 330">
+        <defs><marker id="k1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="80" y="2" width="200" height="26" rx="13" fill="#1f3a68"/><text x="180" y="19" fill="#fff">端末が通信できない</text>
+          <rect x="30" y="40" width="300" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="59" fill="#1f3a68">① ポートは err-disabled？（show interfaces status）</text>
+          <rect x="30" y="90" width="300" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="109" fill="#1f3a68">② IP アドレスをもらえた？（端末・binding）</text>
+          <rect x="30" y="140" width="300" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="159" fill="#1f3a68">③ ゲートウェイの ARP は解決できる？</text>
+          <rect x="30" y="190" width="300" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="209" fill="#1f3a68">④ IP の通信が通る？</text>
+          <rect x="80" y="244" width="200" height="30" rx="6" fill="#5b80bf"/><text x="180" y="263" fill="#fff">L2 のセキュリティ以外を調べる</text>
+          <g stroke="#1f3a68" stroke-width="1.6"><line x1="180" y1="28" x2="180" y2="38" marker-end="url(#k1)"/><line x1="180" y1="70" x2="180" y2="88" marker-end="url(#k1)"/><line x1="180" y1="120" x2="180" y2="138" marker-end="url(#k1)"/><line x1="180" y1="170" x2="180" y2="188" marker-end="url(#k1)"/><line x1="180" y1="220" x2="180" y2="242" marker-end="url(#k1)"/></g>
+          <g font-size="10" fill="#1f3a68" text-anchor="start"><text x="186" y="84">No</text><text x="186" y="134">Yes</text><text x="186" y="184">Yes</text><text x="186" y="236">Yes</text></g>
+          <g stroke="#b25000" stroke-width="1.6"><line x1="330" y1="55" x2="345" y2="55"/><line x1="330" y1="105" x2="345" y2="105"/><line x1="330" y1="155" x2="345" y2="155"/><line x1="330" y1="205" x2="345" y2="205"/></g>
+          <g font-size="10.5" fill="#b25000" text-anchor="start"><text x="349" y="52">Yes → syslog で理由</text><text x="349" y="66">（違反・レート超え）</text><text x="349" y="102">No → DHCP スヌーピング</text><text x="349" y="116">（trust・VLAN・82）</text><text x="349" y="152">No → DAI</text><text x="349" y="166">（表・ARP ACL・validate）</text><text x="349" y="202">No → IP ソースガード</text><text x="349" y="216">（表・静的登録）</text></g>
+          <text x="240" y="300" fill="#1f3a68" font-size="10.5">止まる場所の順：ポート（err-disabled）→ DHCP → ARP → IP</text>
+          <text x="240" y="320" fill="#1f3a68" font-size="10.5">どれも「表にない」「trust がない」が多い</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:12%"></th><th class="l">見るコマンド</th></tr>
+        <tr><td class="t">①</td><td class="l">show interfaces status／show port-security interface／show errdisable recovery</td></tr>
+        <tr><td class="t">②</td><td class="l">show ip dhcp snooping／… binding／… statistics</td></tr>
+        <tr><td class="t">③</td><td class="l">show ip arp inspection vlan／… statistics／… log</td></tr>
+        <tr><td class="t">④</td><td class="l">show ip verify source／show ip source binding</td></tr>
+      </table>
+      <div class="point"><b>コツ：</b>DAI と IP ソースガードの問題の多くは、元をたどると<b>バインディングテーブルに載っていない</b>こと。まず <code>show ip dhcp snooping binding</code> を見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表①：DHCP スヌーピング・DAI・IP ソースガード</h1>
+  <table class="mx f12">
+    <tr><th style="width:21%">症状</th><th class="l" style="width:24%">見る show・ログ</th><th class="l">原因</th><th class="l" style="width:24%">直し方</th></tr>
+    <tr><td class="t">VLAN の全員が DHCP でアドレスをもらえない</td><td class="l">show ip dhcp snooping（Trusted）、UNTRUSTED_PORT のログ</td><td class="l">上流（サーバー側）が <b>untrusted</b>。本物の OFFER・ACK を捨てている</td><td class="l">上流に <code>ip dhcp snooping trust</code></td></tr>
+    <tr><td class="t">表が空・効いていない</td><td class="l">show ip dhcp snooping（operational VLANs）</td><td class="l"><code>ip dhcp snooping vlan</code> がない。全体の有効化がない</td><td class="l">全体と VLAN の両方を有効に</td></tr>
+    <tr><td class="t">下につないだスイッチの端末だけもらえない</td><td class="l">NONZERO_GIADDR のログ</td><td class="l">下のスイッチがオプション 82 を付けて送ってくる</td><td class="l"><code>ip dhcp snooping information option allow-untrusted</code> か、そのポートを trust</td></tr>
+    <tr><td class="t">固定 IP の機器だけ通信できない（DAI・IPSG 後）</td><td class="l">show ip arp inspection log、binding に載っていない</td><td class="l">DHCP を使わないので<b>表にない</b></td><td class="l">ARP ACL ＋ filter、<code>ip source binding</code></td></tr>
+    <tr><td class="t">再起動のあと、DAI の VLAN が一斉に不通</td><td class="l">show ip dhcp snooping binding（空）</td><td class="l">表が消えた。データベースエージェントがない</td><td class="l"><code>ip dhcp snooping database</code> を設定</td></tr>
+    <tr><td class="t">隣のスイッチの先の端末が ARP できない</td><td class="l">show ip arp inspection interfaces・statistics</td><td class="l">スイッチ間のリンクが untrusted で、相手側の端末は自分の表にない</td><td class="l">相手も DAI を動かしているなら trust</td></tr>
+    <tr><td class="t">validate の一部が効いていない</td><td class="l">show ip arp inspection vlan（… Validation）</td><td class="l">validate を<b>別の行で打ち直して上書き</b>した</td><td class="l">1 行に src-mac dst-mac ip をまとめる</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>トラブル表②：ポートセキュリティと err-disabled</h1>
+  <table class="mx f12">
+    <tr><th style="width:21%">症状</th><th class="l" style="width:24%">見る show・ログ</th><th class="l">原因</th><th class="l" style="width:24%">直し方</th></tr>
+    <tr><td class="t">ポートが急に止まった（LED が消えた）</td><td class="l">show interfaces status（err-disabled）、show port-security interface（Secure-shutdown）</td><td class="l">違反モード shutdown で、知らない MAC が来た</td><td class="l">原因の機器を外す → shutdown → no shutdown</td></tr>
+    <tr><td class="t">IP 電話の先の PC だけ通信できない</td><td class="l">show port-security interface（Maximum 1・Total 1）</td><td class="l">最大数 1 のまま。電話と PC で 2 つ</td><td class="l"><code>maximum 2</code></td></tr>
+    <tr><td class="t">新しい PC がつながらないのに、ログもカウンターもない</td><td class="l">show port-security interface（Violation Mode）</td><td class="l"><b>protect</b>：黙って捨てる</td><td class="l">restrict にして記録を残す／古い MAC を消す</td></tr>
+    <tr><td class="t">PC を入れ替えたら違反</td><td class="l">show running-config（mac-address sticky の行）</td><td class="l">スティッキーで前の PC を覚えている。エージングでは消えない</td><td class="l">その行を消す（no …sticky 0011…）</td></tr>
+    <tr><td class="t"><code>switchport port-security</code> が入らない</td><td class="l">show interfaces switchport</td><td class="l">ポートが dynamic auto のまま</td><td class="l"><code>switchport mode access</code> を先に</td></tr>
+    <tr><td class="t">戻してもすぐまた止まる</td><td class="l">syslog</td><td class="l">原因が残ったまま。自動復旧が同じ違反をくり返している</td><td class="l">原因を直してから戻す</td></tr>
+    <tr><td class="t">DHCP が多い端末のポートだけ止まる</td><td class="l">RATE_LIMIT_EXCEEDED のログ</td><td class="l">レート制限が小さすぎる</td><td class="l">レートを見直す（Cisco の勧めは 100 pps 以下）</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第9章</div>
+  <h1>発展：もっと守る</h1>
+  <p>CCNA の範囲の外。リンクの暗号化、IPv6 の守り、洪水の抑え方、ポートどうしの分離、無線の侵入検知。</p>
+  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：MACsec（IEEE 802.1AE）― 有線のリンクを暗号化する</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="190" viewBox="0 0 420 190">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="60" width="90" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="55" y="86" fill="#1f3a68">PC</text>
+          <rect x="165" y="60" width="90" height="44" rx="6" fill="#5b80bf"/><text x="210" y="86" fill="#fff">アクセス SW</text>
+          <rect x="320" y="60" width="90" height="44" rx="6" fill="#1f3a68"/><text x="365" y="86" fill="#fff">ディストリ SW</text>
+          <rect x="100" y="76" width="65" height="12" rx="6" fill="#b25000"/><rect x="255" y="76" width="65" height="12" rx="6" fill="#b25000"/>
+          <text x="132" y="54" fill="#b25000" font-size="10">macsec</text><text x="287" y="54" fill="#b25000" font-size="10">macsec network-link</text>
+          <text x="132" y="126" fill="#1f3a68" font-size="10">スイッチ⇔端末</text><text x="287" y="126" fill="#1f3a68" font-size="10">スイッチ⇔スイッチ</text>
+          <text x="210" y="160" fill="#1f3a68" font-size="10.5">つながった 2 台の間（ポイントツーポイントのリンク）を暗号化</text>
+          <text x="210" y="180" fill="#1f3a68" font-size="10.5">鍵は MKA（MACsec Key Agreement）が配る</text>
+        </g>
+      </svg>
+<pre class="cli small">key chain keychain1 macsec        <i>! 事前共有鍵（CAK）</i>
+mka policy mka_policy
+!
+interface te1/0/1                 <i>! スイッチ間</i>
+ macsec network-link
+ mka policy mka_policy
+ mka pre-shared-key key-chain keychain1</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">項目</th><th class="l">中身</th></tr>
+        <tr><td class="t">守るもの</td><td class="l">MAC 層のフレーム（機密性と完全性）。フレームごとに <b>ICV</b> を付け、合わなければ捨てる</td></tr>
+        <tr><td class="t">鍵の配り方</td><td class="l"><b>MKA</b>。802.1X の認証から鍵を作るか、事前共有鍵（key chain）</td></tr>
+        <tr><td class="t">暗号</td><td class="l">既定 <b>GCM-AES-128</b>。GCM-AES-256 なども（ライセンスによる）</td></tr>
+        <tr><td class="t">IPsec との違い</td><td class="l">IPsec（#21）は L3 で拠点間を守る。MACsec は <b>L2 のリンク</b>ごと</td></tr>
+      </table>
+      <div class="point">盗聴器を線に挟む・配線盤でつなぎ替える、といった<b>物理的な盗み見</b>への対策。DHCP スヌーピングなどとは守る相手が違う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：IPv6 の RA ガードと DHCPv6 ガード</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="218" viewBox="0 0 420 218">
+        <g font-size="11" text-anchor="middle">
+          <rect x="150" y="10" width="120" height="36" rx="6" fill="#1f3a68"/><text x="210" y="33" fill="#fff">本物のルーター</text>
+          <rect x="130" y="90" width="160" height="40" rx="6" fill="#5b80bf"/><text x="210" y="115" fill="#fff">スイッチ</text>
+          <line x1="210" y1="46" x2="210" y2="90" stroke="#1f3a68" stroke-width="2.5"/>
+          <text x="220" y="72" text-anchor="start" fill="#1f3a68" font-size="10">device-role router</text>
+          <rect x="20" y="160" width="110" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="75" y="181" fill="#1f3a68">利用者の PC</text>
+          <rect x="290" y="160" width="110" height="34" rx="6" fill="#b25000"/><text x="345" y="181" fill="#fff">偽の RA を出す PC</text>
+          <line x1="160" y1="130" x2="90" y2="160" stroke="#5b80bf" stroke-width="2"/><line x1="260" y1="130" x2="330" y2="160" stroke="#5b80bf" stroke-width="2"/>
+          <text x="345" y="212" fill="#b25000" font-size="10.5" font-weight="700">✕ RA を捨てる（host）</text>
+        </g>
+      </svg>
+<pre class="cli small">ipv6 nd raguard policy HOST-PORTS
+ device-role host                <i>! 既定も host</i>
+interface range g1/0/1 - 23
+ ipv6 nd raguard attach-policy HOST-PORTS
+!
+ipv6 dhcp guard policy SRV
+ device-role server              <i>! 既定は client</i>
+interface g1/0/24
+ ipv6 dhcp guard attach-policy SRV</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:26%"></th><th class="l">RA ガード</th><th class="l">DHCPv6 ガード</th></tr>
+        <tr><td class="t">止めるもの</td><td class="l">偽のルーター広告（RA）・リダイレクト</td><td class="l">許していないサーバー・リレーからの応答（Reply・Advertise）</td></tr>
+        <tr><td class="t">IPv4 で言えば</td><td class="l">偽のゲートウェイ</td><td class="l"><b>DHCP スヌーピング</b>の untrusted</td></tr>
+        <tr><td class="t">既定の役割</td><td class="l">device-role <b>host</b>（RA を通さない）</td><td class="l">device-role <b>client</b>（サーバーの応答を通さない）</td></tr>
+        <tr><td class="t">許す側</td><td class="l">device-role router</td><td class="l">device-role server</td></tr>
+      </table>
+      <div class="point">IPv6 は RA だけでゲートウェイが決まる（SLAAC）。IPv4 の対策だけでは、<b>IPv6 の偽ルーター</b>に通信を取られる。Cisco ではこれらを <b>First Hop Security（SISF）</b>としてまとめている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ストーム制御と保護ポート</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="190" viewBox="0 0 420 190">
+        <g font-size="11" text-anchor="middle">
+          <line x1="40" y1="160" x2="400" y2="160" stroke="#1f3a68"/><line x1="40" y1="10" x2="40" y2="160" stroke="#1f3a68"/>
+          <line x1="40" y1="60" x2="400" y2="60" stroke="#b25000" stroke-dasharray="5 3"/><text x="398" y="54" text-anchor="end" fill="#b25000" font-size="10">上のしきい値（rising）</text>
+          <line x1="40" y1="110" x2="400" y2="110" stroke="#1f3a68" stroke-dasharray="3 3"/><text x="398" y="104" text-anchor="end" fill="#1f3a68" font-size="10">下のしきい値（falling）</text>
+          <polyline points="40,140 90,135 130,40 170,30 210,80 250,125 290,140 400,140" fill="none" stroke="#5b80bf" stroke-width="3"/>
+          <rect x="130" y="164" width="120" height="14" fill="#b25000"/><text x="190" y="175" fill="#fff" font-size="10">ここは止める（ブロック）</text>
+          <text x="220" y="20" fill="#1f3a68" font-size="10">1 秒ごとにブロードキャストなどの量を数える</text>
+        </g>
+      </svg>
+<pre class="cli small">interface g1/0/1
+ storm-control broadcast level 20.00 10.00  <i>! % で上と下</i>
+ storm-control multicast level pps 2000 1000
+ storm-control action trap                  <i>! か shutdown</i></pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">項目</th><th class="l">中身</th></tr>
+        <tr><td class="t">数えるもの</td><td class="l">ブロードキャスト・マルチキャスト・ユニキャストを<b>1 秒ごと</b>に</td></tr>
+        <tr><td class="t">しきい値</td><td class="l">帯域の %・bps・pps。下のしきい値を下回るまで止める</td></tr>
+        <tr><td class="t">action</td><td class="l"><b>shutdown</b>＝ポートを err-disabled／<b>trap</b>＝SNMP トラップ</td></tr>
+        <tr><td class="t">既定</td><td class="l"><b>無効</b></td></tr>
+        <tr><td class="t">保護ポート</td><td class="l"><code>switchport protected</code> どうしは L2 で<b>互いに転送しない</b>（保護していないポートとは話せる）</td></tr>
+      </table>
+      <div class="point warn"><b>注意：</b>マルチキャストを止めると OSPF の hello なども止まる（BPDU・CDP は通る）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：プライベート VLAN ― 同じサブネットの中で端末どうしを分ける</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="250" viewBox="0 0 420 250">
+        <g font-size="11" text-anchor="middle">
+          <rect x="150" y="6" width="120" height="34" rx="6" fill="#1f3a68"/><text x="210" y="28" fill="#fff">ルーター（GW）</text>
+          <line x1="210" y1="40" x2="210" y2="70" stroke="#1f3a68" stroke-width="2.5"/><text x="220" y="60" text-anchor="start" fill="#1f3a68" font-size="10">promiscuous</text>
+          <rect x="40" y="70" width="340" height="40" rx="6" fill="#5b80bf"/><text x="210" y="95" fill="#fff">プライマリ VLAN 20</text>
+          <rect x="20" y="140" width="170" height="90" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="105" y="158" fill="#1f3a68" font-weight="700">コミュニティ VLAN 502</text>
+          <rect x="35" y="170" width="65" height="30" rx="4" fill="#fff" stroke="#5b80bf"/><text x="67" y="190" fill="#1f3a68">A</text>
+          <rect x="110" y="170" width="65" height="30" rx="4" fill="#fff" stroke="#5b80bf"/><text x="142" y="190" fill="#1f3a68">B</text>
+          <text x="105" y="220" fill="#1f3a68" font-size="10">A⇔B は話せる</text>
+          <rect x="230" y="140" width="170" height="90" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="315" y="158" fill="#b25000" font-weight="700">隔離 VLAN 501</text>
+          <rect x="245" y="170" width="65" height="30" rx="4" fill="#fff" stroke="#b25000"/><text x="277" y="190" fill="#b25000">C</text>
+          <rect x="320" y="170" width="65" height="30" rx="4" fill="#fff" stroke="#b25000"/><text x="352" y="190" fill="#b25000">D</text>
+          <text x="315" y="220" fill="#b25000" font-size="10">C⇔D も話せない</text>
+          <line x1="105" y1="110" x2="105" y2="140" stroke="#5b80bf" stroke-width="2"/><line x1="315" y1="110" x2="315" y2="140" stroke="#5b80bf" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:28%">ポート</th><th class="l">話せる相手</th></tr>
+        <tr><td class="t">promiscuous</td><td class="l">全部（隔離・コミュニティも）。ルーター・サーバー用</td></tr>
+        <tr><td class="t">isolated</td><td class="l"><b>promiscuous だけ</b>。同じ隔離 VLAN どうしも不可</td></tr>
+        <tr><td class="t">community</td><td class="l">同じコミュニティと promiscuous</td></tr>
+      </table>
+<pre class="cli small">vlan 501
+ private-vlan isolated
+vlan 502
+ private-vlan community
+vlan 20
+ private-vlan primary
+ private-vlan association 501,502
+interface g1/0/5
+ switchport mode private-vlan host
+ switchport private-vlan host-association 20 501</pre>
+      <div class="mini">1 つのプライマリに隔離 VLAN は 1 つ、コミュニティは複数。同じサブネットのまま端末どうしを分けたいときに使う。ポートセキュリティは PVLAN のポートでは使えない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：WIPS ― 無線への攻撃を見つける（Cisco aWIPS）</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <defs><marker id="x1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="70" width="90" height="44" rx="6" fill="#b25000"/><text x="55" y="90" fill="#fff">攻撃者</text><text x="55" y="105" fill="#fff" font-size="10">deauth の洪水</text>
+          <rect x="140" y="70" width="80" height="44" rx="6" fill="#5b80bf"/><text x="180" y="90" fill="#fff">AP</text><text x="180" y="105" fill="#fff" font-size="10">見つける</text>
+          <rect x="260" y="20" width="150" height="40" rx="6" fill="#1f3a68"/><text x="335" y="44" fill="#fff">9800（WLC）</text>
+          <rect x="260" y="120" width="150" height="40" rx="6" fill="#1f3a68"/><text x="335" y="138" fill="#fff">Catalyst Center</text><text x="335" y="152" fill="#fff" font-size="10">方針・アラーム・報告</text>
+          <line x1="100" y1="92" x2="138" y2="92" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3"/>
+          <line x1="220" y1="85" x2="258" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#x1)"/>
+          <line x1="335" y1="60" x2="335" y2="118" stroke="#1f3a68" stroke-width="2" marker-end="url(#x1)"/>
+          <text x="210" y="190" fill="#1f3a68" font-size="10.5">AP がアラームを出し、WLC が syslog に記録して上へ送る</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:34%">見つけるもの（例）</th><th class="l">中身</th></tr>
+        <tr><td class="t">deauthentication の洪水</td><td class="l">うその切断で端末を落とし続ける</td></tr>
+        <tr><td class="t">beacon・probe response の洪水</td><td class="l">偽の SSID を大量に出す</td></tr>
+        <tr><td class="t">EAPOL start・認証失敗の洪水</td><td class="l">認証を大量に始めて AP・サーバーを疲れさせる</td></tr>
+        <tr><td class="t">RTS/CTS の悪用</td><td class="l">電波を使う予約を乱用して、ほかの端末を黙らせる</td></tr>
+      </table>
+      <div class="point">aWIPS は<b>アラームを出す</b>しくみ（見つけて知らせる）。Cisco の資料ではアラームだけをサポートとしている。PMF（第7章）と組み合わせると、deauth の攻撃そのものも効きにくくなる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：似たものを並べる</h1>
+  <table class="mx f12">
+    <tr><th style="width:18%">比べるもの</th><th class="l">A</th><th class="l">B</th><th class="l" style="width:26%">見分け方</th></tr>
+    <tr><td class="t">信頼ポートと信頼しないポート</td><td class="l">trust：サーバー・上流。調べずに通す</td><td class="l">untrusted（既定）：端末。サーバーの応答を捨てる・表を作る</td><td class="l">trust にするのは<b>サーバー側</b></td></tr>
+    <tr><td class="t">DAI と IP ソースガード</td><td class="l">DAI：<b>ARP</b> を見る。VLAN ごと</td><td class="l">IPSG：<b>IP</b> の送信元を見る。ポートごと</td><td class="l">どちらも DHCP スヌーピングの表</td></tr>
+    <tr><td class="t">DHCP と DAI のレート</td><td class="l">DHCP：既定<b>制限なし</b>（勧め 100 pps 以下）</td><td class="l">DAI：untrusted 既定 <b>15 pps</b></td><td class="l">どちらも超えたら err-disabled</td></tr>
+    <tr><td class="t">protect と restrict</td><td class="l">protect：捨てるだけ。カウンターも増えない</td><td class="l">restrict：捨てて syslog・トラップ・カウンター</td><td class="l">知らせるのは restrict</td></tr>
+    <tr><td class="t">restrict と shutdown</td><td class="l">restrict：ポートは動く</td><td class="l">shutdown（既定）：ポートが err-disabled</td><td class="l">止めるのは shutdown</td></tr>
+    <tr><td class="t">動的とスティッキー</td><td class="l">動的：config に入らない。再起動で消える</td><td class="l">スティッキー：running-config に入る。保存で残る</td><td class="l">スティッキーはエージングしない</td></tr>
+    <tr><td class="t">absolute と inactivity</td><td class="l">absolute（既定）：時間で必ず消える</td><td class="l">inactivity：通信がない時間で消える</td><td class="l">範囲 0〜1440 分</td></tr>
+    <tr><td class="t">WPA2 PSK と WPA3 SAE</td><td class="l">PSK：鍵＝PMK。辞書攻撃に弱い</td><td class="l">SAE：辞書攻撃に強い・前方秘匿性。PMF 必須</td><td class="l">移行モードは PMF Optional</td></tr>
+    <tr><td class="t">Personal と Enterprise</td><td class="l">PSK：全員同じ鍵</td><td class="l">802.1X：RADIUS で利用者ごと</td><td class="l">9800 の既定の AKM は 802.1X</td></tr>
+  </table>
 </section>
 
 <section class="slide">
   <h1>よくあるひっかけ</h1>
-  <table class="mx">
-    <tr><th style="width:44%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">DHCP スヌーピングでは端末のポートを trust にする</td><td style="text-align:left">trust にするのは<b>サーバー側・上流</b>。端末は既定の信頼しないまま</td></tr>
-    <tr><td class="t">ip dhcp snooping だけで働く</td><td style="text-align:left"><b>ip dhcp snooping vlan</b> も要る</td></tr>
-    <tr><td class="t">DAI は MAC アドレステーブルと比べる</td><td style="text-align:left"><b>DHCP スヌーピングのバインディングテーブル</b>（固定 IP は ARP ACL）</td></tr>
-    <tr><td class="t">DAI のレート制限の既定は制限なし</td><td style="text-align:left">信頼しないポートは <b>15 pps</b>。信頼ポートが制限なし</td></tr>
-    <tr><td class="t">ポートセキュリティの違反モードの既定は restrict</td><td style="text-align:left">既定は <b>shutdown</b>（最大数は 1）</td></tr>
-    <tr><td class="t">protect でも違反カウンターは増える</td><td style="text-align:left">protect は<b>何も知らせず、カウンターも増えない</b></td></tr>
-    <tr><td class="t">スティッキーは自動で startup-config に残る</td><td style="text-align:left">running-config だけ。<b>保存しないと再起動で消える</b></td></tr>
-    <tr><td class="t">err-disabled は時間がたてば自動で戻る</td><td style="text-align:left">自動復旧は既定で無効。<b>shutdown → no shutdown</b> か errdisable recovery</td></tr>
-    <tr><td class="t">WPA2 の WLAN は作れば PSK になる</td><td style="text-align:left">既定の AKM は <b>802.1X</b>。PSK に変える</td></tr>
+  <table class="mx f12">
+    <tr><th style="width:44%">よくある思い込み</th><th class="l">正しくは</th></tr>
+    <tr><td class="t">DHCP スヌーピングでは端末のポートを trust にする</td><td class="l">trust にするのは<b>サーバー側・上流</b>。端末は既定の信頼しないまま</td></tr>
+    <tr><td class="t">ip dhcp snooping だけで働く</td><td class="l"><b>ip dhcp snooping vlan</b> も要る</td></tr>
+    <tr><td class="t">DAI は MAC アドレステーブルと比べる</td><td class="l"><b>DHCP スヌーピングのバインディングテーブル</b>（固定 IP は ARP ACL）</td></tr>
+    <tr><td class="t">ARP ACL より表が優先</td><td class="l"><b>ARP ACL が先</b>。deny なら表に正しい組があっても捨てる</td></tr>
+    <tr><td class="t">DAI のレート制限の既定は制限なし</td><td class="l">信頼しないポートは <b>15 pps</b>。信頼ポートが制限なし</td></tr>
+    <tr><td class="t">validate を 2 行に分けて書けば両方効く</td><td class="l">あとの行が<b>上書き</b>する。1 行にまとめる</td></tr>
+    <tr><td class="t">ポートセキュリティの違反モードの既定は restrict</td><td class="l">既定は <b>shutdown</b>（最大数は 1）</td></tr>
+    <tr><td class="t">protect でも違反カウンターは増える</td><td class="l">protect は<b>何も知らせず、カウンターも増えない</b></td></tr>
+    <tr><td class="t">スティッキーは自動で startup-config に残る</td><td class="l">running-config だけ。<b>保存しないと再起動で消える</b></td></tr>
+    <tr><td class="t">err-disabled は時間がたてば自動で戻る</td><td class="l">自動復旧は既定で<b>無効</b>。shutdown → no shutdown か errdisable recovery（間隔 300 秒）</td></tr>
+    <tr><td class="t">WPA2 の WLAN は作れば PSK になる</td><td class="l">既定の AKM は <b>802.1X</b>。PSK に変える</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <div class="cols">
+    <ol class="steps">
+      <li><b>DHCP スヌーピング</b>：全体＋VLAN で有効。<b>サーバー側だけ trust</b>。既定は全ポート untrusted</li>
+      <li>untrusted で捨てるもの：<b>サーバーの応答（OFFER・ACK・NAK）</b>、MAC ≠ chaddr、giaddr ≠ 0・82 付き、別ポートからの RELEASE</li>
+      <li><b>バインディングテーブル</b>：MAC・IP・リース・VLAN・ポート。DAI と IP ソースガードが使う</li>
+      <li><b>DAI</b>：VLAN ごと。送信者 IP・MAC を表と比べる。ARP ACL が先。untrusted は <b>15 pps</b></li>
+      <li><b>IP ソースガード</b>：<code>ip verify source</code>（mac-check で MAC も）。DHCP 以外の IP を表で絞る</li>
+    </ol>
+    <ol class="steps" start="6" style="counter-reset: st 5">
+      <li><b>ポートセキュリティ</b>：アクセスかトランクに固定してから。既定は<b>最大 1・shutdown</b></li>
+      <li>違反モード：<b>protect</b>（黙って捨てる）／<b>restrict</b>（捨てて知らせる）／<b>shutdown</b>（err-disabled）</li>
+      <li><b>スティッキー</b>は running-config に入る。保存しないと消える。エージングは absolute／inactivity</li>
+      <li><b>err-disabled</b>：原因を直して shutdown → no shutdown。自動復旧は既定で無効（cause ごと、300 秒）</li>
+      <li><b>9800 で WPA2 PSK</b>：WLANs → Add → Security &gt; Layer2 で WPA + WPA2・WPA2 Policy・AES・AKM を <b>PSK</b>（既定 802.1X）。鍵 8〜63 文字</li>
+    </ol>
+  </div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">DHCP スヌーピング<span>全体＋VLAN で有効。サーバー側だけ trust。信頼しないポートでサーバーのメッセージを捨て、バインディングテーブルを作る。レート超えで err-disabled</span></div>
-      <div class="box b2">DAI と IP ソースガード<span>表（固定 IP は ARP ACL）と比べてなりすましを捨てる。DAI は VLAN ごと、信頼しないポートは 15 pps</span></div>
-      <div class="box b3">ポートセキュリティ<span>アクセスかトランクに固定して有効に。既定は最大数 1・shutdown。protect／restrict／shutdown、スティッキー、エージング</span></div>
-      <div class="box b4">WPA2 PSK の WLAN<span>WLANs > Add → General → Security > Layer2（WPA + WPA2・WPA2 Policy・AES・PSK）→ Apply to Device</span></div>
+    <div>
+      <div class="cap">流れで覚える</div>
+      <table class="mini">
+        <tr><td style="width:24%">攻撃</td><td>MAC フラッディング・偽 DHCP・DHCP 枯渇・ARP スプーフィング・IP スプーフィング。どれも同じ VLAN の中</td></tr>
+        <tr><td>DHCP スヌーピング</td><td>全体＋VLAN。trust は上流だけ。chaddr・giaddr・82 を見る。表を作る。レート制限で err-disabled</td></tr>
+        <tr><td>DAI</td><td>VLAN ごと。表（固定 IP は ARP ACL）。validate（上書きに注意）。15 pps</td></tr>
+        <tr><td>IP ソースガード</td><td>ip verify source（mac-check）。ip source binding</td></tr>
+        <tr><td>ポートセキュリティ</td><td>最大 1・shutdown。静的・動的・スティッキー。protect／restrict／shutdown。エージング</td></tr>
+        <tr><td>err-disabled</td><td>原因を直す → shutdown／no shutdown か errdisable recovery</td></tr>
+        <tr><td>無線</td><td>WPA2 PSK（AES・AKM PSK）、WPA3 SAE・PMF。プロファイル＋ポリシータグで AP へ</td></tr>
+        <tr><td>発展</td><td>MACsec・RA ガード・DHCPv6 ガード・ストーム制御・PVLAN・aWIPS</td></tr>
+      </table>
     </div>
     <div>
       <div class="cap">確かめるコマンド</div>
 <pre class="cli small">show ip dhcp snooping
 show ip dhcp snooping binding
-show ip arp inspection interfaces
 show ip arp inspection vlan 10
+show ip arp inspection interfaces
+show ip verify source
 show port-security interface g1/0/1
-show interfaces status</pre>
+show interfaces status
+show errdisable recovery</pre>
       <div class="point"><b>次の分野：</b>#24 自動化と SDN で、コントローラーを使ったネットワークと、従来の管理との違いを読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #23 レイヤ2と無線のセキュリティ</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_dynamic_arp_inspection.html">Catalyst 9300 Security CG 17.9「Configuring Dynamic ARP Inspection」</a><span class="pg" data-pages="2,5,22,23,24,25,26,27,28,29,30,34,47,58,59">p.2・5・22・23・24・25・26・27・28・29・30・34・47・58・59</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-3750-series-switches/72846-layer2-secftrs-catl3fixed.html">Cisco「Layer 2 Security Features on Cisco Catalyst Layer 3 Fixed Configuration Switches Configuration Example」</a><span class="pg" data-pages="4,9,10,17,21,29,33,36,37,43,60">p.4・9・10・17・21・29・33・36・37・43・60</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6105">RFC 6105「IPv6 Router Advertisement Guard」</a><span class="pg" data-pages="4,63">p.4・63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ip_source_guard.html">Catalyst 9300 Security CG 17.9「Configuring IP Source Guard」</a><span class="pg" data-pages="5,32,33,34,58">p.5・32・33・34・58</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/port_security.html">Catalyst 9300 Security CG 17.9「Port Security」</a><span class="pg" data-pages="5,34,37,38,39,40,41,42,43,44,46,60">p.5・34・37・38・39・40・41・42・43・44・46・60</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2131">RFC 2131「Dynamic Host Configuration Protocol」</a><span class="pg" data-pages="7,8">p.7・8</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/ip/b_179_ip_9300_cg/configuring_dhcp.html">Catalyst 9300 IP Addressing Services CG 17.9「Configuring DHCP」</a><span class="pg" data-pages="8,10,11,12,13,14,15,16,17,18,34,59">p.8・10・11・12・13・14・15・16・17・18・34・59</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/dynamic-host-configuration-protocol-dhcp-dhcpv6/217055-operate-and-troubleshoot-dhcp-snooping.html">Cisco「Operate and Troubleshoot DHCP Snooping on Catalyst 9000 Switches」</a><span class="pg" data-pages="9,13,15,16,19,58,59">p.9・13・15・16・19・58・59</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3046">RFC 3046「DHCP Relay Agent Information Option」</a><span class="pg" data-pages="14">p.14</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst3560/software/release/15-0_1_se/configuration/guide/scg3560/swdhcp82.html">Catalyst 3560 Software CG 15.0(1)SE「Configuring DHCP Features and IP Source Guard」</a><span class="pg" data-pages="15">p.15</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst4500/XE3-11-0E/configuration/guide/xe-311-cg/dhcp.html">Catalyst 4500 Software CG IOS XE 3.11.0E「Configuring DHCP Snooping」</a><span class="pg" data-pages="15">p.15</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc826">RFC 826「An Ethernet Address Resolution Protocol」</a><span class="pg" data-pages="21,22">p.21・22</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/69980-errdisable-recovery.html">Cisco「Recover Errdisable Port State on Cisco IOS Platforms」</a><span class="pg" data-pages="46,47,60">p.46・47・60</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wlan_security_9800.html">Catalyst 9800 CG 17.9「WLAN Security」</a><span class="pg" data-pages="49,50,51,56">p.49・50・51・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wpa3.html">Catalyst 9800 CG 17.9「WPA3」</a><span class="pg" data-pages="49,51,52,54">p.49・51・52・54</span></li>
+    <li><a class="src" href="https://www.wi-fi.org/discover-wi-fi/security">Wi-Fi Alliance「Discover Wi-Fi: Security」</a><span class="pg" data-pages="49,54">p.49・54</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_wlan_9800.html">Catalyst 9800 CG 17.9「WLANs」</a><span class="pg" data-pages="51,53,56">p.51・53・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-12/config-guide/b_wl_17_12_cg/m_multi-preshared_key_or_multi-psk.html">Catalyst 9800 CG 17.12「Multi-Preshared Key」</a><span class="pg" data-pages="52,55">p.52・55</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/products/collateral/wireless/catalyst-9100ax-access-points/wpa3-dep-guide-og.html">Cisco「WPA3 Deployment Guide」</a><span class="pg" data-pages="54,55">p.54・55</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/wireless/controller/9800/17-9/config-guide/b_wl_17_9_cg/m_awips.html">Catalyst 9800 CG 17.9「Advanced Wireless Intrusion Prevention System」</a><span class="pg" data-pages="55,66">p.55・66</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/macsec_encryption.html">Catalyst 9300 Security CG 17.9「Configuring MACsec Encryption」</a><span class="pg" data-pages="62">p.62</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv6_first_hop_security.html">Catalyst 9300 Security CG 17.9「Configuring IPv6 First Hop Security」</a><span class="pg" data-pages="63">p.63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_port_based_traffic_control.html">Catalyst 9300 Security CG 17.9「Port-Based Traffic Control」</a><span class="pg" data-pages="64">p.64</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_private_vlans.html">Catalyst 9300 VLAN CG 17.9「Configuring Private VLANs」</a><span class="pg" data-pages="65">p.65</span></li>
+  </ol>
 </section>
 
 </body>
