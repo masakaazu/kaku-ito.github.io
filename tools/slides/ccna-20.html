@@ -115,434 +115,2120 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
 </style>
+<style>
+/* #20 で追加（#17・#19 と同じ） */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cols.w37 { grid-template-columns: 0.75fr 1.25fr; }
+.cols.g20 { gap: 20px; }
+code { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 0.92em; }
+.mx td.l, .mx th.l { text-align: left; }
+.mx.tight td, .mx.tight th { padding: 4px 4px; }
+.mx td.m { background: var(--paler); color: var(--navy2); font-weight: 700; }
+.risk td.vl { background: #f5f5f7; } .risk td.lo { background: var(--paler); }
+.risk td.md { background: var(--pale); } .risk td.hi { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx.f12 td, .mx.f12 th { font-size: 12px; }
+.risk td.vh { background: var(--warn); color: #fff; font-weight: 700; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　5.0 セキュリティの基礎　#20</div>
   <h1>セキュリティの基本と AAA</h1>
-  <p>出題範囲 5.1・5.2・5.4・5.8 ― 脅威・脆弱性・エクスプロイトと対策、人と場所を守る仕組み、パスワードとその代わり、AAA と 802.1X</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料・RFC・NISTの文書を書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 5.1・5.2・5.4・5.8 ― 脅威・脆弱性・エクスプロイトとリスク、ネットワークと人をねらう攻撃、セキュリティプログラム、パスワードと MFA・証明書・生体認証、AAA と 802.1X</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
-  <h1>全体像<small>5.1 Define key security concepts／5.2 Describe security program elements／5.4 Describe security password policy elements／5.8 Compare authentication, authorization, and accounting concepts</small></h1>
+  <h1>全体像<small>5.1 Define key security concepts／5.2 Describe security program elements／5.4 Describe security password policy elements／5.8 Compare AAA concepts</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 脅威と攻撃（5.1）<span>脅威・脆弱性・エクスプロイト・リスク・対策、DoS・なりすまし・中間者・マルウェア・フィッシング</span></div>
-      <div class="box b2">2 セキュリティプログラム（5.2）<span>意識向上・トレーニング・物理アクセス制御</span></div>
-      <div class="box b3">3 パスワードとその代わり（5.4）<span>NIST SP 800-63B-4 の決まり、MFA、証明書、生体認証</span></div>
-      <div class="box b4">4 AAA（5.8）<span>認証・認可・アカウンティング、TACACS+ と RADIUS、802.1X</span></div>
+      <div class="box b1">1 脅威とリスクの考え方（5.1）<span>脅威・脆弱性・エクスプロイト・リスク・対策の関係、SP 800-30 のリスクの決め方と例題、リスクへの対応、CIA と攻撃の対応表、CSF 2.0</span></div>
+      <div class="box b2">2 ネットワークへの攻撃（5.1）<span>DoS／DDoS・SYN フラッド・増幅率の例題・スプーフィング・中間者・偵察・パスワード攻撃</span></div>
+      <div class="box b2">3 マルウェアとソーシャルエンジニアリング（5.1）<span>マルウェアの比較表・侵入の流れ（ATT&amp;CK）・ランサムウェア・フィッシングの手口と見分け方</span></div>
+      <div class="box b3">4 セキュリティプログラム（5.2）<span>意識向上・トレーニング・物理アクセス制御・インシデント対応（SP 800-61）</span></div>
+      <div class="box b3">5 パスワードと認証の要素（5.4）<span>SP 800-63B-4・強さの計算・MFA・フィッシング耐性・証明書（PKI）・生体認証の誤り率</span></div>
+      <div class="box b4">6 AAA と 802.1X（5.8）／7 発展<span>EAPOL→RADIUS の流れ・EAP の方式・IOS の設定と show・トラブル表／ゼロトラスト・パスキー・MAB・ISE・SIEM と SOC</span></div>
     </div>
     <div>
-      <div class="cap">CCNAでの問われ方</div>
+      <div class="cap">CCNA での問われ方</div>
       <table>
-        <tr><td style="width:26%">Define・Describe・Compare</td><td>言葉の<b>定義と違い</b>。「脆弱性と脅威の違い」「ワームとウイルス」「MFA になる組み合わせ」「認可はどれ」「802.1X でスイッチの役は」</td></tr>
+        <tr><td style="width:26%">Define・Describe</td><td>言葉の<b>定義と違い</b>。「脆弱性と脅威の違い」「ワームとウイルス」「意識向上とトレーニング」「NIST のパスワードの決まり」</td></tr>
+        <tr><td>Compare（5.8）</td><td>認証・認可・アカウンティングの違い、TACACS+ と RADIUS、802.1X の 3 つの役</td></tr>
+        <tr><td>実務</td><td>リスクの順位づけ、DoS の規模の見積もり、MFA の選び方、ポートの 802.1X の設定と <code>show</code> の読み方</td></tr>
       </table>
-      <div class="point"><b>芯：</b>穴（脆弱性）を、だれか（脅威）が、道具（エクスプロイト）で突く。防ぐのは技術だけでなく<b>人（教育）と場所（物理）</b>も。入口では「<b>だれ？・何をしてよい？・何をした？</b>」を分けて管理する（AAA）。</div>
-      <div class="ex" style="margin-top:8px"><span class="lbl">関連</span>パスワード・SSH・TACACS+／RADIUS の設定は #11、DHCP スヌーピング・DAI・ポートセキュリティは #23</div>
+      <div class="point"><b>芯：</b>穴（脆弱性）を、だれか（脅威）が、道具（エクスプロイト）で突く。どれだけ困るか（リスク）で優先度を決め、技術だけでなく<b>人（教育）と場所（物理）</b>でも守る。入口では「<b>だれ？・何をしてよい？・何をした？</b>」を分けて管理する（AAA）。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">関連</span>パスワード・SSH・TACACS+／RADIUS の設定は #11、VPN は #21、ACL は #22、DHCP スヌーピング・DAI・ポートセキュリティは #23</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（5.1・5.2・5.4・5.8）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>脅威と攻撃</h1>
-  <p>言葉の関係をおさえ、ネットワーク・ソフト・人をねらう攻撃を見分ける。</p>
+  <h1>脅威とリスクの考え方</h1>
+  <p>言葉の関係をおさえ、どれだけ困るかでリスクに順位を付け、対応を選ぶ。</p>
   <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.1</span></div>
 </section>
 
 <section class="slide">
-  <h1>脅威・脆弱性・エクスプロイト・リスク・対策</h1>
-  <div class="cols">
+  <h1>脅威・脆弱性・エクスプロイト・リスク・対策の関係図</h1>
+  <div class="cols wide-l">
     <div>
-      <svg width="420" height="250" viewBox="0 0 420 250">
-        <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+      <svg width="470" height="300" viewBox="0 0 470 300">
+        <defs><marker id="r1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="r1w" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
         <g font-size="12" text-anchor="middle">
-          <rect x="10" y="20" width="110" height="50" rx="8" fill="#b25000"/><text x="65" y="42" fill="#fff" font-weight="700">脅威</text><text x="65" y="59" fill="#fff" font-size="10.5">攻撃者・マルウェア</text>
-          <rect x="155" y="20" width="110" height="50" rx="8" fill="#5b80bf"/><text x="210" y="42" fill="#fff" font-weight="700">エクスプロイト</text><text x="210" y="59" fill="#fff" font-size="10.5">穴を突くコード</text>
-          <rect x="300" y="20" width="110" height="50" rx="8" fill="#1f3a68"/><text x="355" y="42" fill="#fff" font-weight="700">脆弱性</text><text x="355" y="59" fill="#fff" font-size="10.5">設計・作り・運用の穴</text>
-          <line x1="120" y1="45" x2="153" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
-          <line x1="265" y1="45" x2="298" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
-          <line x1="355" y1="70" x2="355" y2="108" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
-          <rect x="270" y="110" width="140" height="44" rx="8" fill="#fff" stroke="#b25000" stroke-width="2"/><text x="340" y="130" fill="#b25000" font-weight="700">被害</text><text x="340" y="146" fill="#b25000" font-size="10.5">C・I・A のどれかが破られる</text>
-          <rect x="10" y="110" width="230" height="44" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="125" y="129" fill="#1f3a68" font-weight="700">リスク</text><text x="125" y="146" fill="#1f3a68" font-size="10.5">脅威が穴を突いて害が出る見込み</text>
-          <rect x="10" y="180" width="400" height="56" rx="8" fill="#1f3a68"/><text x="210" y="202" fill="#fff" font-weight="700">対策（mitigation）</text><text x="210" y="222" fill="#fff" font-size="10.5">防ぐ（パッチ・ACL）／害を減らす（バックアップ）／見つけて知らせる（ログ・検知）</text>
+          <rect x="5" y="10" width="120" height="54" rx="8" fill="#b25000"/><text x="65" y="33" fill="#fff" font-weight="700">脅威（源）</text><text x="65" y="51" fill="#fff" font-size="11">攻撃者・誤操作・災害</text>
+          <rect x="175" y="10" width="120" height="54" rx="8" fill="#5b80bf"/><text x="235" y="33" fill="#fff" font-weight="700">エクスプロイト</text><text x="235" y="51" fill="#fff" font-size="11">穴を突くコード・方法</text>
+          <rect x="345" y="10" width="120" height="54" rx="8" fill="#1f3a68"/><text x="405" y="33" fill="#fff" font-weight="700">脆弱性</text><text x="405" y="51" fill="#fff" font-size="11">設計・実装・運用の穴</text>
+          <line x1="125" y1="37" x2="172" y2="37" stroke="#1f3a68" stroke-width="2" marker-end="url(#r1)"/><text x="148" y="28" fill="#1f3a68" font-size="11">使う</text>
+          <line x1="295" y1="37" x2="342" y2="37" stroke="#1f3a68" stroke-width="2" marker-end="url(#r1)"/><text x="318" y="28" fill="#1f3a68" font-size="11">突く</text>
+          <line x1="405" y1="64" x2="405" y2="98" stroke="#b25000" stroke-width="2" marker-end="url(#r1w)"/>
+          <rect x="300" y="100" width="165" height="54" rx="8" fill="#fff" stroke="#b25000" stroke-width="2"/><text x="382" y="122" fill="#b25000" font-weight="700">影響（被害）</text><text x="382" y="140" fill="#b25000" font-size="11">C・I・A のどれかが破られる</text>
+          <rect x="5" y="100" width="260" height="54" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="135" y="121" fill="#1f3a68" font-weight="700">リスク ＝ 起こりやすさ × 影響</text><text x="135" y="140" fill="#1f3a68" font-size="11">脅威が穴を突いて害が出る見込み</text>
+          <line x1="300" y1="127" x2="268" y2="127" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#r1)"/>
+          <rect x="5" y="176" width="460" height="64" rx="8" fill="#1f3a68"/><text x="235" y="198" fill="#fff" font-weight="700">対策（countermeasure・mitigation）</text>
+          <text x="235" y="218" fill="#fff" font-size="11.5">なくす・防ぐ（パッチ・ACL・802.1X）／害を小さくする（バックアップ）</text><text x="235" y="233" fill="#fff" font-size="11.5">見つけて知らせる（ログ・IPS・SIEM）</text>
+          <text x="235" y="264" fill="#1f3a68" font-size="11.5">対策のあとにも残るリスク ＝ <tspan font-weight="700">残留リスク</tspan>（受け入れるか、さらに減らす）</text>
+          <text x="235" y="288" fill="#6e6e73" font-size="11">脅威の源：敵意のある攻撃／人の誤り／機器の故障／自然災害</text>
         </g>
       </svg>
-      <div class="anno">図は RFC 4949 の定義から Claude が作った</div>
     </div>
     <div>
-      <div class="cap">CIA の3要素（守るもの）</div>
-      <table class="mx">
-        <tr><th style="width:24%">要素</th><th>意味</th><th style="width:28%">破る攻撃の例</th></tr>
-        <tr><td class="t">機密性 C</td><td style="text-align:left">許された人だけが見られる</td><td>盗み見・中間者</td></tr>
-        <tr><td class="t">完全性 I</td><td style="text-align:left">勝手に変えられていない</td><td>改ざん・中間者</td></tr>
-        <tr><td class="t">可用性 A</td><td style="text-align:left">使いたいときに使える</td><td>DoS・ランサムウェア</td></tr>
+      <table class="mx tight">
+        <tr><th style="width:30%">言葉</th><th>定義（RFC 4949・SP 800-30 より）</th></tr>
+        <tr><td class="t">脆弱性</td><td class="l">設計・実装・運用の<b>欠陥や弱さ</b>で、悪用されると決まりを破られるもの</td></tr>
+        <tr><td class="t">脅威</td><td class="l">害を与えうる<b>状況や出来事</b>。源は攻撃・人の誤り・故障・災害</td></tr>
+        <tr><td class="t">エクスプロイト</td><td class="l">穴を見つけて<b>悪用するプログラムやコード</b>。マルウェアそのものではない</td></tr>
+        <tr><td class="t">リスク</td><td class="l">脅威が穴を突いて害が出る<b>見込み</b>。起こりやすさと影響で決まる</td></tr>
+        <tr><td class="t">対策</td><td class="l">脅威・穴・攻撃を<b>なくす・防ぐ</b>、害を<b>小さくする</b>、<b>見つけて知らせる</b>手段</td></tr>
       </table>
-      <div class="point"><b>ゼロデイ：</b>ベンダーがまだ知らない（パッチのない）穴を突く攻撃。パッチだけでは防げないので、不審な動きの検知と組み合わせる。</div>
+      <div class="point"><b>覚え方：</b>脆弱性は「家の鍵が壊れている」、脅威は「泥棒」、エクスプロイトは「鍵を開ける道具」、リスクは「盗まれる見込み × 盗まれたら困る度合い」。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4949">RFC 4949</a>（threat・vulnerability・risk・countermeasure・data confidentiality・data integrity・availability）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-an-exploit.html">Cisco「What Is an Exploit?」</a>（An exploit is not malware itself／zero-day exploits）／<a class="src" href="https://www.cisco.com/c/en/us/products/security/common-cyberattacks.html">Cisco「What Is a Cyberattack?」</a>（CIA Triad）／NIST CSRC Glossary「zero day attack」</div>
 </section>
 
 <section class="slide">
-  <h1>使えなくする：DoS・DDoS とリフレクション・増幅</h1>
+  <h1>1つの例で 5 つの言葉を当てはめる</h1>
+  <div class="ex"><span class="lbl">場面</span>インターネットに公開した Web サーバーの OS に、外から任意のコードを動かせる不具合が見つかった。修正（パッチ）は出たが、まだ当てていない。攻撃コードがネットで出回っている。</div>
+  <div class="cols" style="margin-top:10px">
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">言葉</th><th>この場面では</th></tr>
+        <tr><td class="t">脆弱性</td><td class="l">OS の不具合（実装の穴）＋<b>パッチを当てていない</b>こと（運用の穴）</td></tr>
+        <tr><td class="t">脅威</td><td class="l">ネットからサーバーを探して回る攻撃者・ランサムウェアの集団</td></tr>
+        <tr><td class="t">エクスプロイト</td><td class="l">出回っている<b>攻撃コード</b></td></tr>
+        <tr><td class="t">リスク</td><td class="l">公開・攻撃コードあり → 起こりやすさ「高」。顧客データが暗号化・流出 → 影響「高」</td></tr>
+        <tr><td class="t">対策</td><td class="l">パッチを当てる、ACL で管理ポートを閉じる、バックアップ、ログの監視</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">脆弱性の 3 つの種類（RFC 4949）</div>
+      <table class="mx">
+        <tr><th style="width:26%">種類</th><th>例</th></tr>
+        <tr><td class="t">設計</td><td class="l">平文で送るプロトコル（Telnet）を選んだ</td></tr>
+        <tr><td class="t">実装</td><td class="l">バッファの範囲を確かめないプログラムの不具合</td></tr>
+        <tr><td class="t">運用・管理</td><td class="l">初期パスワードのまま、パッチを当てない、不要なサービスが動いている</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「パッチを当てていない」は<b>脆弱性</b>（運用の穴）であって脅威ではない。「攻撃者」は脅威で脆弱性ではない。</div>
+      <div class="point">SP 800-30 は、ほかに<b>前提条件</b>（例：建物が洪水の多い土地にある）も、起こりやすさを変えるものとして数える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リスクの決め方：SP 800-30 の手順と、起こりやすさ × 影響の表</h1>
+  <div class="cols w37">
+    <div>
+      <div class="cap">リスクアセスメントの手順</div>
+      <ol class="steps">
+        <li><b>準備</b>：目的・範囲・使う尺度を決める</li>
+        <li><b>脅威源</b>を挙げる（能力・意図・ねらい）</li>
+        <li><b>脅威事象</b>を挙げる（何が起こりうるか）</li>
+        <li><b>脆弱性・前提条件</b>を挙げる</li>
+        <li><b>起こりやすさ</b>を決める</li>
+        <li><b>影響</b>の大きさを決める</li>
+        <li>表で<b>リスク</b>を出し、伝え、見直し続ける</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">起こりやすさ × 影響 → リスクの水準（SP 800-30 Table I-2）</div>
+      <table class="mx risk tight">
+        <tr><th class="rowh" style="width:20%">起こりやすさ ＼ 影響</th><th>とても低い</th><th>低い</th><th>中くらい</th><th>高い</th><th>とても高い</th></tr>
+        <tr><td class="t">とても高い</td><td class="vl">とても低い</td><td class="lo">低い</td><td class="md">中</td><td class="hi">高い</td><td class="vh">とても高い</td></tr>
+        <tr><td class="t">高い</td><td class="vl">とても低い</td><td class="lo">低い</td><td class="md">中</td><td class="hi">高い</td><td class="vh">とても高い</td></tr>
+        <tr><td class="t">中くらい</td><td class="vl">とても低い</td><td class="lo">低い</td><td class="md">中</td><td class="md">中</td><td class="hi">高い</td></tr>
+        <tr><td class="t">低い</td><td class="vl">とても低い</td><td class="lo">低い</td><td class="lo">低い</td><td class="lo">低い</td><td class="md">中</td></tr>
+        <tr><td class="t">とても低い</td><td class="vl">とても低い</td><td class="vl">とても低い</td><td class="vl">とても低い</td><td class="lo">低い</td><td class="lo">低い</td></tr>
+      </table>
+      <table class="mini" style="margin-top:8px">
+        <tr><td style="width:30%"><b>半定量の値</b></td><td>とても高い 96〜100（10）・高い 80〜95（8）・中 21〜79（5）・低い 5〜20（2）・とても低い 0〜4（0）</td></tr>
+        <tr><td><b>影響「高い」</b></td><td>主な仕事ができなくなる・大きな金銭の損失など、<b>深刻</b>な害</td></tr>
+      </table>
+      <div class="point">表は<b>右（影響）に強く引っぱられる</b>。影響が「とても低い」ものは、どれだけ起こりやすくてもリスクは「とても低い」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：3 つのリスクに順位を付ける</h1>
   <div class="cols">
     <div>
-      <svg width="420" height="250" viewBox="0 0 420 250">
-        <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
-        <g font-size="11.5" text-anchor="middle">
-          <rect x="10" y="95" width="90" height="50" rx="8" fill="#1f3a68"/><text x="55" y="117" fill="#fff" font-weight="700">攻撃者</text><text x="55" y="133" fill="#fff" font-size="10">（ボットたち）</text>
-          <rect x="165" y="20" width="110" height="40" rx="6" fill="#5b80bf"/><text x="220" y="45" fill="#fff">オープンリゾルバー1</text>
-          <rect x="165" y="100" width="110" height="40" rx="6" fill="#5b80bf"/><text x="220" y="125" fill="#fff">オープンリゾルバー2</text>
-          <rect x="165" y="180" width="110" height="40" rx="6" fill="#5b80bf"/><text x="220" y="205" fill="#fff">オープンリゾルバー3</text>
-          <line x1="100" y1="110" x2="163" y2="45" stroke="#1f3a68" stroke-width="1.2" marker-end="url(#a2)"/>
-          <line x1="100" y1="120" x2="163" y2="120" stroke="#1f3a68" stroke-width="1.2" marker-end="url(#a2)"/>
-          <line x1="100" y1="130" x2="163" y2="198" stroke="#1f3a68" stroke-width="1.2" marker-end="url(#a2)"/>
-          <text x="55" y="80" fill="#1f3a68" font-size="10">小さな問い合わせ</text><text x="55" y="165" fill="#1f3a68" font-size="10">送信元＝被害者（偽）</text>
-          <rect x="330" y="95" width="80" height="50" rx="8" fill="#b25000"/><text x="370" y="125" fill="#fff" font-weight="700">被害者</text>
-          <line x1="275" y1="40" x2="335" y2="97" stroke="#b25000" stroke-width="4" marker-end="url(#a3)"/>
-          <line x1="275" y1="120" x2="328" y2="120" stroke="#b25000" stroke-width="4" marker-end="url(#a3)"/>
-          <line x1="275" y1="200" x2="335" y2="143" stroke="#b25000" stroke-width="4" marker-end="url(#a3)"/>
-          <text x="378" y="180" fill="#b25000" font-size="10.5">大きな応答</text><text x="378" y="194" fill="#b25000" font-size="10.5">（約80倍の例）</text>
-        </g>
-      </svg>
+      <div class="ex"><span class="lbl">例題</span>SP 800-30 の表で、次の 3 つのリスクの水準を出し、先に手を打つ順に並べよ。</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:44%">脅威事象</th><th>起こりやすさ</th><th>影響</th></tr>
+        <tr><td class="t">A 公開サーバーの穴を突かれる（攻撃コードあり）</td><td>とても高い</td><td>高い</td></tr>
+        <tr><td class="t">B 受付の PC が盗まれる（ディスクは暗号化済み）</td><td>中くらい</td><td>低い</td></tr>
+        <tr><td class="t">C コアスイッチの停電（UPS なし）</td><td>低い</td><td>とても高い</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「起こりやすい順」と「リスクの順」は違う。C は起こりにくいが、影響がとても高いので B より上。</div>
     </div>
     <div>
-      <table class="mx">
-        <tr><th style="width:28%">攻撃</th><th>しくみ</th></tr>
-        <tr><td class="t">DoS</td><td style="text-align:left">正規の利用をできなくする・遅らせる。例：<b>SYN フラッド</b>（偽の送信元から SYN を大量に送り、返事待ちで埋める）</td></tr>
-        <tr><td class="t">DDoS</td><td style="text-align:left"><b>たくさんの機器</b>（乗っ取られたボット）から一斉に</td></tr>
-        <tr><td class="t">リフレクション・増幅</td><td style="text-align:left">送信元を<b>被害者に偽り</b>、第三者のサーバーに問い合わせて、<b>大きな応答</b>を被害者へ</td></tr>
-      </table>
-      <div class="point"><b>根本の対策：</b>送信元を偽ったパケットを自分のネットワークから出さない<b>入口フィルタリング</b>（BCP 38／RFC 2827）。DNS は外の人に再帰の問い合わせを許さない。</div>
+      <ol class="steps">
+        <li>A：行「とても高い」× 列「高い」 → <b>高い</b>（80〜95）</li>
+        <li>B：行「中くらい」× 列「低い」 → <b>低い</b>（5〜20）</li>
+        <li>C：行「低い」× 列「とても高い」 → <b>中</b>（21〜79）</li>
+        <li>並べる：<b>A（高い）→ C（中）→ B（低い）</b></li>
+        <li>対応を選ぶ：A は<b>すぐ減らす</b>（パッチ・ACL）。C は UPS を足して<b>減らす</b>か保険で<b>移す</b>。B は暗号化ずみなので<b>受け入れる</b>候補</li>
+      </ol>
+      <div class="formula" style="font-size:16px;margin-top:10px">答え：A → C → B</div>
+      <div class="point">B の影響が「低い」なのは、ディスクの暗号化という<b>今ある対策</b>が効いているから。対策は起こりやすさか影響のどちらかを下げる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc5358">RFC 5358</a>（reflector attacks … small query-large response … amplification factor … could be around 80／the only real solution: … ingress filtering）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc2827">RFC 2827</a>／RFC 4949（denial of service・SYN flood・distributed attack・zombie）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-ddos-attack.html">Cisco「What Is a DDoS Attack?」</a>（botnets）。図はClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>偽る・割り込む・調べる・突く・当てる</h1>
+  <h1>リスクへの対応：受け入れる・避ける・減らす・共有／移す</h1>
   <table class="mx">
-    <tr><th style="width:20%">攻撃</th><th>何をする</th><th style="width:30%">主な対策</th></tr>
-    <tr><td class="t">スプーフィング</td><td style="text-align:left">送信元の IP・MAC などを<b>偽って</b>なりすます。ほかの攻撃の土台</td><td style="text-align:left">入口フィルタリング、DHCP スヌーピング・DAI（#23）</td></tr>
-    <tr><td class="t">中間者攻撃（MITM）</td><td style="text-align:left">2者の<b>間に割り込み</b>、盗み見・書き換え。LAN ではうその ARP でルーターになりすます方法がある</td><td style="text-align:left">暗号化と相手の認証（証明書）、DAI</td></tr>
-    <tr><td class="t">偵察</td><td style="text-align:left">攻撃の<b>前に</b>、機器・ソフトの版・開いたポート・人の情報を集める</td><td style="text-align:left">不要なサービスを止める、出す情報を減らす</td></tr>
-    <tr><td class="t">バッファオーバーフロー</td><td style="text-align:left">書き込みの範囲を確かめない不具合を突き、長いデータで動きを乗っ取る・止める</td><td style="text-align:left">パッチ（修正）</td></tr>
-    <tr><td class="t">パスワード攻撃</td><td style="text-align:left"><b>辞書攻撃</b>（一覧を順に試す）・<b>総当たり</b>・ほかで漏れた組を試す（クレデンシャルスタッフィング）</td><td style="text-align:left">長いパスワード、失敗回数の制限、MFA</td></tr>
+    <tr><th style="width:16%">対応</th><th style="width:34%">意味</th><th>ネットワークでの例</th></tr>
+    <tr><td class="t">受け入れる</td><td class="l">リスクが小さい、または対策の費用が見合わないので、<b>そのまま</b>にすると決める</td><td class="l">検証ラボのスイッチは冗長化しない（止まっても仕事に響かない）</td></tr>
+    <tr><td class="t">避ける</td><td class="l">リスクの元になる<b>やり方そのものをやめる</b></td><td class="l">Telnet の管理をやめて SSH だけにする。使わない公開サービスを止める</td></tr>
+    <tr><td class="t">減らす</td><td class="l">対策を入れて<b>起こりやすさか影響を下げる</b></td><td class="l">パッチ、ACL、802.1X、MFA、冗長化、バックアップ</td></tr>
+    <tr><td class="t">共有／移す</td><td class="l">損害の一部を<b>ほかの組織に負ってもらう</b></td><td class="l">サイバー保険、DDoS 対策を ISP やクラウドのスクラビングに任せる契約</td></tr>
   </table>
-  <div class="point"><b>見分け方：</b>「間に入る」なら中間者、「偽の送信元」ならスプーフィング、「攻撃の前の下調べ」なら偵察、「一覧を試す」なら辞書攻撃。</div>
-  <div class="cite">出典：RFC 4949（masquerade／spoof・man-in-the-middle attack・buffer overflow・dictionary attack・brute force）／<a class="src" href="https://www.cisco.com/c/en/us/products/security/common-cyberattacks.html">Cisco「What Is a Cyberattack?」</a>（Reconnaissance・Brute force attacks・credential stuffing）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html">Cisco Guide to Harden Cisco IOS Devices</a>（ARP poisoning … man-in-the-middle）</div>
+  <div class="cols" style="margin-top:12px">
+    <div class="point"><b>残留リスク：</b>対策のあとにも残るリスク。ゼロにはならないので、残りを<b>受け入れる</b>判断が要る。決めるのは技術者ではなく<b>経営や責任者</b>（CSF 2.0 の GOVERN）。</div>
+    <div class="point warn"><b>ひっかけ：</b>「保険に入る」は減らすではなく<b>移す</b>。起こりやすさも影響も変わらず、お金の損だけをほかへ移す。</div>
+  </div>
 </section>
 
 <section class="slide">
-  <h1>マルウェアの見分け方</h1>
-  <div class="cols wide-r">
+  <h1>CIA と攻撃の対応表：どの攻撃が、どれを破るか</h1>
+  <div class="cols wide-l">
     <div>
-      <table class="mx">
-        <tr><th style="width:26%">種類</th><th>単独で動く</th><th>自分で増える</th></tr>
-        <tr><td class="t">ウイルス</td><td>×（宿主が要る）</td><td>○（ほかのファイルへ）</td></tr>
-        <tr><td class="t">ワーム</td><td><b>○</b></td><td><b>○（ネットワークで）</b></td></tr>
-        <tr><td class="t">トロイの木馬</td><td>○（役に立つふり）</td><td><b>×</b></td></tr>
+      <table class="mx tight">
+        <tr><th style="width:30%">攻撃</th><th>機密性 C</th><th>完全性 I</th><th>可用性 A</th><th style="width:30%">主な対策</th></tr>
+        <tr><td class="t">盗聴（スニッフィング）</td><td class="x">◎</td><td class="a">―</td><td class="a">―</td><td class="l">暗号化（SSH・TLS・IPsec）</td></tr>
+        <tr><td class="t">中間者攻撃</td><td class="x">◎</td><td class="x">◎</td><td class="a">―</td><td class="l">暗号化＋相手の認証、DAI</td></tr>
+        <tr><td class="t">改ざん</td><td class="a">―</td><td class="x">◎</td><td class="a">―</td><td class="l">ハッシュ・電子署名</td></tr>
+        <tr><td class="t">なりすまし</td><td class="x">○</td><td class="x">○</td><td class="a">―</td><td class="l">認証・MFA・証明書</td></tr>
+        <tr><td class="t">DoS／DDoS</td><td class="a">―</td><td class="a">―</td><td class="x">◎</td><td class="l">流量の制限・スクラビング・冗長化</td></tr>
+        <tr><td class="t">ランサムウェア</td><td class="x">○</td><td class="x">○</td><td class="x">◎</td><td class="l">オフラインのバックアップ・パッチ</td></tr>
+        <tr><td class="t">パスワード攻撃</td><td class="x">◎</td><td class="x">○</td><td class="a">―</td><td class="l">長いパスワード・回数制限・MFA</td></tr>
+        <tr><td class="t">偵察</td><td class="m">準備</td><td class="a">―</td><td class="a">―</td><td class="l">不要なサービスを止める</td></tr>
       </table>
-      <div class="cap" style="margin-top:10px">ほかに出てくる名前</div>
-      <table class="mini">
-        <tr><td style="width:30%"><b>ランサムウェア</b></td><td>データを暗号化して使えなくし、お金を要求</td></tr>
-        <tr><td><b>スパイウェア</b></td><td>こっそり情報を集めて送る（キーロガーなど）</td></tr>
-      </table>
+      <div class="anno">◎ 主にねらうもの　○ 結果として破られうるもの</div>
     </div>
     <div>
-      <div class="cap">エクスプロイトとマルウェアの関係</div>
-      <svg width="440" height="130" viewBox="0 0 440 130">
-        <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-        <g font-size="11.5" text-anchor="middle">
-          <rect x="5" y="40" width="120" height="50" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="65" y="62" fill="#1f3a68" font-weight="700">フィッシング</text><text x="65" y="78" fill="#1f3a68" font-size="10">リンクを開かせる</text>
-          <rect x="160" y="40" width="120" height="50" rx="8" fill="#5b80bf"/><text x="220" y="62" fill="#fff" font-weight="700">エクスプロイト</text><text x="220" y="78" fill="#fff" font-size="10">穴を突いて入る</text>
-          <rect x="315" y="40" width="120" height="50" rx="8" fill="#b25000"/><text x="375" y="62" fill="#fff" font-weight="700">マルウェア</text><text x="375" y="78" fill="#fff" font-size="10">入れられて害をなす</text>
-          <line x1="125" y1="65" x2="158" y2="65" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
-          <line x1="280" y1="65" x2="313" y2="65" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
-          <text x="220" y="118" fill="#1f3a68" font-size="10.5">例：メール → ブラウザーの穴を突く → ランサムウェアが動く</text>
-        </g>
-      </svg>
-      <div class="point"><b>ひっかけ：</b>「トロイの木馬は自分で増える」は誤り。「ウイルスは単独で動ける」も誤り（宿主のプログラムが実行されて動く）。</div>
+      <div class="cap">CIA の 3 要素（RFC 4949）</div>
+      <dl class="def">
+        <dt>機密性（Confidentiality）</dt><dd>許された相手にしか<b>見せない</b>こと</dd>
+        <dt>完全性（Integrity）</dt><dd>許しなく<b>変えられたり、壊されたり、失われたり</b>していないこと</dd>
+        <dt>可用性（Availability）</dt><dd>許された人が<b>使いたいときに使える</b>こと</dd>
+      </dl>
+      <div class="point"><b>見分け方：</b>「見られた」→ C、「変えられた」→ I、「使えない」→ A。Cisco はサイバー攻撃を「デジタル資産の完全性・機密性・可用性を損なおうとする意図的な試み」と説明する。</div>
+      <div class="point warn">ランサムウェアは今は暗号化（A）だけでなく、<b>盗んで公開すると脅す</b>（C）ことも多い。</div>
     </div>
   </div>
-  <div class="cite">出典：RFC 4949（virus：A virus cannot run by itself; it requires that its host program be run／worm：can run independently, can propagate … onto other hosts／Trojan horse）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-malware.html">Cisco「What Is Malware?」</a>（Trojan viruses are not designed to self-replicate／Ransomware … Spyware）／Cisco「What Is an Exploit?」（a method used by cybercriminals to deliver malware）。流れの例はClaudeが作った</div>
 </section>
 
 <section class="slide">
-  <h1>人をねらう：ソーシャルエンジニアリング</h1>
-  <div class="cols">
-    <div>
-      <table class="mx">
-        <tr><th style="width:32%">手口</th><th>中身</th></tr>
-        <tr><td class="t">フィッシング</td><td style="text-align:left">本物らしいメール・メッセージで、入力させる・入れさせる。<b>多くの人に</b>ばらまく</td></tr>
-        <tr><td class="t">スピアフィッシング</td><td style="text-align:left"><b>特定の人・部署</b>にねらいを絞る</td></tr>
-        <tr><td class="t">ホエーリング</td><td style="text-align:left"><b>経営者</b>など地位の高い人をねらう</td></tr>
-        <tr><td class="t">ビッシング／スミッシング</td><td style="text-align:left"><b>電話の声</b>／<b>SMS</b> で行う</td></tr>
-        <tr><td class="t">プリテキスティング</td><td style="text-align:left">口実（「銀行の者です」など）を作ってなりすます</td></tr>
-        <tr><td class="t">テールゲーティング</td><td style="text-align:left">許された人のあとについて<b>建物に入る</b>（物理）</td></tr>
-      </table>
-    </div>
-    <div>
-      <div class="cap">対策の組み合わせ</div>
-      <div class="stack">
-        <div class="box b1">教育<span>意識向上と、模擬フィッシングなどの訓練</span></div>
-        <div class="box b2">決まり（ポリシー）<span>パスワードを人に教えない、来訪者はエスコート、など</span></div>
-        <div class="box b3">技術<span>メールのフィルター、盗まれても入られない MFA</span></div>
-      </div>
-      <div class="point">技術の穴ではなく<b>人の心理</b>（信頼・好奇心・あせり）をつくので、技術だけでは防げない。</div>
-    </div>
+  <h1>対策を 6 つの働きで整理する：NIST CSF 2.0</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="12.5" text-anchor="middle">
+      <rect x="4" y="8" width="848" height="36" rx="8" fill="#1f3a68"/><text x="428" y="31" fill="#fff" font-weight="700">GOVERN（統治）― 方針・役割・リスクへの対応の方向を決め、伝え、見張る（ほかの 5 つの真ん中）</text>
+      <rect x="4" y="56" width="160" height="84" rx="8" fill="#2f5596"/><text x="84" y="82" fill="#fff" font-weight="700">IDENTIFY</text><text x="84" y="100" fill="#fff" font-size="11.5">特定</text><text x="84" y="122" fill="#fff" font-size="11">資産と今のリスクを知る</text>
+      <rect x="176" y="56" width="160" height="84" rx="8" fill="#2f5596"/><text x="256" y="82" fill="#fff" font-weight="700">PROTECT</text><text x="256" y="100" fill="#fff" font-size="11.5">防御</text><text x="256" y="122" fill="#fff" font-size="11">守る仕組みを使う</text>
+      <rect x="348" y="56" width="160" height="84" rx="8" fill="#5b80bf"/><text x="428" y="82" fill="#fff" font-weight="700">DETECT</text><text x="428" y="100" fill="#fff" font-size="11.5">検知</text><text x="428" y="122" fill="#fff" font-size="11">攻撃を見つけて調べる</text>
+      <rect x="520" y="56" width="160" height="84" rx="8" fill="#b25000"/><text x="600" y="82" fill="#fff" font-weight="700">RESPOND</text><text x="600" y="100" fill="#fff" font-size="11.5">対応</text><text x="600" y="122" fill="#fff" font-size="11">見つけた事故に手を打つ</text>
+      <rect x="692" y="56" width="160" height="84" rx="8" fill="#b25000"/><text x="772" y="82" fill="#fff" font-weight="700">RECOVER</text><text x="772" y="100" fill="#fff" font-size="11.5">復旧</text><text x="772" y="122" fill="#fff" font-size="11">止まった仕事を戻す</text>
+    </g>
+  </svg>
+  <table class="mx tight" style="margin-top:6px">
+    <tr><th style="width:14%">働き</th><th>ネットワーク担当の仕事の例</th><th style="width:22%">この PDF の場所</th></tr>
+    <tr><td class="t">GOVERN</td><td class="l">セキュリティポリシー、パスワード方針、リスクを受け入れる人を決める</td><td class="l">第 1・4・5 章</td></tr>
+    <tr><td class="t">IDENTIFY</td><td class="l">機器の台帳（IOS の版）、脆弱性の情報を集める、リスクアセスメント</td><td class="l">第 1 章</td></tr>
+    <tr><td class="t">PROTECT</td><td class="l">AAA・802.1X・MFA（PR.AA）、意識向上とトレーニング（PR.AT）、ACL、パッチ</td><td class="l">第 4・5・6 章</td></tr>
+    <tr><td class="t">DETECT</td><td class="l">Syslog・NetFlow・IPS・SIEM で怪しい動きを見つける</td><td class="l">第 7 章（SIEM と SOC）</td></tr>
+    <tr><td class="t">RESPOND／RECOVER</td><td class="l">ポートを止める、感染した端末を隔離、設定とデータをバックアップから戻す</td><td class="l">第 4 章（インシデント対応）</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>ゼロデイ：パッチが出る前の穴</h1>
+  <svg width="856" height="170" viewBox="0 0 856 170">
+    <defs><marker id="r2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <line x1="20" y1="80" x2="840" y2="80" stroke="#1f3a68" stroke-width="3" marker-end="url(#r2)"/>
+      <rect x="140" y="58" width="300" height="44" fill="#b25000" opacity=".18"/>
+      <text x="290" y="120" fill="#b25000" font-weight="700">ゼロデイの期間（パッチがない）</text>
+      <rect x="440" y="58" width="260" height="44" fill="#5b80bf" opacity=".18"/>
+      <text x="570" y="120" fill="#2f5596" font-weight="700">パッチはあるが当てていない期間</text>
+      <g font-size="11.5">
+        <circle cx="40" cy="80" r="7" fill="#1f3a68"/><text x="40" y="45" fill="#1f3a68">① 穴が</text><text x="40" y="60" fill="#1f3a68">作られる</text>
+        <circle cx="140" cy="80" r="7" fill="#b25000"/><text x="140" y="38" fill="#b25000">② 攻撃者だけが</text><text x="140" y="53" fill="#b25000">見つけて悪用</text>
+        <circle cx="290" cy="80" r="7" fill="#1f3a68"/><text x="290" y="38" fill="#1f3a68">③ 悪用が見つかり</text><text x="290" y="53" fill="#1f3a68">ベンダーが知る</text>
+        <circle cx="440" cy="80" r="7" fill="#1f3a68"/><text x="440" y="38" fill="#1f3a68">④ 修正（パッチ）</text><text x="440" y="53" fill="#1f3a68">・回避策の公開</text>
+        <circle cx="700" cy="80" r="7" fill="#1f3a68"/><text x="700" y="38" fill="#1f3a68">⑤ 自分の機器に</text><text x="700" y="53" fill="#1f3a68">当て終わる</text>
+      </g>
+      <text x="428" y="155" fill="#1f3a68">④ のあとに攻撃コードが広まり、<tspan font-weight="700">当てていない機器</tspan>がねらわれることも多い</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:6px">
+    <div class="point"><b>ゼロデイ：</b>作った攻撃者しか知らない穴を突くエクスプロイト。悪用されているのが見つかって初めて穴が知られる。ベンダーの対応の日数が「0 日」なので、<b>パッチでは防げない</b>。</div>
+    <div class="point"><b>守り方：</b>① 攻撃される面を減らす（不要なサービスを止める・ACL）、② ふるまいで見つける（IPS・EDR・SIEM）、③ パッチが出たら<b>早く当てる</b>（⑤ までの期間を短く）。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-phishing.html">Cisco「What Is Phishing?」</a>（spear phishing／vishing・SMiShing／Security awareness training／A strong MFA solution）／<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-social-engineering.html">Cisco「What Is Social Engineering?」</a>（whaling／awareness training／security policies／physical security controls such as visitor logs, escort requirements）／NIST SP 800-53 Rev. 5 AT-2(3)（phishing, pretexting, … tailgating）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>セキュリティプログラム</h1>
-  <p>人に知らせ、役割ごとに鍛え、場所への出入りを限る。</p>
-  <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.2</span></div>
+  <h1>ネットワークへの攻撃</h1>
+  <p>使えなくする・偽る・割り込む・調べる・当てる。しくみを一歩ずつ追い、規模を数で見積もる。</p>
+  <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.1</span></div>
 </section>
 
 <section class="slide">
-  <h1>意識向上・トレーニング・物理アクセス制御</h1>
-  <div class="cols wide-r">
+  <h1>DoS と DDoS：何を使い切らせるかで 3 つに分ける</h1>
+  <div class="cols wide-l">
     <div>
-      <table class="mx">
-        <tr><th style="width:22%">要素</th><th>だれに・何を</th><th style="width:30%">例</th></tr>
-        <tr><td class="t">意識向上</td><td style="text-align:left"><b>全員</b>に。注意を向けさせる。受け手は聞く側</td><td style="text-align:left">ポスター、ログイン画面の注意、お知らせメール</td></tr>
-        <tr><td class="t">トレーニング</td><td style="text-align:left"><b>役割ごと</b>に。仕事に要る知識と技能</td><td style="text-align:left">管理者向けの講習、<b>予告なしの模擬フィッシング</b></td></tr>
-        <tr><td class="t">物理アクセス制御</td><td style="text-align:left">建物・部屋・機器に<b>入れる人を限り記録</b></td><td style="text-align:left">カードリーダー、鍵、生体認証の読み取り機、入退室の記録、来訪者のエスコート</td></tr>
+      <table class="mx tight">
+        <tr><th style="width:20%">種類</th><th style="width:16%">層</th><th>使い切らせるもの</th><th style="width:28%">例</th></tr>
+        <tr><td class="t">量（ボリューム型）</td><td>L3・L4</td><td class="l">回線の<b>帯域</b></td><td class="l">UDP フラッド、DNS・NTP の増幅</td></tr>
+        <tr><td class="t">プロトコル型</td><td>L3・L4</td><td class="l">接続の<b>表</b>（ファイアウォール・ロードバランサー・サーバーの状態）</td><td class="l"><b>SYN フラッド</b></td></tr>
+        <tr><td class="t">アプリケーション型</td><td>L7</td><td class="l">アプリと<b>サーバーの処理</b></td><td class="l">重いページへの大量の HTTP 要求</td></tr>
       </table>
-      <div class="point warn"><b>なぜ物理か：</b>機器に直接さわれれば、コンソールからパスワードリカバリーができてしまう（#11）。ネットワークの設定だけでは守れない。</div>
+      <div class="cap" style="margin-top:10px">DoS と DDoS</div>
+      <table class="mx tight">
+        <tr><th style="width:20%"></th><th>DoS</th><th>DDoS</th></tr>
+        <tr><td class="t">送り手</td><td class="l">1 台（または少数）</td><td class="l"><b>たくさんの乗っ取られた機器</b>（ボットネット、ゾンビ）</td></tr>
+        <tr><td class="t">止めやすさ</td><td class="l">送信元を ACL で止めやすい</td><td class="l">送信元が多く散らばり、正規の利用者と見分けにくい</td></tr>
+      </table>
     </div>
     <div>
-      <div class="cap">アクセス制御の前室（マントラップ）</div>
-      <svg width="360" height="170" viewBox="0 0 360 170">
-        <g font-size="11.5" text-anchor="middle">
-          <rect x="10" y="30" width="340" height="100" fill="#eef2f8" stroke="#1f3a68"/>
-          <rect x="120" y="30" width="120" height="100" fill="#fff" stroke="#1f3a68" stroke-width="2"/>
-          <rect x="116" y="60" width="8" height="40" fill="#b25000"/><rect x="236" y="60" width="8" height="40" fill="#b25000"/>
-          <text x="65" y="85" fill="#1f3a68">外</text><text x="295" y="85" fill="#1f3a68">サーバー室</text>
-          <circle cx="180" cy="80" r="12" fill="#5b80bf"/><text x="180" y="115" fill="#1f3a68" font-size="10.5">1人ずつ確かめる</text>
-          <text x="180" y="20" fill="#b25000" font-size="11">2つの扉は同時に開かない</text>
-          <text x="180" y="155" fill="#1f3a68" font-size="11">あとについて入る（テールゲーティング）を防ぐ</text>
+      <div class="cap">ATT&amp;CK での分け方</div>
+      <table class="mini">
+        <tr><td style="width:40%"><b>Network DoS（T1498）</b></td><td>回線をあふれさせる。<b>直接のフラッド</b>と<b>リフレクション増幅</b>（T1498.002）</td></tr>
+        <tr><td><b>Endpoint DoS（T1499）</b></td><td>サーバーの資源を使い切らせる・落とす（Web・メール・DNS など）</td></tr>
+      </table>
+      <div class="point"><b>ゾンビ：</b>こっそり乗っ取られ、ほかへの攻撃（とくに DDoS）の手先にされたホスト。集まりが<b>ボットネット</b>。IoT 機器（カメラ・ルーター）も多い。</div>
+      <div class="point warn"><b>ひっかけ：</b>DoS は<b>可用性</b>への攻撃。データを盗まない。DDoS の「D」は Distributed（分散）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SYN フラッドの流れ：半開きの接続で待ち行列を埋める</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ふつうの接続（3 ウェイハンドシェイク）</div>
+      <svg width="420" height="150" viewBox="0 0 420 150">
+        <defs><marker id="s1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <text x="60" y="16" fill="#1f3a68" font-weight="700">クライアント</text><text x="360" y="16" fill="#1f3a68" font-weight="700">サーバー</text>
+          <line x1="60" y1="24" x2="60" y2="146" stroke="#5b80bf" stroke-width="2"/><line x1="360" y1="24" x2="360" y2="146" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="60" y1="40" x2="356" y2="60" stroke="#1f3a68" stroke-width="2" marker-end="url(#s1)"/><text x="200" y="42" fill="#1f3a68">① SYN</text>
+          <line x1="360" y1="74" x2="64" y2="94" stroke="#1f3a68" stroke-width="2" marker-end="url(#s1)"/><text x="230" y="76" fill="#1f3a68">② SYN-ACK（半開き＝SYN-RECEIVED）</text>
+          <line x1="60" y1="108" x2="356" y2="128" stroke="#1f3a68" stroke-width="2" marker-end="url(#s1)"/><text x="200" y="110" fill="#1f3a68">③ ACK → 接続（待ち行列から出る）</text>
+        </g>
+      </svg>
+      <div class="cap" style="margin-top:6px">攻撃</div>
+      <svg width="420" height="130" viewBox="0 0 420 130">
+        <defs><marker id="s2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <text x="60" y="16" fill="#b25000" font-weight="700">攻撃者</text><text x="360" y="16" fill="#1f3a68" font-weight="700">サーバー</text>
+          <line x1="60" y1="24" x2="60" y2="126" stroke="#b25000" stroke-width="2"/><line x1="360" y1="24" x2="360" y2="126" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="60" y1="36" x2="356" y2="46" stroke="#b25000" stroke-width="2" marker-end="url(#s2)"/><line x1="60" y1="50" x2="356" y2="60" stroke="#b25000" stroke-width="2" marker-end="url(#s2)"/><line x1="60" y1="64" x2="356" y2="74" stroke="#b25000" stroke-width="2" marker-end="url(#s2)"/>
+          <text x="200" y="34" fill="#b25000">① SYN を大量に（送信元は偽り）</text>
+          <line x1="360" y1="92" x2="200" y2="104" stroke="#1f3a68" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#s1)"/><text x="210" y="122" fill="#1f3a68">② SYN-ACK は届かない先へ → ③ ACK は来ない</text>
         </g>
       </svg>
     </div>
+    <div>
+      <ol class="steps">
+        <li>攻撃者が<b>偽の送信元</b>（返事をしないアドレス）で SYN を次々に送る</li>
+        <li>サーバーは 1 つずつ状態（TCB）を作り、SYN-ACK を返して <b>SYN-RECEIVED</b>（半開き）で待つ</li>
+        <li>ACK は来ないので、半開きの接続が<b>バックログ（待ち行列）</b>にたまる</li>
+        <li>バックログが満杯になると、<b>正規の利用者の SYN が断られる</b></li>
+        <li>半開きは一定時間（例：75 秒）で消えるので、攻撃者はその間隔で送り直す</li>
+      </ol>
+      <div class="point"><b>ねらい：</b>帯域やメモリではなく、ポートごとの<b>半開きの接続の待ち行列</b>を埋める。だから少ない量でも効く（プロトコル型）。</div>
+    </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> AT-2（Awareness techniques include displaying posters, … logon screen messages）・AT-2(1)（no-notice social engineering attempts）・AT-3（Role-based Training）・PE-3（Physical access devices include keys, locks, combinations, biometric readers, and card readers／Escort visitors）・PE-3(8)（access control vestibule … also known as piggybacking or tailgating）／NIST CSRC Glossary「awareness」（Awareness is not training）。図はClaudeが作った</div>
+</section>
+
+<section class="slide">
+  <h1>例題：SYN フラッドに必要な量と、守り方</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>ある Web サーバーのバックログは <b>128</b>、半開きの接続は <b>75 秒</b>で消える。攻撃者が満杯を保つには、毎秒いくつの SYN を送ればよいか。SYN は 1 つ 60 バイト（Ethernet のヘッダー込み）とする。</div>
+      <ol class="steps">
+        <li>75 秒ごとに 128 個を入れ直せば満杯が続く</li>
+        <li>128 ÷ 75 ≒ <b>1.7 個／秒</b></li>
+        <li>帯域は 1.7 × 60 × 8 ≒ <b>約 820 bps</b>（1 kbps 未満）</li>
+      </ol>
+      <div class="formula" style="font-size:16px">答え：毎秒 約 2 個、1 kbps 未満で足りる</div>
+      <div class="point warn">帯域で見張るだけでは<b>気づけない</b>。半開きの数（SYN-RECEIVED の数）を見る。</div>
+    </div>
+    <div>
+      <div class="cap">RFC 4987 の守り方</div>
+      <table class="mx tight">
+        <tr><th style="width:32%">方法</th><th>しくみと弱点</th></tr>
+        <tr><td class="t">SYN クッキー</td><td class="l">半開きの<b>状態を持たない</b>。必要な情報を SYN-ACK のシーケンス番号に入れ、ACK が返ったら作り直す</td></tr>
+        <tr><td class="t">SYN キャッシュ</td><td class="l">状態を小さくして多く持つ</td></tr>
+        <tr><td class="t">バックログを増やす</td><td class="l">すぐできるが、大きくするほど処理が重い</td></tr>
+        <tr><td class="t">タイマーを短く</td><td class="l">攻撃者は<b>送る間隔を縮める</b>だけ。正規の遅い接続が切れる</td></tr>
+        <tr><td class="t">古い半開きを捨てる</td><td class="l">満杯のとき古いものから消す</td></tr>
+        <tr><td class="t">入口フィルタリング</td><td class="l">偽の送信元を<b>出さない</b>（BCP 38）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リフレクション・増幅攻撃の流れ：第三者のサーバーに撃たせる</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="270" viewBox="0 0 480 270">
+        <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="5" y="105" width="100" height="56" rx="8" fill="#1f3a68"/><text x="55" y="129" fill="#fff" font-weight="700">攻撃者</text><text x="55" y="147" fill="#fff" font-size="11">（ボットネット）</text>
+          <rect x="185" y="20" width="120" height="44" rx="6" fill="#5b80bf"/><text x="245" y="40" fill="#fff">反射役 1</text><text x="245" y="56" fill="#fff" font-size="11">オープンリゾルバー</text>
+          <rect x="185" y="111" width="120" height="44" rx="6" fill="#5b80bf"/><text x="245" y="131" fill="#fff">反射役 2</text><text x="245" y="147" fill="#fff" font-size="11">NTP サーバー</text>
+          <rect x="185" y="202" width="120" height="44" rx="6" fill="#5b80bf"/><text x="245" y="222" fill="#fff">反射役 3</text><text x="245" y="238" fill="#fff" font-size="11">memcached</text>
+          <line x1="105" y1="120" x2="183" y2="46" stroke="#1f3a68" stroke-width="1.3" marker-end="url(#a2)"/>
+          <line x1="105" y1="133" x2="183" y2="133" stroke="#1f3a68" stroke-width="1.3" marker-end="url(#a2)"/>
+          <line x1="105" y1="146" x2="183" y2="220" stroke="#1f3a68" stroke-width="1.3" marker-end="url(#a2)"/>
+          <rect x="380" y="105" width="95" height="56" rx="8" fill="#b25000"/><text x="427" y="137" fill="#fff" font-weight="700">被害者</text>
+          <line x1="305" y1="44" x2="385" y2="104" stroke="#b25000" stroke-width="5" marker-end="url(#a3)"/>
+          <line x1="305" y1="133" x2="377" y2="133" stroke="#b25000" stroke-width="5" marker-end="url(#a3)"/>
+          <line x1="305" y1="222" x2="385" y2="162" stroke="#b25000" stroke-width="5" marker-end="url(#a3)"/>
+          <text x="55" y="185" fill="#1f3a68" font-size="11">① 小さな問い合わせ</text><text x="55" y="200" fill="#1f3a68" font-size="11">送信元 ＝ 被害者（偽）</text>
+          <text x="427" y="190" fill="#b25000" font-size="11">② 大きな応答が</text><text x="427" y="205" fill="#b25000" font-size="11">一斉に届く</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>攻撃者は UDP の問い合わせの<b>送信元 IP を被害者</b>に偽る（UDP は握手がないので偽れる）</li>
+        <li>だれでも答える<b>反射役</b>（オープンリゾルバーなど）に送る</li>
+        <li>反射役は、偽の送信元＝被害者へ<b>大きな応答</b>を返す</li>
+        <li>反射役が多いほど、被害者に届く量が増え、攻撃者の正体も隠れる</li>
+      </ol>
+      <div class="point"><b>2 つの効果：</b>リフレクション＝<b>他人に撃たせて隠れる</b>。増幅＝<b>小さな問い合わせで大きな応答</b>を出させ、量を何倍にもする。</div>
+      <div class="point warn">反射役の持ち主も、量が分散するので<b>自分が使われていると気づきにくい</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：増幅率（BAF）から、被害者に届く量を計算する</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:16px">増幅率（BAF）＝ 応答の UDP ペイロード ÷ 要求の UDP ペイロード</div>
+      <div class="ex"><span class="lbl">例題 1</span>DNS の要求 60 バイトに、反射役が 3,000 バイトの応答を返す。BAF は。</div>
+      <ol class="steps"><li>3,000 ÷ 60 ＝ <b>50 倍</b>（CISA の DNS の値 28〜54 の範囲）</li></ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">例題 2</span>攻撃者のボットが合わせて <b>100 Mbps</b> の NTP の要求を出す。NTP の BAF を 556.9 とすると、被害者に届く量は。</div>
+      <ol class="steps">
+        <li>100 Mbps × 556.9 ＝ 55,690 Mbps</li>
+        <li>≒ <b>約 55.7 Gbps</b>（10G の回線 5 本分を超える）</li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">例題 3</span>10 Gbps の回線は、memcached（BAF 10,000）なら何 Mbps の要求で埋まるか。→ 10,000 Mbps ÷ 10,000 ＝ <b>1 Mbps</b></div>
+    </div>
+    <div>
+      <div class="cap">CISA の増幅率（BAF）の表から</div>
+      <table class="mx tight">
+        <tr><th>プロトコル</th><th>BAF</th><th>プロトコル</th><th>BAF</th></tr>
+        <tr><td class="t">DNS</td><td>28〜54</td><td class="t">SSDP</td><td>30.8</td></tr>
+        <tr><td class="t">NTP</td><td><b>556.9</b></td><td class="t">CharGEN</td><td>358.8</td></tr>
+        <tr><td class="t">SNMPv2</td><td>6.3</td><td class="t">QOTD</td><td>140.3</td></tr>
+        <tr><td class="t">NetBIOS</td><td>3.8</td><td class="t">BitTorrent</td><td>3.8</td></tr>
+        <tr><td class="t">memcached</td><td colspan="3"><b>10,000〜51,000</b></td></tr>
+      </table>
+      <div class="point">RFC 5358 は、EDNS0 対応のオープンリゾルバーで <b>約 80 倍</b>になりうると書く。値は条件で変わる。</div>
+      <div class="point warn"><b>どれも UDP：</b>握手（3 ウェイ）がないので送信元を偽れる。TCP では応答が偽の送信元に行くだけで、増幅にならない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DDoS の守り方：出さない・止める・吸収する</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">偽の送信元を出さない：入口フィルタリング（BCP 38）</div>
+      <svg width="420" height="110" viewBox="0 0 420 110">
+        <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="5" y="30" width="120" height="50" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="65" y="52" fill="#1f3a68" font-weight="700">お客さんの網</text><text x="65" y="68" fill="#1f3a68" font-size="11">203.0.113.0/24</text>
+          <rect x="165" y="30" width="100" height="50" rx="8" fill="#1f3a68"/><text x="215" y="52" fill="#fff" font-weight="700">ISP の入口</text><text x="215" y="68" fill="#fff" font-size="11">送信元を確かめる</text>
+          <line x1="125" y1="55" x2="163" y2="55" stroke="#1f3a68" stroke-width="2" marker-end="url(#b1)"/>
+          <text x="345" y="40" fill="#1f3a68">送信元 203.0.113.5 → 通す</text>
+          <text x="345" y="66" fill="#b25000" font-weight="700">送信元 198.51.100.9 → 捨てる</text>
+          <text x="210" y="102" fill="#6e6e73" font-size="11">その網に割り当てていない送信元は、偽りなので外へ出さない</text>
+        </g>
+      </svg>
+      <table class="mini">
+        <tr><td style="width:34%"><b>uRPF（strict）</b></td><td>送信元へ戻る経路が<b>その受信インターフェイス</b>なら通す。動く ACL のような入口フィルター</td></tr>
+        <tr><td><b>uRPF（loose）</b></td><td>送信元への経路が<b>どこかにあれば</b>通す（非対称の経路向け）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">守る側の手順（Cisco・CISA）</div>
+      <ol class="steps">
+        <li>ふだんの通信量の<b>基準</b>を知り、リアルタイムで見張る（NetFlow など）</li>
+        <li>境界で<b>フィルターと流量の制限</b>（ACL・レート制限）</li>
+        <li>回線を埋める量は自分では止められない → <b>上流（ISP）やクラウドのスクラビング</b>で吸収</li>
+        <li>L7 は WAF で守る。冗長化し、DDoS の手順書を<b>練習</b>しておく</li>
+        <li>自分が反射役にならない：DNS の再帰を外に開かない、不要な UDP サービスを止める</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>スプーフィング：何を偽るかと、どこで止めるか</h1>
+  <table class="mx">
+    <tr><th style="width:16%">偽るもの</th><th style="width:36%">やり方</th><th style="width:22%">次につながる攻撃</th><th>止める仕組み</th></tr>
+    <tr><td class="t">IP アドレス</td><td class="l">パケットの<b>送信元 IP</b> を他人のものにする</td><td class="l">DoS の反射・増幅、ACL のすり抜け</td><td class="l">入口フィルタリング、uRPF、IP ソースガード（#23）</td></tr>
+    <tr><td class="t">MAC アドレス</td><td class="l">NIC の<b>送信元 MAC</b> を変える</td><td class="l">ポートセキュリティや MAB のすり抜け</td><td class="l">ポートセキュリティ、802.1X（証明書で認証）</td></tr>
+    <tr><td class="t">ARP</td><td class="l">「ゲートウェイの IP は<b>私の MAC</b>」とうその ARP 応答を送る</td><td class="l"><b>中間者攻撃</b>・盗聴</td><td class="l">DAI（ダイナミック ARP インスペクション、#23）</td></tr>
+    <tr><td class="t">DHCP サーバー</td><td class="l">偽の DHCP サーバーが<b>うそのゲートウェイ・DNS</b>を配る</td><td class="l">中間者攻撃、偽サイトへの誘導</td><td class="l">DHCP スヌーピング（#23）</td></tr>
+    <tr><td class="t">人・組織</td><td class="l">メールの差出人や電話の名乗りを偽る</td><td class="l">フィッシング・ビジネスメール詐欺</td><td class="l">教育、メールの認証と検査、MFA</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>RFC 4949：</b>スプーフィング攻撃は<b>マスカレード（なりすまし）攻撃</b>と同じ意味。自分を別のだれかに見せかけて、許されていない資源に入る。</div>
+    <div class="point warn"><b>ひっかけ：</b>スプーフィングは多くの場合<b>ほかの攻撃の土台</b>。「送信元を偽る」が出たらスプーフィング、「間に入る」が出たら中間者。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>中間者攻撃の流れ：ARP のうそでゲートウェイになりすます</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="290" viewBox="0 0 480 290">
+        <defs><marker id="m1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="m2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="5" y="20" width="130" height="58" rx="8" fill="#5b80bf"/><text x="70" y="43" fill="#fff" font-weight="700">PC-A</text><text x="70" y="62" fill="#fff" font-size="11">10.1.1.10</text>
+          <rect x="345" y="20" width="130" height="58" rx="8" fill="#1f3a68"/><text x="410" y="43" fill="#fff" font-weight="700">ゲートウェイ</text><text x="410" y="62" fill="#fff" font-size="11">10.1.1.1・MAC GW</text>
+          <rect x="175" y="200" width="130" height="58" rx="8" fill="#b25000"/><text x="240" y="223" fill="#fff" font-weight="700">攻撃者</text><text x="240" y="242" fill="#fff" font-size="11">MAC X</text>
+          <line x1="135" y1="40" x2="343" y2="40" stroke="#5b80bf" stroke-width="2" stroke-dasharray="5 4"/><text x="240" y="33" fill="#5b80bf" font-size="11">本来の道</text>
+          <line x1="215" y1="198" x2="80" y2="82" stroke="#b25000" stroke-width="2" marker-end="url(#m2)"/><text x="90" y="190" fill="#b25000" font-size="11">① 10.1.1.1 は MAC X</text>
+          <line x1="265" y1="198" x2="400" y2="82" stroke="#b25000" stroke-width="2" marker-end="url(#m2)"/><text x="395" y="190" fill="#b25000" font-size="11">① 10.1.1.10 は MAC X</text>
+          <line x1="110" y1="78" x2="200" y2="196" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#m1)"/>
+          <line x1="280" y1="196" x2="370" y2="78" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#m1)"/>
+          <text x="240" y="120" fill="#1f3a68" font-weight="700">② 通信が攻撃者を通る</text>
+          <text x="240" y="282" fill="#1f3a68" font-size="11.5">③ 盗み見・書き換えてから本物へ転送（気づかれにくい）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>攻撃者が同じ VLAN で、頼まれていない <b>ARP 応答（Gratuitous ARP）</b>を両方に送る</li>
+        <li>PC-A の ARP 表で「10.1.1.1 ＝ MAC X」、ゲートウェイの表で「10.1.1.10 ＝ MAC X」に<b>書き換わる</b></li>
+        <li>両方向の通信が<b>攻撃者を通る</b>。攻撃者はそのまま本物へ流すので通信は止まらない</li>
+        <li>平文のパスワードを<b>盗む</b>（C）、中身を<b>書き換える</b>（I）</li>
+      </ol>
+      <div class="point"><b>止め方：</b>DAI が、DHCP スヌーピングの表と合わない ARP を捨てる（#23）。通信を<b>暗号化し、相手を証明書で確かめる</b>（SSH・TLS）と、間に入られても読めず、なりすましにも気づける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>偵察の流れ：攻撃の前の下調べ</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <defs><marker id="v1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="4" y="20" width="150" height="80" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="79" y="44" fill="#1f3a68" font-weight="700">① 公開情報</text><text x="79" y="64" fill="#1f3a68" font-size="11">Web・SNS・DNS・WHOIS</text><text x="79" y="82" fill="#1f3a68" font-size="11">社員名・メールの形</text>
+      <rect x="179" y="20" width="150" height="80" rx="8" fill="#5b80bf"/><text x="254" y="44" fill="#fff" font-weight="700">② ピングスイープ</text><text x="254" y="64" fill="#fff" font-size="11">範囲の IP に ICMP</text><text x="254" y="82" fill="#fff" font-size="11">生きているホスト</text>
+      <rect x="354" y="20" width="150" height="80" rx="8" fill="#2f5596"/><text x="429" y="44" fill="#fff" font-weight="700">③ ポートスキャン</text><text x="429" y="64" fill="#fff" font-size="11">ポートを順に試す</text><text x="429" y="82" fill="#fff" font-size="11">開いているサービス</text>
+      <rect x="529" y="20" width="150" height="80" rx="8" fill="#1f3a68"/><text x="604" y="44" fill="#fff" font-weight="700">④ 版と脆弱性</text><text x="604" y="64" fill="#fff" font-size="11">バナー・応答の形</text><text x="604" y="82" fill="#fff" font-size="11">脆弱性スキャン</text>
+      <rect x="704" y="20" width="148" height="80" rx="8" fill="#b25000"/><text x="778" y="44" fill="#fff" font-weight="700">⑤ 攻撃へ</text><text x="778" y="64" fill="#fff" font-size="11">合うエクスプロイト</text><text x="778" y="82" fill="#fff" font-size="11">・フィッシング</text>
+      <line x1="154" y1="60" x2="177" y2="60" stroke="#1f3a68" stroke-width="2" marker-end="url(#v1)"/><line x1="329" y1="60" x2="352" y2="60" stroke="#1f3a68" stroke-width="2" marker-end="url(#v1)"/><line x1="504" y1="60" x2="527" y2="60" stroke="#1f3a68" stroke-width="2" marker-end="url(#v1)"/><line x1="679" y1="60" x2="702" y2="60" stroke="#1f3a68" stroke-width="2" marker-end="url(#v1)"/>
+      <text x="79" y="125" fill="#1f3a68" font-size="11.5">受け身（相手にさわらない）</text>
+      <text x="429" y="125" fill="#1f3a68" font-size="11.5">能動（相手に送る＝ログに残る）</text>
+      <line x1="179" y1="135" x2="679" y2="135" stroke="#5b80bf" stroke-width="1.5"/>
+    </g>
+  </svg>
+  <div class="cols">
+    <table class="mx tight">
+      <tr><th style="width:36%">ATT&amp;CK の偵察（TA0043）</th><th>中身</th></tr>
+      <tr><td class="t">Active Scanning</td><td class="l">IP の範囲・脆弱性・単語リストでのスキャン</td></tr>
+      <tr><td class="t">Gather Victim Host／Network Info</td><td class="l">機器・OS・ネットワークの形を集める</td></tr>
+      <tr><td class="t">Phishing for Information</td><td class="l">だまして情報を聞き出す</td></tr>
+    </table>
+    <div>
+      <div class="point"><b>守り方：</b>不要なサービスとポートを閉じる、外への ICMP や管理ポートを ACL で絞る、版を名乗るバナーを出さない、スキャンを IPS・ログで見つける。</div>
+      <div class="point warn"><b>ひっかけ：</b>偵察そのものはまだ害を出さないが、<b>攻撃の最初の段階</b>（ATT&amp;CK の最初の戦術）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>パスワード攻撃：何をどれだけ試すか</h1>
+  <table class="mx">
+    <tr><th style="width:20%">攻撃</th><th style="width:40%">やり方</th><th>よく効く守り</th></tr>
+    <tr><td class="t">総当たり（ブルートフォース）</td><td class="l">考えられる組み合わせを<b>全部</b>順に試す</td><td class="l"><b>長さ</b>、失敗回数の制限</td></tr>
+    <tr><td class="t">辞書攻撃</td><td class="l">よく使われる言葉・パスワードの<b>一覧</b>を順に試す</td><td class="l"><b>ブロックリスト</b>で一覧にあるものを拒む</td></tr>
+    <tr><td class="t">パスワードスプレー</td><td class="l"><b>1 つのよくあるパスワード</b>（例 Password01）を<b>たくさんのアカウント</b>に試す。1 人あたりの失敗が少ないのでロックされにくい</td><td class="l">ブロックリスト、MFA、多くのアカウントにまたがる失敗の監視</td></tr>
+    <tr><td class="t">クレデンシャルスタッフィング</td><td class="l">ほかのサービスから<b>漏れた ID とパスワードの組</b>を試す（使い回しをねらう）</td><td class="l">使い回さない（パスワードマネージャー）、MFA、漏れた組のブロックリスト</td></tr>
+    <tr><td class="t">オフラインの解読</td><td class="l">盗んだ<b>ハッシュ</b>に対し、手元で高速に試す。回数制限が効かない</td><td class="l">ソルト付きの遅いハッシュで保存（type 8・9、#11）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>オンラインとオフライン：</b>ログイン画面に打つ（オンライン）なら<b>回数制限</b>で止まる。ハッシュを盗まれる（オフライン）と、<b>長さと保存の方式</b>だけが頼り。</div>
+    <div class="point warn"><b>ひっかけ：</b>スプレーは「1 アカウントに多くのパスワード」ではなく「<b>多くのアカウントに 1 つのパスワード</b>」。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ソフトの穴を突く：バッファオーバーフローとインジェクション</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">バッファオーバーフロー（スタックの例）</div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <g font-size="12" text-anchor="middle">
+          <text x="100" y="16" fill="#1f3a68" font-weight="700">ふつうの入力</text><text x="310" y="16" fill="#b25000" font-weight="700">長すぎる入力</text>
+          <rect x="30" y="26" width="140" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="100" y="51" fill="#1f3a68">戻り先のアドレス</text>
+          <rect x="30" y="66" width="140" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="100" y="91" fill="#1f3a68">ほかの変数</text>
+          <rect x="30" y="106" width="140" height="60" fill="#fff" stroke="#1f3a68" stroke-width="2"/><text x="100" y="130" fill="#1f3a68">バッファ（16 バイト）</text><rect x="38" y="140" width="80" height="18" fill="#5b80bf"/><text x="78" y="153" fill="#fff" font-size="11">"alice"</text>
+          <rect x="240" y="26" width="140" height="40" fill="#b25000"/><text x="310" y="51" fill="#fff" font-weight="700">攻撃者の行き先に</text>
+          <rect x="240" y="66" width="140" height="40" fill="#fde7cf" stroke="#b25000"/><text x="310" y="91" fill="#b25000">上書きされる</text>
+          <rect x="240" y="106" width="140" height="60" fill="#fde7cf" stroke="#b25000" stroke-width="2"/><text x="310" y="130" fill="#b25000">AAAA…（100 バイト）</text><text x="310" y="150" fill="#b25000" font-size="11">範囲を確かめずに書く</text>
+          <text x="210" y="190" fill="#1f3a68" font-size="11.5">あふれた分が隣を壊す → 落ちる（DoS）か、乗っ取られる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">攻撃</th><th>しくみ</th></tr>
+        <tr><td class="t">バッファオーバーフロー</td><td class="l">書き込む範囲を<b>確かめない</b>不具合を突き、長いデータで隣の領域を上書きする（<b>実装</b>の脆弱性）</td></tr>
+        <tr><td class="t">SQL インジェクション</td><td class="l">入力欄に<b>データベースへの命令</b>を混ぜ、情報を盗む・書き換える</td></tr>
+      </table>
+      <div class="point"><b>守り方：</b>ベンダーの<b>修正（パッチ）を当てる</b>のが基本。入力の長さと形を確かめる作り方、攻撃される面（開いているポート・サービス）を減らす、IPS で既知の攻撃の形を止める。</div>
+      <div class="point warn">ネットワーク機器（IOS）にも脆弱性は出る。Cisco の<b>セキュリティアドバイザリ</b>を見て、自分の版が当たるか確かめる。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第3章</div>
-  <h1>パスワードとその代わり</h1>
-  <p>長さとブロックリストで守り、パスワード以外の要素と組み合わせる。</p>
-  <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.4</span></div>
+  <h1>マルウェアとソーシャルエンジニアリング</h1>
+  <p>悪いプログラムの種類を見分け、侵入から被害までの流れと、人の心理をつく手口をおさえる。</p>
+  <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.1</span></div>
 </section>
 
 <section class="slide">
-  <h1>パスワードの決まり：NIST SP 800-63B-4</h1>
-  <div class="cols wide-r">
-    <div>
-      <table class="mx">
-        <tr><th style="width:24%">項目</th><th>よくある古い決まり</th><th>NIST SP 800-63B-4</th></tr>
-        <tr><td class="t">長さ</td><td>8文字以上</td><td style="text-align:left">1要素だけで使うなら <b>15文字以上</b>（MFA の一部なら 8 以上）。<b>64文字以上</b>まで入れられる</td></tr>
-        <tr><td class="t">組み合わせ</td><td>大文字・数字・記号を必ず</td><td style="text-align:left">そうした決まりは<b>課さない</b></td></tr>
-        <tr><td class="t">定期変更</td><td>90日ごと</td><td style="text-align:left"><b>求めない</b>。漏れた証拠があれば変えさせる</td></tr>
-        <tr><td class="t">弱いもの</td><td>―</td><td style="text-align:left">よく使われる・漏れたものの<b>ブロックリスト</b>で拒む</td></tr>
-        <tr><td class="t">入力</td><td>貼り付け禁止</td><td style="text-align:left"><b>パスワードマネージャー</b>・貼り付けを許す</td></tr>
-        <tr><td class="t">失敗</td><td>―</td><td style="text-align:left">失敗回数を<b>制限</b>する</td></tr>
-      </table>
-    </div>
-    <div>
-      <div class="cap">なぜ組み合わせの決まりをやめたか</div>
-      <div class="point">決まりを課すと、人は予想しやすい形で応じる（「password」→「Password1」）。強さはあまり増えず、使いにくくなるだけ。</div>
-      <div class="cap" style="margin-top:8px">機器では</div>
-      <table class="mini">
-        <tr><td style="width:36%">初期パスワード</td><td>最初に使う前に変える</td></tr>
-        <tr><td>保存</td><td>平文で残さない（enable secret など、#11）</td></tr>
-      </table>
-    </div>
-  </div>
-  <div class="cite">出典：<a class="src" href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST SP 800-63B-4</a> 3.1.1.2（minimum of 15 characters … minimum of eight characters／maximum password length of at least 64／SHALL NOT impose other composition rules／SHALL NOT require subscribers to change passwords periodically／blocklist／password managers … paste／rate-limiting）・Appendix A（users respond in very predictable ways … "Password1"）／NIST SP 800-53 Rev. 5 IA-5（Changing default authenticators prior to first use）</div>
-</section>
-
-<section class="slide">
-  <h1>多要素認証（MFA）：違う種類を2つ以上</h1>
-  <svg width="856" height="150" viewBox="0 0 856 150">
-    <g font-size="12.5" text-anchor="middle">
-      <rect x="10" y="10" width="270" height="90" rx="10" fill="#1f3a68"/><text x="145" y="38" fill="#fff" font-weight="700">知っているもの</text><text x="145" y="56" fill="#fff" font-size="11">something you know</text><text x="145" y="80" fill="#fff" font-size="11.5">パスワード・PIN</text>
-      <rect x="293" y="10" width="270" height="90" rx="10" fill="#5b80bf"/><text x="428" y="38" fill="#fff" font-weight="700">持っているもの</text><text x="428" y="56" fill="#fff" font-size="11">something you have</text><text x="428" y="80" fill="#fff" font-size="11.5">スマホのアプリ（OTP）・トークン・スマートカード</text>
-      <rect x="576" y="10" width="270" height="90" rx="10" fill="#b25000"/><text x="711" y="38" fill="#fff" font-weight="700">本人の特徴</text><text x="711" y="56" fill="#fff" font-size="11">something you are</text><text x="711" y="80" fill="#fff" font-size="11.5">指紋・顔・虹彩（生体認証）</text>
-      <text x="428" y="132" fill="#1f3a68" font-size="12.5">この3種類のうち、<tspan font-weight="700">違う種類を2つ以上</tspan>組み合わせると MFA</text>
-    </g>
-  </svg>
-  <table class="mx">
-    <tr><th style="width:36%">組み合わせ</th><th style="width:14%">MFA？</th><th>理由</th></tr>
-    <tr><td class="t">パスワード＋スマホに出る6桁の数字</td><td><b>○</b></td><td style="text-align:left">知っている＋持っている</td></tr>
-    <tr><td class="t">スマートカード＋PIN</td><td><b>○</b></td><td style="text-align:left">持っている＋知っている</td></tr>
-    <tr><td class="t">パスワード＋秘密の質問</td><td>×</td><td style="text-align:left">どちらも知っているもの</td></tr>
-    <tr><td class="t">パスワードを2回</td><td>×</td><td style="text-align:left">同じ要素の繰り返し</td></tr>
+  <h1>マルウェアの種類の比較表</h1>
+  <table class="mx tight">
+    <tr><th style="width:15%">種類</th><th style="width:11%">単独で動く</th><th style="width:11%">自分で増える</th><th>何をする・どう入る</th><th style="width:24%">見分けの決め手</th></tr>
+    <tr><td class="t">ウイルス</td><td class="x">×</td><td class="t">○</td><td class="l">ファイルや文書（マクロ）にくっつき、<b>宿主が実行されると</b>動いて、ほかのファイルへ広がる</td><td class="l"><b>宿主が要る</b></td></tr>
+    <tr><td class="t">ワーム</td><td class="t">○</td><td class="t">○</td><td class="l"><b>ネットワークを通って</b>ほかのホストへ自分を写し、すばやく広がる</td><td class="l">宿主なしで<b>勝手に広がる</b></td></tr>
+    <tr><td class="t">トロイの木馬</td><td class="t">○</td><td class="x">×</td><td class="l">役に立つソフトの<b>ふり</b>をして、隠れた悪い働きをする</td><td class="l">増えない・<b>ふりをする</b></td></tr>
+    <tr><td class="t">ランサムウェア</td><td>―</td><td>―</td><td class="l">データを<b>暗号化</b>して使えなくし、鍵と引き換えにお金を要求</td><td class="l">身代金（ransom）</td></tr>
+    <tr><td class="t">スパイウェア</td><td>―</td><td>―</td><td class="l">こっそり動き、集めた情報を外の人へ送る。<b>キーロガー</b>は打った文字を記録</td><td class="l">こっそり<b>集めて送る</b></td></tr>
+    <tr><td class="t">アドウェア</td><td>―</td><td>―</td><td class="l">使い方のデータを集めて<b>広告</b>を出す</td><td class="l">広告</td></tr>
+    <tr><td class="t">ルートキット</td><td>―</td><td>―</td><td class="l">OS の呼び出しを横取りし、マルウェアのファイル・通信を<b>隠す</b></td><td class="l"><b>隠れる</b>ための道具</td></tr>
+    <tr><td class="t">ボット</td><td>―</td><td>―</td><td class="l">乗っ取ったホストを外から操り、<b>DDoS</b>・スパムの手先にする（ボットネット）</td><td class="l">外から<b>操られる</b></td></tr>
+    <tr><td class="t">ロジックボム</td><td>―</td><td>―</td><td class="l"><b>条件</b>（日時など）がそろうと動いて壊す</td><td class="l">条件で<b>発動</b></td></tr>
+    <tr><td class="t">ファイルレス</td><td>―</td><td>―</td><td class="l">ディスクにファイルを置かず<b>メモリ上</b>で動く。ファイルの検査で見つけにくい</td><td class="l">メモリに住む</td></tr>
   </table>
-  <div class="cite">出典：<a class="src" href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5</a> IA-2(1)（two or more different factors … something you know …, something you have …, or something you are）／NIST CSRC Glossary「multi-factor authentication」（CNSSI 4009-2022）／NIST SP 800-63B-4 3.1.4（Single-factor OTP … as few as six decimal digits）。表の例はClaudeが作った</div>
 </section>
 
 <section class="slide">
-  <h1>証明書と生体認証</h1>
+  <h1>ウイルス・ワーム・トロイの木馬：2 つの問いで見分ける</h1>
   <div class="cols">
     <div>
-      <div class="cap">証明書（X.509）のしくみ</div>
-      <svg width="420" height="210" viewBox="0 0 420 210">
-        <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-        <g font-size="11.5" text-anchor="middle">
-          <rect x="10" y="10" width="120" height="50" rx="8" fill="#1f3a68"/><text x="70" y="32" fill="#fff" font-weight="700">認証局（CA）</text><text x="70" y="49" fill="#fff" font-size="10">信頼のもと</text>
-          <rect x="200" y="10" width="210" height="130" rx="6" fill="#fff" stroke="#5b80bf" stroke-width="2"/>
-          <text x="305" y="30" fill="#1f3a68" font-weight="700">証明書</text>
-          <g text-anchor="start" fill="#1f3a68" font-size="11"><text x="212" y="52">発行者（issuer）：CA</text><text x="212" y="72">持ち主（subject）：vpn.example.jp</text><text x="212" y="92">公開鍵</text><text x="212" y="112">有効期限（validity）</text></g>
-          <rect x="300" y="118" width="100" height="18" fill="#b25000"/><text x="350" y="131" fill="#fff" font-size="10.5">CA の署名</text>
-          <line x1="130" y1="35" x2="198" y2="125" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a5)"/><text x="140" y="100" fill="#1f3a68" font-size="10.5">署名して発行</text>
-          <rect x="200" y="160" width="210" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="305" y="178" fill="#1f3a68" font-size="11">持ち主は対の<tspan font-weight="700">秘密鍵</tspan>を持つ</text><text x="305" y="194" fill="#1f3a68" font-size="10.5">→ 持っていることを示して認証</text>
+      <svg width="420" height="270" viewBox="0 0 420 270">
+        <defs><marker id="w1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12.5" text-anchor="middle">
+          <rect x="110" y="6" width="200" height="44" rx="22" fill="#1f3a68"/><text x="210" y="33" fill="#fff" font-weight="700">自分で増える？</text>
+          <line x1="160" y1="50" x2="90" y2="96" stroke="#1f3a68" stroke-width="2" marker-end="url(#w1)"/><text x="105" y="72" fill="#1f3a68">いいえ</text>
+          <line x1="260" y1="50" x2="320" y2="96" stroke="#1f3a68" stroke-width="2" marker-end="url(#w1)"/><text x="312" y="72" fill="#1f3a68">はい</text>
+          <rect x="5" y="98" width="170" height="60" rx="8" fill="#5b80bf"/><text x="90" y="124" fill="#fff" font-weight="700">トロイの木馬</text><text x="90" y="144" fill="#fff" font-size="11.5">役に立つふりで入れさせる</text>
+          <rect x="235" y="98" width="180" height="44" rx="22" fill="#2f5596"/><text x="325" y="125" fill="#fff" font-weight="700">宿主のファイルが要る？</text>
+          <line x1="290" y1="142" x2="250" y2="188" stroke="#1f3a68" stroke-width="2" marker-end="url(#w1)"/><text x="252" y="168" fill="#1f3a68">はい</text>
+          <line x1="360" y1="142" x2="380" y2="188" stroke="#1f3a68" stroke-width="2" marker-end="url(#w1)"/><text x="392" y="168" fill="#1f3a68">いいえ</text>
+          <rect x="180" y="190" width="120" height="60" rx="8" fill="#b25000"/><text x="240" y="216" fill="#fff" font-weight="700">ウイルス</text><text x="240" y="236" fill="#fff" font-size="11.5">ファイルからファイルへ</text>
+          <rect x="310" y="190" width="105" height="60" rx="8" fill="#b25000"/><text x="362" y="216" fill="#fff" font-weight="700">ワーム</text><text x="362" y="236" fill="#fff" font-size="11.5">ネットで勝手に</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:26%"></th><th>証明書</th><th>生体認証</th></tr>
-        <tr><td class="t">要素</td><td>持っているもの（秘密鍵の入った機器）</td><td>本人の特徴</td></tr>
-        <tr><td class="t">よさ</td><td>パスワードを送らない</td><td>覚えなくてよい</td></tr>
-        <tr><td class="t">気をつけること</td><td>秘密鍵を守る、期限と失効</td><td>確率で判定（誤って合う・合わない）、<b>漏れても取り替えにくい</b></td></tr>
+        <tr><th style="width:26%"></th><th>広がり方</th><th style="width:30%">ネットワークでの止め方</th></tr>
+        <tr><td class="t">ウイルス</td><td class="l">人がファイルを開く・渡すたびに</td><td class="l">メールと添付ファイルの検査、マクロを止める</td></tr>
+        <tr><td class="t">ワーム</td><td class="l">穴のあるホストを探して<b>自動で次々に</b></td><td class="l">パッチ、ACL で不要なポートを閉じる、セグメントを分ける</td></tr>
+        <tr><td class="t">トロイの木馬</td><td class="l">広がらない。人が<b>自分で入れる</b></td><td class="l">入れてよいソフトを決める、教育</td></tr>
       </table>
-      <div class="point warn"><b>NIST：</b>生体認証は<b>単独の認証手段とは認めない</b>。持っているもの（機器）と組み合わせた MFA の一部としてだけ使い、生体以外の方法も用意する。</div>
+      <div class="point warn"><b>ひっかけ：</b>「トロイの木馬は自分で増える」は誤り。「ウイルスは単独で動く」も誤り（宿主のプログラムが実行されて初めて動く）。ネットワークを<b>止めるほど速く広がる</b>のはワーム。</div>
+      <div class="point">Cisco の説明ではワームは「ネットワーク内のどの機器へも、すばやく自分を写して広がる」。宿主のプログラムを要らない。</div>
     </div>
   </div>
-  <div class="cite">出典：RFC 4949（public-key certificate：binds a system entity's identifier to a public key value … digitally signed・certification authority）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5280">RFC 5280</a> 4.1（issuer・validity・subject・subjectPublicKeyInfo）／<a class="src" href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST SP 800-63B-4</a> 3.2.3（Biometrics SHALL only be used as part of multi-factor authentication with a physical authenticator … An alternative non-biometric authentication option SHALL always be provided／Biometric comparison is probabilistic）。図はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>侵入から被害までの流れ：MITRE ATT&amp;CK の戦術</h1>
+  <svg width="856" height="178" viewBox="0 0 856 178">
+    <defs><marker id="k1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="2" y="10" width="100" height="56" rx="7" fill="#eef2f8" stroke="#5b80bf"/><text x="52" y="33" fill="#1f3a68" font-weight="700">偵察</text><text x="52" y="52" fill="#1f3a68" font-size="11">Reconnaissance</text>
+      <rect x="124" y="10" width="100" height="56" rx="7" fill="#5b80bf"/><text x="174" y="33" fill="#fff" font-weight="700">初期アクセス</text><text x="174" y="52" fill="#fff" font-size="11">Initial Access</text>
+      <rect x="246" y="10" width="100" height="56" rx="7" fill="#5b80bf"/><text x="296" y="33" fill="#fff" font-weight="700">実行</text><text x="296" y="52" fill="#fff" font-size="11">Execution</text>
+      <rect x="368" y="10" width="100" height="56" rx="7" fill="#2f5596"/><text x="418" y="33" fill="#fff" font-weight="700">永続化</text><text x="418" y="52" fill="#fff" font-size="11">Persistence</text>
+      <rect x="490" y="10" width="100" height="56" rx="7" fill="#2f5596"/><text x="540" y="33" fill="#fff" font-weight="700">権限昇格</text><text x="540" y="52" fill="#fff" font-size="11">Privilege Esc.</text>
+      <rect x="612" y="10" width="100" height="56" rx="7" fill="#1f3a68"/><text x="662" y="33" fill="#fff" font-weight="700">認証情報</text><text x="662" y="52" fill="#fff" font-size="11">Credential Access</text>
+      <rect x="734" y="10" width="120" height="56" rx="7" fill="#1f3a68"/><text x="794" y="33" fill="#fff" font-weight="700">横展開</text><text x="794" y="52" fill="#fff" font-size="11">Lateral Movement</text>
+      <line x1="102" y1="38" x2="122" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><line x1="224" y1="38" x2="244" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><line x1="346" y1="38" x2="366" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><line x1="468" y1="38" x2="488" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><line x1="590" y1="38" x2="610" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><line x1="712" y1="38" x2="732" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/>
+      <rect x="490" y="96" width="120" height="56" rx="7" fill="#2f5596"/><text x="550" y="119" fill="#fff" font-weight="700">C2（指令）</text><text x="550" y="138" fill="#fff" font-size="11">Command and Control</text>
+      <rect x="634" y="96" width="100" height="56" rx="7" fill="#b25000"/><text x="684" y="119" fill="#fff" font-weight="700">持ち出し</text><text x="684" y="138" fill="#fff" font-size="11">Exfiltration</text>
+      <rect x="754" y="96" width="100" height="56" rx="7" fill="#b25000"/><text x="804" y="119" fill="#fff" font-weight="700">影響</text><text x="804" y="138" fill="#fff" font-size="11">Impact</text>
+      <line x1="794" y1="66" x2="794" y2="94" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/>
+      <line x1="610" y1="124" x2="632" y2="124" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><line x1="734" y1="124" x2="752" y2="124" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/>
+      <text x="230" y="114" fill="#1f3a68" font-size="12" text-anchor="middle">ほかに：資源の準備・隠れる（Stealth）・守りを壊す</text><text x="230" y="134" fill="#1f3a68" font-size="12" text-anchor="middle">・調べる（Discovery）・集める（Collection）</text>
+      <text x="428" y="172" fill="#6e6e73" font-size="11">戦術＝攻撃者の「目的」。順番どおりとは限らず、行ったり来たりする</text>
+    </g>
+  </svg>
+  <table class="mx tight" style="margin-top:6px">
+    <tr><th style="width:18%">戦術</th><th>ランサムウェアの例</th><th style="width:30%">ネットワーク側で切る手</th></tr>
+    <tr><td class="t">初期アクセス</td><td class="l">フィッシングのメール、公開サーバーの穴、盗んだ VPN のパスワード</td><td class="l">メールの検査、パッチ、VPN に MFA</td></tr>
+    <tr><td class="t">横展開・C2</td><td class="l">盗んだ管理者の認証情報でほかのサーバーへ、外の指令サーバーと通信</td><td class="l">セグメントを分ける・ACL、外向きの通信の監視</td></tr>
+    <tr><td class="t">持ち出し・影響</td><td class="l">データを外へ送ってから<b>暗号化</b>し、身代金を要求</td><td class="l">オフラインのバックアップ、SIEM での検知</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>ランサムウェア：暗号化と身代金、守りはバックアップ</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>入る</b>：フィッシングのリンクや添付、パッチのない公開サーバー、弱い・使い回しのパスワード</li>
+        <li><b>広がる</b>：管理者の権限を取り、ファイルサーバーや<b>バックアップ</b>も探す</li>
+        <li><b>盗む</b>：暗号化の前にデータを外へ送る（公開すると脅すため）</li>
+        <li><b>暗号化する</b>：文書・画像などを読めなくし、鍵と引き換えにお金を要求</li>
+      </ol>
+      <div class="point warn"><b>バックアップがねらわれる：</b>ネットにつながったままのバックアップは一緒に暗号化・削除される。<b>オフライン</b>（切り離した）コピーが要る。</div>
+    </div>
+    <div>
+      <div class="cap">CISA #StopRansomware Guide の主な対策</div>
+      <table class="mx tight">
+        <tr><th style="width:30%">対策</th><th>中身</th></tr>
+        <tr><td class="t">バックアップ</td><td class="l">大事なデータを<b>オフラインで暗号化</b>して保存し、戻せるかを<b>定期的に試す</b></td></tr>
+        <tr><td class="t">MFA</td><td class="l">すべてのサービスに<b>フィッシング耐性のある MFA</b></td></tr>
+        <tr><td class="t">パッチ</td><td class="l">ソフトと OS を定期的に最新に</td></tr>
+        <tr><td class="t">入口の対策</td><td class="l">フィッシングへの<b>意識向上の訓練</b>とメールのフィルター</td></tr>
+      </table>
+      <div class="point">CIA では、暗号化は<b>可用性</b>、盗んで公開すると脅すのは<b>機密性</b>への攻撃。ATT&amp;CK では「影響のためのデータの暗号化」（T1486）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ソーシャルエンジニアリングの手口：だれに・どの道で</h1>
+  <div class="cols wide-l">
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:28%">手口</th><th>中身</th></tr>
+        <tr><td class="t">フィッシング</td><td class="l">本物らしいメール・Web で、入力させる・開かせる。<b>多くの人</b>にばらまく</td></tr>
+        <tr><td class="t">スピアフィッシング</td><td class="l"><b>特定の人・会社</b>に絞り、調べた内容で信じさせる</td></tr>
+        <tr><td class="t">ホエーリング</td><td class="l"><b>経営者</b>など「大物」をねらう</td></tr>
+        <tr><td class="t">ビッシング／スミッシング</td><td class="l"><b>電話の声</b>／<b>SMS</b> で行う</td></tr>
+        <tr><td class="t">ビジネスメール詐欺</td><td class="l">役員や取引先になりすまし、<b>送金</b>させる</td></tr>
+        <tr><td class="t">プリテキスティング</td><td class="l"><b>口実</b>（「情報システム部です」）を作って聞き出す</td></tr>
+        <tr><td class="t">ベイティング</td><td class="l">USB メモリなどの<b>えさ</b>を置き、つながせる</td></tr>
+        <tr><td class="t">水飲み場攻撃</td><td class="l">ねらう人たちが<b>よく見るサイト</b>を改ざんして待つ</td></tr>
+        <tr><td class="t">テールゲーティング</td><td class="l">許された人のあとについて<b>建物に入る</b>（物理）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">つく心理</div>
+      <table class="mini">
+        <tr><td style="width:30%"><b>信頼</b></td><td>知っている会社・人になりすまし、警戒をゆるめさせる</td></tr>
+        <tr><td><b>あせり</b></td><td>「アカウントに問題」「今日中に」と考える時間を奪う</td></tr>
+        <tr><td><b>権威</b></td><td>社長・警察・情報システム部を名乗る</td></tr>
+        <tr><td><b>好奇心</b></td><td>「給与表」と書いた USB・添付</td></tr>
+      </table>
+      <div class="point">Cisco は、ソーシャルエンジニアリングを「説得の心理」とし、<b>技術の攻撃そのものではない</b>と説明する。だから技術だけでは防げない。</div>
+      <div class="point warn"><b>ひっかけ：</b>フィッシングは<b>メールだけではない</b>（電話・SMS・SNS の DM もある）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フィッシングを見分けて、何重にも守る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">怪しいメールの例（印の場所を見る）</div>
+      <div class="cli" style="white-space:pre-wrap;font-size:12px;line-height:1.6">差出人: IT サポート &lt;support@<span class="hl">examp1e-corp.net</span>&gt;
+件名: <span class="hl">【至急】本日中に</span>パスワードの再設定が必要です
+本文: あなたのアカウントに不審なログインがありました。
+<span class="hl">24 時間以内</span>に下のリンクから確認しないと停止します。
+<span class="hl">https://login.examp1e-corp.net/verify</span>
+添付: <span class="hl">確認手順.zip</span></div>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:34%"><b>似せたドメイン</b></td><td>l（エル）を 1 に。本物の example-corp.jp と違う</td></tr>
+        <tr><td><b>あせらせる</b></td><td>「至急」「24 時間以内」「停止します」</td></tr>
+        <tr><td><b>リンク先・添付</b></td><td>表示と飛び先が違う、知らない zip</td></tr>
+      </table>
+      <div class="point"><b>本物かどうかは、メールの中の連絡先ではなく、自分で知っている</b>番号や URL で確かめる。</div>
+    </div>
+    <div>
+      <div class="cap">何重にも守る</div>
+      <div class="stack">
+        <div class="box b1">人：意識向上と訓練<span>見分け方を教え、模擬フィッシングで試す。「報告ボタン」で知らせやすくする</span></div>
+        <div class="box b2">メールの防御<span>何層ものメールの検査、危ない URL・ドメインへの DNS の問い合わせを止める</span></div>
+        <div class="box b3">MFA<span>パスワードを盗まれても入られにくい。<b>フィッシング耐性のある MFA</b>（FIDO2）ならさらに強い</span></div>
+        <div class="box b4">決まり（ポリシー）<span>パスワードを人に教えない、送金の依頼は電話で確かめる</span></div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第4章</div>
+  <h1>セキュリティプログラム</h1>
+  <p>決まりを作り、人に知らせて鍛え、場所への出入りを限り、事故に備える。</p>
+  <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>セキュリティプログラムの全体像：決まり・人・場所・事故への備え</h1>
+  <svg width="856" height="190" viewBox="0 0 856 190">
+    <g font-size="12.5" text-anchor="middle">
+      <rect x="4" y="6" width="848" height="44" rx="8" fill="#1f3a68"/><text x="428" y="27" fill="#fff" font-weight="700">セキュリティポリシー（決まり）</text><text x="428" y="43" fill="#fff" font-size="11">何を守るか・だれの役目か・してよいこと／いけないこと（パスワード、来訪者、持ち込み）</text>
+      <rect x="4" y="62" width="205" height="118" rx="8" fill="#2f5596"/><text x="106" y="88" fill="#fff" font-weight="700">意識向上</text><text x="106" y="110" fill="#fff" font-size="11.5">全員に</text><text x="106" y="130" fill="#fff" font-size="11.5">危ない行動に気づき</text><text x="106" y="148" fill="#fff" font-size="11.5">避けられるようにする</text>
+      <rect x="218" y="62" width="205" height="118" rx="8" fill="#2f5596"/><text x="320" y="88" fill="#fff" font-weight="700">トレーニング</text><text x="320" y="110" fill="#fff" font-size="11.5">役割ごとに</text><text x="320" y="130" fill="#fff" font-size="11.5">仕事に要る知識と</text><text x="320" y="148" fill="#fff" font-size="11.5">技能を身につける</text>
+      <rect x="432" y="62" width="205" height="118" rx="8" fill="#5b80bf"/><text x="534" y="88" fill="#fff" font-weight="700">物理アクセス制御</text><text x="534" y="110" fill="#fff" font-size="11.5">建物・部屋・ラックに</text><text x="534" y="130" fill="#fff" font-size="11.5">入れる人を限り</text><text x="534" y="148" fill="#fff" font-size="11.5">記録する</text>
+      <rect x="646" y="62" width="206" height="118" rx="8" fill="#b25000"/><text x="749" y="88" fill="#fff" font-weight="700">インシデント対応</text><text x="749" y="110" fill="#fff" font-size="11.5">見つけ・止め・戻し</text><text x="749" y="130" fill="#fff" font-size="11.5">学んで次に活かす</text><text x="749" y="148" fill="#fff" font-size="11.5">（SP 800-61）</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:8px">
+    <table class="mx tight">
+      <tr><th style="width:36%">出題範囲 5.2 の 3 つ</th><th>CSF 2.0 では</th></tr>
+      <tr><td class="t">意識向上・トレーニング</td><td class="l">PROTECT の <b>PR.AT</b>（Awareness and Training）</td></tr>
+      <tr><td class="t">物理アクセス制御</td><td class="l">PROTECT の <b>PR.AA</b>（物理と論理の資産へのアクセス）</td></tr>
+      <tr><td class="t">ポリシー・役割</td><td class="l"><b>GOVERN</b>（方針を決め、伝え、見張る）</td></tr>
+    </table>
+    <div class="point"><b>なぜ技術だけでは足りないか：</b>ソーシャルエンジニアリングは人の心理を、テールゲーティングは扉をつく。Cisco も対策として<b>意識向上の訓練・明確なポリシー・物理の管理</b>（来訪者の記録、エスコート、身元の確認）を並べる。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>意識向上とトレーニング：だれに・何を・どう測るか</h1>
+  <div class="cols wide-l">
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:18%"></th><th>意識向上（awareness）</th><th>役割に応じたトレーニング（role-based training）</th></tr>
+        <tr><td class="t">だれに</td><td class="l"><b>全員</b>（新人・役員・委託先も）</td><td class="l"><b>役割ごと</b>（ネットワーク管理者、開発者、特権アカウントの持ち主）</td></tr>
+        <tr><td class="t">ねらい</td><td class="l">危ない行動に<b>気づき、避ける</b>。自分の行動が脅威や穴につながると知る</td><td class="l">その仕事を安全に行う<b>知識と技能</b>を身につける</td></tr>
+        <tr><td class="t">やり方</td><td class="l">ポスター、ニュースレター、ログイン画面の注意、メールのお知らせ、全員向けの講座</td><td class="l">初級・中級・上級の講座、実習、模擬環境（サイバーレンジ）、机上演習</td></tr>
+        <tr><td class="t">例</td><td class="l">「知らない USB を挿さない」「怪しいメールは報告」</td><td class="l">管理者向け：AAA・SSH の正しい設定、ログの見方、事故のときの手順</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「意識向上はトレーニングではない」（前の版の SP 800-50）。注意を向けさせるのが意識向上、<b>技能を身につけさせる</b>のがトレーニング。</div>
+    </div>
+    <div>
+      <div class="cap">SP 800-50 Rev. 1（2024）の考え方</div>
+      <div class="point" style="margin-top:0">前の版は「意識向上・トレーニング・教育」を別々に分けていたが、Rev. 1 はまとめて<b>サイバーセキュリティとプライバシーの学習プログラム</b>（CPLP）として作る。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>計画と戦略</li>
+        <li>分析と設計（だれに何が要るか）</li>
+        <li>開発と実施</li>
+        <li>評価と改善（測って直す）</li>
+      </ol>
+      <div class="point">この 4 つは順にも同時にも進む。<b>一度きりでなく</b>続けて回す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：模擬フィッシング訓練の結果を読む</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>全社 400 人に予告なしで模擬フィッシングのメールを送った。1 回目：リンクを押した人 60 人、報告ボタンで知らせた人 40 人。教育のあとの 2 回目：押した人 20 人、報告した人 140 人。それぞれの率と、教育の効果を述べよ。</div>
+      <ol class="steps">
+        <li>1 回目：押した率 60 ÷ 400 ＝ <b>15%</b>、報告率 40 ÷ 400 ＝ <b>10%</b></li>
+        <li>2 回目：押した率 20 ÷ 400 ＝ <b>5%</b>、報告率 140 ÷ 400 ＝ <b>35%</b></li>
+        <li>押した率は 15% → 5%（3 分の 1）、報告率は 10% → 35%（3.5 倍）</li>
+        <li>まだ押す人がいる部署・役割には、<b>絞ったトレーニング</b>を足す</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">SP 800-50 Rev. 1 が挙げる測り方</div>
+      <table class="mx tight">
+        <tr><th style="width:34%">測るもの</th><th>中身</th></tr>
+        <tr><td class="t">押した率</td><td class="l">リンクを押した・添付を開いた人の割合（click-through）</td></tr>
+        <tr><td class="t">報告の数</td><td class="l">フィッシングだと<b>報告した</b>人の数。行動が変わったかを見る</td></tr>
+        <tr><td class="t">役割ごと</td><td class="l">まず役割・グループごとの押した率を知り、絞った教育が要るかを決める</td></tr>
+      </table>
+      <div class="point"><b>実施の注意：</b>本物の会社や役所の名前を餌に使うと問い合わせが行くので、<b>法務を入れて</b>計画する。NIST Phish Scale で見分けにくさも測れる。</div>
+      <div class="point warn">押した人を罰するのが目的ではない。<b>報告が増える</b>ことが大事。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>物理アクセス制御：外から順に、層で守る</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="250" viewBox="0 0 420 250">
+        <g font-size="12" text-anchor="middle">
+          <rect x="5" y="5" width="410" height="240" rx="10" fill="#eef2f8" stroke="#5b80bf"/><text x="60" y="26" fill="#1f3a68" font-weight="700">敷地</text><text x="300" y="26" fill="#1f3a68" font-size="11">フェンス・門・警備員・カメラ</text>
+          <rect x="30" y="40" width="360" height="195" rx="10" fill="#dbe5f4" stroke="#5b80bf"/><text x="80" y="60" fill="#1f3a68" font-weight="700">建物</text><text x="290" y="60" fill="#1f3a68" font-size="11">受付・カードリーダー・来訪者の記録</text>
+          <rect x="55" y="75" width="310" height="150" rx="10" fill="#c9daf2" stroke="#2f5596"/><text x="105" y="95" fill="#1f3a68" font-weight="700">フロア</text><text x="280" y="95" fill="#1f3a68" font-size="11">IC カード・エスコート</text>
+          <rect x="80" y="110" width="260" height="105" rx="10" fill="#5b80bf"/><text x="140" y="131" fill="#fff" font-weight="700">サーバー室</text><text x="270" y="131" fill="#fff" font-size="11">前室・生体認証</text>
+          <rect x="105" y="145" width="210" height="60" rx="8" fill="#1f3a68"/><text x="210" y="170" fill="#fff" font-weight="700">ラック・機器</text><text x="210" y="190" fill="#fff" font-size="11">鍵付きラック・コンソールを守る</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:30%">仕組み</th><th>中身</th></tr>
+        <tr><td class="t">入る道具</td><td class="l">鍵・錠、暗証番号、<b>カードリーダー</b>、<b>生体認証の読み取り機</b></td></tr>
+        <tr><td class="t">人</td><td class="l">警備員、来訪者の<b>エスコート</b>、身元の確認</td></tr>
+        <tr><td class="t">記録</td><td class="l"><b>入退室の記録</b>、来訪者の記録、カメラ</td></tr>
+        <tr><td class="t">前室（マントラップ）</td><td class="l">2 つの扉が<b>同時に開かない</b>小部屋。1 人ずつ確かめ、<b>テールゲーティング</b>（ピギーバック）を防ぐ</td></tr>
+      </table>
+      <div class="point warn"><b>なぜネットワーク担当に関係するか：</b>機器に直接さわれれば、コンソールから<b>パスワードリカバリー</b>ができ（#11）、空いたポートに機器をつなげる。設定だけでは守れない。</div>
+      <div class="point">空いたスイッチポートは <code>shutdown</code> し、つなぐポートには 802.1X（第 6 章）を。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>インシデント対応：SP 800-61 Rev. 3 は CSF 2.0 の 6 つで考える</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">前の版（Rev. 2）の 4 つの段階 → CSF 2.0</div>
+      <table class="mx tight">
+        <tr><th style="width:44%">前の段階</th><th>CSF 2.0 の働き</th></tr>
+        <tr><td class="t">準備</td><td class="l">GOVERN・IDENTIFY・PROTECT</td></tr>
+        <tr><td class="t">検知と分析</td><td class="l">DETECT（＋IDENTIFY の改善）</td></tr>
+        <tr><td class="t">封じ込め・根絶・復旧</td><td class="l">RESPOND・RECOVER</td></tr>
+        <tr><td class="t">事後の活動（教訓）</td><td class="l">IDENTIFY の改善（ID.IM）</td></tr>
+      </table>
+      <div class="point"><b>変わった理由：</b>事故は今は頻繁で、復旧に数週間〜数か月かかる。教訓は事故が終わるのを待たず、<b>見つけたらすぐ共有</b>し、全体で改善を回す。</div>
+    </div>
+    <div>
+      <div class="cap">ネットワーク担当の動き（例：感染した PC が見つかった）</div>
+      <ol class="steps">
+        <li><b>検知</b>：SIEM が外の指令サーバーへの通信を知らせる</li>
+        <li><b>分析</b>：ARP・MAC アドレス表・DHCP の記録でどのポートの PC か突き止める</li>
+        <li><b>封じ込め</b>：ポートを <code>shutdown</code>、または隔離用 VLAN へ。宛先を ACL で止める</li>
+        <li><b>根絶・復旧</b>：PC を作り直し、パスワードを変え、ポートを戻す</li>
+        <li><b>改善</b>：なぜ入られたかを調べ、ポリシー・設定・教育を直す</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>パスワードと認証の要素</h1>
+  <p>長さとブロックリストで守り、違う種類の要素を組み合わせる。中継されない認証（フィッシング耐性）と、証明書・生体認証のしくみ。</p>
+  <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>認証の 3 つの要素と、NIST の認証器の種類</h1>
+  <svg width="856" height="96" viewBox="0 0 856 96">
+    <g font-size="12.5" text-anchor="middle">
+      <rect x="4" y="4" width="276" height="86" rx="10" fill="#1f3a68"/><text x="142" y="30" fill="#fff" font-weight="700">知っているもの（know）</text><text x="142" y="52" fill="#fff" font-size="11.5">パスワード・PIN・パスフレーズ</text><text x="142" y="74" fill="#fff" font-size="11">盗み見・推測・フィッシングに弱い</text>
+      <rect x="290" y="4" width="276" height="86" rx="10" fill="#5b80bf"/><text x="428" y="30" fill="#fff" font-weight="700">持っているもの（have）</text><text x="428" y="52" fill="#fff" font-size="11.5">スマホ・OTP トークン・スマートカード・セキュリティキー</text><text x="428" y="74" fill="#fff" font-size="11">なくす・盗まれる</text>
+      <rect x="576" y="4" width="276" height="86" rx="10" fill="#b25000"/><text x="714" y="30" fill="#fff" font-weight="700">本人の特徴（are）</text><text x="714" y="52" fill="#fff" font-size="11.5">指紋・顔・虹彩（生体認証）</text><text x="714" y="74" fill="#fff" font-size="11">確率で判定・取り替えられない</text>
+    </g>
+  </svg>
+  <table class="mx tight" style="margin-top:8px">
+    <tr><th style="width:24%">SP 800-63B-4 の認証器</th><th style="width:12%">要素</th><th>中身</th><th style="width:16%">フィッシング耐性</th></tr>
+    <tr><td class="t">パスワード</td><td>know</td><td class="l">本人が選ぶ秘密の文字列</td><td class="x">なし</td></tr>
+    <tr><td class="t">ルックアップシークレット</td><td>have</td><td class="l">紙や画面の<b>リカバリーコード</b>の一覧から 1 つ使う。1 回限り</td><td class="x">なし</td></tr>
+    <tr><td class="t">アウトオブバンド</td><td>have</td><td class="l">別の通り道（スマホのアプリ・SMS・音声）で届く 6 桁などの秘密</td><td class="x">なし</td></tr>
+    <tr><td class="t">OTP（単要素／多要素）</td><td>have</td><td class="l">トークンやアプリが作る使い捨ての数字。多要素は PIN などで起動</td><td class="x">なし</td></tr>
+    <tr><td class="t">暗号の認証器（単要素／多要素）</td><td>have</td><td class="l"><b>秘密鍵</b>を持つことを暗号で示す（スマートカード・セキュリティキー・パスキー）</td><td class="t">条件を満たせばあり</td></tr>
+  </table>
+  <div class="point"><b>多要素の認証器：</b>1 つの機器で 2 要素になるもの。例：PIN で開けるスマートカード、指紋で開けるセキュリティキー（持っている＋知っている／本人の特徴）。</div>
+</section>
+
+<section class="slide">
+  <h1>パスワードの決まり：NIST SP 800-63B-4</h1>
+  <div class="cols wide-l">
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:18%">項目</th><th style="width:26%">よくある古い決まり</th><th>SP 800-63B-4（SHALL＝必ず／SHOULD＝推奨）</th></tr>
+        <tr><td class="t">長さ</td><td class="l">8 文字以上</td><td class="l">単独で使うなら <b>15 文字以上</b>（SHALL）。MFA の一部なら 8 以上でよい。最大は <b>64 文字以上</b>まで許す（SHOULD）</td></tr>
+        <tr><td class="t">文字の種類</td><td class="l">大文字・数字・記号を必ず</td><td class="l">そうした組み合わせの決まりは<b>課さない</b>（SHALL NOT）。Unicode・スペースも許す</td></tr>
+        <tr><td class="t">定期変更</td><td class="l">90 日ごと</td><td class="l"><b>求めない</b>（SHALL NOT）。漏れた証拠があれば変えさせる（SHALL）</td></tr>
+        <tr><td class="t">弱いもの</td><td class="l">―</td><td class="l">よく使われる・予想しやすい・<b>漏れた</b>パスワードの<b>ブロックリスト</b>と比べて拒む</td></tr>
+        <tr><td class="t">ヒント・質問</td><td class="l">秘密の質問</td><td class="l">「最初のペットの名前は？」のような質問を<b>使わせない</b></td></tr>
+        <tr><td class="t">入力</td><td class="l">貼り付け禁止</td><td class="l"><b>パスワードマネージャー</b>と自動入力を許す（SHALL）、貼り付けも許す</td></tr>
+        <tr><td class="t">保存</td><td class="l">平文・速いハッシュ</td><td class="l"><b>ソルト付きのハッシュ</b>（遅い方式）。確かめるときは<b>全部</b>を見る（切り詰めない）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">なぜ「種類を混ぜろ」をやめたか</div>
+      <div class="point" style="margin-top:0">人は決まりに<b>予想しやすい形</b>で応じる：「password」→「Password1」→「Password1!」。攻撃者もそれを知っているので強さはあまり増えず、使いにくくなるだけ。</div>
+      <div class="cap" style="margin-top:8px">長さがいちばん効く</div>
+      <div class="point" style="margin-top:0">NIST は長さを<b>強さの主な要素</b>とする。いくつかの単語を並べた<b>パスフレーズ</b>は覚えやすく長くできる。</div>
+      <div class="point warn"><b>長さでも防げない攻撃：</b>キーロガー・フィッシング・ソーシャルエンジニアリングは、長く複雑なパスワードにも同じように効く → MFA が要る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>パスワードを決める・保存する・確かめる：3 つの場面の守り</h1>
+  <svg width="856" height="170" viewBox="0 0 856 170">
+    <defs><marker id="p1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="4" y="6" width="270" height="150" rx="10" fill="#eef2f8" stroke="#5b80bf"/><text x="139" y="28" fill="#1f3a68" font-weight="700">① 決める（登録・変更）</text>
+      <text x="139" y="52" fill="#1f3a68" font-size="11.5">長さを確かめる（15 文字以上）</text><text x="139" y="74" fill="#1f3a68" font-size="11.5">ブロックリストと<tspan font-weight="700">全体</tspan>を比べる</text><text x="139" y="96" fill="#1f3a68" font-size="11.5">当たったら理由を示して拒む</text><text x="139" y="118" fill="#1f3a68" font-size="11.5">強いものの選び方を案内</text><text x="139" y="140" fill="#6e6e73" font-size="11">例：漏れた一覧・辞書の語・サービス名</text>
+      <rect x="293" y="6" width="270" height="150" rx="10" fill="#c9daf2" stroke="#2f5596"/><text x="428" y="28" fill="#1f3a68" font-weight="700">② 保存する</text>
+      <text x="428" y="52" fill="#1f3a68" font-size="11.5">ランダムな<tspan font-weight="700">ソルト</tspan>（32 ビット以上）を足す</text><text x="428" y="74" fill="#1f3a68" font-size="11.5">遅いハッシュ（コスト係数）で計算</text><text x="428" y="96" fill="#1f3a68" font-size="11.5">ソルトとハッシュだけを保存</text><text x="428" y="118" fill="#1f3a68" font-size="11.5">→ 盗まれても試すのが高くつく</text><text x="428" y="140" fill="#6e6e73" font-size="11">同じパスワードでも人ごとに違う値</text>
+      <rect x="582" y="6" width="270" height="150" rx="10" fill="#1f3a68"/><text x="717" y="28" fill="#fff" font-weight="700">③ 確かめる（ログイン）</text>
+      <text x="717" y="52" fill="#fff" font-size="11.5">続けての失敗を<tspan font-weight="700">100 回以下</tspan>に制限</text><text x="717" y="74" fill="#fff" font-size="11.5">失敗ごとに待ち時間を延ばす</text><text x="717" y="96" fill="#fff" font-size="11.5">（例：30 秒 〜 1 時間）</text><text x="717" y="118" fill="#fff" font-size="11.5">ボット対策・信頼した機器の記録</text><text x="717" y="140" fill="#c9daf2" font-size="11">オンラインの推測を止める</text>
+      <line x1="274" y1="80" x2="291" y2="80" stroke="#1f3a68" stroke-width="2" marker-end="url(#p1)"/><line x1="563" y1="80" x2="580" y2="80" stroke="#1f3a68" stroke-width="2" marker-end="url(#p1)"/>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:8px">
+    <table class="mx tight">
+      <tr><th style="width:30%">攻撃</th><th>効く守り（どの場面か）</th></tr>
+      <tr><td class="t">オンラインの推測</td><td class="l">③ 回数の制限。①ブロックリストで「最初の 100 回で当たるもの」を除く</td></tr>
+      <tr><td class="t">盗んだハッシュの解読</td><td class="l">② ソルト＋遅いハッシュ、① 長さ</td></tr>
+      <tr><td class="t">使い回し（スタッフィング）</td><td class="l">① 漏れた一覧、パスワードマネージャー、MFA</td></tr>
+    </table>
+    <div>
+      <div class="point" style="margin-top:0"><b>ブロックリストの大きさ：</b>大きすぎても効果は少ない。オンラインの攻撃は回数の制限で既に止まるので、「制限に達する前に当てられそうなもの」を拒めば足りる。</div>
+      <div class="point warn"><b>回数の制限で締め出し（DoS）も起きる：</b>だからパスワードは、制限の回数までなら当てられない程度の強さが要る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：長さと文字の種類、どちらが効くか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>攻撃者が盗んだハッシュに対し、毎秒 <b>100 億回（10<sup>10</sup>）</b>試せるとする。<b>ランダムに選んだ</b>次の 2 つを全部試し終える時間は。<br>A：記号込み 95 種類の文字で <b>8 文字</b>　B：英小文字 26 種類だけで <b>15 文字</b></div>
+      <ol class="steps">
+        <li>組み合わせの数 ＝ 文字の種類<sup>長さ</sup></li>
+        <li>A：95<sup>8</sup> ≒ 6.6 × 10<sup>15</sup> → ÷ 10<sup>10</sup> ≒ 6.6 × 10<sup>5</sup> 秒 ≒ <b>約 8 日</b></li>
+        <li>B：26<sup>15</sup> ≒ 1.7 × 10<sup>21</sup> → ÷ 10<sup>10</sup> ≒ 1.7 × 10<sup>11</sup> 秒 ≒ <b>約 5,300 年</b></li>
+      </ol>
+      <div class="formula" style="font-size:15px">答え：小文字だけでも長い B が、約 25 万倍強い</div>
+    </div>
+    <div>
+      <div class="cap">長さ 1 文字 と 種類を増やす の比べ</div>
+      <table class="mx tight">
+        <tr><th>変えること</th><th>何倍に増えるか</th></tr>
+        <tr><td class="t">26 種類 → 95 種類（8 文字）</td><td>(95/26)<sup>8</sup> ≒ <b>約 3 万倍</b></td></tr>
+        <tr><td class="t">8 文字 → 15 文字（26 種類）</td><td>26<sup>7</sup> ≒ <b>約 80 億倍</b></td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">オンライン</span>6 桁の OTP（10<sup>6</sup> 通り）に、上限 100 回まで試せる → 当たる見込みは 100 ÷ 10<sup>6</sup> ＝ <b>1 万分の 1</b>。NIST が上限を 100 回にした理由。</div>
+      <div class="point warn"><b>前提に注意：</b>この計算は<b>ランダムに選んだ</b>場合。人が選んだ「Password1!」は辞書攻撃ですぐ当たる。だからブロックリストと、マネージャーが作る<b>機械生成のパスワード</b>が効く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ネットワーク機器のパスワード：IOS での決まりと保存の形</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">設定例</div>
+<pre class="cli small">enable algorithm-type scrypt secret <i>&lt;長いパスフレーズ&gt;</i>   <i>! type 9</i>
+username admin privilege 15 algorithm-type scrypt secret <i>&lt;…&gt;</i>
+<i>! パスワードの決まり（Common Criteria）</i>
+aaa new-model
+aaa common-criteria policy PW-POLICY
+ min-length 15
+ max-length 64
+username ops common-criteria-policy PW-POLICY password <i>&lt;…&gt;</i>
+<i>! ローカルのアカウントを、失敗が続いたら締め出す</i>
+aaa local authentication attempts max-fail 5
+<i>! 確かめる</i>
+show aaa common-criteria policy all</pre>
+      <div class="point"><b>初めて起動した機器</b>（startup-config なし）で enable secret を決めるときは、<b>10〜32 文字</b>で、大文字・小文字・数字を 1 つ以上、「cisco」を含まないことを求められる。</div>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:26%">保存の形</th><th>コマンド</th><th style="width:34%">評価</th></tr>
+        <tr><td class="t">平文（type 0）</td><td class="l"><code>enable password</code>、<code>password</code></td><td class="x">弱い</td></tr>
+        <tr><td class="t">type 7</td><td class="l"><code>service password-encryption</code></td><td class="x">すぐ元に戻せる。<b>難読化</b>で暗号化ではない</td></tr>
+        <tr><td class="t">type 9（scrypt）</td><td class="l"><code>algorithm-type scrypt secret</code></td><td class="t">使えるなら使う</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b><code>enable secret</code> を使い、古い <code>enable password</code> は使わない。type 7 の値が設定ファイルに見えたら、漏れたものとして扱う。</div>
+      <div class="point"><b>NIST との違い：</b>機器の Common Criteria の決まりは数字・記号の数も決められるが、SP 800-63B-4 の考えでは<b>長さ（min-length）</b>を主に使い、種類の数は求めない。<b>管理者のログインは TACACS+ と MFA</b> にまとめるのが実務の形（第 6 章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>多要素認証（MFA）と、NIST の認証の強さ（AAL）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:44%">組み合わせ</th><th style="width:12%">MFA？</th><th>理由</th></tr>
+        <tr><td class="t">パスワード＋アプリの 6 桁</td><td class="t">○</td><td class="l">知っている＋持っている</td></tr>
+        <tr><td class="t">スマートカード＋PIN</td><td class="t">○</td><td class="l">持っている＋知っている</td></tr>
+        <tr><td class="t">セキュリティキー＋指紋</td><td class="t">○</td><td class="l">持っている＋本人の特徴</td></tr>
+        <tr><td class="t">パスワード＋秘密の質問</td><td class="x">×</td><td class="l">どちらも知っているもの</td></tr>
+        <tr><td class="t">パスワードを 2 回</td><td class="x">×</td><td class="l">同じ要素の繰り返し</td></tr>
+        <tr><td class="t">指紋＋顔</td><td class="x">×</td><td class="l">どちらも本人の特徴</td></tr>
+      </table>
+      <div class="point warn"><b>決め手は「種類」：</b>数が 2 つでも同じ種類なら MFA ではない。2 段階（two-step）でも、両方が知っているものなら 1 要素。</div>
+    </div>
+    <div>
+      <div class="cap">AAL（Authentication Assurance Level）</div>
+      <table class="mx tight">
+        <tr><th style="width:16%">AAL</th><th>求めること</th></tr>
+        <tr><td class="t">AAL1</td><td class="l">1 要素でもよい（MFA を選べるようにする）</td></tr>
+        <tr><td class="t">AAL2</td><td class="l"><b>違う 2 要素</b>。<b>フィッシング耐性</b>のある方法を<b>選べる</b>ようにする</td></tr>
+        <tr><td class="t">AAL3</td><td class="l">2 要素＋<b>フィッシング耐性</b>＋<b>取り出せない秘密鍵</b>（ハードウェアで守る）。公開鍵の暗号で示す</td></tr>
+      </table>
+      <div class="point">連邦政府の職員・委託先には、フィッシング耐性のある認証を<b>必須</b>とする。同期するパスキーは鍵を取り出せるので AAL2 まで（AAL3 には使えない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>OTP・SMS・プッシュ通知：便利だが弱いところ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">アウトオブバンド（別の通り道）の 2 つの形</div>
+      <svg width="420" height="150" viewBox="0 0 420 150">
+        <defs><marker id="o1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="4" y="50" width="100" height="50" rx="8" fill="#5b80bf"/><text x="54" y="72" fill="#fff" font-weight="700">PC の画面</text><text x="54" y="89" fill="#fff" font-size="10.5">主の通り道</text>
+          <rect x="316" y="50" width="100" height="50" rx="8" fill="#1f3a68"/><text x="366" y="72" fill="#fff" font-weight="700">確かめる側</text><text x="366" y="89" fill="#fff" font-size="10.5">verifier</text>
+          <rect x="160" y="4" width="100" height="40" rx="8" fill="#2f5596"/><text x="210" y="28" fill="#fff" font-weight="700">スマホ</text>
+          <line x1="316" y1="60" x2="262" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#o1)"/><text x="315" y="30" fill="#1f3a68" font-size="11">① 秘密（6 桁）</text>
+          <line x1="160" y1="30" x2="106" y2="60" stroke="#1f3a68" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#o1)"/><text x="100" y="30" fill="#1f3a68" font-size="11">② 人が写す</text>
+          <line x1="104" y1="80" x2="314" y2="80" stroke="#1f3a68" stroke-width="2" marker-end="url(#o1)"/><text x="210" y="74" fill="#1f3a68" font-size="11">③ 入力して送る</text>
+          <text x="210" y="122" fill="#b25000" font-weight="700">秘密を「移す」ことが必須</text>
+          <text x="210" y="142" fill="#6e6e73" font-size="11">「承認」ボタンを押すだけの形は認めない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:26%">方法</th><th>弱いところ（SP 800-63B-4）</th></tr>
+        <tr><td class="t">OTP</td><td class="l">人が<b>手で入力</b>するので、偽サイトに中継される（フィッシング耐性なし）</td></tr>
+        <tr><td class="t">SMS・音声（PSTN）</td><td class="l"><b>制限付きの認証器</b>。SIM の交換・番号の移し替えに注意。ほかの方法も必ず用意</td></tr>
+        <tr><td class="t">プッシュで「承認」だけ</td><td class="l">何度も通知を送りつけ、うるさくて押させる<b>MFA 疲れ（authentication fatigue）</b>攻撃 → 数字を<b>写させる</b>形にする</td></tr>
+        <tr><td class="t">リカバリーコード</td><td class="l">1 回限り。安全な場所にしまう</td></tr>
+      </table>
+      <div class="point"><b>それでも使う価値：</b>パスワードだけよりずっと強い。<b>使い回しや漏れたパスワード</b>（スタッフィング・スプレー）は、2 つ目の要素で止まる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フィッシング耐性：中継される OTP と、相手の名前に結びつく鍵</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">OTP は偽サイトに中継される（リアルタイム・フィッシング）</div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <defs><marker id="f1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="4" y="50" width="96" height="56" rx="8" fill="#5b80bf"/><text x="52" y="75" fill="#fff" font-weight="700">利用者</text><text x="52" y="93" fill="#fff" font-size="10.5">ID・パス・6 桁</text>
+          <rect x="162" y="50" width="96" height="56" rx="8" fill="#b25000"/><text x="210" y="75" fill="#fff" font-weight="700">偽サイト</text><text x="210" y="93" fill="#fff" font-size="10.5">examp1e.jp</text>
+          <rect x="320" y="50" width="96" height="56" rx="8" fill="#1f3a68"/><text x="368" y="75" fill="#fff" font-weight="700">本物</text><text x="368" y="93" fill="#fff" font-size="10.5">example.jp</text>
+          <line x1="100" y1="78" x2="160" y2="78" stroke="#b25000" stroke-width="2" marker-end="url(#f1)"/><line x1="258" y1="78" x2="318" y2="78" stroke="#b25000" stroke-width="2" marker-end="url(#f1)"/>
+          <text x="130" y="128" fill="#b25000" font-size="11">① 入力する</text><text x="288" y="128" fill="#b25000" font-size="11">② すぐ中継</text>
+          <text x="210" y="156" fill="#b25000" font-weight="700">③ 攻撃者がログインできる</text>
+        </g>
+      </svg>
+      <div class="point warn">人の<b>注意深さ</b>に頼る守りは、いつか破られる。</div>
+    </div>
+    <div>
+      <div class="cap">フィッシング耐性のある方法：2 つのしくみ</div>
+      <table class="mx tight">
+        <tr><th style="width:30%">しくみ</th><th>中身と例</th></tr>
+        <tr><td class="t">相手の名前に結びつける（verifier name binding）</td><td class="l">鍵を<b>サイトのドメインごと</b>に作る。偽ドメインには使える鍵がない → 署名を出さない。例：<b>WebAuthn（FIDO2）・パスキー</b></td></tr>
+        <tr><td class="t">通信路に結びつける（channel binding）</td><td class="l">TLS の通信路の識別子と一緒に<b>秘密鍵で署名</b>。別の通信路へ中継しても通らない。例：<b>クライアント証明書の TLS</b>（PIV・CAC カード）</td></tr>
+      </table>
+      <div class="point"><b>定義：</b>フィッシング耐性＝認証の秘密や出力を、<b>なりすました相手に渡さない</b>性質。利用者の注意深さに頼らずに。どの道（メール・検索）で誘われたかは問わない。</div>
+      <div class="point">どちらも<b>暗号の認証器</b>が要る。パスワード・OTP・SMS では作れない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>証明書と PKI：信頼の連鎖</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="300" viewBox="0 0 470 300">
+        <defs><marker id="c1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="10" y="6" width="190" height="66" rx="8" fill="#1f3a68"/><text x="105" y="28" fill="#fff" font-weight="700">ルート CA の証明書</text><text x="105" y="46" fill="#fff" font-size="10.5">自己署名（発行者＝持ち主）</text><text x="105" y="62" fill="#c9daf2" font-size="10.5">OS・ブラウザに最初から入る</text>
+          <rect x="10" y="114" width="190" height="66" rx="8" fill="#2f5596"/><text x="105" y="136" fill="#fff" font-weight="700">中間 CA の証明書</text><text x="105" y="154" fill="#fff" font-size="10.5">発行者：ルート CA</text><text x="105" y="170" fill="#c9daf2" font-size="10.5">ルートの秘密鍵で署名</text>
+          <rect x="10" y="222" width="190" height="66" rx="8" fill="#5b80bf"/><text x="105" y="244" fill="#fff" font-weight="700">サーバーの証明書</text><text x="105" y="262" fill="#fff" font-size="10.5">持ち主：radius.example.jp</text><text x="105" y="278" fill="#fff" font-size="10.5">中間 CA の秘密鍵で署名</text>
+          <line x1="105" y1="72" x2="105" y2="112" stroke="#1f3a68" stroke-width="2" marker-end="url(#c1)"/><line x1="105" y1="180" x2="105" y2="220" stroke="#1f3a68" stroke-width="2" marker-end="url(#c1)"/>
+          <text x="150" y="98" fill="#1f3a68" font-size="11">署名</text><text x="150" y="206" fill="#1f3a68" font-size="11">署名</text>
+          <rect x="250" y="6" width="214" height="282" rx="8" fill="#fff" stroke="#5b80bf" stroke-width="2"/>
+          <text x="357" y="28" fill="#1f3a68" font-weight="700">X.509 v3 証明書の中身</text>
+          <g text-anchor="start" font-size="11" fill="#1f3a68">
+            <text x="262" y="54">version（v3）</text><text x="262" y="76">serialNumber（CA の中で一意）</text><text x="262" y="98">signature（署名の方式）</text><text x="262" y="120">issuer（発行者）</text><text x="262" y="142">validity（notBefore〜notAfter）</text><text x="262" y="164">subject（持ち主）</text><text x="262" y="186">subjectPublicKeyInfo（公開鍵）</text><text x="262" y="208">extensions（用途・別名など）</text>
+          </g>
+          <rect x="262" y="230" width="190" height="44" rx="6" fill="#b25000"/><text x="357" y="249" fill="#fff" font-size="11">signatureValue</text><text x="357" y="266" fill="#fff" font-size="10.5">発行者の秘密鍵での署名</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:34%">言葉</th><th>意味（RFC 4949）</th></tr>
+        <tr><td class="t">証明書</td><td class="l">持ち主の<b>名前と公開鍵</b>を結びつけ、CA が<b>デジタル署名</b>したもの</td></tr>
+        <tr><td class="t">トラストアンカー</td><td class="l">信頼の<b>出発点</b>（多くはルート CA）。ここから連鎖を確かめる</td></tr>
+        <tr><td class="t">証明書パス</td><td class="l">ルートから順につながる証明書の列</td></tr>
+        <tr><td class="t">自己署名証明書</td><td class="l">自分の秘密鍵で自分の公開鍵に署名したもの</td></tr>
+        <tr><td class="t">RA（登録局）</td><td class="l">署名はせず、<b>申請者の身元を確かめる</b>役</td></tr>
+      </table>
+      <div class="point"><b>秘密鍵は持ち主だけ、公開鍵はだれに見せてもよい。</b>証明書は公開鍵の側を配る道具。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>証明書を確かめる手順と、失効・使う場面</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">相手の証明書を受け取ったら（例：802.1X で RADIUS サーバーの証明書）</div>
+      <ol class="steps">
+        <li><b>連鎖</b>：中間 CA を経て、手元の<b>トラストアンカー</b>までたどれるか</li>
+        <li><b>署名</b>：それぞれが上の CA の公開鍵で正しく検証できるか</li>
+        <li><b>期限</b>：今が validity（notBefore〜notAfter）の中か</li>
+        <li><b>失効</b>：CRL か OCSP で、取り消されていないか</li>
+        <li><b>名前と用途</b>：持ち主の名前が<b>つなぎたい相手</b>と合い、用途（サーバー認証など）が合うか</li>
+        <li><b>秘密鍵を持つか</b>：相手に署名させ、証明書の公開鍵で確かめる（ここで初めて本人とわかる）</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>証明書を見せるだけでは本人の証明にならない（だれでも写せる）。<b>対の秘密鍵で署名できること</b>が証明。</div>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:24%">失効の調べ方</th><th>しくみ</th></tr>
+        <tr><td class="t">CRL</td><td class="l">期限の前に<b>取り消した証明書の一覧</b>。CA が署名して配る</td></tr>
+        <tr><td class="t">OCSP</td><td class="l">1 枚ずつ「今有効か」を<b>問い合わせる</b>。CRL を全部取らなくてよい</td></tr>
+      </table>
+      <div class="cap" style="margin-top:10px">ネットワークで証明書を使う場面</div>
+      <table class="mx tight">
+        <tr><th style="width:30%">場面</th><th>だれの証明書</th></tr>
+        <tr><td class="t">HTTPS・管理画面</td><td class="l">サーバー（機器）の証明書</td></tr>
+        <tr><td class="t">802.1X の EAP-TLS</td><td class="l">RADIUS サーバー＋<b>端末の両方</b>（相互認証）</td></tr>
+        <tr><td class="t">PEAP</td><td class="l">RADIUS サーバーだけ（端末はパスワード）</td></tr>
+        <tr><td class="t">IPsec VPN（#21）</td><td class="l">ルーター同士・利用者</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>生体認証：確率で判定し、しきい値で誤りの釣り合いを決める</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="210" viewBox="0 0 420 210">
+        <g font-size="11.5" text-anchor="middle">
+          <line x1="20" y1="170" x2="410" y2="170" stroke="#1f3a68" stroke-width="1.5"/><text x="20" y="12" fill="#6e6e73" font-size="10.5" text-anchor="start">横：似ている度合い（右ほど似ている）</text>
+          <path d="M20,168 C70,168 90,40 140,40 C190,40 210,168 260,168 Z" fill="#fde7cf" stroke="#b25000" stroke-width="1.5" opacity=".9"/>
+          <text x="120" y="32" fill="#b25000" font-weight="700">他人どうし</text>
+          <path d="M170,168 C220,168 240,30 290,30 C340,30 360,168 405,168 Z" fill="#c9daf2" stroke="#2f5596" stroke-width="1.5" opacity=".85"/>
+          <text x="320" y="22" fill="#1f3a68" font-weight="700">本人どうし</text>
+          <line x1="236" y1="12" x2="236" y2="172" stroke="#1f3a68" stroke-width="2.5" stroke-dasharray="5 3"/><text x="236" y="206" fill="#1f3a68" font-weight="700">しきい値</text>
+          <text x="228" y="188" fill="#1f3a68" font-size="11" text-anchor="end">← 本人がはじかれる＝FNMR</text>
+          <text x="244" y="188" fill="#b25000" font-size="11" text-anchor="start">他人が通る＝FMR →</text>
+        </g>
+      </svg>
+      <div class="point">しきい値を右へ（厳しく）→ FMR が下がり FNMR が上がる。NIST は<b>FMR を低く</b>する側を選ぶ（はじかれても、測り直しや別の方法で済む）。</div>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:44%">SP 800-63B-4 の決まり</th><th>値</th></tr>
+        <tr><td class="t">FMR（他人を本人と誤る率）</td><td class="l"><b>1 万分の 1 以下</b>（どの属性の人でも）</td></tr>
+        <tr><td class="t">FNMR（本人をはじく率）</td><td class="l"><b>5% 未満</b>が望ましい</td></tr>
+        <tr><td class="t">続けての失敗</td><td class="l"><b>5 回</b>まで（偽物を見抜く PAD があれば 10 回）</td></tr>
+        <tr><td class="t">そのあと</td><td class="l">毎回 <b>30 秒以上</b>待たせ、合計 50 回（PAD ありで 100 回）で生体を止めて別の要素へ</td></tr>
+        <tr><td class="t">使い方</td><td class="l"><b>持っている機器</b>と組み合わせた MFA の一部だけ。<b>生体以外の方法</b>も必ず用意</td></tr>
+      </table>
+      <div class="point warn"><b>単独で使わない理由：</b>FMR は「何もしない他人」の確率で、<b>偽の指紋などで積極的になりすます</b>攻撃を数えていない。生体の情報は秘密ではなく、<b>漏れても取り替えられない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：生体認証の誤り率から、困る回数を見積もる</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題 1</span>FMR ＝ 1/10,000 の指紋の読み取り機付きのノート PC を、他人が拾った。偽の指紋は作れず、自分の指を試すだけとする。生体が止まる前に、続けて <b>5 回</b>試して通る見込みは。</div>
+      <ol class="steps">
+        <li>1 回で通る見込み ＝ 1/10,000</li>
+        <li>5 回ならおよそ 5 × 1/10,000 ＝ <b>0.05%</b>（2,000 回に 1 回）</li>
+        <li>待ち時間を挟んで合計 50 回まで試すと ≒ <b>0.5%</b>（200 回に 1 回）</li>
+      </ol>
+      <div class="point">だから<b>回数の制限</b>が要る。制限がなければ、試すほど当たる。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題 2</span>社員 1,000 人が毎朝 1 回、顔認証で入館する。FNMR ＝ 2% のとき、1 日に何人がはじかれ、どう備えるか。</div>
+      <ol class="steps">
+        <li>1,000 × 0.02 ＝ <b>1 日 20 人</b>が 1 回目ではじかれる</li>
+        <li>もう 1 回測って通るなら困らない（はじかれは偶然の揺れ）</li>
+        <li>けがやマスクで続けて通らない人のため、<b>IC カード＋PIN</b> などの別の方法を用意する</li>
+      </ol>
+      <div class="formula" style="font-size:15px">FMR は安全、FNMR は使いやすさの指標</div>
+      <div class="point warn"><b>ひっかけ：</b>「FMR を下げれば両方よくなる」は誤り。しきい値を厳しくすると FNMR が上がる（釣り合い）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
   <h1>AAA と 802.1X</h1>
-  <p>だれ？・何をしてよい？・何をした？ を分けて考え、ポートでも利用者を確かめる。</p>
+  <p>だれ？・何をしてよい？・何をした？ を分けて考え、管理者のログインは TACACS+、つなぐ端末は 802.1X と RADIUS で確かめる。</p>
   <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>5.8</span></div>
 </section>
 
 <section class="slide">
   <h1>AAA：認証・認可・アカウンティングを比べる</h1>
-  <svg width="856" height="130" viewBox="0 0 856 130">
+  <svg width="856" height="110" viewBox="0 0 856 110">
     <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
     <g font-size="12" text-anchor="middle">
-      <rect x="10" y="20" width="250" height="80" rx="10" fill="#1f3a68"/><text x="135" y="46" fill="#fff" font-weight="700">認証 Authentication</text><text x="135" y="66" fill="#fff">あなたは<tspan font-weight="700">だれ</tspan>？</text><text x="135" y="86" fill="#fff" font-size="10.5">ユーザー名とパスワード・証明書・MFA</text>
-      <rect x="303" y="20" width="250" height="80" rx="10" fill="#5b80bf"/><text x="428" y="46" fill="#fff" font-weight="700">認可 Authorization</text><text x="428" y="66" fill="#fff"><tspan font-weight="700">何をしてよい</tspan>？</text><text x="428" y="86" fill="#fff" font-size="10.5">使えるコマンド・VLAN・ACL</text>
-      <rect x="596" y="20" width="250" height="80" rx="10" fill="#b25000"/><text x="721" y="46" fill="#fff" font-weight="700">アカウンティング Accounting</text><text x="721" y="66" fill="#fff"><tspan font-weight="700">何をした</tspan>？</text><text x="721" y="86" fill="#fff" font-size="10.5">時刻・実行したコマンド・通信量の記録</text>
-      <line x1="260" y1="60" x2="301" y2="60" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#a6)"/>
-      <line x1="553" y1="60" x2="594" y2="60" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#a6)"/>
+      <rect x="10" y="10" width="250" height="84" rx="10" fill="#1f3a68"/><text x="135" y="36" fill="#fff" font-weight="700">認証 Authentication</text><text x="135" y="58" fill="#fff">あなたは<tspan font-weight="700">だれ</tspan>？</text><text x="135" y="80" fill="#fff" font-size="11">ユーザー名とパスワード・証明書・MFA</text>
+      <rect x="303" y="10" width="250" height="84" rx="10" fill="#5b80bf"/><text x="428" y="36" fill="#fff" font-weight="700">認可 Authorization</text><text x="428" y="58" fill="#fff"><tspan font-weight="700">何をしてよい</tspan>？</text><text x="428" y="80" fill="#fff" font-size="11">使えるコマンド・特権レベル・VLAN・ACL</text>
+      <rect x="596" y="10" width="250" height="84" rx="10" fill="#b25000"/><text x="721" y="36" fill="#fff" font-weight="700">アカウンティング Accounting</text><text x="721" y="58" fill="#fff"><tspan font-weight="700">何をした</tspan>？</text><text x="721" y="80" fill="#fff" font-size="11">開始・終了の時刻・実行したコマンド・通信量</text>
+      <line x1="260" y1="52" x2="301" y2="52" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#a6)"/><line x1="553" y1="52" x2="594" y2="52" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#a6)"/>
     </g>
   </svg>
   <div class="cols">
+    <table class="mx tight">
+      <tr><th style="width:24%">場面</th><th>認証</th><th>認可</th><th>アカウンティング</th></tr>
+      <tr><td class="t">管理者が SSH で機器へ</td><td class="l">admin のパスワード</td><td class="l">特権 15、<code>show</code> だけ許す</td><td class="l">打ったコマンドを記録</td></tr>
+      <tr><td class="t">社員の PC を LAN へ</td><td class="l">802.1X（証明書）</td><td class="l">営業の VLAN 10 へ入れる</td><td class="l">つないだ時刻・ポート・量</td></tr>
+      <tr><td class="t">ビル（物理）</td><td class="l">社員証で本人</td><td class="l">3 階だけ入れる</td><td class="l">入退室の記録</td></tr>
+    </table>
     <div>
-      <div class="cap">ローカルとサーバー</div>
-      <table class="mx">
+      <table class="mx tight">
         <tr><th style="width:24%"></th><th>ローカル</th><th>サーバー（TACACS+・RADIUS）</th></tr>
-        <tr><td class="t">ユーザー</td><td>機器ごとに username</td><td><b>一か所</b>にまとめる</td></tr>
-        <tr><td class="t">記録</td><td>機器ごとにばらばら</td><td>サーバーに集まる</td></tr>
-        <tr><td class="t">サーバー停止</td><td>影響なし</td><td>最後に <code>local</code> を置いて備える</td></tr>
+        <tr><td class="t">ユーザー</td><td class="l">機器ごとに <code>username</code></td><td class="l"><b>一か所</b>にまとめる（辞めた人を 1 回で消せる）</td></tr>
+        <tr><td class="t">記録</td><td class="l">機器ごとにばらばら</td><td class="l">サーバーに集まる</td></tr>
+        <tr><td class="t">サーバー停止</td><td class="l">影響なし</td><td class="l">方式の最後に <code>local</code> を置いて備える</td></tr>
       </table>
-    </div>
-    <div>
-      <div class="cap">TACACS+ と RADIUS（詳しくは #11）</div>
-      <table class="mx">
-        <tr><th style="width:24%"></th><th>TACACS+</th><th>RADIUS</th></tr>
-        <tr><td class="t">運ぶ</td><td>TCP 49</td><td>UDP 1812・1813</td></tr>
-        <tr><td class="t">暗号化</td><td>中身全部</td><td>パスワードだけ</td></tr>
-        <tr><td class="t">認証と認可</td><td><b>分ける</b></td><td>いっしょ</td></tr>
-        <tr><td class="t">向く用途</td><td>管理者のログイン</td><td>利用者の接続（802.1X）</td></tr>
-      </table>
+      <div class="point warn"><b>ひっかけ：</b>認可は「本人か確かめる」ではない。それは認証。順番は必ず<b>認証 → 認可</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_tacacs_.html">Security CG IOS XE 17.9（Catalyst 9300）「Configuring TACACS+」</a>（centralized validation of users／Authorization … what commands a user can execute／Accounting … billing, auditing … user identities, start and stop times, executed commands）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security-vpn/remote-authentication-dial-user-service-radius/13838-10.html">Cisco「TACACS+ and RADIUS Comparison」</a>／RFC 8907・RFC 2865</div>
 </section>
 
 <section class="slide">
-  <h1>802.1X：ポートにつないだ人を、使わせる前に確かめる</h1>
-  <div class="cols">
+  <h1>管理者ログインの AAA の流れ：TACACS+ と方式リスト</h1>
+  <div class="cols wide-l">
     <div>
-      <svg width="420" height="200" viewBox="0 0 420 200">
-        <defs><marker id="a7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+      <svg width="470" height="250" viewBox="0 0 470 250">
+        <defs><marker id="t1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
         <g font-size="11.5" text-anchor="middle">
-          <rect x="5" y="40" width="110" height="60" rx="8" fill="#5b80bf"/><text x="60" y="64" fill="#fff" font-weight="700">サプリカント</text><text x="60" y="82" fill="#fff" font-size="10.5">PC（のソフト）</text>
-          <rect x="155" y="40" width="110" height="60" rx="8" fill="#1f3a68"/><text x="210" y="64" fill="#fff" font-weight="700">オーセンティケーター</text><text x="210" y="82" fill="#fff" font-size="10.5">スイッチ・AP</text>
-          <rect x="305" y="40" width="110" height="60" rx="8" fill="#b25000"/><text x="360" y="64" fill="#fff" font-weight="700">認証サーバー</text><text x="360" y="82" fill="#fff" font-size="10.5">RADIUS</text>
-          <line x1="115" y1="70" x2="153" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/><line x1="265" y1="70" x2="303" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
-          <text x="135" y="122" fill="#1f3a68" font-weight="700">EAPOL</text><text x="285" y="122" fill="#1f3a68" font-weight="700">RADIUS</text>
-          <text x="210" y="148" fill="#1f3a68" font-size="11">スイッチは自分で判断せず EAP を<tspan font-weight="700">中継</tspan>する</text>
-          <rect x="60" y="160" width="300" height="32" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="181" fill="#1f3a68" font-size="11">認証前：EAPOL・CDP・STP だけ → 認証後：ふつうの通信</text>
+          <text x="50" y="14" fill="#1f3a68" font-weight="700">管理者</text><text x="235" y="14" fill="#1f3a68" font-weight="700">ルーター</text><text x="420" y="14" fill="#1f3a68" font-weight="700">TACACS+ サーバー</text>
+          <line x1="50" y1="22" x2="50" y2="246" stroke="#5b80bf" stroke-width="2"/><line x1="235" y1="22" x2="235" y2="246" stroke="#5b80bf" stroke-width="2"/><line x1="420" y1="22" x2="420" y2="246" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="50" y1="38" x2="231" y2="38" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#t1)"/><text x="142" y="33" fill="#1f3a68">① SSH で ID・パスワード</text>
+          <line x1="235" y1="62" x2="416" y2="62" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#t1)"/><text x="328" y="57" fill="#1f3a68">② 認証（TCP 49）</text>
+          <line x1="420" y1="84" x2="239" y2="84" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#t1)"/><text x="328" y="79" fill="#1f3a68">③ ACCEPT</text>
+          <line x1="235" y1="110" x2="416" y2="110" stroke="#2f5596" stroke-width="1.8" marker-end="url(#t1)"/><text x="328" y="105" fill="#2f5596">④ 認可：exec を始めてよいか</text>
+          <line x1="420" y1="132" x2="239" y2="132" stroke="#2f5596" stroke-width="1.8" marker-end="url(#t1)"/><text x="328" y="127" fill="#2f5596">⑤ PASS（特権 15）</text>
+          <line x1="50" y1="158" x2="231" y2="158" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#t1)"/><text x="142" y="153" fill="#1f3a68">⑥ コマンドを打つ</text>
+          <line x1="235" y1="182" x2="416" y2="182" stroke="#2f5596" stroke-width="1.8" marker-end="url(#t1)"/><text x="328" y="177" fill="#2f5596">⑦ このコマンドはよいか</text>
+          <line x1="235" y1="214" x2="416" y2="214" stroke="#b25000" stroke-width="1.8" marker-end="url(#t1)"/><text x="328" y="209" fill="#b25000">⑧ アカウンティング（記録）</text>
+          <text x="142" y="236" fill="#6e6e73" font-size="11">認証・認可・記録が別々のやりとり</text>
         </g>
       </svg>
-      <div class="ex"><span class="lbl">注意</span>Catalyst 9300 では TACACS+ は 802.1X に使えない。802.1X は初期では無効</div>
     </div>
     <div>
-<pre class="cli small">aaa new-model
-aaa authentication dot1x default group radius
-<b>dot1x system-auth-control</b>      <i>! 全体で有効</i>
-radius server RAD1
+<pre class="cli small">tacacs server TAC1
  address ipv4 10.0.1.12
- key Rad1Key
-interface g1/0/2
- switchport mode access
- <b>authentication port-control auto</b>
- <b>dot1x pae authenticator</b></pre>
-      <table class="mini">
-        <tr><td style="width:36%"><b>EAP</b></td><td>いろいろな認証方法（パスワード・証明書）を載せる<b>入れ物</b></td></tr>
-        <tr><td><b>EAPOL</b></td><td>EAP を LAN のフレームで運ぶ形</td></tr>
-        <tr><td><b>port-control auto</b></td><td>最初は unauthorized、認証が済むと authorized</td></tr>
+ key <i>&lt;共有の秘密&gt;</i>
+aaa new-model
+aaa group server tacacs+ TAC-GRP
+ server name TAC1
+aaa authentication login default <b>group TAC-GRP local</b>
+aaa authorization exec default group TAC-GRP local
+aaa accounting exec default start-stop group TAC-GRP</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:32%"><b>方式リスト</b></td><td>認証・認可・記録に使う方式と<b>順番</b>の一覧。<code>default</code> か名前付き</td></tr>
+        <tr><td><b>次の方式へ</b></td><td>前の方式が<b>応答しない（ERROR）</b>ときだけ <code>local</code> へ進む</td></tr>
+        <tr><td><b>進まない</b></td><td>サーバーが <b>REJECT</b>（パスワード違い）なら、そこで終わり</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「TACACS+ で拒否されたら local で入れる」は誤り。local へ進むのはサーバーに<b>届かない</b>とき。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>TACACS+ と RADIUS をくわしく比べる</h1>
+  <table class="mx tight">
+    <tr><th style="width:18%"></th><th>TACACS+</th><th>RADIUS</th></tr>
+    <tr><td class="t">規格</td><td class="l">RFC 8907（1998 年の草案のまま長く使われ、2020 年に RFC 化）</td><td class="l">RFC 2865（認証・認可）・RFC 2866（アカウンティング）。業界の標準</td></tr>
+    <tr><td class="t">運ぶもの</td><td class="l"><b>TCP 49</b></td><td class="l"><b>UDP 1812</b>（認証）・<b>1813</b>（アカウンティング）。古い機器は 1645・1646</td></tr>
+    <tr><td class="t">隠す範囲</td><td class="l">ヘッダー以外の<b>本体全部</b>（RFC 8907 は「暗号化」ではなく<b>難読化</b>と呼ぶ）</td><td class="l">Access-Request の<b>パスワードだけ</b>（共有の秘密と MD5 で隠す）</td></tr>
+    <tr><td class="t">AAA の分け方</td><td class="l">認証・認可・アカウンティングを<b>分ける</b></td><td class="l">認証と認可を<b>いっしょ</b>（Access-Accept に認可の属性が入る）</td></tr>
+    <tr><td class="t">コマンドの認可</td><td class="l"><b>コマンドごと</b>に許す・拒む（ユーザー・グループ単位）。コマンドの記録も</td><td class="l">打てるコマンドを 1 つずつは決められない</td></tr>
+    <tr><td class="t">主な用途</td><td class="l"><b>機器の管理者のログイン</b>（デバイス管理）</td><td class="l"><b>利用者のネットワーク接続</b>：802.1X・無線・VPN</td></tr>
+    <tr><td class="t">EAP</td><td class="l">運べない（802.1X には使えない）</td><td class="l">EAP-Message 属性で<b>運べる</b>（RFC 3579）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>覚え方：</b>「<b>T</b>ACACS+ は <b>T</b>CP、管理者（<b>T</b>erminal）」「RADIUS は UDP、利用者のアクセス」。</div>
+    <div class="point warn"><b>ひっかけ：</b>Catalyst では 802.1X に TACACS+ は使えない。802.1X の認証サーバーは RADIUS。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>RADIUS パケットの形と、よく使う属性</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="150" viewBox="0 0 470 150">
+        <g font-size="11.5" text-anchor="middle">
+          <text x="10" y="14" fill="#6e6e73" font-size="10.5" text-anchor="start">0</text><text x="118" y="14" fill="#6e6e73" font-size="10.5">8</text><text x="226" y="14" fill="#6e6e73" font-size="10.5">16</text><text x="460" y="14" fill="#6e6e73" font-size="10.5">31</text>
+          <rect x="10" y="20" width="108" height="34" fill="#1f3a68" stroke="#fff"/><text x="64" y="42" fill="#fff" font-weight="700">Code</text>
+          <rect x="118" y="20" width="108" height="34" fill="#2f5596" stroke="#fff"/><text x="172" y="42" fill="#fff" font-weight="700">Identifier</text>
+          <rect x="226" y="20" width="234" height="34" fill="#5b80bf" stroke="#fff"/><text x="343" y="42" fill="#fff" font-weight="700">Length（全体のバイト数）</text>
+          <rect x="10" y="54" width="450" height="40" fill="#c9daf2" stroke="#fff"/><text x="235" y="72" fill="#1f3a68" font-weight="700">Authenticator（16 バイト）</text><text x="235" y="87" fill="#1f3a68" font-size="10.5">要求は乱数、応答は改ざんを確かめる値</text>
+          <rect x="10" y="94" width="450" height="34" fill="#eef2f8" stroke="#5b80bf"/><text x="235" y="116" fill="#1f3a68" font-weight="700">Attributes（Type 1・Length 1・Value の並び）</text>
+          <text x="235" y="146" fill="#6e6e73" font-size="11">ヘッダー 20 バイト ＋ 属性。UDP で運ぶ</text>
+        </g>
+      </svg>
+      <table class="mx tight">
+        <tr><th style="width:12%">Code</th><th>名前</th><th style="width:12%">Code</th><th>名前</th></tr>
+        <tr><td>1</td><td class="l">Access-Request（スイッチ→サーバー）</td><td>11</td><td class="l"><b>Access-Challenge</b>（もっと聞く）</td></tr>
+        <tr><td>2</td><td class="l"><b>Access-Accept</b>（許可＋認可の属性）</td><td>4</td><td class="l">Accounting-Request</td></tr>
+        <tr><td>3</td><td class="l"><b>Access-Reject</b>（拒否）</td><td>5</td><td class="l">Accounting-Response</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:12%">番号</th><th style="width:38%">属性</th><th>802.1X での使い方</th></tr>
+        <tr><td>1</td><td class="l">User-Name</td><td class="l">EAP の Identity（alice など）</td></tr>
+        <tr><td>2</td><td class="l">User-Password</td><td class="l">PAP のパスワード（隠して送る）</td></tr>
+        <tr><td>5</td><td class="l">NAS-Port</td><td class="l">どのポートか</td></tr>
+        <tr><td>31</td><td class="l">Calling-Station-Id</td><td class="l">端末の <b>MAC アドレス</b></td></tr>
+        <tr><td>40</td><td class="l">Acct-Status-Type</td><td class="l">Start（1）・Stop（2）・Interim-Update（3）</td></tr>
+        <tr><td>64・65・81</td><td class="l">Tunnel-Type・-Medium-Type・-Private-Group-ID</td><td class="l">割り当てる <b>VLAN</b></td></tr>
+        <tr><td>79</td><td class="l"><b>EAP-Message</b></td><td class="l">EAP のパケットをそのまま入れる</td></tr>
+        <tr><td>80</td><td class="l">Message-Authenticator</td><td class="l">パケット全体の HMAC-MD5。EAP では<b>必須</b></td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ieee_802_1x_port_based_authentication.html">Security CG IOS XE 17.9「Configuring IEEE 802.1x Port-Based Authentication」</a>（TACACS is not supported with 802.1x authentication／allows only EAPOL, CDP, and STP traffic／the switch begins its role as the intermediary, passing EAP frames／Switch 802.1x enable state: Disabled／設定の手順）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3748">RFC 3748</a> 1.2（authenticator・Supplicant・backend authentication server）。設定はCiscoの例の書式でClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>802.1X の 3 つの役と、ポートの状態</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <defs><marker id="a7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="5" y="10" width="110" height="60" rx="8" fill="#5b80bf"/><text x="60" y="34" fill="#fff" font-weight="700">サプリカント</text><text x="60" y="52" fill="#fff" font-size="10.5">PC（のソフト）</text>
+          <rect x="155" y="10" width="110" height="60" rx="8" fill="#1f3a68"/><text x="210" y="34" fill="#fff" font-weight="700">オーセンティケーター</text><text x="210" y="52" fill="#fff" font-size="10.5">スイッチ・AP</text>
+          <rect x="305" y="10" width="110" height="60" rx="8" fill="#b25000"/><text x="360" y="34" fill="#fff" font-weight="700">認証サーバー</text><text x="360" y="52" fill="#fff" font-size="10.5">RADIUS（ISE など）</text>
+          <line x1="115" y1="40" x2="153" y2="40" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/><line x1="265" y1="40" x2="303" y2="40" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <text x="135" y="90" fill="#1f3a68" font-weight="700">EAPOL</text><text x="285" y="90" fill="#1f3a68" font-weight="700">RADIUS</text>
+          <text x="210" y="114" fill="#1f3a68" font-size="11">スイッチは自分で判断せず EAP を<tspan font-weight="700">中継</tspan>する</text>
+          <rect x="20" y="128" width="380" height="36" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="151" fill="#1f3a68" font-size="11">認証前に通すのは EAPOL・CDP・STP だけ → 認証後にふつうの通信</text>
+        </g>
+      </svg>
+      <div class="point">合否を決めるのは<b>認証サーバー</b>。スイッチは結果に従ってポートを開け閉めする。</div>
+    </div>
+    <div>
+      <div class="cap">authentication port-control の 3 つ</div>
+      <table class="mx tight">
+        <tr><th style="width:34%">設定</th><th>動き</th></tr>
+        <tr><td class="t">force-authorized</td><td class="l">認証なしで常に authorized。<b>初期値</b>（802.1X を有効にしないとこれ）</td></tr>
+        <tr><td class="t">auto</td><td class="l"><b>unauthorized で始まり</b>、認証に成功すると authorized。ふつうはこれ</td></tr>
+        <tr><td class="t">force-unauthorized</td><td class="l">常に unauthorized。認証の試みを無視する</td></tr>
+      </table>
+      <table class="mx tight" style="margin-top:8px">
+        <tr><th style="width:34%">ポートの状態</th><th>通すもの</th></tr>
+        <tr><td class="t">unauthorized</td><td class="l">EAPOL・CDP・STP だけ</td></tr>
+        <tr><td class="t">authorized</td><td class="l">ふつうの通信（認可された VLAN・ACL で）</td></tr>
+      </table>
+      <div class="point warn">EAPOL-Logoff を受けるか、リンクが落ちると <b>unauthorized に戻る</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>802.1X の流れ：EAPOL で聞き、RADIUS で確かめる</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="330" viewBox="0 0 480 330">
+        <defs><marker id="e1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="e2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <text x="50" y="12" fill="#1f3a68" font-weight="700">PC</text><text x="240" y="12" fill="#1f3a68" font-weight="700">スイッチ</text><text x="430" y="12" fill="#1f3a68" font-weight="700">RADIUS</text>
+          <line x1="50" y1="18" x2="50" y2="326" stroke="#5b80bf" stroke-width="2"/><line x1="240" y1="18" x2="240" y2="326" stroke="#5b80bf" stroke-width="2"/><line x1="430" y1="18" x2="430" y2="326" stroke="#5b80bf" stroke-width="2"/>
+          <text x="145" y="26" fill="#1f3a68" font-size="10.5">EAPOL</text><text x="335" y="26" fill="#b25000" font-size="10.5">RADIUS（UDP 1812）</text>
+          <line x1="50" y1="44" x2="236" y2="44" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#e1)"/><text x="145" y="40" fill="#1f3a68">① EAPOL-Start（任意）</text>
+          <line x1="240" y1="68" x2="54" y2="68" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#e1)"/><text x="145" y="64" fill="#1f3a68">② EAP-Request/Identity</text>
+          <line x1="50" y1="92" x2="236" y2="92" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#e1)"/><text x="145" y="88" fill="#1f3a68">③ EAP-Response/Identity（alice）</text>
+          <line x1="240" y1="116" x2="426" y2="116" stroke="#b25000" stroke-width="1.6" marker-end="url(#e2)"/><text x="335" y="112" fill="#b25000">④ Access-Request（EAP）</text>
+          <line x1="430" y1="140" x2="244" y2="140" stroke="#b25000" stroke-width="1.6" marker-end="url(#e2)"/><text x="335" y="136" fill="#b25000">⑤ Access-Challenge</text>
+          <line x1="240" y1="164" x2="54" y2="164" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#e1)"/><text x="145" y="160" fill="#1f3a68">⑥ EAP-Request（方式：TLS など）</text>
+          <rect x="60" y="174" width="360" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="191" fill="#1f3a68">⑦ EAP の方式のやりとりを何往復か</text><text x="240" y="207" fill="#1f3a68" font-size="10.5">（スイッチは EAPOL ⇔ RADIUS を詰め替えるだけ）</text>
+          <line x1="430" y1="236" x2="244" y2="236" stroke="#b25000" stroke-width="2.2" marker-end="url(#e2)"/><text x="335" y="232" fill="#b25000" font-weight="700">⑧ Access-Accept（＋VLAN など）</text>
+          <line x1="240" y1="260" x2="54" y2="260" stroke="#1f3a68" stroke-width="2.2" marker-end="url(#e1)"/><text x="145" y="256" fill="#1f3a68" font-weight="700">⑨ EAP-Success</text>
+          <rect x="150" y="272" width="180" height="24" rx="5" fill="#1f3a68"/><text x="240" y="289" fill="#fff" font-weight="700">⑩ ポート authorized</text>
+          <line x1="50" y1="316" x2="236" y2="316" stroke="#6e6e73" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#e1)"/><text x="145" y="312" fill="#6e6e73">⑪ EAPOL-Logoff → unauthorized</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>リンクが上がると、スイッチが <b>EAP-Request/Identity</b> を送る（PC が EAPOL-Start で始めてもよい）</li>
+        <li>PC が名前を返す。スイッチはそれを <b>RADIUS の Access-Request</b> に入れて送る</li>
+        <li>サーバーは <b>Access-Challenge</b> で問いを返し、方式（EAP-TLS など）のやりとりを続ける</li>
+        <li>成功なら <b>Access-Accept</b>、失敗なら Access-Reject。スイッチは EAP-Success／Failure を PC に伝える</li>
+        <li>成功でポートが <b>authorized</b>。ログオフ・リンクダウンで unauthorized に戻る</li>
+      </ol>
+      <div class="point"><b>2 つの区間：</b>PC〜スイッチは <b>EAPOL</b>（LAN のフレーム）、スイッチ〜サーバーは <b>RADIUS</b>（IP・UDP）。中身の EAP は同じ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>EAP パケットの形：認証の方式を載せる「入れ物」</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="130" viewBox="0 0 420 130">
+        <g font-size="11.5" text-anchor="middle">
+          <text x="10" y="14" fill="#6e6e73" font-size="10.5" text-anchor="start">0</text><text x="104" y="14" fill="#6e6e73" font-size="10.5">8</text><text x="198" y="14" fill="#6e6e73" font-size="10.5">16</text><text x="410" y="14" fill="#6e6e73" font-size="10.5">31</text>
+          <rect x="10" y="20" width="94" height="34" fill="#1f3a68" stroke="#fff"/><text x="57" y="42" fill="#fff" font-weight="700">Code</text>
+          <rect x="104" y="20" width="94" height="34" fill="#2f5596" stroke="#fff"/><text x="151" y="42" fill="#fff" font-weight="700">Identifier</text>
+          <rect x="198" y="20" width="212" height="34" fill="#5b80bf" stroke="#fff"/><text x="304" y="42" fill="#fff" font-weight="700">Length</text>
+          <rect x="10" y="54" width="94" height="34" fill="#b25000" stroke="#fff"/><text x="57" y="76" fill="#fff" font-weight="700">Type</text>
+          <rect x="104" y="54" width="306" height="34" fill="#c9daf2" stroke="#fff"/><text x="257" y="76" fill="#1f3a68" font-weight="700">Type-Data（方式ごとの中身）</text>
+          <text x="210" y="110" fill="#6e6e73" font-size="11">Type と Type-Data は Request・Response だけにある</text>
+        </g>
+      </svg>
+      <div class="cols g20">
+        <table class="mx tight">
+          <tr><th>Code</th><th>意味</th></tr>
+          <tr><td>1</td><td class="l">Request</td></tr><tr><td>2</td><td class="l">Response</td></tr><tr><td>3</td><td class="l">Success</td></tr><tr><td>4</td><td class="l">Failure</td></tr>
+        </table>
+        <table class="mx tight">
+          <tr><th>Type</th><th>意味</th></tr>
+          <tr><td>1</td><td class="l">Identity</td></tr><tr><td>3</td><td class="l">Nak（別の方式を）</td></tr><tr><td>4</td><td class="l">MD5-Challenge</td></tr><tr><td>13</td><td class="l">EAP-TLS</td></tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="cap">EAP と EAPOL と RADIUS の重なり</div>
+      <svg width="420" height="150" viewBox="0 0 420 150">
+        <g font-size="11.5" text-anchor="middle">
+          <text x="210" y="14" fill="#1f3a68" font-weight="700">PC 〜 スイッチ</text>
+          <rect x="4" y="22" width="110" height="34" fill="#5b80bf"/><text x="59" y="44" fill="#fff">Ethernet</text>
+          <rect x="114" y="22" width="110" height="34" fill="#2f5596"/><text x="169" y="44" fill="#fff">EAPOL</text>
+          <rect x="224" y="22" width="192" height="34" fill="#b25000"/><text x="320" y="44" fill="#fff" font-weight="700">EAP</text>
+          <text x="210" y="82" fill="#1f3a68" font-weight="700">スイッチ 〜 RADIUS サーバー</text>
+          <rect x="4" y="90" width="70" height="34" fill="#5b80bf"/><text x="39" y="112" fill="#fff">IP</text>
+          <rect x="74" y="90" width="70" height="34" fill="#2f5596"/><text x="109" y="112" fill="#fff">UDP</text>
+          <rect x="144" y="90" width="80" height="34" fill="#1f3a68"/><text x="184" y="112" fill="#fff">RADIUS</text>
+          <rect x="224" y="90" width="192" height="34" fill="#b25000"/><text x="320" y="106" fill="#fff" font-weight="700">EAP</text><text x="320" y="119" fill="#fff" font-size="10">（EAP-Message 属性）</text>
+          <text x="210" y="144" fill="#6e6e73" font-size="11">中身の EAP は同じ。包みだけ替える</text>
+        </g>
+      </svg>
+      <div class="point"><b>EAP は「入れ物」：</b>中に入れる方式（パスワード・証明書・トンネル）を後から選べる。スイッチは方式を知らなくてよい（パススルー）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>EAP の方式の比較：証明書をどちらが持つか、トンネルを作るか</h1>
+  <table class="mx tight f12">
+    <tr><th style="width:13%">方式</th><th style="width:15%">サーバーの証明書</th><th style="width:15%">端末の証明書</th><th style="width:15%">トンネル</th><th>中で確かめるもの・特徴</th><th style="width:11%">相互認証</th></tr>
+    <tr><td class="t">EAP-MD5</td><td>不要</td><td>不要</td><td class="x">なし</td><td class="l">パスワードのチャレンジ応答。鍵を作らない</td><td class="x">なし</td></tr>
+    <tr><td class="t">EAP-TLS</td><td class="t">要る</td><td class="t">要る</td><td>TLS そのもの</td><td class="l"><b>両方の証明書</b>で確かめる。パスワードなし。強いが、端末ごとに証明書を配る（PKI）</td><td class="t">あり</td></tr>
+    <tr><td class="t">PEAP</td><td class="t">要る</td><td>不要</td><td class="t">TLS</td><td class="l">① サーバーの証明書で TLS のトンネル → ② 中で <b>EAP-MSCHAPv2</b>（パスワード）・EAP-GTC・EAP-TLS</td><td class="t">あり</td></tr>
+    <tr><td class="t">EAP-FAST</td><td>不要（PAC）</td><td>不要</td><td class="t">TLS</td><td class="l">Cisco 発祥。<b>PAC</b>（Protected Access Credential）でトンネルを作り、証明書の管理が要らない</td><td class="t">あり</td></tr>
+    <tr><td class="t">EAP-TTLS</td><td class="t">要る</td><td>任意</td><td class="t">TLS</td><td class="l">トンネルの中で PAP・CHAP・MS-CHAPv2 など<b>古い方式</b>も使える</td><td class="t">あり</td></tr>
+    <tr><td class="t">TEAP</td><td class="t">要る</td><td>任意</td><td class="t">TLS</td><td class="l">標準のトンネル型（RFC 7170）。中で<b>機器とユーザーの両方</b>を確かめられる</td><td class="t">あり</td></tr>
+  </table>
+  <div class="point warn"><b>ひっかけ：</b>PEAP は端末の証明書が<b>要らない</b>（まずサーバーの証明書で TLS のトンネルを作り、中でパスワードを確かめる）。端末に証明書が要るのは <b>EAP-TLS</b>。端末がサーバーの証明書を<b>確かめない</b>設定だと、偽のサーバーにパスワードを取られる。</div>
+</section>
+
+<section class="slide">
+  <h1>IOS XE の 802.1X 設定：全体を 4 つに分けて読む</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! ① AAA と RADIUS サーバー</i>
+aaa new-model
+radius server RAD1
+ address ipv4 10.0.1.12 auth-port 1812 acct-port 1813
+ key <i>&lt;共有の秘密&gt;</i>
+aaa group server radius RAD-GRP
+ server name RAD1
+<i>! ② 方式リスト（802.1X は RADIUS だけ）</i>
+aaa authentication dot1x default group RAD-GRP
+aaa authorization network default group RAD-GRP
+aaa accounting dot1x default start-stop group RAD-GRP
+<i>! ③ 機器全体で 802.1X を有効に</i>
+<b>dot1x system-auth-control</b>
+<i>! ④ ポート</i>
+interface GigabitEthernet1/0/2
+ switchport mode access
+ switchport access vlan 10
+ <b>authentication port-control auto</b>
+ <b>dot1x pae authenticator</b></pre>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:42%">行</th><th>働き</th></tr>
+        <tr><td class="l"><code>aaa new-model</code></td><td class="l">AAA を有効に（これがないと方式リストは使えない）</td></tr>
+        <tr><td class="l"><code>radius server</code></td><td class="l">サーバーの IP・ポート・<b>共有の秘密</b>（サーバー側と同じ値）</td></tr>
+        <tr><td class="l"><code>aaa authentication dot1x</code></td><td class="l">802.1X の認証に使うサーバーのグループ</td></tr>
+        <tr><td class="l"><code>aaa authorization network</code></td><td class="l">サーバーからの VLAN・ACL の割り当てを受け入れる</td></tr>
+        <tr><td class="l"><code>dot1x system-auth-control</code></td><td class="l"><b>全体のスイッチ</b>。初期は無効。これがないとポートの設定も動かない</td></tr>
+        <tr><td class="l"><code>port-control auto</code></td><td class="l">ポートで認証を始める（unauthorized から）</td></tr>
+        <tr><td class="l"><code>dot1x pae authenticator</code></td><td class="l">このポートをオーセンティケーターの役に</td></tr>
+      </table>
+      <div class="point warn"><b>802.1X はアクセスポートで：</b>トランクや動的（DTP）のポートには設定しない。設定するときは <code>switchport mode access</code> を先に。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ホストモードと、失敗したときの VLAN</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">authentication host-mode：1 つのポートに何台か</div>
+      <table class="mx tight">
+        <tr><th style="width:28%">モード</th><th>動き</th><th style="width:28%">向く場面</th></tr>
+        <tr><td class="t">single-host</td><td class="l"><b>1 台だけ</b>（初期値）</td><td class="l">PC だけのポート</td></tr>
+        <tr><td class="t">multi-host</td><td class="l">最初の 1 台が通れば、<b>ほかも全部</b>通す</td><td class="l">弱い。小さなハブの先</td></tr>
+        <tr><td class="t">multi-domain</td><td class="l"><b>データ 1 台＋音声 1 台</b>をそれぞれ認証</td><td class="l">IP 電話の後ろに PC</td></tr>
+        <tr><td class="t">multi-auth</td><td class="l">データ VLAN に<b>何台でも</b>、1 台ずつ認証（音声は 1 台）</td><td class="l">仮想マシン・小さなスイッチの先</td></tr>
+      </table>
+      <div class="point warn"><b>multi-host の穴：</b>1 台が認証すると、あとから来た機器は確かめられない。1 台ずつ確かめるのは multi-auth。</div>
+    </div>
+    <div>
+      <div class="cap">うまくいかないときの行き先</div>
+      <table class="mx tight">
+        <tr><th style="width:30%">VLAN</th><th>いつ・ねらい</th></tr>
+        <tr><td class="t">ゲスト VLAN</td><td class="l">端末が <b>EAPOL に答えない</b>（802.1X のソフトがない）。限られたサービスだけ</td></tr>
+        <tr><td class="t">制限 VLAN（auth-fail）</td><td class="l">答えたが<b>認証に失敗</b>した（資格が正しくない）</td></tr>
+        <tr><td class="t">クリティカル VLAN</td><td class="l"><b>RADIUS サーバーが落ちている</b>（AAA fail policy）。全員の締め出しを防ぐ</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">authentication event no-response action authorize vlan 2
+authentication event fail action authorize vlan 3
+authentication event server dead action authorize vlan 20</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>タイマーの既定値と例題：MAB に切り替わるまで何秒か</h1>
+  <div class="cols">
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:48%">項目（Catalyst 9300 の既定）</th><th>値</th></tr>
+        <tr><td class="t">再送の間隔（tx-period）</td><td><b>30 秒</b></td></tr>
+        <tr><td class="t">再送の回数（max-reauth-req）</td><td><b>2 回</b></td></tr>
+        <tr><td class="t">失敗のあと待つ時間（quiet period）</td><td><b>60 秒</b></td></tr>
+        <tr><td class="t">端末の応答待ち・サーバーの応答待ち</td><td>30 秒・30 秒</td></tr>
+        <tr><td class="t">定期的な再認証</td><td><b>無効</b>（有効にすると 3,600 秒ごと）</td></tr>
+      </table>
+      <div class="point">再認証：<code>authentication periodic</code> と <code>authentication timer reauthenticate 秒</code>。RADIUS の Session-Timeout で決めることもある。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>802.1X のソフトがないプリンターを、802.1X の次に MAB で通す。既定のタイマーで、MAB が始まるまで何秒かかるか。</div>
+      <ol class="steps">
+        <li>MAB が始まるまで ＝ (max-reauth-req ＋ 1) × tx-period</li>
+        <li>(2 ＋ 1) × 30 ＝ <b>90 秒</b></li>
+        <li>tx-period を 10 秒にすると (2＋1) × 10 ＝ <b>30 秒</b></li>
+      </ol>
+      <div class="formula" style="font-size:15px">答え：既定で 90 秒（その間ポートは使えない）</div>
+      <div class="point warn"><b>困ること：</b>その間に端末の DHCP があきらめて、169.254.x.x（APIPA）になることがある。<code>authentication order mab dot1x</code> で MAB を先にする手もある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show authentication sessions の読み方</h1>
+  <div class="cols g20" style="grid-template-columns:560px 1fr">
+    <div>
+<pre class="cli small">Switch# <b>show authentication sessions interface te1/0/4</b>
+Interface  MAC Address     Method  Domain  Status Fg  Session ID
+Te1/0/4    0800.2766.efc7  <span class="hl">dot1x</span>   DATA    <span class="hl">Auth</span>       13A37A0A0000011DC85C34C5
+Runnable methods list:
+   Handle  Priority  Name
+      1        5     dot1x
+     14       15     mab
+Switch# <b>show authentication sessions interface te1/0/4 details</b>
+          Interface:  TenGigabitEthernet1/0/4
+        MAC Address:  0800.2766.efc7
+          User-Name:  <span class="hl">alice</span>
+             Status:  <span class="hl">Authorized</span>
+             Domain:  DATA
+     Oper host mode:  multi-auth
+Method status list:
+       Method           State
+        dot1x           <span class="hl">Authc Success</span></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:34%"><b>Method</b></td><td>通った方式（dot1x／mab／webauth）</td></tr>
+        <tr><td><b>Domain</b></td><td>DATA（データ）か VOICE（音声）か</td></tr>
+        <tr><td><b>Status</b></td><td><b>Authorized</b>＝通信できる</td></tr>
+        <tr><td><b>User-Name</b></td><td>EAP の名前。MAB なら MAC</td></tr>
+        <tr><td><b>Method status</b></td><td><b>Authc Success</b>＝成功、Stopped＝止めた、Running＝途中</td></tr>
+        <tr><td><b>Runnable</b></td><td>動かせる方式。数字が小さいほど優先</td></tr>
+      </table>
+      <div class="point">設定がないポートでは「No Auth Manager presence on this interface」。ほかに <code>show dot1x all</code>、<code>show aaa servers</code>（RADIUS の State）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>RADIUS で VLAN を割り当てる（動的 VLAN）と、記録を残す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Access-Accept に入れる属性</div>
+<pre class="cli">Access-Accept
+  [64] Tunnel-Type             = VLAN (13)
+  [65] Tunnel-Medium-Type      = 802
+  [81] Tunnel-Private-Group-ID = "<span class="hl">30</span>"   <i>← VLAN 番号か名前</i>
+  [79] EAP-Message             = EAP-Success
+  [80] Message-Authenticator   = …</pre>
+      <ol class="steps" style="margin-top:6px">
+        <li>alice が営業のグループなら、サーバーが VLAN 30 を返す</li>
+        <li>スイッチは <code>switchport access vlan 10</code> の代わりに、その端末を <b>VLAN 30</b> に入れる</li>
+        <li>どのポートにつないでも、<b>人ごとに同じ VLAN</b> になる</li>
+      </ol>
+      <div class="point warn">スイッチに <code>aaa authorization network</code> がないと、VLAN の割り当ては効かない。返す VLAN がスイッチにないと失敗する。</div>
+    </div>
+    <div>
+      <div class="cap">アカウンティング（RFC 2866）</div>
+      <svg width="420" height="120" viewBox="0 0 420 120">
+        <defs><marker id="ac1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <text x="60" y="14" fill="#1f3a68" font-weight="700">スイッチ</text><text x="360" y="14" fill="#1f3a68" font-weight="700">RADIUS（UDP 1813）</text>
+          <line x1="60" y1="20" x2="60" y2="116" stroke="#5b80bf" stroke-width="2"/><line x1="360" y1="20" x2="360" y2="116" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="60" y1="36" x2="356" y2="36" stroke="#b25000" stroke-width="1.6" marker-end="url(#ac1)"/><text x="210" y="31" fill="#b25000">Accounting-Request（Start）</text>
+          <line x1="60" y1="66" x2="356" y2="66" stroke="#b25000" stroke-width="1.6" marker-end="url(#ac1)"/><text x="210" y="61" fill="#b25000">Interim-Update（途中の量）</text>
+          <line x1="60" y1="96" x2="356" y2="96" stroke="#b25000" stroke-width="1.6" marker-end="url(#ac1)"/><text x="210" y="91" fill="#b25000">Stop（時間・バイト数・理由）</text>
+        </g>
+      </svg>
+      <div class="point">それぞれに Accounting-Response が返る。返らなければスイッチは送り直す。</div>
+      <div class="point"><b>使い道：</b>「いつ・だれが・どのポートで・どれだけ」を残し、事故のときに<b>端末と人を突き止める</b>（第 4 章のインシデント対応）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>802.1X と AAA のトラブル：症状 → 見るもの → 原因 → 直し方</h1>
+  <table class="mx tight f12">
+    <tr><th style="width:19%">症状</th><th style="width:23%">見る show</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td class="t">セッションがない</td><td class="l"><code>show authentication sessions int</code> → No Auth Manager presence</td><td class="l">ポートに <code>port-control auto</code> がない、<code>dot1x system-auth-control</code> がない</td><td class="l">全体とポートの設定を足す</td></tr>
+    <tr><td class="t">Method が dot1x のまま進まず、端末が答えない</td><td class="l">セッションの details（dot1x が Running のまま）</td><td class="l">端末に 802.1X のソフトがない・無効</td><td class="l">サプリカントを有効に。プリンターなどは <b>MAB</b> か<b>ゲスト VLAN</b></td></tr>
+    <tr><td class="t">全員が失敗する</td><td class="l"><code>show aaa servers</code>（State が DEAD）</td><td class="l">RADIUS に届かない、<b>共有の秘密</b>が違う、サーバーにスイッチが登録されていない</td><td class="l">経路と ACL（UDP 1812/1813）、key を両側で合わせる</td></tr>
+    <tr><td class="t">ある人だけ失敗</td><td class="l">サーバー（ISE）のログ、details の Method status</td><td class="l">パスワード違い、証明書の期限切れ・失効、端末がサーバーの証明書を信頼しない</td><td class="l">資格を直す。CA の証明書を端末に入れる</td></tr>
+    <tr><td class="t">通るが違う VLAN</td><td class="l">details と <code>show vlan brief</code></td><td class="l"><code>aaa authorization network</code> がない、返した VLAN がスイッチにない</td><td class="l">認可の方式リストを足す、VLAN を作る</td></tr>
+    <tr><td class="t">IP 電話の後ろの PC が通らない</td><td class="l">details の Oper host mode</td><td class="l">single-host のまま（2 台目が拒まれる）</td><td class="l"><code>authentication host-mode multi-domain</code></td></tr>
+    <tr><td class="t">つないで 1〜2 分使えない</td><td class="l">セッションの経過時間</td><td class="l">802.1X の待ちのあとに MAB（既定 90 秒）</td><td class="l">tx-period を短く、または MAB を先に</td></tr>
+    <tr><td class="t">TACACS+ で入れない</td><td class="l">サーバーのログ、つながるか（TCP 49）</td><td class="l">REJECT（資格の誤り）か ERROR（届かない）</td><td class="l">ERROR なら local で入って経路と key を直す</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>発展：AAA の先へ</h1>
+  <p>802.1X を話せない機器（MAB）、方針をまとめる ISE、場所で信頼しないゼロトラスト、パスワードのいらないパスキー、ログを集めて見張る SIEM と SOC。</p>
+  <div class="foot"><span>CCNA #20 セキュリティの基本と AAA</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：MAB ― 802.1X を話せない機器を MAC アドレスで通す</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="190" viewBox="0 0 470 190">
+        <defs><marker id="mb1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <text x="55" y="14" fill="#1f3a68" font-weight="700">プリンター</text><text x="235" y="14" fill="#1f3a68" font-weight="700">スイッチ</text><text x="415" y="14" fill="#1f3a68" font-weight="700">RADIUS</text>
+          <line x1="55" y1="20" x2="55" y2="186" stroke="#5b80bf" stroke-width="2"/><line x1="235" y1="20" x2="235" y2="186" stroke="#5b80bf" stroke-width="2"/><line x1="415" y1="20" x2="415" y2="186" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="235" y1="36" x2="59" y2="36" stroke="#6e6e73" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#mb1)"/><text x="150" y="31" fill="#6e6e73">① EAP-Request/Identity…返事なし</text>
+          <text x="145" y="56" fill="#6e6e73" font-size="11">（既定で 90 秒待つ）</text>
+          <line x1="55" y1="76" x2="231" y2="76" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#mb1)"/><text x="145" y="71" fill="#1f3a68">② ふつうのパケット（DHCP など）</text>
+          <text x="243" y="98" fill="#1f3a68" font-size="11" text-anchor="start">③ 送信元 MAC を学ぶ</text>
+          <line x1="235" y1="120" x2="411" y2="120" stroke="#b25000" stroke-width="1.6" marker-end="url(#mb1)"/><text x="325" y="115" fill="#b25000">④ Access-Request（MAC）</text>
+          <line x1="415" y1="148" x2="239" y2="148" stroke="#b25000" stroke-width="1.6" marker-end="url(#mb1)"/><text x="325" y="143" fill="#b25000">⑤ 登録済みなら Access-Accept</text>
+          <rect x="150" y="160" width="170" height="24" rx="5" fill="#1f3a68"/><text x="235" y="177" fill="#fff" font-weight="700">⑥ authorized（Method: mab）</text>
+        </g>
+      </svg>
+<pre class="cli small">interface GigabitEthernet1/0/10
+ authentication port-control auto
+ dot1x pae authenticator
+ <b>mab</b>
+ authentication order dot1x mab     <i>! 802.1X → だめなら MAB</i></pre>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:30%">項目</th><th>中身</th></tr>
+        <tr><td class="t">向く機器</td><td class="l">サプリカントがない：プリンター・FAX・レジ・カメラ・古い機器</td></tr>
+        <tr><td class="t">サーバーへ</td><td class="l">MAC を <b>Calling-Station-Id（31）</b>に入れ、名前にも使う</td></tr>
+        <tr><td class="t">順番と優先度</td><td class="l"><code>authentication order</code>（試す順）と <code>authentication priority</code>（後から来た方式を優先するか）</td></tr>
+        <tr><td class="t">確かめる</td><td class="l"><code>show authentication sessions</code> の Method が <b>mab</b></td></tr>
+      </table>
+      <div class="point warn"><b>弱いところ：</b>MAC アドレスは秘密ではない。正規の機器の <b>MAC を偽れば</b>（スプーフィング）通ってしまう。MAB の機器は、プリンター用の VLAN や ACL で<b>できることを絞る</b>。ISE の<b>プロファイリング</b>で「本当にプリンターか」も確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：Cisco ISE ― 誰が・何で・どんな状態でつなぐかを 1 か所で決める</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="220" viewBox="0 0 420 220">
+        <defs><marker id="i1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="140" y="80" width="140" height="64" rx="10" fill="#1f3a68"/><text x="210" y="104" fill="#fff" font-weight="700">Cisco ISE</text><text x="210" y="122" fill="#fff" font-size="10.5">RADIUS・TACACS+ サーバー</text><text x="210" y="137" fill="#c9daf2" font-size="10.5">方針（ポリシー）を決める</text>
+          <rect x="4" y="10" width="120" height="40" rx="8" fill="#5b80bf"/><text x="64" y="35" fill="#fff">スイッチ（有線）</text>
+          <rect x="4" y="90" width="120" height="40" rx="8" fill="#5b80bf"/><text x="64" y="115" fill="#fff">無線 LAN</text>
+          <rect x="4" y="170" width="120" height="40" rx="8" fill="#5b80bf"/><text x="64" y="195" fill="#fff">VPN</text>
+          <line x1="124" y1="34" x2="150" y2="80" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#i1)"/><line x1="124" y1="110" x2="138" y2="110" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#i1)"/><line x1="124" y1="186" x2="150" y2="144" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#i1)"/>
+          <rect x="300" y="10" width="116" height="40" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="358" y="35" fill="#1f3a68">AD・LDAP</text>
+          <rect x="300" y="90" width="116" height="40" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="358" y="115" fill="#1f3a68">証明書（PKI）</text>
+          <rect x="300" y="170" width="116" height="40" rx="8" fill="#b25000"/><text x="358" y="188" fill="#fff">SIEM など</text><text x="358" y="203" fill="#fff" font-size="10.5">pxGrid で共有</text>
+          <line x1="280" y1="96" x2="298" y2="40" stroke="#1f3a68" stroke-width="1.4"/><line x1="280" y1="110" x2="298" y2="110" stroke="#1f3a68" stroke-width="1.4"/><line x1="280" y1="130" x2="298" y2="186" stroke="#1f3a68" stroke-width="1.4"/>
+        </g>
+      </svg>
+      <div class="point"><b>NAC（ネットワークアクセス制御）：</b>つなぐ機器と利用者に方針を当てるしくみ。ISE は Cisco の、<b>ID にもとづく NAC と方針の実施</b>の製品。</div>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:30%">機能</th><th>中身</th></tr>
+        <tr><td class="t">プロファイリング</td><td class="l">機器の属性（DHCP・CDP など）を集め、「プリンター」「IP 電話」と<b>見分ける</b></td></tr>
+        <tr><td class="t">ポスチャー</td><td class="l">端末が方針を守っているか（OS・ウイルス対策など）を<b>確かめる</b></td></tr>
+        <tr><td class="t">ゲスト・BYOD</td><td class="l">来訪者のセルフ登録のポータル、私物の端末を登録してサプリカントを設定</td></tr>
+        <tr><td class="t">デバイス管理</td><td class="l"><b>TACACS+</b> で管理者の認証・コマンドの認可</td></tr>
+        <tr><td class="t">CoA</td><td class="l">つないだ後でも、RADIUS の <b>Change of Authorization</b>（UDP 3799）で VLAN を替える・切る。例：感染が見つかった端末を隔離</td></tr>
+        <tr><td class="t">pxGrid</td><td class="l">「だれがどの端末か」をほかの製品と<b>双方向に共有</b></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ゼロトラスト（NIST SP 800-207）― 場所で信頼しない</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <defs><marker id="z1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="120" y="6" width="180" height="70" rx="10" fill="#1f3a68"/><text x="210" y="26" fill="#fff" font-weight="700">PDP（決める所）</text><text x="210" y="46" fill="#fff" font-size="11">PE：許すか決めて記録</text><text x="210" y="64" fill="#fff" font-size="11">PA：通り道を開け閉め</text>
+          <rect x="4" y="120" width="100" height="56" rx="8" fill="#5b80bf"/><text x="54" y="144" fill="#fff" font-weight="700">利用者・機器</text><text x="54" y="162" fill="#fff" font-size="10.5">（社内でも同じ）</text>
+          <rect x="160" y="120" width="100" height="56" rx="8" fill="#b25000"/><text x="210" y="144" fill="#fff" font-weight="700">PEP</text><text x="210" y="162" fill="#fff" font-size="10.5">守る所（関所）</text>
+          <rect x="316" y="120" width="100" height="56" rx="8" fill="#2f5596"/><text x="366" y="144" fill="#fff" font-weight="700">資源</text><text x="366" y="162" fill="#fff" font-size="10.5">アプリ・データ</text>
+          <line x1="104" y1="148" x2="158" y2="148" stroke="#1f3a68" stroke-width="2" marker-end="url(#z1)"/><line x1="260" y1="148" x2="314" y2="148" stroke="#1f3a68" stroke-width="2" marker-end="url(#z1)"/>
+          <line x1="210" y1="118" x2="210" y2="78" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#z1)"/><text x="250" y="100" fill="#1f3a68" font-size="11">毎回たずねる</text>
+          <text x="360" y="30" fill="#6e6e73" font-size="10.5">材料：ID 管理・PKI・</text><text x="360" y="46" fill="#6e6e73" font-size="10.5">CDM（機器の状態）・</text><text x="360" y="62" fill="#6e6e73" font-size="10.5">SIEM・脅威の情報</text>
+          <text x="210" y="196" fill="#1f3a68" font-size="11">セッションごと・最小の権限で許す</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>考え方の違い：</b>昔の境界型は「社内 LAN の中は信頼する」。ゼロトラストは<b>場所や持ち主だけでは信頼しない</b>。中に入られても広がらないようにする。</div>
+    </div>
+    <div>
+      <div class="cap">SP 800-207 の 7 つの原則（要約）</div>
+      <ol class="steps">
+        <li>データ・計算のサービスは<b>すべて資源</b></li>
+        <li>場所にかかわらず通信を<b>すべて守る</b>（社内でも暗号化・認証）</li>
+        <li>資源へのアクセスは<b>セッションごと</b>に、<b>最小の権限</b>で</li>
+        <li><b>動的な方針</b>で決める（だれ・どの機器・状態・振る舞い）</li>
+        <li>すべての機器の<b>状態を見張り</b>、測る</li>
+        <li>認証と認可は<b>動的に・厳しく</b>、使う前に毎回（MFA を含む）</li>
+        <li>状態の情報を<b>できるだけ集めて</b>守りを良くする</li>
+      </ol>
+      <div class="point">CCNA の道具との関係：802.1X と ISE（機器と人を確かめる）、ACL とセグメント（最小の権限）、MFA、SIEM（集めて見張る）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：パスキーと FIDO2 ― パスワードのいらない、中継されない認証</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="230" viewBox="0 0 420 230">
+        <defs><marker id="k2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <text x="70" y="14" fill="#1f3a68" font-weight="700">スマホ・PC（認証器）</text><text x="350" y="14" fill="#1f3a68" font-weight="700">サイト（example.jp）</text>
+          <line x1="70" y1="20" x2="70" y2="226" stroke="#5b80bf" stroke-width="2"/><line x1="350" y1="20" x2="350" y2="226" stroke="#5b80bf" stroke-width="2"/>
+          <text x="210" y="36" fill="#1f3a68" font-weight="700">登録</text>
+          <text x="78" y="56" fill="#1f3a68" font-size="11" text-anchor="start">① このサイト用の鍵の対を作る</text>
+          <line x1="70" y1="74" x2="346" y2="74" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#k2)"/><text x="210" y="69" fill="#1f3a68">② 公開鍵だけ送る（秘密鍵は手元）</text>
+          <text x="210" y="106" fill="#1f3a68" font-weight="700">ログイン</text>
+          <line x1="350" y1="124" x2="74" y2="124" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#k2)"/><text x="210" y="119" fill="#1f3a68">③ 乱数（チャレンジ）</text>
+          <text x="78" y="146" fill="#b25000" font-size="11" text-anchor="start">④ 指紋・顔・PIN で本人が鍵を開ける</text>
+          <text x="78" y="164" fill="#1f3a68" font-size="11" text-anchor="start">⑤ ドメインを確かめ、秘密鍵で署名</text>
+          <line x1="70" y1="184" x2="346" y2="184" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#k2)"/><text x="210" y="179" fill="#1f3a68">⑥ 署名を返す</text>
+          <text x="350" y="206" fill="#1f3a68" font-size="11">⑦ 公開鍵で確かめる</text>
+          <text x="210" y="226" fill="#6e6e73" font-size="10.5">サーバーには盗まれて困る秘密が残らない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:30%">点</th><th>中身</th></tr>
+        <tr><td class="t">パスキー</td><td class="l">サイトのアカウントに結びついた <b>FIDO の暗号の資格情報</b>（鍵の対）</td></tr>
+        <tr><td class="t">FIDO2</td><td class="l"><b>WebAuthn</b>（ブラウザとサイト）＋ <b>CTAP</b>（ブラウザと認証器）</td></tr>
+        <tr><td class="t">フィッシング耐性</td><td class="l">鍵は<b>作ったドメインでしか使えない</b> → 偽サイトには署名しない（相手の名前への結びつけ）</td></tr>
+        <tr><td class="t">要素</td><td class="l">機器（持っている）＋ 生体・PIN（本人・知っている）＝ <b>1 回で MFA</b>（UV フラグで確かめる）</td></tr>
+        <tr><td class="t">同期型・機器固定型</td><td class="l">クラウドで<b>機器の間を同期</b>するものと、1 台に<b>固定</b>（セキュリティキー）のもの。同期型は AAL2 まで</td></tr>
+      </table>
+      <div class="point warn"><b>生体の情報はサイトに送られない：</b>指紋は手元で鍵を開けるだけ。サイトが受け取るのは<b>署名</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：SIEM と SOC ― ログを集めてつなぎ合わせ、人が見張る</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <defs><marker id="sm1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="4" y="6" width="190" height="138" rx="10" fill="#eef2f8" stroke="#5b80bf"/><text x="99" y="28" fill="#1f3a68" font-weight="700">集める</text>
+      <g fill="#1f3a68" font-size="11"><text x="99" y="50">機器の syslog（#18）</text><text x="99" y="70">ファイアウォール・IPS</text><text x="99" y="90">RADIUS・TACACS+ の記録</text><text x="99" y="110">サーバー・アプリ・DB</text><text x="99" y="130">脅威の情報</text></g>
+      <rect x="236" y="6" width="220" height="138" rx="10" fill="#1f3a68"/><text x="346" y="30" fill="#fff" font-weight="700">SIEM（道具）</text>
+      <g fill="#fff" font-size="11"><text x="346" y="56">まとめて保存・正規化</text><text x="346" y="78"><tspan font-weight="700">相関</tspan>：別々のログをつなぐ</text><text x="346" y="100">優先度つきの<tspan font-weight="700">アラート</tspan></text><text x="346" y="122">見える化・検索</text></g>
+      <rect x="498" y="6" width="170" height="138" rx="10" fill="#b25000"/><text x="583" y="30" fill="#fff" font-weight="700">SOC（人のチーム）</text>
+      <g fill="#fff" font-size="11"><text x="583" y="56">24 時間見張る</text><text x="583" y="78">アラートを調べる</text><text x="583" y="100">事故に対応する</text><text x="583" y="122">（SP 800-61）</text></g>
+      <rect x="710" y="6" width="142" height="138" rx="10" fill="#5b80bf"/><text x="781" y="30" fill="#fff" font-weight="700">SOAR</text>
+      <g fill="#fff" font-size="11"><text x="781" y="56">決まった対応を</text><text x="781" y="78">自動で実行</text><text x="781" y="100">例：ISE の CoA で</text><text x="781" y="122">端末を隔離</text></g>
+      <line x1="194" y1="75" x2="234" y2="75" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#sm1)"/><line x1="456" y1="75" x2="496" y2="75" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#sm1)"/><line x1="668" y1="75" x2="708" y2="75" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#sm1)"/>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:10px">
+    <div class="ex"><span class="lbl">相関の例</span>① RADIUS・VPN の記録：5 分で 300 のアカウントに 1 回ずつ認証失敗② ファイアウォール：同じ送信元から VPN へ大量の接続 ③ 1 件だけ成功 → SIEM が 1 つの<b>パスワードスプレー</b>として高い優先度で知らせる。1 つずつのログでは気づきにくい。</div>
+    <div>
+      <div class="point" style="margin-top:0"><b>違い：</b>SIEM は<b>道具</b>（ソフト）、SOC は<b>チーム</b>（人と手順）。SOC は SIEM を使って大量のログから手がかりを得る。</div>
+      <div class="point warn"><b>時刻が大事：</b>ログをつなぐには、全部の機器の時刻を <b>NTP</b> でそろえる（#16）。ずれると順番がわからない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：AAA の通信そのものを守る ― TACACS+ over TLS と RADIUS の弱点</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">TACACS+ の「暗号化」は難読化（RFC 8907）</div>
+      <ul class="anno" style="font-size:12.5px;padding-left:18px">
+        <li>共有の秘密と MD5 で本体を隠すだけ。<b>完全性・秘匿・再送の防止</b>は意味のある形では得られない</li>
+        <li>通り道にいる攻撃者は、<b>読み・書き換えられる</b>と考える（記録の改ざんも）</li>
+        <li>だから「知っているクライアントだけ」に限り、<b>通り道全体を守る</b>（管理用のネットワークなど）</li>
+      </ul>
+      <div class="cap" style="margin-top:8px">新しい規格：RFC 9887（2025 年 12 月）</div>
+      <table class="mx tight">
+        <tr><th style="width:36%"></th><th>中身</th></tr>
+        <tr><td class="t">TACACS+ over TLS 1.3</td><td class="l">TLS 1.3 の通り道で TACACS+ を運ぶ。秘匿・完全性・相手の確認</td></tr>
+        <tr><td class="t">ポート</td><td class="l">TCP <b>300</b>（ふつうの TACACS+ は 49）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">RADIUS 側の守り</div>
+      <table class="mx tight">
+        <tr><th style="width:36%">しくみ</th><th>中身</th></tr>
+        <tr><td class="t">共有の秘密</td><td class="l">パスワードの隠し方と、応答の Authenticator のもと。<b>長くランダム</b>に、機器ごとに替える</td></tr>
+        <tr><td class="t">Message-Authenticator（80）</td><td class="l">パケット全体の HMAC-MD5。偽の NAS からの辞書攻撃を防ぐ。EAP を運ぶときは必須</td></tr>
+        <tr><td class="t">RADIUS over TLS（RadSec）</td><td class="l">RFC 6614（実験的）。TCP <b>2083</b> の TLS で運ぶ。インターネットをまたぐローミングなど</td></tr>
+      </table>
+      <div class="point warn"><b>実務：</b>AAA のサーバーとの通信は管理用の VLAN・VRF に分け、ACL で相手を絞る。「RADIUS も TACACS+ も通り道は安全ではない」が前提。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：似たものを並べる</h1>
+  <table class="mx tight">
+    <tr><th style="width:17%">比べるもの</th><th class="l">A</th><th class="l">B</th><th class="l" style="width:24%">見分け方</th></tr>
+    <tr><td class="t">脆弱性と脅威</td><td class="l">脆弱性：設計・実装・運用の<b>穴</b></td><td class="l">脅威：害を与えうる<b>もの・出来事</b></td><td class="l">エクスプロイトは穴を突く道具</td></tr>
+    <tr><td class="t">DoS と DDoS</td><td class="l">1 台から</td><td class="l">ボットネットの多数から</td><td class="l">どちらも可用性への攻撃</td></tr>
+    <tr><td class="t">ウイルスとワーム</td><td class="l">宿主が要る。開くと広がる</td><td class="l">単独で動き、ネットで自動で広がる</td><td class="l">トロイの木馬は増えない</td></tr>
+    <tr><td class="t">フィッシングとスピア</td><td class="l">多くの人にばらまく</td><td class="l">特定の人・会社に絞る（大物はホエーリング）</td><td class="l">電話はビッシング、SMS はスミッシング</td></tr>
+    <tr><td class="t">意識向上とトレーニング</td><td class="l">全員に、気づいて避ける</td><td class="l">役割ごとに、技能を身につける</td><td class="l">模擬フィッシングは両方の測り方</td></tr>
+    <tr><td class="t">OTP とパスキー</td><td class="l">人が数字を写す。中継される</td><td class="l">ドメインに結びつく鍵で署名。中継されない</td><td class="l">フィッシング耐性は暗号の認証器だけ</td></tr>
+    <tr><td class="t">FMR と FNMR</td><td class="l">他人を通してしまう率（安全）</td><td class="l">本人をはじく率（使いやすさ）</td><td class="l">しきい値で釣り合う</td></tr>
+    <tr><td class="t">TACACS+ と RADIUS</td><td class="l">TCP 49、本体を隠す、AAA を分ける、管理者</td><td class="l">UDP 1812/1813、パスワードだけ、認証＋認可、利用者・802.1X</td><td class="l">コマンドの認可は TACACS+</td></tr>
+    <tr><td class="t">EAP-TLS と PEAP</td><td class="l">サーバー＋端末の証明書</td><td class="l">サーバーの証明書だけ＋中でパスワード</td><td class="l">端末の証明書が要るのは EAP-TLS</td></tr>
+    <tr><td class="t">EAPOL と RADIUS</td><td class="l">PC〜スイッチ（L2 のフレーム）</td><td class="l">スイッチ〜サーバー（UDP）</td><td class="l">中の EAP は同じ</td></tr>
+    <tr><td class="t">ゲスト VLAN と制限 VLAN</td><td class="l">EAPOL に答えない端末</td><td class="l">答えたが失敗した端末</td><td class="l">サーバー停止はクリティカル</td></tr>
+  </table>
 </section>
 
 <section class="slide">
   <h1>よくあるひっかけ</h1>
-  <table class="mx">
-    <tr><th style="width:42%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">脆弱性と脅威は同じ</td><td style="text-align:left">脆弱性は<b>穴</b>、脅威は<b>害を与えうるもの</b>、エクスプロイトは<b>穴を突く道具</b></td></tr>
-    <tr><td class="t">エクスプロイトはマルウェアの一種</td><td style="text-align:left">Cisco の説明では、マルウェアを<b>送り込む方法</b>でマルウェアそのものではない</td></tr>
-    <tr><td class="t">トロイの木馬は自分で増える</td><td style="text-align:left">増えない。自分で広がるのは<b>ワーム</b></td></tr>
-    <tr><td class="t">フィッシングはメールだけ</td><td style="text-align:left">電話（ビッシング）・SMS（スミッシング）もある</td></tr>
-    <tr><td class="t">パスワード＋秘密の質問は MFA</td><td style="text-align:left">どちらも知っているもの。<b>違う種類</b>が要る</td></tr>
-    <tr><td class="t">パスワードは記号を混ぜ、定期的に変えるのが NIST の決まり</td><td style="text-align:left">SP 800-63B-4 は<b>どちらも求めない</b>。長さ・ブロックリスト・失敗回数の制限</td></tr>
-    <tr><td class="t">意識向上とトレーニングは同じ</td><td style="text-align:left">意識向上は<b>全員に注意</b>、トレーニングは<b>役割ごとの技能</b></td></tr>
-    <tr><td class="t">認可は「本人か確かめる」</td><td style="text-align:left">それは<b>認証</b>。認可は「何をしてよい」</td></tr>
-    <tr><td class="t">802.1X でスイッチが合否を決める</td><td style="text-align:left">決めるのは<b>認証サーバー</b>（RADIUS）。スイッチは中継</td></tr>
+  <table class="mx tight">
+    <tr><th style="width:40%">よくある思い込み</th><th class="l">正しくは</th></tr>
+    <tr><td class="t">「パッチを当てていない」は脅威</td><td class="l">運用の<b>脆弱性</b>。脅威は攻撃者や災害</td></tr>
+    <tr><td class="t">エクスプロイトはマルウェアの一種</td><td class="l">穴を突く<b>コード・方法</b>で、マルウェアそのものではない</td></tr>
+    <tr><td class="t">SYN フラッドは帯域を埋める攻撃</td><td class="l"><b>半開きの待ち行列</b>を埋める。毎秒数個でも効く</td></tr>
+    <tr><td class="t">パスワードスプレーは 1 人に多くのパスワード</td><td class="l"><b>多くのアカウントに 1 つ</b>のよくあるパスワード</td></tr>
+    <tr><td class="t">NIST は記号を混ぜ、90 日ごとの変更を求める</td><td class="l">SP 800-63B-4 は<b>どちらも求めない</b>。15 文字以上・ブロックリスト・回数制限</td></tr>
+    <tr><td class="t">パスワード＋秘密の質問は MFA</td><td class="l">どちらも知っているもの。<b>違う種類</b>が要る</td></tr>
+    <tr><td class="t">SMS の OTP はフィッシングに強い</td><td class="l">手で写す方法は中継される。<b>フィッシング耐性なし</b></td></tr>
+    <tr><td class="t">生体認証だけで十分</td><td class="l">NIST は<b>単独で認めない</b>。持っている機器と組み合わせる</td></tr>
+    <tr><td class="t">TACACS+ で REJECT なら local で入れる</td><td class="l">local へ進むのはサーバーが<b>応答しない</b>（ERROR）ときだけ</td></tr>
+    <tr><td class="t">802.1X でスイッチが合否を決める</td><td class="l">決めるのは<b>認証サーバー</b>（RADIUS）。スイッチは中継</td></tr>
+    <tr><td class="t">ポートに <code>port-control auto</code> だけで動く</td><td class="l">全体の <code>dot1x system-auth-control</code> と AAA の方式リストも要る</td></tr>
+    <tr><td class="t">MAB は 802.1X と同じくらい安全</td><td class="l">MAC は<b>偽れる</b>。できることを絞って使う</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <div class="cols">
+    <ol class="steps">
+      <li><b>脆弱性</b>＝穴、<b>脅威</b>＝害を与えうるもの、<b>エクスプロイト</b>＝穴を突く道具、<b>リスク</b>＝起こりやすさ × 影響</li>
+      <li>DoS／DDoS は<b>可用性</b>。増幅は UDP で送信元を偽る（DNS・NTP・memcached）。守りは入口フィルタリング</li>
+      <li>中間者は ARP のうそ（DAI で止める）。<b>ワーム</b>は単独で広がり、<b>トロイの木馬</b>は増えない</li>
+      <li>フィッシング・スピア・ホエーリング・ビッシング・スミッシング・テールゲーティングの違い</li>
+      <li>セキュリティプログラム＝<b>意識向上</b>（全員）・<b>トレーニング</b>（役割ごと）・<b>物理アクセス制御</b>（カード・前室・記録）</li>
+    </ol>
+    <ol class="steps" start="6" style="counter-reset: st 5">
+      <li>SP 800-63B-4：<b>15 文字以上</b>（MFA なら 8）、64 文字まで、<b>種類の決まりと定期変更なし</b>、ブロックリスト</li>
+      <li><b>MFA</b>＝知っている・持っている・本人の特徴の<b>違う種類 2 つ以上</b>。フィッシング耐性はパスキー・証明書</li>
+      <li>証明書＝名前と公開鍵を CA が署名。<b>秘密鍵で署名できる</b>ことが本人の証明。生体は FMR／FNMR</li>
+      <li><b>認証</b>（だれ）・<b>認可</b>（何をしてよい）・<b>アカウンティング</b>（何をした）。TACACS+＝TCP 49、RADIUS＝UDP 1812/1813</li>
+      <li>802.1X：<b>サプリカント・オーセンティケーター・認証サーバー</b>。EAPOL → RADIUS、<code>port-control auto</code></li>
+    </ol>
+  </div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">脅威と攻撃<span>脆弱性（穴）・脅威・エクスプロイト・リスク・対策、CIA。DoS／DDoS／増幅・スプーフィング・中間者・偵察・パスワード攻撃・マルウェア・フィッシング</span></div>
-      <div class="box b2">セキュリティプログラム<span>意識向上（全員）・トレーニング（役割ごと・模擬訓練）・物理アクセス制御（カード・記録・前室）</span></div>
-      <div class="box b3">パスワードとその代わり<span>長さ・ブロックリスト・組み合わせの決まりと定期変更は求めない。MFA＝違う種類2つ以上、証明書、生体認証は MFA の一部</span></div>
-      <div class="box b4">AAA と 802.1X<span>だれ？・何をしてよい？・何をした？。サプリカント・オーセンティケーター・RADIUS、EAPOL</span></div>
+    <div>
+      <div class="cap">流れで覚える</div>
+      <table class="mini">
+        <tr><td style="width:22%">リスク</td><td>穴・脅威・エクスプロイト。起こりやすさ × 影響で順位。受け入れ・回避・低減・移転。CIA</td></tr>
+        <tr><td>攻撃</td><td>DoS／DDoS（SYN・増幅 BAF）・スプーフィング・中間者・偵察・パスワード攻撃・バッファオーバーフロー</td></tr>
+        <tr><td>マルウェア・人</td><td>ウイルス・ワーム・トロイ・ランサム。フィッシングの種類と見分け方</td></tr>
+        <tr><td>プログラム</td><td>ポリシー・意識向上・トレーニング・物理アクセス制御・インシデント対応</td></tr>
+        <tr><td>認証の要素</td><td>15 文字・ブロックリスト・回数制限。MFA と AAL。OTP は中継される。PKI。FMR／FNMR</td></tr>
+        <tr><td>AAA</td><td>方式リスト（ERROR で次へ）。TACACS+（管理者）と RADIUS（利用者）</td></tr>
+        <tr><td>802.1X</td><td>EAPOL ⇔ RADIUS、EAP-TLS／PEAP、ホストモード、ゲスト・制限・クリティカル VLAN、動的 VLAN</td></tr>
+        <tr><td>発展</td><td>MAB・ISE（CoA・プロファイリング）・ゼロトラスト・パスキー・SIEM と SOC・TACACS+ over TLS</td></tr>
+      </table>
     </div>
     <div>
       <div class="cap">設定のまとめ</div>
 <pre class="cli small">aaa new-model
-aaa authentication login default group tacacs+ local
-aaa authentication dot1x default group radius
+aaa authentication login default group TAC-GRP local
+aaa authentication dot1x default group RAD-GRP
+aaa authorization network default group RAD-GRP
+aaa accounting dot1x default start-stop group RAD-GRP
 dot1x system-auth-control
-interface g1/0/2
+interface GigabitEthernet1/0/2
+ switchport mode access
+ authentication host-mode multi-domain
+ authentication order dot1x mab
  authentication port-control auto
- dot1x pae authenticator</pre>
-      <div class="point"><b>確かめる：</b><code>show dot1x</code>・<code>show authentication sessions</code></div>
+ dot1x pae authenticator
+ mab</pre>
+      <div class="point"><b>確かめる：</b><code>show authentication sessions interface … details</code>（Method・Status・Method status list）、<code>show aaa servers</code></div>
       <div class="point"><b>次の分野：</b>#21 VPN で、IPsec のサイト間 VPN とリモートアクセス VPN を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #20 セキュリティの基本とAAA</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/4）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4949">RFC 4949 Internet Security Glossary, Version 2</a><span class="pg" data-pages="4,5,8,9,13,19,20,21,22,23,25,26,46,47">p.4・5・8・9・13・19・20・21・22・23・25・26・46・47</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-30r1.pdf">NIST SP 800-30 Rev. 1 Guide for Conducting Risk Assessments</a><span class="pg" data-pages="4,5,6,7,8">p.4・5・6・7・8</span></li>
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-an-exploit.html">Cisco「What Is an Exploit?」</a><span class="pg" data-pages="4,5,11,23">p.4・5・11・23</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf">NIST Cybersecurity Framework (CSF) 2.0</a><span class="pg" data-pages="8,10,32">p.8・10・32</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/products/security/common-cyberattacks.html">Cisco「What Is a Cyberattack?」</a><span class="pg" data-pages="9,21,23">p.9・21・23</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1486/">MITRE ATT&amp;CK T1486 Data Encrypted for Impact</a><span class="pg" data-pages="9,27,28">p.9・27・28</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1040/">MITRE ATT&amp;CK T1040 Network Sniffing</a><span class="pg" data-pages="9">p.9</span></li>
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-a-ddos-attack.html">Cisco「What Is a DDoS Attack?」</a><span class="pg" data-pages="13,18">p.13・18</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1498/002/">MITRE ATT&amp;CK T1498.002 Reflection Amplification</a><span class="pg" data-pages="13,16">p.13・16</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1499/">MITRE ATT&amp;CK T1499 Endpoint Denial of Service</a><span class="pg" data-pages="13">p.13</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4987">RFC 4987 TCP SYN Flooding Attacks and Common Mitigations</a><span class="pg" data-pages="14,15">p.14・15</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5358">RFC 5358 Preventing Use of Recursive Nameservers in Reflector Attacks</a><span class="pg" data-pages="16,17">p.16・17</span></li>
+    <li><a class="src" href="https://www.cisa.gov/news-events/alerts/2014/01/17/udp-based-amplification-attacks">CISA Alert TA14-017A「UDP-Based Amplification Attacks」</a><span class="pg" data-pages="17,18">p.17・18</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2827">RFC 2827（BCP 38）Network Ingress Filtering</a><span class="pg" data-pages="18,19">p.18・19</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3704">RFC 3704（BCP 84）Ingress Filtering for Multihomed Networks</a><span class="pg" data-pages="18">p.18</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1557/002/">MITRE ATT&amp;CK T1557.002 ARP Cache Poisoning</a><span class="pg" data-pages="19,20">p.19・20</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/4）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-phishing.html">Cisco「What Is Phishing?」</a><span class="pg" data-pages="19,29,30">p.19・29・30</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html">Cisco Guide to Harden Cisco IOS Devices</a><span class="pg" data-pages="20">p.20</span></li>
+    <li><a class="src" href="https://attack.mitre.org/tactics/TA0043/">MITRE ATT&amp;CK TA0043 Reconnaissance</a><span class="pg" data-pages="21">p.21</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1110/">MITRE ATT&amp;CK T1110 Brute Force</a><span class="pg" data-pages="22">p.22</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1110/003/">MITRE ATT&amp;CK T1110.003 Password Spraying</a><span class="pg" data-pages="22">p.22</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1110/004/">MITRE ATT&amp;CK T1110.004 Credential Stuffing</a><span class="pg" data-pages="22">p.22</span></li>
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-malware.html">Cisco「What Is Malware?」</a><span class="pg" data-pages="25,26,28">p.25・26・28</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1014/">MITRE ATT&amp;CK T1014 Rootkit</a><span class="pg" data-pages="25">p.25</span></li>
+    <li><a class="src" href="https://attack.mitre.org/tactics/enterprise/">MITRE ATT&amp;CK Enterprise Tactics</a><span class="pg" data-pages="27">p.27</span></li>
+    <li><a class="src" href="https://attack.mitre.org/techniques/T1566/">MITRE ATT&amp;CK T1566 Phishing</a><span class="pg" data-pages="27">p.27</span></li>
+    <li><a class="src" href="https://www.cisa.gov/stopransomware/ransomware-guide">CISA #StopRansomware Guide（September 2023）</a><span class="pg" data-pages="28">p.28</span></li>
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-social-engineering.html">Cisco「What Is Social Engineering?」</a><span class="pg" data-pages="29,30,32,35">p.29・30・32・35</span></li>
+    <li><a class="src" href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 Rev. 5 Security and Privacy Controls</a><span class="pg" data-pages="29,33,34,35,43">p.29・33・34・35・43</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-50r1.pdf">NIST SP 800-50 Rev. 1 Building a Cybersecurity and Privacy Learning Program</a><span class="pg" data-pages="30,33,34">p.30・33・34</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-50.pdf">NIST SP 800-50 Building an Information Technology Security Awareness and Training Program（2003）</a><span class="pg" data-pages="33">p.33</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf">NIST SP 800-61 Rev. 3 Incident Response Recommendations and Considerations for Cyber Risk Management</a><span class="pg" data-pages="36">p.36</span></li>
+    <li><a class="src" href="https://pages.nist.gov/800-63-4/sp800-63b.html">NIST SP 800-63B-4 Authentication and Authenticator Management</a><span class="pg" data-pages="38,39,40,41,43,44,45,48,49,69">p.38・39・40・41・43・44・45・48・49・69</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/4）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://sec.cloudapps.cisco.com/security/center/resources/IOS_XE_hardening">Cisco IOS XE Software Hardening Guide</a><span class="pg" data-pages="42">p.42</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/controlling_switch_access_with_passwords_and_privilege_levels.html">Catalyst 9300 Security CG 17.9「Controlling Switch Access with Passwords and Privilege Levels」</a><span class="pg" data-pages="42">p.42</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/ios-xml/ios/15-0se/features/sec-aaa-comm-criteria-pwd.html">Cisco IOS「Password Strength and Management for Common Criteria」</a><span class="pg" data-pages="42">p.42</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5280">RFC 5280 Internet X.509 PKI Certificate and CRL Profile</a><span class="pg" data-pages="46,47">p.46・47</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6960">RFC 6960 X.509 Internet PKI Online Certificate Status Protocol - OCSP</a><span class="pg" data-pages="47">p.47</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5216">RFC 5216 The EAP-TLS Authentication Protocol</a><span class="pg" data-pages="47,57,58">p.47・57・58</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_tacacs_.html">Catalyst 9300 Security CG 17.9「Configuring TACACS+」</a><span class="pg" data-pages="51,52,64">p.51・52・64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8907">RFC 8907 The TACACS+ Protocol</a><span class="pg" data-pages="51,52,53,71">p.51・52・53・71</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/security-vpn/remote-authentication-dial-user-service-radius/13838-10.html">Cisco「TACACS+ and RADIUS Comparison」</a><span class="pg" data-pages="53">p.53</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2865">RFC 2865 Remote Authentication Dial In User Service (RADIUS)</a><span class="pg" data-pages="53,54">p.53・54</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2866">RFC 2866 RADIUS Accounting</a><span class="pg" data-pages="53,54,63">p.53・54・63</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3579">RFC 3579 RADIUS Support For EAP</a><span class="pg" data-pages="54,56,57,71">p.54・56・57・71</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3580">RFC 3580 IEEE 802.1X RADIUS Usage Guidelines</a><span class="pg" data-pages="54,63">p.54・63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ieee_802_1x_port_based_authentication.html">Catalyst 9300 Security CG 17.9「Configuring IEEE 802.1x Port-Based Authentication」</a><span class="pg" data-pages="55,56,59,60,61,62,63,64">p.55・56・59・60・61・62・63・64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3748">RFC 3748 Extensible Authentication Protocol (EAP)</a><span class="pg" data-pages="55,57,58">p.55・57・58</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/net_mgmt/cisco_secure_access_control_server_for_windows/4.1/user/SCAuth.html">Cisco Secure ACS 4.1 User Guide「System Configuration: Authentication and Certificates」</a><span class="pg" data-pages="58">p.58</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4851">RFC 4851 EAP-FAST</a><span class="pg" data-pages="58">p.58</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（4/4）</h1>
+  <ol class="srcs" start="52">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5281">RFC 5281 EAP-TTLS</a><span class="pg" data-pages="58">p.58</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7170">RFC 7170 Tunnel Extensible Authentication Protocol (TEAP) Version 1</a><span class="pg" data-pages="58">p.58</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/8021x/220919-troubleshoot-dot1x-on-catalyst-9000-seri.html">Cisco「Troubleshoot Dot1x on Catalyst 9000 Series Switches」</a><span class="pg" data-pages="59,61,62,64">p.59・61・62・64</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/solutions/Enterprise/Security/TrustSec_1.99/MAB/MAB_Dep_Guide.html">Cisco「MAC Authentication Bypass Deployment Guide」</a><span class="pg" data-pages="61,66">p.61・66</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/ios-xml/ios/sec_usr_aaa/configuration/15-2mt/sec-config-mab.html">Cisco IOS Security Configuration Guide「Configuring MAC Authentication Bypass」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/ise/articles/cisco-ise-terminology.html">Cisco Identity Services Engine Terminology</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-network-access-control-nac.html">Cisco「What Is Network Access Control (NAC)?」</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5176">RFC 5176 Dynamic Authorization Extensions to RADIUS</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf">NIST SP 800-207 Zero Trust Architecture</a><span class="pg" data-pages="68,70">p.68・70</span></li>
+    <li><a class="src" href="https://fidoalliance.org/passkeys/">FIDO Alliance「Passkeys」</a><span class="pg" data-pages="69">p.69</span></li>
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/security/what-is-siem.html">Cisco「What Is SIEM?」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9887">RFC 9887 TACACS+ over TLS 1.3</a><span class="pg" data-pages="71">p.71</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6614">RFC 6614 TLS Encryption for RADIUS</a><span class="pg" data-pages="71">p.71</span></li>
+  </ol>
 </section>
 
 </body>

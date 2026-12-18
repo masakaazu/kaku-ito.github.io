@@ -118,127 +118,356 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 <style>
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
 </style>
+<style>
+/* #25 で追加（#23 と同じ） */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cols.w37 { grid-template-columns: 0.75fr 1.25fr; }
+.cols.g20 { gap: 20px; }
+code { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 0.92em; }
+.mx td.l, .mx th.l { text-align: left; }
+.mx.tight td, .mx.tight th { padding: 4px 4px; }
+.mx.f12 td, .mx.f12 th { font-size: 12px; line-height: 1.35; }
+.cols > *, .cols3 > * { min-width: 0; }
+td.mono12 { word-break: break-all; }
+.mono12 { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　6.0 自動化とプログラマビリティ　#25</div>
   <h1>REST API・構成管理・JSON</h1>
-  <p>出題範囲 6.5〜6.7 ― REST API の特徴（認証・CRUD・HTTP の動詞・データの形式）、構成管理ツール Ansible と Terraform の見分け方、JSON の読み方</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料やRFCなどを書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 6.5〜6.7 ― REST の制約と HTTP の形、CRUD と動詞、ステータスコード、認証、curl・Python・RESTCONF での呼び出し、JSON の文法、Ansible・Terraform・Puppet・Chef</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>6.5 は Describe（説明）、6.6・6.7 は Recognize（見分ける）</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 REST API のしくみ（6.5）<span>要求と応答の部品（メソッド・URI・ヘッダー・ボディ）、ステートレス、RESTCONF</span></div>
-      <div class="box b2">2 CRUD と HTTP の動詞（6.5）<span>GET・POST・PUT・PATCH・DELETE、安全とべき等、ステータスコード、4つの認証</span></div>
-      <div class="box b3">3 構成管理（6.6）<span>Ansible（エージェントレス・YAML・SSH）と Terraform（HCL・宣言型・ステートファイル）</span></div>
-      <div class="box b4">4 JSON（6.7）<span>オブジェクト・配列・名前と値・値の型。XML・YAML との見分け</span></div>
+      <div class="box b1">1 REST API のしくみ（6.5）<span>6 つの制約、HTTP のメッセージの形、URI とヘッダー</span></div>
+      <div class="box b1">2 CRUD・動詞・ステータスコード（6.5）<span>GET・POST・PUT・PATCH・DELETE、安全とべき等、2xx／4xx／5xx</span></div>
+      <div class="box b2">3 認証（6.5）<span>Basic・トークン・API キー・OAuth 2.0 の流れ</span></div>
+      <div class="box b2">4 API を呼ぶ<span>curl・Python requests、Catalyst Center、RESTCONF で IOS XE を読む</span></div>
+      <div class="box b3">5 JSON（6.7）<span>6 つの型、正しい JSON の見分け、XML・YAML との比較、値の取り出し</span></div>
+      <div class="box b4">6 構成管理（6.6）<span>Ansible・Terraform・Puppet・Chef、push と pull、べき等</span></div>
+      <div class="box b5">7 発展<span>NETCONF と YANG、Git と CI/CD、pyATS、OpenAPI</span></div>
     </div>
     <div>
       <div class="cap">#24 のノースバウンド API の中身</div>
-      <svg width="400" height="190" viewBox="0 0 400 190">
+      <svg width="411" height="200" viewBox="0 0 411 200">
         <defs><marker id="a0" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-        <g font-size="11" text-anchor="middle">
-          <rect x="4" y="14" width="100" height="50" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="54" y="35" fill="#1f3a68">スクリプト</text><text x="54" y="51" fill="#1f3a68" font-size="9">Ansible・Terraform</text>
-          <rect x="296" y="14" width="100" height="50" rx="8" fill="#1f3a68"/><text x="346" y="35" fill="#fff">コントローラー</text><text x="346" y="51" fill="#fff" font-size="9">機器（RESTCONF）</text>
-          <line x1="106" y1="30" x2="290" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#a0)"/>
-          <text x="200" y="22" fill="#1f3a68" font-size="9.5">要求：メソッド・URI・ヘッダー・ボディ</text>
-          <line x1="294" y1="50" x2="110" y2="50" stroke="#5b80bf" stroke-width="2" marker-end="url(#a0)"/>
-          <text x="200" y="66" fill="#5b80bf" font-size="9.5">応答：ステータスコード・ボディ</text>
-          <rect x="60" y="86" width="280" height="88" rx="8" fill="#fff" stroke="#5b80bf"/>
-          <text x="200" y="106" fill="#1f3a68" font-weight="700">ボディの中身は JSON（または XML）</text>
-          <text x="200" y="128" fill="#1f3a68" font-family="monospace" font-size="10.5">{"hostname": "SW1",</text>
-          <text x="200" y="146" fill="#1f3a68" font-family="monospace" font-size="10.5"> "vlans": [10, 20]}</text>
-          <text x="200" y="166" fill="#5b80bf" font-size="9.5">（Claude が作成した例）</text>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="14" width="110" height="54" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="59" y="37" fill="#1f3a68">スクリプト</text><text x="59" y="55" fill="#1f3a68" font-size="11">curl・Python</text>
+          <rect x="296" y="14" width="110" height="54" rx="8" fill="#1f3a68"/><text x="351" y="37" fill="#fff">コントローラー</text><text x="351" y="55" fill="#fff" font-size="11">機器（RESTCONF）</text>
+          <line x1="116" y1="32" x2="290" y2="32" stroke="#1f3a68" stroke-width="2" marker-end="url(#a0)"/>
+          <text x="204" y="24" fill="#1f3a68" font-size="11">要求：メソッド・URI・ヘッダー・ボディ</text>
+          <line x1="294" y1="54" x2="120" y2="54" stroke="#5b80bf" stroke-width="2" marker-end="url(#a0)"/>
+          <text x="204" y="72" fill="#5b80bf" font-size="11">応答：ステータスコード・ボディ</text>
+          <rect x="60" y="92" width="290" height="96" rx="8" fill="#fff" stroke="#5b80bf"/>
+          <text x="205" y="114" fill="#1f3a68" font-weight="700">ボディの中身は JSON（または XML）</text>
+          <text x="205" y="138" fill="#1f3a68" font-family="monospace" font-size="12">{"hostname": "SW1",</text>
+          <text x="205" y="158" fill="#1f3a68" font-family="monospace" font-size="12"> "vlans": [10, 20]}</text>
+          <text x="205" y="180" fill="#5b80bf" font-size="11">構成管理ツールも、この API や SSH で機器を変える</text>
         </g>
       </svg>
-      <div class="point"><b>芯：</b>REST API は <b>HTTP</b> の上で「どのリソースに（URI）・何をするか（メソッド）」を送り、<b>ステータスコード</b>と <b>JSON</b> で答えが返る。</div>
+      <div class="point"><b>芯：</b>REST API は <b>HTTP</b> の上で「どのリソースに（URI）・何をするか（メソッド）」を送り、<b>ステータスコード</b>と <b>JSON</b> で答えが返る。構成管理ツールは、望む状態を<b>ファイル</b>に書いて何度でも同じ状態にそろえる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（6.5 Describe characteristics of REST-based APIs (authentication types, CRUD, HTTP verbs, and data encoding)／6.6 Recognize the capabilities of configuration management mechanisms such as Ansible and Terraform／6.7 Recognize components of JSON-encoded data）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
   <h1>REST API のしくみ</h1>
-  <p>HTTP の要求と応答で、リソースを読み書きする。</p>
+  <p>HTTP の要求と応答で、リソースを読み書きする。REST はその「作り方の決まり」。</p>
   <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>6.5</span></div>
 </section>
 
 <section class="slide">
-  <h1>要求と応答の部品</h1>
+  <h1>API とは：人の窓口と、プログラムの窓口</h1>
   <div class="cols">
     <div>
-      <div class="cap">要求（クライアント → サーバー）</div>
-<pre class="cli small">GET /restconf/data/Cisco-IOS-XE-native:native/hostname HTTP/1.1
-Host: 10.1.1.1
-Accept: application/yang-data+json
-Authorization: Basic YWRtaW46…</pre>
-      <div class="cap">応答（サーバー → クライアント）</div>
-<pre class="cli small">HTTP/1.1 200 OK
-Content-Type: application/yang-data+json
-
-{"Cisco-IOS-XE-native:hostname": "SW1"}</pre>
-      <div class="mini">RESTCONF での例。Cisco の資料の要求と応答をもとに Claude が組み直した。</div>
+      <svg width="411" height="230" viewBox="0 0 411 230">
+        <defs><marker id="a1a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="120" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="64" y="35" fill="#1f3a68">人（CLI・GUI）</text>
+          <rect x="4" y="70" width="120" height="40" rx="6" fill="#1f3a68"/><text x="64" y="95" fill="#fff">プログラム</text>
+          <rect x="150" y="10" width="110" height="100" rx="8" fill="#5b80bf"/><text x="205" y="55" fill="#fff" font-weight="700">Catalyst</text><text x="205" y="73" fill="#fff" font-weight="700">Center</text>
+          <line x1="126" y1="30" x2="146" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1a)"/>
+          <line x1="126" y1="90" x2="146" y2="90" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1a)"/>
+          <text x="205" y="128" fill="#1f3a68" font-size="11">ノースバウンド API（REST）</text>
+          <line x1="205" y1="134" x2="205" y2="158" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1a)"/>
+          <text x="300" y="150" fill="#1f3a68" font-size="11" text-anchor="start">サウスバウンド</text>
+          <rect x="120" y="164" width="60" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="150" y="184" fill="#1f3a68">SW1</text>
+          <rect x="190" y="164" width="60" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="220" y="184" fill="#1f3a68">SW2</text>
+          <rect x="260" y="164" width="60" height="30" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="290" y="184" fill="#1f3a68">R1</text>
+          <rect x="300" y="60" width="104" height="50" rx="6" fill="#fde9d9" stroke="#b25000"/><text x="352" y="81" fill="#b25000">機器に直接</text><text x="352" y="99" fill="#b25000" font-size="11">RESTCONF・NETCONF</text>
+          <text x="205" y="218" fill="#1f3a68" font-size="11">同じ「VLAN を足す」を、画面でもスクリプトでもできる</text>
+        </g>
+      </svg>
     </div>
     <div>
-      <table class="mx">
-        <tr><th style="width:28%">部品</th><th>中身</th></tr>
-        <tr><td class="t">メソッド</td><td style="text-align:left">何をしたいか（<b>GET</b>・POST・PUT・PATCH・DELETE）</td></tr>
-        <tr><td class="t">URI</td><td style="text-align:left">どのリソースに（<b>エンドポイント</b>）</td></tr>
-        <tr><td class="t">ヘッダー</td><td style="text-align:left">付け足す情報。<b>Accept</b>＝ほしい形式、<b>Content-Type</b>＝ボディの形式、<b>Authorization</b>＝認証</td></tr>
-        <tr><td class="t">ボディ</td><td style="text-align:left">送る・返るデータ（<b>JSON</b>・XML）</td></tr>
-        <tr><td class="t">ステータスコード</td><td style="text-align:left">結果（200・201・401・404 など）</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:22%"></th><th>CLI・GUI</th><th>API</th></tr>
+        <tr><td class="t">使う人</td><td>人が読んで打つ</td><td><b>プログラム</b>が呼ぶ</td></tr>
+        <tr><td class="t">答えの形</td><td>人向けの文字・画面（形がそろっていない）</td><td><b>決まった形</b>のデータ（JSON・XML）</td></tr>
+        <tr><td class="t">100 台に同じ変更</td><td>100 回打つ。打ち間違いが出る</td><td>ループで回す。同じ結果になる</td></tr>
+        <tr><td class="t">結果を確かめる</td><td>show を目で読む</td><td>値を取り出して<b>比べる</b>（自動の確認）</td></tr>
       </table>
-      <div class="point"><b>ステートレス：</b>サーバーは前の要求を覚えない。だから<b>要求ごとに</b>認証の情報（トークンなど）を付ける。Cisco は RESTCONF を「HTTPS を使うステートレスなプロトコル」と説明している。</div>
+      <div class="point"><b>API（Application Programming Interface）：</b>プログラムどうしの<b>決まった窓口</b>。「どんな要求を送ると、どんな答えが返るか」が決めてある。REST API はそれを <b>HTTP</b> で作ったもの。</div>
+      <div class="point warn"><b>落とし穴：</b>show の出力を文字として切り出す（スクリーンスクレイピング）のは、OS の版で形が変わると壊れる。API は<b>データの形（モデル）</b>で返るので壊れにくい。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/179/b_179_programmability_cg/m_179_prog_restconf.html">Cisco IOS XE 17.9 Programmability CG「RESTCONF Protocol」</a>（The HTTPS-based RESTCONF protocol (RFC 8040), is a stateless protocol that uses secure HTTP methods／GET /restconf HTTP/1.1 … Accept: application/yang-data+json … HTTP/1.1 200 OK … Content-Type: application/yang-data+json）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110</a>（HTTP Semantics）</div>
 </section>
 
 <section class="slide">
-  <h1>URI の読み方と RESTCONF</h1>
-  <div class="cap">URI を分けて読む（Cisco の資料の例）</div>
-  <svg width="856" height="110" viewBox="0 0 856 110">
+  <h1>REST の 6 つの制約（Fielding の論文）</h1>
+  <div class="cols w37">
+    <div>
+      <svg width="320" height="300" viewBox="0 0 320 300">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="4" width="312" height="292" rx="10" fill="#f6f8fb" stroke="#c9daf2"/>
+          <text x="160" y="24" fill="#1f3a68" font-weight="700">REST ＝ 制約を足していった形</text>
+          <rect x="16" y="36" width="140" height="44" rx="6" fill="#1f3a68"/><text x="86" y="55" fill="#fff" font-weight="700">① クライアント</text><text x="86" y="71" fill="#fff">・サーバー</text>
+          <rect x="164" y="36" width="140" height="44" rx="6" fill="#1f3a68"/><text x="234" y="55" fill="#fff" font-weight="700">② ステートレス</text><text x="234" y="71" fill="#fff" font-size="11">要求に全部入れる</text>
+          <rect x="16" y="90" width="140" height="44" rx="6" fill="#2f5596"/><text x="86" y="109" fill="#fff" font-weight="700">③ キャッシュ</text><text x="86" y="125" fill="#fff" font-size="11">使い回せるか印を付ける</text>
+          <rect x="164" y="90" width="140" height="44" rx="6" fill="#b25000"/><text x="234" y="109" fill="#fff" font-weight="700">④ 統一インタフェース</text><text x="234" y="125" fill="#fff" font-size="11">REST のいちばんの特徴</text>
+          <rect x="16" y="144" width="140" height="44" rx="6" fill="#5b80bf"/><text x="86" y="163" fill="#fff" font-weight="700">⑤ 階層化システム</text><text x="86" y="179" fill="#fff" font-size="11">間にプロキシなど</text>
+          <rect x="164" y="144" width="140" height="44" rx="6" fill="#c9daf2"/><text x="234" y="163" fill="#1f3a68" font-weight="700">⑥ コードオンデマンド</text><text x="234" y="179" fill="#1f3a68" font-size="11">任意（なくてよい）</text>
+          <rect x="16" y="202" width="288" height="84" rx="6" fill="#fff" stroke="#5b80bf"/>
+          <text x="160" y="222" fill="#1f3a68" font-weight="700">ネットワークの API で効くところ</text>
+          <text x="160" y="242" fill="#1f3a68" font-size="11.5">② → 毎回トークンを付ける</text>
+          <text x="160" y="260" fill="#1f3a68" font-size="11.5">④ → URI ＋ 決まったメソッド ＋ JSON</text>
+          <text x="160" y="278" fill="#1f3a68" font-size="11.5">⑤ → 間にロードバランサーを置ける</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:24%">制約</th><th class="l">中身</th><th class="l" style="width:30%">得られること</th></tr>
+        <tr><td class="t">クライアント・サーバー</td><td class="l">画面（使う側）とデータ（置く側）の仕事を分ける</td><td class="l">別々に作り替えられる</td></tr>
+        <tr><td class="t">ステートレス</td><td class="l">要求ごとに、わかるのに<b>必要な情報を全部</b>入れる。サーバーに前の話を覚えさせない</td><td class="l">サーバーを増やしやすい。代わりに毎回同じ情報を送る</td></tr>
+        <tr><td class="t">キャッシュ</td><td class="l">応答に「使い回してよいか」の<b>印</b>を付ける</td><td class="l">やり取りが減る</td></tr>
+        <tr><td class="t">統一インタフェース</td><td class="l">どのリソースにも<b>同じ形の窓口</b>（下のページ）</td><td class="l">しくみが単純になる</td></tr>
+        <tr><td class="t">階層化システム</td><td class="l">各部品は<b>すぐ隣の層</b>しか見えない</td><td class="l">プロキシ・ゲートウェイ・FW を間に置ける</td></tr>
+        <tr><td class="t">コードオンデマンド</td><td class="l">サーバーからスクリプトを送って動かせる。<b>任意</b>の制約</td><td class="l">クライアントを後から広げられる</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>「REST はステートフル」は誤り。<b>ステートレス</b>。だから Catalyst Center の API でも<b>毎回</b> X-Auth-Token を付ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>統一インタフェース：リソース・表現・自己記述</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:34%">4 つの決まり</th><th class="l">REST API での姿</th></tr>
+        <tr><td class="t">リソースを識別する</td><td class="l">操作の相手（機器・インタフェース・VLAN）を <b>URI</b> で名指しする</td></tr>
+        <tr><td class="t">表現でリソースを操作する</td><td class="l">リソースそのものでなく、その<b>表現</b>（JSON・XML の文書）をやり取りする</td></tr>
+        <tr><td class="t">自己記述的なメッセージ</td><td class="l">メッセージだけで意味がわかる：<b>標準のメソッド</b>＋<b>メディアタイプ</b>（Content-Type）</td></tr>
+        <tr><td class="t">ハイパーメディア（HATEOAS）</td><td class="l">応答の中のリンクで次の操作へ進む。RESTCONF の入口探し（/.well-known/host-meta）もこの考え</td></tr>
+      </table>
+      <div class="point"><b>リソースと表現：</b>同じ「SW1 のホスト名」でも、JSON でも XML でも返せる。どちらで返すかは <b>Accept</b> で頼み、何で返したかは <b>Content-Type</b> で示す。</div>
+    </div>
+    <div>
+      <svg width="411" height="250" viewBox="0 0 411 250">
+        <g font-size="12" text-anchor="middle">
+          <ellipse cx="205" cy="48" rx="110" ry="36" fill="#1f3a68"/>
+          <text x="205" y="44" fill="#fff" font-weight="700">リソース</text>
+          <text x="205" y="62" fill="#fff" font-size="11">SW1 のホスト名（中身は機器の中）</text>
+          <line x1="150" y1="82" x2="100" y2="120" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="260" y1="82" x2="310" y2="120" stroke="#5b80bf" stroke-width="2"/>
+          <rect x="6" y="122" width="190" height="66" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="101" y="142" fill="#1f3a68" font-weight="700">JSON の表現</text>
+          <text x="101" y="164" fill="#1f3a68" font-family="monospace" font-size="10.5">{"…:hostname": "SW1"}</text>
+          <text x="101" y="181" fill="#5b80bf" font-size="10.5">yang-data+json</text>
+          <rect x="214" y="122" width="190" height="66" rx="6" fill="#fde9d9" stroke="#b25000"/>
+          <text x="309" y="142" fill="#b25000" font-weight="700">XML の表現</text>
+          <text x="309" y="164" fill="#b25000" font-family="monospace" font-size="10.5">&lt;hostname&gt;SW1&lt;/hostname&gt;</text>
+          <text x="309" y="181" fill="#b25000" font-size="10.5">yang-data+xml</text>
+          <rect x="6" y="204" width="398" height="40" rx="6" fill="#fff" stroke="#c9daf2"/>
+          <text x="205" y="222" fill="#1f3a68" font-size="11.5">URI は 1 つ。表現は Accept で選ぶ</text>
+          <text x="205" y="238" fill="#1f3a68" font-size="11">/restconf/data/Cisco-IOS-XE-native:native/hostname</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>HTTP のメッセージの形（RFC 9112）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="330" viewBox="0 0 470 330">
+        <g font-size="12">
+          <text x="4" y="14" fill="#1f3a68" font-weight="700">要求（リクエスト）</text>
+          <rect x="4" y="20" width="74" height="26" fill="#1f3a68"/><text x="41" y="38" fill="#fff" text-anchor="middle">メソッド</text>
+          <rect x="82" y="20" width="250" height="26" fill="#5b80bf"/><text x="207" y="38" fill="#fff" text-anchor="middle">リクエストターゲット（URI のパス＋クエリ）</text>
+          <rect x="336" y="20" width="130" height="26" fill="#2f5596"/><text x="401" y="38" fill="#fff" text-anchor="middle">HTTP の版</text>
+          <text x="4" y="62" fill="#1f3a68" font-family="monospace" font-size="11">PUT /restconf/data/…/hostname HTTP/1.1</text>
+          <rect x="4" y="70" width="462" height="52" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="12" y="86" fill="#1f3a68" font-family="monospace" font-size="11">Host: 10.1.1.1</text>
+          <text x="12" y="101" fill="#1f3a68" font-family="monospace" font-size="11">Content-Type: application/yang-data+json</text>
+          <text x="12" y="115" fill="#1f3a68" font-family="monospace" font-size="11">Authorization: Basic YWRtaW46…</text>
+          <text x="462" y="88" fill="#5b80bf" text-anchor="end" font-size="11">ヘッダー（名前: 値）</text>
+          <rect x="4" y="124" width="462" height="16" fill="#fde9d9" stroke="#b25000"/><text x="235" y="136" fill="#b25000" text-anchor="middle" font-size="11">空行（CRLF）＝ここでヘッダーが終わる</text>
+          <rect x="4" y="142" width="462" height="26" fill="#fff" stroke="#5b80bf"/><text x="12" y="160" fill="#1f3a68" font-family="monospace" font-size="11">{"Cisco-IOS-XE-native:hostname": "SW9"}</text><text x="462" y="160" fill="#5b80bf" text-anchor="end" font-size="11">ボディ</text>
+          <text x="4" y="198" fill="#1f3a68" font-weight="700">応答（レスポンス）</text>
+          <rect x="4" y="204" width="110" height="26" fill="#2f5596"/><text x="59" y="222" fill="#fff" text-anchor="middle">HTTP の版</text>
+          <rect x="118" y="204" width="130" height="26" fill="#b25000"/><text x="183" y="222" fill="#fff" text-anchor="middle">ステータスコード</text>
+          <rect x="252" y="204" width="214" height="26" fill="#5b80bf"/><text x="359" y="222" fill="#fff" text-anchor="middle">理由の言葉（なくてよい）</text>
+          <text x="4" y="246" fill="#1f3a68" font-family="monospace" font-size="11">HTTP/1.1 204 No Content</text>
+          <rect x="4" y="254" width="462" height="22" fill="#eef2f8" stroke="#5b80bf"/><text x="12" y="270" fill="#1f3a68" font-family="monospace" font-size="11">Date: …　Server: …</text>
+          <rect x="4" y="278" width="462" height="16" fill="#fde9d9" stroke="#b25000"/><text x="235" y="290" fill="#b25000" text-anchor="middle" font-size="11">空行</text>
+          <text x="235" y="314" fill="#1f3a68" text-anchor="middle" font-size="11.5">204 なのでボディはない（GET なら 200 と JSON が来る）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">RFC 9112 の決まり</div>
+<pre class="cli small">HTTP-message = start-line CRLF
+               *( field-line CRLF )
+               CRLF
+               [ message-body ]
+start-line   = request-line / status-line
+request-line = method SP request-target
+               SP HTTP-version
+status-line  = HTTP-version SP status-code
+               SP [ reason-phrase ]</pre>
+      <div class="point"><b>読み方：</b>1 行目（スタートライン）だけで、要求か応答かがわかる。そのあとヘッダーが続き、<b>空行</b>のあとがボディ。ボディは<b>なくてもよい</b>（GET の要求・204 の応答）。</div>
+      <div class="point warn"><b>落とし穴：</b>ステータスコードは<b>応答</b>の 1 行目にだけある。要求にはない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>要求と応答の部品：RESTCONF の例で読む</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">要求（クライアント → サーバー）</div>
+<pre class="cli small"><b>GET</b> <span class="hl">/restconf/data/Cisco-IOS-XE-native:native/hostname</span> HTTP/1.1
+Host: 10.1.1.1
+<b>Accept:</b> application/yang-data+json
+<b>Authorization:</b> Basic YWRtaW46…</pre>
+      <div class="cap" style="margin-top:8px">応答（サーバー → クライアント）</div>
+<pre class="cli small">HTTP/1.1 <span class="hl">200 OK</span>
+<b>Content-Type:</b> application/yang-data+json
+
+{"Cisco-IOS-XE-native:hostname": "SW1"}</pre>
+      <div class="mini">RESTCONF の要求と応答の形を、Cisco の資料に合わせて組み直した例。</div>
+      <div class="point"><b>どちらも同じ形：</b>1 行目 → ヘッダー → 空行 → ボディ。要求の 1 行目は<b>メソッドと URI</b>、応答の 1 行目は<b>ステータスコード</b>。</div>
+      <div class="point warn"><b>落とし穴：</b>Basic の YWRtaW46… は Base64 で、だれでも元に戻せる。RESTCONF が <b>HTTPS</b> を使うのはこのため。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:28%">部品</th><th class="l">中身</th></tr>
+        <tr><td class="t">メソッド</td><td class="l">何をしたいか（<b>GET</b>・POST・PUT・PATCH・DELETE）。<b>HTTP の動詞</b>ともいう</td></tr>
+        <tr><td class="t">URI</td><td class="l">どのリソースに（<b>エンドポイント</b>）</td></tr>
+        <tr><td class="t">ヘッダー</td><td class="l">付け足す情報。<b>Accept</b>＝ほしい形式、<b>Content-Type</b>＝ボディの形式、<b>Authorization</b>＝認証</td></tr>
+        <tr><td class="t">ボディ</td><td class="l">送る・返るデータ（<b>JSON</b>・XML）。ペイロードとも呼ぶ</td></tr>
+        <tr><td class="t">ステータスコード</td><td class="l">結果（200・201・204・401・404 など）</td></tr>
+      </table>
+      <div class="point"><b>ステートレス：</b>サーバーは前の要求を覚えない。だから<b>要求ごとに</b>認証の情報を付ける。Cisco は RESTCONF を「HTTPS を使うステートレスなプロトコル」と説明している。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>URI の読み方（RFC 3986）</h1>
+  <div class="cap">RFC 3986 の 5 つの部品を、RESTCONF の URI に当てる</div>
+  <svg width="856" height="120" viewBox="0 0 856 120">
     <g font-size="12" text-anchor="middle">
       <rect x="4" y="10" width="70" height="34" rx="4" fill="#1f3a68"/><text x="39" y="32" fill="#fff" font-family="monospace">https://</text>
       <rect x="76" y="10" width="90" height="34" rx="4" fill="#5b80bf"/><text x="121" y="32" fill="#fff" font-family="monospace">10.1.1.1</text>
       <rect x="168" y="10" width="140" height="34" rx="4" fill="#b25000"/><text x="238" y="32" fill="#fff" font-family="monospace">/restconf/data</text>
       <rect x="310" y="10" width="440" height="34" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="530" y="32" fill="#1f3a68" font-family="monospace">/Cisco-IOS-XE-native:native/interface</text>
       <rect x="752" y="10" width="100" height="34" rx="4" fill="#fde9d9" stroke="#b25000"/><text x="802" y="32" fill="#b25000" font-family="monospace">?depth=1</text>
-      <text x="39" y="64" fill="#1f3a68">方式</text><text x="39" y="80" fill="#1f3a68" font-size="10.5">HTTPS</text>
-      <text x="121" y="64" fill="#1f3a68">ホスト</text><text x="121" y="80" fill="#1f3a68" font-size="10.5">機器のアドレス</text>
-      <text x="238" y="64" fill="#1f3a68">RESTCONF の入口</text><text x="238" y="80" fill="#1f3a68" font-size="10.5">データの置き場</text>
-      <text x="530" y="64" fill="#1f3a68">リソース（YANG モデルの中の場所）</text><text x="530" y="80" fill="#1f3a68" font-size="10.5">ここではインタフェースの設定</text>
-      <text x="802" y="64" fill="#1f3a68">クエリ</text><text x="802" y="80" fill="#1f3a68" font-size="10.5">取り出す条件</text>
+      <text x="39" y="64" fill="#1f3a68" font-weight="700">スキーム</text><text x="39" y="82" fill="#1f3a68" font-size="11">HTTPS</text>
+      <text x="121" y="64" fill="#1f3a68" font-weight="700">オーソリティ</text><text x="121" y="82" fill="#1f3a68" font-size="11">ホスト（:ポート）</text>
+      <text x="238" y="64" fill="#1f3a68" font-weight="700">パス（入口）</text><text x="238" y="82" fill="#1f3a68" font-size="11">RESTCONF のデータ</text>
+      <text x="530" y="64" fill="#1f3a68" font-weight="700">パス（リソース）</text><text x="530" y="82" fill="#1f3a68" font-size="11">YANG モデル名:いちばん上の箱 / その下</text>
+      <text x="802" y="64" fill="#1f3a68" font-weight="700">クエリ</text><text x="802" y="82" fill="#1f3a68" font-size="11">取り出す条件</text>
+      <text x="428" y="110" fill="#5b80bf" font-size="11.5">RFC 3986 の例：foo://example.com:8042/over/there?name=ferret#nose ＝ scheme・authority・path・query・fragment</text>
     </g>
   </svg>
-  <div class="cols" style="margin-top:6px">
+  <div class="cols" style="margin-top:4px">
     <div>
-      <table class="mx">
-        <tr><th style="width:36%">RESTCONF の要点</th><th>中身</th></tr>
-        <tr><td class="t">何か</td><td style="text-align:left">HTTPS で、YANG で決めたデータ（設定・状態）を <b>CRUD</b> する（RFC 8040）</td></tr>
-        <tr><td class="t">データの形式</td><td style="text-align:left"><b>application/yang-data+json</b> か <b>+xml</b></td></tr>
-        <tr><td class="t">NETCONF との違い</td><td style="text-align:left">NETCONF は SSH の上で XML。データの考え方は同じ</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:40%">URI の例</th><th class="l">意味</th></tr>
+        <tr><td class="t">…/interface/GigabitEthernet=0%2F0%2F2</td><td class="l"><b>=</b> のあとは<b>キー</b>（どの 1 つか）。<b>/</b> は <b>%2F</b> に置き換える</td></tr>
+        <tr><td class="t">…?fields=name</td><td class="l">name だけ返す</td></tr>
+        <tr><td class="t">…?depth=1</td><td class="l">深さ 1 段だけ返す</td></tr>
+        <tr><td class="t">/dna/intent/api/v1/network-device</td><td class="l">Catalyst Center の機器の一覧（v1＝API の版）</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">IOS XE で有効にする（AAA の設定も要る）</div>
-<pre class="cli small">Device(config)# restconf
-Device(config)# ip http secure-server</pre>
-      <div class="point warn"><b>落とし穴：</b>RESTCONF は <b>HTTPS</b> を使う。SSH の設定や SNMP の設定では使えるようにならない。</div>
+      <div class="point"><b>エンドポイント：</b>API で呼ぶ URI のこと。<b>ベース URL</b>（https://ホスト）＋<b>パス</b>で作る。</div>
+      <div class="point warn"><b>落とし穴：</b>インタフェース名の「0/0/2」の <b>/</b> をそのまま書くと、パスの区切りと読まれて <b>404</b> になる。<b>%2F</b> にする（パーセントエンコーディング）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/179/b_179_programmability_cg/m_179_prog_restconf.html">Cisco IOS XE 17.9 Programmability CG「RESTCONF Protocol」</a>（depth=1 - https://10.85.116.59/restconf/data/Cisco-IOS-XE-native:native/interface/GigabitEthernet?depth=1／provide CREATE, READ, UPDATE, and DELETE (CRUD) operations on a conceptual datastore containing YANG-defined data, which is compatible with a server that implements NETCONF datastores／Application/YANG-Data+XML OR Application/YANG-Data+JSON／Enabling Cisco IOS HTTP Services for RESTCONF: restconf, ip http secure-server／NETCONF and RESTCONF connections must be authenticated using AAA）。URI のアドレスは Claude が変えた</div>
+</section>
+
+<section class="slide">
+  <h1>よく使うヘッダー</h1>
+  <table class="mx f12">
+    <tr><th style="width:20%">ヘッダー</th><th style="width:10%">向き</th><th class="l">意味</th><th class="l" style="width:32%">例</th></tr>
+    <tr><td class="t">Host</td><td>要求</td><td class="l">相手のホスト名（とポート）。1 台に複数のサイトがあっても分けられる</td><td class="l mono12">Host: 10.1.1.1</td></tr>
+    <tr><td class="t">Accept</td><td>要求</td><td class="l">応答で<b>ほしい</b>メディアタイプ</td><td class="l mono12">Accept: application/yang-data+json</td></tr>
+    <tr><td class="t">Content-Type</td><td>両方</td><td class="l">ボディが<b>何の形式か</b>（メディアタイプ）</td><td class="l mono12">Content-Type: application/json</td></tr>
+    <tr><td class="t">Content-Length</td><td>両方</td><td class="l">ボディの長さ（バイト）</td><td class="l mono12">Content-Length: 42</td></tr>
+    <tr><td class="t">Authorization</td><td>要求</td><td class="l">自分を証明する情報（<b>認証</b>）。ふつう 401 を受けたあとに付ける</td><td class="l mono12">Authorization: Bearer mF_9.B5f-4.1JqM</td></tr>
+    <tr><td class="t">WWW-Authenticate</td><td>応答</td><td class="l">401 と一緒に「この方式で認証して」と知らせる</td><td class="l mono12">WWW-Authenticate: Basic realm="…"</td></tr>
+    <tr><td class="t">Location</td><td>応答</td><td class="l">201 のとき、<b>新しくできたリソースの URI</b></td><td class="l mono12">Location: /restconf/data/…</td></tr>
+    <tr><td class="t">Allow</td><td>応答</td><td class="l">そのリソースで使えるメソッド（405 や OPTIONS の答え）</td><td class="l mono12">Allow: GET, PUT, PATCH, DELETE</td></tr>
+    <tr><td class="t">X-Auth-Token</td><td>要求</td><td class="l">Catalyst Center 独自。トークンを入れる</td><td class="l mono12">X-Auth-Token: eyJ0eXAi…</td></tr>
+  </table>
+  <div class="cols" style="margin-top:6px">
+    <div class="point"><b>Accept と Content-Type：</b>Accept は「<b>こう返して</b>」、Content-Type は「<b>これはこの形</b>」。要求にボディがあるときは Content-Type を付ける。</div>
+    <div class="point warn"><b>落とし穴：</b>Authorization ヘッダーは名前に反して<b>認証</b>（だれか）の情報を運ぶ。権限が足りないときの答えは 403。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：この HTTP のやり取りを読む</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small"><b>POST</b> /restconf/data/Cisco-IOS-XE-native:native/logging/monitor HTTP/1.1
+Host: 10.1.1.1
+Content-Type: application/yang-data+json
+Accept: application/yang-data+json
+Authorization: Basic YWRtaW46Q2lzY28xMjM=
+
+{"Cisco-IOS-XE-native:severity": "alerts"}</pre>
+<pre class="cli small" style="margin-top:6px">HTTP/1.1 <b>201 Created</b>
+Location: https://10.1.1.1/restconf/data/…/logging/monitor/severity</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>(1) 何をしようとしているか (2) ボディの形式 (3) 認証の方式 (4) 結果 (5) 同じ要求をもう一度送ると？</div>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>1 行目のメソッドとパス → <b>POST</b> で logging monitor の下に<b>作る</b>（Create）</li>
+        <li>Content-Type → ボディは <b>JSON</b>（yang-data+json）</li>
+        <li>Authorization の頭 → <b>Basic</b>（ユーザー名:パスワードの Base64）</li>
+        <li>応答の 1 行目 → <b>201</b>＝新しくできた。場所は <b>Location</b></li>
+        <li>POST はべき等でない。RESTCONF では、もうあるものへの POST は <b>409 Conflict</b></li>
+      </ol>
+    </div>
+  </div>
+  <div class="point"><b>答え：</b>(1) 作成 (2) JSON (3) Basic (4) 成功して作られた (5) 409 で失敗する。値を直したいなら PUT か PATCH。</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>CRUD・HTTP の動詞・認証</h1>
-  <p>何をするかはメソッドで、結果はステータスコードで、誰かは認証で伝える。</p>
+  <h1>CRUD・HTTP の動詞・ステータスコード</h1>
+  <p>何をするかはメソッドで、結果はステータスコードで伝える。送り直してよいかは「べき等」で決まる。</p>
   <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>6.5</span></div>
 </section>
 
@@ -253,225 +482,1587 @@ Device(config)# ip http secure-server</pre>
         <tr><td class="t">Update</td><td><b>PUT</b>（置き換え）<br><b>PATCH</b>（一部）</td><td>×</td><td>PUT ○<br>PATCH 決まりなし</td></tr>
         <tr><td class="t">Delete</td><td><b>DELETE</b></td><td>×</td><td>○</td></tr>
       </table>
-      <div class="mini">RESTCONF の表：GET＝Read、PATCH＝Update、PUT＝Create or Replace、POST＝Create、DELETE＝消す。</div>
+      <div class="cap" style="margin-top:10px">RESTCONF（IOS XE）での使い方</div>
+      <table class="mx f12">
+        <tr><td class="t">GET</td><td class="l">データ・状態を読む</td></tr>
+        <tr><td class="t">POST</td><td class="l">作る（Create）・操作（RPC）を呼ぶ</td></tr>
+        <tr><td class="t">PUT</td><td class="l">作る、または置き換える（Create or Replace）</td></tr>
+        <tr><td class="t">PATCH</td><td class="l">一部を変える（Update）</td></tr>
+        <tr><td class="t">DELETE</td><td class="l">消す</td></tr>
+      </table>
     </div>
     <div>
+      <div class="point"><b>CRUD：</b>データに対する 4 つの基本操作。<b>C</b>reate（作る）・<b>R</b>ead（読む）・<b>U</b>pdate（変える）・<b>D</b>elete（消す）。</div>
       <div class="point"><b>安全（safe）：</b>サーバーの状態を変えない。<b>GET</b>・HEAD・OPTIONS・TRACE。</div>
-      <div class="point"><b>べき等（idempotent）：</b>同じ要求を何回送っても、1回と同じ結果。<b>PUT・DELETE</b>と安全なメソッド。</div>
-      <div class="point warn"><b>落とし穴：</b><b>POST はべき等ではない</b>。同じ POST を2回送ると、2つ作られることがある。送り直しで安心なのは PUT・DELETE。</div>
-      <svg width="400" height="80" viewBox="0 0 400 80">
-        <g font-size="11" text-anchor="middle">
-          <rect x="4" y="8" width="190" height="64" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="99" y="30" fill="#1f3a68" font-weight="700">DELETE を2回</text><text x="99" y="50" fill="#1f3a68" font-size="10.5">消えた状態は同じ（べき等）</text>
-          <rect x="206" y="8" width="190" height="64" rx="8" fill="#fde9d9" stroke="#b25000"/><text x="301" y="30" fill="#b25000" font-weight="700">POST を2回</text><text x="301" y="50" fill="#b25000" font-size="10.5">2つできることがある</text>
+      <div class="point"><b>べき等（idempotent）：</b>同じ要求を何回送っても、1 回と同じ結果。<b>PUT・DELETE</b>と安全なメソッド。</div>
+      <div class="point warn"><b>落とし穴：</b><b>POST はべき等ではない</b>。同じ POST を 2 回送ると、2 つ作られる（または 2 回目が 409 になる）。</div>
+      <svg width="411" height="80" viewBox="0 0 411 80">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="8" width="196" height="64" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="102" y="32" fill="#1f3a68" font-weight="700">DELETE を 2 回</text><text x="102" y="54" fill="#1f3a68" font-size="11.5">消えた状態は同じ（べき等）</text>
+          <rect x="210" y="8" width="196" height="64" rx="8" fill="#fde9d9" stroke="#b25000"/><text x="308" y="32" fill="#b25000" font-weight="700">POST を 2 回</text><text x="308" y="54" fill="#b25000" font-size="11.5">2 つできることがある</text>
         </g>
       </svg>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110</a> 9.2.1・9.2.2（the GET, HEAD, OPTIONS, and TRACE methods are defined to be safe／PUT, DELETE, and safe request methods are idempotent）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5789">RFC 5789</a>（PATCH）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/179/b_179_programmability_cg/m_179_prog_restconf.html">Cisco IOS XE 17.9 Programmability CG「RESTCONF Protocol」</a>（GET Read／PATCH Update／PUT Create or Replace／POST Create or Operations／DELETE Deletes the targeted resource）</div>
+</section>
+
+<section class="slide">
+  <h1>メソッドを 1 つずつ（RFC 9110）</h1>
+  <table class="mx f12">
+    <tr><th style="width:11%">メソッド</th><th class="l">何を頼むか</th><th style="width:11%">要求のボディ</th><th style="width:7%">安全</th><th style="width:8%">べき等</th><th class="l" style="width:26%">ネットワークの API での例</th></tr>
+    <tr><td class="t">GET</td><td class="l">リソースの今の表現を<b>送って</b>もらう</td><td>ふつう なし</td><td>○</td><td>○</td><td class="l">機器の一覧・インタフェースの状態を読む</td></tr>
+    <tr><td class="t">HEAD</td><td class="l">GET と同じだが、応答に<b>ボディを付けない</b>（ヘッダーだけ）</td><td>なし</td><td>○</td><td>○</td><td class="l">あるかどうか、大きさだけ確かめる</td></tr>
+    <tr><td class="t">POST</td><td class="l">送った表現を、リソースの決まりで<b>処理</b>してもらう</td><td>あり</td><td>×</td><td>×</td><td class="l">新しい VLAN を作る・トークンをもらう</td></tr>
+    <tr><td class="t">PUT</td><td class="l">送った表現で<b>作る・まるごと置き換える</b></td><td>あり</td><td>×</td><td>○</td><td class="l">ホスト名をこの値にそろえる</td></tr>
+    <tr><td class="t">PATCH</td><td class="l">送った<b>変更の組</b>を当てる（RFC 5789）</td><td>あり</td><td>×</td><td>決まりなし</td><td class="l">説明（description）だけ変える</td></tr>
+    <tr><td class="t">DELETE</td><td class="l">リソースを<b>消す</b></td><td>ふつう なし</td><td>×</td><td>○</td><td class="l">ループバックを消す</td></tr>
+    <tr><td class="t">OPTIONS</td><td class="l">そのリソースで<b>使えること</b>（メソッドなど）を聞く</td><td>なし</td><td>○</td><td>○</td><td class="l">RESTCONF で、使えるメソッドを聞く</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>覚え方：</b>読むだけ＝<b>GET</b>（安全）。決まった場所に置く＝<b>PUT</b>（何度でも同じ）。相手に任せて足す＝<b>POST</b>（毎回増える）。</div>
+    <div class="point warn"><b>落とし穴：</b>「Update＝PUT だけ」ではない。一部の更新は <b>PATCH</b>。また Catalyst Center でトークンをもらうのは GET でなく <b>POST</b>。</div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>PUT と PATCH の違い</h1>
   <div class="cols">
     <div>
-      <svg width="400" height="270" viewBox="0 0 400 270">
+      <svg width="411" height="260" viewBox="0 0 411 260">
         <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-        <g font-size="11" text-anchor="middle">
-          <text x="200" y="14" fill="#1f3a68" font-weight="700">今のインタフェースの設定</text>
-          <rect x="110" y="22" width="180" height="56" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
-          <text x="200" y="40" fill="#1f3a68" font-family="monospace" font-size="10.5">description: "to-R1"</text>
-          <text x="200" y="56" fill="#1f3a68" font-family="monospace" font-size="10.5">mtu: 1500</text>
-          <text x="200" y="72" fill="#1f3a68" font-family="monospace" font-size="10.5">ip: 10.1.1.1</text>
-          <text x="200" y="104" fill="#b25000">送るもの：description: "to-R2" だけ</text>
-          <line x1="150" y1="112" x2="100" y2="148" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
-          <line x1="250" y1="112" x2="300" y2="148" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
-          <text x="100" y="166" fill="#1f3a68" font-weight="700">PATCH（一部を変える）</text>
-          <rect x="10" y="174" width="180" height="56" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
-          <text x="100" y="192" fill="#b25000" font-family="monospace" font-size="10.5">description: "to-R2"</text>
-          <text x="100" y="208" fill="#1f3a68" font-family="monospace" font-size="10.5">mtu: 1500</text>
-          <text x="100" y="224" fill="#1f3a68" font-family="monospace" font-size="10.5">ip: 10.1.1.1</text>
-          <text x="300" y="166" fill="#1f3a68" font-weight="700">PUT（まるごと置き換え）</text>
-          <rect x="210" y="174" width="180" height="56" rx="6" fill="#fde9d9" stroke="#b25000"/>
-          <text x="300" y="192" fill="#b25000" font-family="monospace" font-size="10.5">description: "to-R2"</text>
-          <text x="300" y="214" fill="#b25000" font-size="10">送らなかった項目は残らない</text>
-          <text x="200" y="258" fill="#1f3a68" font-size="10">考え方を示した図（Claude が作成）</text>
+        <g font-size="12" text-anchor="middle">
+          <text x="205" y="14" fill="#1f3a68" font-weight="700">今のインタフェースの設定</text>
+          <rect x="110" y="22" width="190" height="58" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="205" y="40" fill="#1f3a68" font-family="monospace" font-size="11">description: "to-R1"</text>
+          <text x="205" y="56" fill="#1f3a68" font-family="monospace" font-size="11">mtu: 1500</text>
+          <text x="205" y="72" fill="#1f3a68" font-family="monospace" font-size="11">ip: 10.1.1.1</text>
+          <text x="205" y="104" fill="#b25000">送るもの：description: "to-R2" だけ</text>
+          <line x1="155" y1="112" x2="105" y2="148" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
+          <line x1="255" y1="112" x2="305" y2="148" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
+          <text x="102" y="166" fill="#1f3a68" font-weight="700">PATCH（一部を変える）</text>
+          <rect x="6" y="174" width="192" height="58" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="102" y="192" fill="#b25000" font-family="monospace" font-size="11">description: "to-R2"</text>
+          <text x="102" y="208" fill="#1f3a68" font-family="monospace" font-size="11">mtu: 1500</text>
+          <text x="102" y="224" fill="#1f3a68" font-family="monospace" font-size="11">ip: 10.1.1.1</text>
+          <text x="308" y="166" fill="#1f3a68" font-weight="700">PUT（まるごと置き換え）</text>
+          <rect x="212" y="174" width="192" height="58" rx="6" fill="#fde9d9" stroke="#b25000"/>
+          <text x="308" y="194" fill="#b25000" font-family="monospace" font-size="11">description: "to-R2"</text>
+          <text x="308" y="216" fill="#b25000" font-size="11">送らなかった項目は残らない</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:24%"></th><th>PUT</th><th>PATCH</th></tr>
+        <tr><th style="width:26%"></th><th>PUT</th><th>PATCH</th></tr>
         <tr><td class="t">すること</td><td>送った内容で<b>作る・まるごと置き換える</b></td><td>送った変更だけを<b>当てる</b></td></tr>
-        <tr><td class="t">送らなかった部分</td><td>置き換わる</td><td><b>そのまま</b></td></tr>
+        <tr><td class="t">送らなかった部分</td><td>置き換わる（消える）</td><td><b>そのまま</b></td></tr>
         <tr><td class="t">べき等</td><td><b>○</b></td><td>決まりなし</td></tr>
+        <tr><td class="t">RESTCONF の成功</td><td>作った 201・変えた 204</td><td>200（ボディあり）・204</td></tr>
         <tr><td class="t">定義</td><td>RFC 9110</td><td>RFC 5789</td></tr>
       </table>
       <div class="point"><b>使い分け：</b>「説明だけ変えたい」→ <b>PATCH</b>。「この内容にそっくりそろえたい」→ <b>PUT</b>。</div>
+      <div class="point warn"><b>落とし穴：</b>RESTCONF で <b>データストアそのもの</b>に PUT すると、<b>設定全体</b>が置き換わる。インタフェース 1 つのつもりで上の階層に PUT しない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110</a> 9.3.4（The PUT method requests that the state of the target resource be created or replaced with the state defined by the representation enclosed in the request message content）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5789">RFC 5789</a> 2.（The PATCH method requests that a set of changes described in the request entity be applied to the resource）</div>
 </section>
 
 <section class="slide">
-  <h1>ステータスコード</h1>
+  <h1>安全とべき等：なぜ大事か</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">タイムアウトのあと、送り直してよいか</div>
+      <svg width="411" height="230" viewBox="0 0 411 230">
+        <defs><marker id="a2b" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="6" width="80" height="214" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="44" y="116" fill="#1f3a68">スクリプト</text>
+          <rect x="326" y="6" width="80" height="214" rx="8" fill="#1f3a68"/><text x="366" y="116" fill="#fff">サーバー</text>
+          <line x1="86" y1="36" x2="320" y2="36" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2b)"/>
+          <text x="205" y="28" fill="#1f3a68">① 要求（変更は届いて実行された）</text>
+          <line x1="322" y1="70" x2="210" y2="70" stroke="#b25000" stroke-width="2" stroke-dasharray="5 4"/>
+          <text x="186" y="74" fill="#b25000" font-weight="700">✕</text>
+          <text x="250" y="90" fill="#b25000">② 応答が途中で消えた</text>
+          <line x1="86" y1="124" x2="320" y2="124" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2b)"/>
+          <text x="205" y="116" fill="#1f3a68">③ わからないので、もう一度送る</text>
+          <rect x="96" y="142" width="104" height="70" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="148" y="162" fill="#1f3a68" font-weight="700">PUT・DELETE</text><text x="148" y="182" fill="#1f3a68" font-size="11">結果は 1 回と同じ</text><text x="148" y="200" fill="#1f3a68" font-size="11">→ 送り直して安心</text>
+          <rect x="210" y="142" width="104" height="70" rx="6" fill="#fde9d9" stroke="#b25000"/>
+          <text x="262" y="162" fill="#b25000" font-weight="700">POST</text><text x="262" y="182" fill="#b25000" font-size="11">2 つできるかも</text><text x="262" y="200" fill="#b25000" font-size="11">→ 先に GET で確認</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:24%"></th><th class="l">安全（safe）</th><th class="l">べき等（idempotent）</th></tr>
+        <tr><td class="t">意味</td><td class="l">中身が<b>読むだけ</b>。サーバーの状態を変えることを頼まない</td><td class="l">同じ要求を<b>何回</b>送っても、サーバーへの<b>ねらった効果</b>は 1 回と同じ</td></tr>
+        <tr><td class="t">当たるもの</td><td class="l">GET・HEAD・OPTIONS・TRACE</td><td class="l">安全な 4 つ ＋ <b>PUT・DELETE</b></td></tr>
+        <tr><td class="t">当たらないもの</td><td class="l">POST・PUT・PATCH・DELETE</td><td class="l"><b>POST</b>・PATCH（決まりなし）</td></tr>
+      </table>
+      <div class="point"><b>関係：</b>安全なものは必ずべき等。でも、べき等でも安全とはかぎらない（DELETE は状態を変えるが、何回やっても「ない」状態は同じ）。</div>
+      <div class="point warn"><b>落とし穴：</b>べき等は「<b>応答</b>が同じ」ではない。DELETE の 1 回目は 204、2 回目は 404 でもよい。同じなのは<b>サーバーの状態</b>。</div>
+      <div class="mini">構成管理ツールの「べき等」（すでに望む状態なら何も変えない）も同じ考え（第 6 章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：安全か、べき等か</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の要求は「安全」か「べき等」か。どちらでもないものはどれか。</div>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:7%"></th><th class="l">要求</th><th style="width:12%">安全</th><th style="width:12%">べき等</th></tr>
+        <tr><td class="t">ア</td><td class="l">GET /dna/intent/api/v1/network-device</td><td class="t">○</td><td class="t">○</td></tr>
+        <tr><td class="t">イ</td><td class="l">PUT …/hostname に {"hostname": "SW9"}</td><td class="x">×</td><td class="t">○</td></tr>
+        <tr><td class="t">ウ</td><td class="l">POST …/vlans に {"id": 30}（ID はサーバーが振る作り）</td><td class="x">×</td><td class="x">×</td></tr>
+        <tr><td class="t">エ</td><td class="l">DELETE …/interface/Loopback=100</td><td class="x">×</td><td class="t">○</td></tr>
+        <tr><td class="t">オ</td><td class="l">HEAD …/network-device</td><td class="t">○</td><td class="t">○</td></tr>
+        <tr><td class="t">カ</td><td class="l">PATCH …/GigabitEthernet=1 で description だけ</td><td class="x">×</td><td>決まりなし</td></tr>
+        <tr><td class="t">キ</td><td class="l">POST /dna/system/api/v1/auth/token</td><td class="x">×</td><td class="x">×</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>メソッドだけを見る（URI やボディの中身ではない）</li>
+        <li>GET・HEAD・OPTIONS・TRACE → <b>安全かつべき等</b></li>
+        <li>PUT・DELETE → 安全でないが<b>べき等</b></li>
+        <li>POST → <b>どちらでもない</b>（毎回新しいトークンが返る キ も同じ）</li>
+        <li>PATCH → RFC 5789 は安全でもべき等でもないとする</li>
+      </ol>
+      <div class="point"><b>答え：</b>安全＝ア・オ。べき等＝ア・イ・エ・オ。どちらでもない＝ウ・キ（カも保証はない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ステータスコード：1 けた目で分ける</h1>
   <div class="cols wide-r">
     <div>
       <table class="mx">
-        <tr><th style="width:22%">1けた目</th><th>種類</th></tr>
-        <tr><td class="t">1xx</td><td>情報（続けて処理中）</td></tr>
+        <tr><th style="width:22%">1 けた目</th><th>種類</th></tr>
+        <tr><td class="t">1xx</td><td>情報（処理を続けている）</td></tr>
         <tr><td class="t">2xx</td><td><b>成功</b></td></tr>
         <tr><td class="t">3xx</td><td>リダイレクト（別の場所へ）</td></tr>
         <tr><td class="t">4xx</td><td><b>クライアント</b>の誤り</td></tr>
         <tr><td class="t">5xx</td><td><b>サーバー</b>の誤り</td></tr>
       </table>
-      <div class="point warn"><b>落とし穴：</b>4xx は要求を送った<b>こちら側</b>の問題、5xx は<b>サーバー側</b>の問題。</div>
+      <div class="point warn"><b>落とし穴：</b>4xx は要求を送った<b>こちら側</b>を直す。5xx は<b>サーバー側</b>の問題で、要求を直しても治らないことが多い。</div>
+      <div class="point"><b>知らないコード：</b>知らない 4xx が来たら、400 と同じに扱ってよい（1 けた目が意味を決める）。</div>
     </div>
     <div>
-      <table class="mx">
-        <tr><th style="width:30%">コード</th><th>意味</th><th style="width:30%">よくある場面</th></tr>
-        <tr><td class="t">200 OK</td><td>成功</td><td>GET で返った</td></tr>
-        <tr><td class="t">201 Created</td><td>成功して<b>新しくできた</b></td><td>POST で作った</td></tr>
-        <tr><td class="t">204 No Content</td><td>成功、返す中身なし</td><td>DELETE のあと</td></tr>
-        <tr><td class="t">400 Bad Request</td><td>要求の書き方がおかしい</td><td>JSON の文法の誤り</td></tr>
-        <tr><td class="t">401 Unauthorized</td><td>正しい<b>認証の情報がない</b></td><td>トークンの期限切れ</td></tr>
-        <tr><td class="t">403 Forbidden</td><td>分かったが<b>断る</b></td><td>権限が足りない</td></tr>
-        <tr><td class="t">404 Not Found</td><td>リソースが<b>見つからない</b></td><td>URI の打ち間違い</td></tr>
-        <tr><td class="t">500</td><td>サーバーの中で思わぬ問題</td><td>サーバーの不具合</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:30%">コード</th><th class="l">意味</th><th class="l" style="width:32%">よくある場面</th></tr>
+        <tr><td class="t">200 OK</td><td class="l">成功</td><td class="l">GET で返った</td></tr>
+        <tr><td class="t">201 Created</td><td class="l">成功して<b>新しくできた</b></td><td class="l">POST・PUT で作った</td></tr>
+        <tr><td class="t">204 No Content</td><td class="l">成功、返す中身なし</td><td class="l">PUT・PATCH・DELETE のあと</td></tr>
+        <tr><td class="t">400 Bad Request</td><td class="l">要求の書き方がおかしい</td><td class="l">JSON の文法の誤り</td></tr>
+        <tr><td class="t">401 Unauthorized</td><td class="l">正しい<b>認証の情報がない</b></td><td class="l">トークンの期限切れ</td></tr>
+        <tr><td class="t">403 Forbidden</td><td class="l">わかったが<b>断る</b></td><td class="l">権限が足りない</td></tr>
+        <tr><td class="t">404 Not Found</td><td class="l">リソースが<b>見つからない</b></td><td class="l">URI の打ち間違い</td></tr>
+        <tr><td class="t">500 Internal Server Error</td><td class="l">サーバーの中で思わぬ問題</td><td class="l">サーバーの不具合</td></tr>
       </table>
-      <div class="mini">「よくある場面」は Claude が書いた例。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110</a> 15.（1xx (Informational) … 2xx (Successful) … 3xx (Redirection) … 4xx (Client Error) … 5xx (Server Error)）・15.3.1 200・15.3.2 201（resulted in one or more new resources being created）・15.3.5 204・15.5.1 400・15.5.2 401（lacks valid authentication credentials）・15.5.4 403（understood the request but refuses to fulfill it）・15.5.5 404・15.6.1 500</div>
 </section>
 
 <section class="slide">
-  <h1>REST API の認証</h1>
-  <div class="cols">
+  <h1>もう少し覚えたいステータスコード</h1>
+  <table class="mx f12">
+    <tr><th style="width:22%">コード</th><th class="l">RFC の意味</th><th class="l" style="width:34%">API で出会う場面</th></tr>
+    <tr><td class="t">202 Accepted</td><td class="l">受け付けたが、<b>処理はまだ終わっていない</b></td><td class="l">時間のかかる仕事。あとで結果を聞きに行く</td></tr>
+    <tr><td class="t">304 Not Modified</td><td class="l">条件付き GET で、変わっていないので送らない</td><td class="l">キャッシュを使ってよい</td></tr>
+    <tr><td class="t">405 Method Not Allowed</td><td class="l">メソッドは知っているが、<b>そのリソースでは使えない</b>。<b>Allow</b> で使えるものを返す</td><td class="l">読むだけの状態データに PUT した</td></tr>
+    <tr><td class="t">409 Conflict</td><td class="l">リソースの<b>今の状態とぶつかる</b></td><td class="l">RESTCONF で、もうあるものに POST</td></tr>
+    <tr><td class="t">415 Unsupported Media Type</td><td class="l">ボディの<b>形式</b>を受け付けない</td><td class="l">Content-Type を付け忘れ・違う形式</td></tr>
+    <tr><td class="t">429 Too Many Requests</td><td class="l">決まった時間に<b>要求が多すぎる</b>（レート制限）。RFC 6585</td><td class="l">ループで速く呼びすぎた</td></tr>
+    <tr><td class="t">503 Service Unavailable</td><td class="l">一時的な過負荷・保守で受けられない。<b>Retry-After</b> を付けてよい</td><td class="l">コントローラーの更新中</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>2 つずつ組で覚える：</b>401 と 403（だれか／してよいか）、400 と 415（書き方／形式）、409 と 404（ぶつかる／ない）。</div>
+    <div class="point warn"><b>落とし穴：</b>401 の応答には <b>WWW-Authenticate</b> が付く（どう認証すればよいか）。403 は認証し直しても通らない。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>RESTCONF では何が返るか（RFC 8040）</h1>
+  <div class="cols wide-r">
     <div>
-      <table class="mx">
-        <tr><th style="width:24%">方式</th><th>送るもの</th><th style="width:30%">注意</th></tr>
-        <tr><td class="t">Basic</td><td>「ユーザー名:パスワード」を <b>Base64</b></td><td>暗号化ではない。<b>HTTPS</b> と使う</td></tr>
-        <tr><td class="t">トークン</td><td>先にもらった<b>トークン</b>（Bearer・X-Auth-Token）</td><td>持つ人なら誰でも使える。期限あり</td></tr>
-        <tr><td class="t">API キー</td><td>前もって発行した<b>鍵</b></td><td>パスワードと同じに扱う。ソースに書かない</td></tr>
-        <tr><td class="t">OAuth 2.0</td><td>持ち主が<b>許可した範囲</b>の権限</td><td>アプリにパスワードを渡さない</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:22%">メソッド</th><th class="l">成功</th><th class="l">よくある失敗</th></tr>
+        <tr><td class="t">GET</td><td class="l"><b>200</b>＋ボディ</td><td class="l">404（ない）</td></tr>
+        <tr><td class="t">POST</td><td class="l"><b>201</b>＋Location（ボディなし）</td><td class="l"><b>409</b>（もうある）・403</td></tr>
+        <tr><td class="t">PUT</td><td class="l">作った <b>201</b>・変えた <b>204</b></td><td class="l">403・400</td></tr>
+        <tr><td class="t">PATCH</td><td class="l">200（ボディあり）・<b>204</b></td><td class="l">400・403</td></tr>
+        <tr><td class="t">DELETE</td><td class="l"><b>204</b></td><td class="l">403・404</td></tr>
       </table>
-      <div class="mini">Meraki のダッシュボード API は、API キー（管理者の権限で動く）と OAuth（アプリの連携）の2つ。どちらも Authorization: Bearer で送る。</div>
+      <div class="point">Cisco の資料の例でも、POST は <b>201 Created</b>、PUT・PATCH・DELETE は <b>204 No Content</b> が返っている。</div>
+      <div class="point warn"><b>落とし穴：</b>204 も<b>成功</b>。ボディが空なのは正しい動き。PUT で 201 か 204 かは「新しく作ったか、前からあったか」の違い。</div>
     </div>
     <div>
-      <div class="cap">Catalyst Center のトークン認証</div>
-      <svg width="400" height="210" viewBox="0 0 400 210">
-        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-        <g font-size="10.5" text-anchor="middle">
-          <rect x="4" y="6" width="90" height="196" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="49" y="104" fill="#1f3a68">スクリプト</text>
-          <rect x="306" y="6" width="90" height="196" rx="8" fill="#1f3a68"/><text x="351" y="98" fill="#fff">Catalyst</text><text x="351" y="114" fill="#fff">Center</text>
-          <line x1="96" y1="34" x2="302" y2="34" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
-          <text x="200" y="26" fill="#1f3a68" font-size="9.5">① POST /dna/system/api/v1/auth/token</text><text x="200" y="48" fill="#1f3a68" font-size="9.5">Authorization: Basic（Base64）</text>
-          <line x1="304" y1="76" x2="98" y2="76" stroke="#5b80bf" stroke-width="2" marker-end="url(#a3)"/>
-          <text x="200" y="70" fill="#5b80bf">② トークンが返る（寿命 60 分）</text>
-          <line x1="96" y1="122" x2="302" y2="122" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
-          <text x="200" y="114" fill="#1f3a68">③ GET などの要求</text><text x="200" y="136" fill="#1f3a68" font-size="9.5">X-Auth-Token: （トークン）</text>
-          <line x1="304" y1="168" x2="98" y2="168" stroke="#b25000" stroke-width="2" marker-end="url(#a3)"/>
-          <text x="200" y="162" fill="#b25000">期限切れなら 401 → ①からやり直す</text>
-        </g>
-      </svg>
+      <div class="cap">失敗のときはボディに errors が入る（RFC 8040 の例）</div>
+<pre class="cli small">HTTP/1.1 <span class="hl">409 Conflict</span>
+Content-Type: application/yang-data+xml
+
+&lt;errors xmlns="urn:ietf:params:xml:ns:yang:ietf-restconf"&gt;
+  &lt;error&gt;
+    &lt;error-type&gt;protocol&lt;/error-type&gt;
+    &lt;error-tag&gt;<b>data-exists</b>&lt;/error-tag&gt;
+    &lt;error-message&gt;
+      Data already exists; cannot create new resource
+    &lt;/error-message&gt;
+  &lt;/error&gt;
+&lt;/errors&gt;</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th class="l">error-tag</th><th style="width:34%">コード</th></tr>
+        <tr><td class="l">access-denied</td><td>401 か 403</td></tr>
+        <tr><td class="l">data-exists・data-missing・in-use</td><td>409</td></tr>
+        <tr><td class="l">malformed-message・unknown-element</td><td>400</td></tr>
+      </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc7617">RFC 7617</a>（credentials as user-id/password pairs, encoded using Base64／not considered to be a secure method … unless used in conjunction with … TLS）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750</a>（any party in possession of a bearer token … can use it）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a>（enables a third-party application to obtain limited access to an HTTP service）／<a class="src" href="https://developer.cisco.com/docs/catalyst-center/authentication/">Cisco DevNet「Catalyst Center API: Authentication」</a>（POST /dna/system/api/v1/auth/token／X-Auth-Token／The lifetime of a token is 60 minutes … returns a 401 UNAUTHORIZED）／<a class="src" href="https://developer.cisco.com/meraki/api-v1/authorization/">Meraki Dashboard API v1「Authorization」</a>（Admin-scoped access - Uses API keys／OAuth／Bearer Auth using the standard Authorization header）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：この場面で何が返るか</h1>
+  <table class="mx f12">
+    <tr><th style="width:5%"></th><th class="l">場面</th><th style="width:20%">返るコード</th><th class="l" style="width:30%">決め手</th></tr>
+    <tr><td class="t">1</td><td class="l">トークンを付けた GET で機器の一覧が JSON で返った</td><td class="t">200 OK</td><td class="l">成功＋ボディあり</td></tr>
+    <tr><td class="t">2</td><td class="l">RESTCONF の POST でループバック 100 を新しく作れた</td><td class="t">201 Created</td><td class="l">新しくできた（Location 付き）</td></tr>
+    <tr><td class="t">3</td><td class="l">RESTCONF の DELETE で VLAN 30 を消せた</td><td class="t">204 No Content</td><td class="l">成功、返す中身なし</td></tr>
+    <tr><td class="t">4</td><td class="l">60 分たってから同じトークンで GET した</td><td class="x">401</td><td class="l">認証の情報が<b>もう正しくない</b></td></tr>
+    <tr><td class="t">5</td><td class="l">読むだけの権限のユーザーで PUT した</td><td class="x">403</td><td class="l">だれかはわかったが<b>許さない</b></td></tr>
+    <tr><td class="t">6</td><td class="l">ボディの JSON の最後に余計な <code>,</code> があった</td><td class="x">400</td><td class="l">書き方の誤り</td></tr>
+    <tr><td class="t">7</td><td class="l">URI を …/GigabitEthernet=1/0/1 と / のまま書いた</td><td class="x">404</td><td class="l">その場所にリソースがない</td></tr>
+    <tr><td class="t">8</td><td class="l">もうあるループバック 100 に、同じ POST をもう一度送った</td><td class="x">409</td><td class="l">今の状態とぶつかる</td></tr>
+    <tr><td class="t">9</td><td class="l">ループで 1 秒に何百回も呼んだ</td><td class="x">429</td><td class="l">レート制限</td></tr>
+  </table>
+  <div class="point"><b>手順：</b>① 成功か失敗か（2xx か 4xx／5xx）→ ② 成功なら「できた（201）」「中身なし（204）」「中身あり（200）」→ ③ 失敗なら「だれか（401）」「許可（403）」「書き方（400）」「場所（404）」「ぶつかる（409）」。</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第3章</div>
-  <h1>構成管理（Ansible と Terraform）</h1>
-  <p>設定や基盤をコードで書き、そのとおりの状態にそろえる。</p>
+  <h1>REST API の認証</h1>
+  <p>ステートレスなので、だれかを毎回の要求で示す。Basic・トークン・API キー・OAuth 2.0 を見分ける。</p>
+  <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>6.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>4 つの認証の比較</h1>
+  <table class="mx f12">
+    <tr><th style="width:12%">方式</th><th class="l">送るもの（ヘッダー）</th><th class="l" style="width:17%">だれが出すか</th><th class="l" style="width:14%">期限</th><th class="l" style="width:26%">注意</th></tr>
+    <tr><td class="t">Basic</td><td class="l"><code>Authorization: Basic</code> ＋「ユーザー名:パスワード」の <b>Base64</b></td><td class="l">ユーザー自身</td><td class="l">パスワードを変えるまで</td><td class="l"><b>暗号化ではない</b>。毎回パスワードが流れる。<b>HTTPS</b> と使う</td></tr>
+    <tr><td class="t">トークン</td><td class="l">先にもらった<b>トークン</b>。<code>Authorization: Bearer …</code> や Catalyst Center の <code>X-Auth-Token</code></td><td class="l">サーバー（ログインの答え）</td><td class="l"><b>あり</b>（Catalyst Center は 60 分）</td><td class="l">持っている人ならだれでも使える。漏らさない</td></tr>
+    <tr><td class="t">API キー</td><td class="l">前もって発行した<b>長い文字列</b>（Meraki は <code>Authorization: Bearer &lt;API_KEY&gt;</code>）</td><td class="l">管理画面で発行</td><td class="l">消すまで（長い）</td><td class="l">発行した管理者と<b>同じ権限</b>。パスワードと同じに扱う。ソースに書かない</td></tr>
+    <tr><td class="t">OAuth 2.0</td><td class="l">認可サーバーが出した<b>アクセストークン</b>（ふつう Bearer）</td><td class="l"><b>認可サーバー</b></td><td class="l">短い。リフレッシュトークンで取り直す</td><td class="l">アプリに<b>パスワードを渡さず</b>、許した<b>範囲（スコープ）</b>だけ使わせる</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>見分け方：</b>Authorization の値の<b>頭の言葉</b>を見る。<b>Basic</b> → ユーザー名とパスワード。<b>Bearer</b> → トークン（API キー・OAuth を含む）。X-Auth-Token → Catalyst Center のトークン。</div>
+    <div class="point warn"><b>落とし穴：</b>認証（authentication）＝<b>だれか</b>。認可（authorization）＝<b>何をしてよいか</b>。OAuth 2.0 は本来<b>認可</b>のしくみ。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Basic 認証のしくみ（RFC 7617）</h1>
+  <div class="cols">
+    <div>
+      <svg width="411" height="250" viewBox="0 0 411 250">
+        <defs><marker id="a3a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="6" width="84" height="236" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="46" y="128" fill="#1f3a68">クライアント</text>
+          <rect x="322" y="6" width="84" height="236" rx="8" fill="#1f3a68"/><text x="364" y="128" fill="#fff">サーバー</text>
+          <line x1="90" y1="34" x2="316" y2="34" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3a)"/>
+          <text x="204" y="26" fill="#1f3a68">① GET（認証の情報なし）</text>
+          <line x1="320" y1="78" x2="94" y2="78" stroke="#b25000" stroke-width="2" marker-end="url(#a3a)"/>
+          <text x="204" y="70" fill="#b25000">② 401 Unauthorized</text>
+          <text x="204" y="96" fill="#b25000" font-size="10.5">WWW-Authenticate: Basic realm=…</text>
+          <rect x="100" y="110" width="210" height="50" rx="6" fill="#fff" stroke="#5b80bf"/>
+          <text x="205" y="130" fill="#1f3a68" font-size="11.5">"Aladdin" ＋ ":" ＋ "open sesame"</text>
+          <text x="205" y="150" fill="#1f3a68" font-size="11.5">→ Base64 にする</text>
+          <line x1="90" y1="186" x2="316" y2="186" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3a)"/>
+          <text x="204" y="178" fill="#1f3a68">③ もう一度 GET ＋ Authorization</text>
+          <text x="204" y="204" fill="#1f3a68" font-size="11">Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ==</text>
+          <line x1="320" y1="230" x2="94" y2="230" stroke="#5b80bf" stroke-width="2" marker-end="url(#a3a)"/>
+          <text x="204" y="224" fill="#5b80bf">④ 200 OK</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">手順</th><th class="l">中身</th></tr>
+        <tr><td class="t">つなぐ</td><td class="l">ユーザー名と<b>:</b>（コロン）とパスワードを 1 つにする</td></tr>
+        <tr><td class="t">変換する</td><td class="l"><b>Base64</b> で文字にする（だれでも元に戻せる）</td></tr>
+        <tr><td class="t">付ける</td><td class="l"><code>Authorization: Basic</code> のあとに置く</td></tr>
+        <tr><td class="t">毎回</td><td class="l">ステートレスなので、<b>要求ごと</b>に付ける</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span><code>Authorization: Basic YWRtaW46Q2lzY28xMjM=</code> を盗み見た人にわかることは？<br><b>答え：</b>Base64 を戻すと <b>admin:Cisco123</b>。ユーザー名もパスワードもそのまま読める。</div>
+      <div class="point warn"><b>落とし穴：</b>Base64 は<b>符号化</b>で、<b>暗号化ではない</b>。RFC 7617 も「TLS などと組まないと安全ではない」とする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トークン認証：Catalyst Center の流れ</h1>
+  <div class="cols">
+    <div>
+      <svg width="411" height="230" viewBox="0 0 411 230">
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="6" width="84" height="216" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="46" y="118" fill="#1f3a68">スクリプト</text>
+          <rect x="322" y="6" width="84" height="216" rx="8" fill="#1f3a68"/><text x="364" y="110" fill="#fff">Catalyst</text><text x="364" y="128" fill="#fff">Center</text>
+          <line x1="90" y1="36" x2="316" y2="36" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <text x="204" y="28" fill="#1f3a68" font-size="11">① POST /dna/system/api/v1/auth/token</text><text x="204" y="52" fill="#1f3a68" font-size="11">Authorization: Basic（Base64）</text>
+          <line x1="320" y1="82" x2="94" y2="82" stroke="#5b80bf" stroke-width="2" marker-end="url(#a3)"/>
+          <text x="204" y="76" fill="#5b80bf">② {"Token": "eyJ0eXAi…"}</text>
+          <line x1="90" y1="130" x2="316" y2="130" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <text x="204" y="122" fill="#1f3a68">③ GET などの要求</text><text x="204" y="146" fill="#1f3a68" font-size="11">X-Auth-Token: （トークン）</text>
+          <line x1="320" y1="180" x2="94" y2="180" stroke="#b25000" stroke-width="2" marker-end="url(#a3)"/>
+          <text x="204" y="174" fill="#b25000">60 分たつと 401 → ①からやり直す</text>
+          <text x="204" y="208" fill="#1f3a68" font-size="11">パスワードが流れるのは①の 1 回だけ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">① トークンをもらう（curl）</div>
+<pre class="cli small">curl -X <b>POST</b> https://&lt;IP&gt;/dna/system/api/v1/auth/token \
+  -H "Content-Type: application/json" \
+  <b>-u "username:password"</b></pre>
+<pre class="cli small" style="margin-top:4px">{"Token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."}</pre>
+      <div class="cap" style="margin-top:6px">③ トークンで呼ぶ</div>
+<pre class="cli small">curl -X GET https://&lt;IP&gt;/dna/intent/api/v1/network-device \
+  -H "Content-Type: application/json" \
+  <b>-H "X-Auth-Token: eyJ0eXAi…"</b></pre>
+      <div class="point"><b>よい点：</b>パスワードを毎回送らない。トークンは<b>期限</b>で使えなくなる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Bearer トークンと API キー</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Bearer トークン（RFC 6750）</div>
+<pre class="cli small">GET /resource HTTP/1.1
+Host: server.example.com
+Authorization: <b>Bearer mF_9.B5f-4.1JqM</b></pre>
+      <div class="mini">期限切れのトークンで呼んだときの答え：</div>
+<pre class="cli small">HTTP/1.1 <span class="hl">401 Unauthorized</span>
+WWW-Authenticate: Bearer realm="example",
+                  error="<b>invalid_token</b>",
+                  error_description="The access token expired"</pre>
+      <div class="point"><b>Bearer（持参人）：</b>トークンを<b>持っている人</b>ならだれでも使える。鍵の持ち主の確認はしない。だから TLS で守り、漏らさない。</div>
+    </div>
+    <div>
+      <div class="cap">API キー（Meraki ダッシュボード API）</div>
+<pre class="cli small">curl https://api.meraki.com/api/v1/organizations \
+  -L -H '<b>Authorization: Bearer {API_KEY}</b>'</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:30%"></th><th class="l">API キー</th><th class="l">OAuth 2.0</th></tr>
+        <tr><td class="t">範囲</td><td class="l">管理者（admin-scoped）</td><td class="l">アプリ（app-scoped）</td></tr>
+        <tr><td class="t">権限</td><td class="l">発行した管理者と<b>同じ</b></td><td class="l">許した<b>範囲だけ</b></td></tr>
+        <tr><td class="t">送り方</td><td class="l" colspan="2"><b>どちらも</b> Authorization: Bearer</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>API キーをスクリプトに書いて Git に入れると、だれでも管理者になれる。<b>環境変数</b>などに置く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>OAuth 2.0 の 4 つの役割と流れ（RFC 6749）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="300" viewBox="0 0 470 300">
+        <defs><marker id="a3b" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="110" height="280" rx="8" fill="#1f3a68"/><text x="59" y="140" fill="#fff" font-weight="700">クライアント</text><text x="59" y="158" fill="#fff" font-size="11">（アプリ）</text>
+          <rect x="330" y="10" width="136" height="76" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="398" y="42" fill="#1f3a68" font-weight="700">リソースオーナー</text><text x="398" y="60" fill="#1f3a68" font-size="11">データの持ち主（人）</text>
+          <rect x="330" y="110" width="136" height="76" rx="8" fill="#b25000"/><text x="398" y="142" fill="#fff" font-weight="700">認可サーバー</text><text x="398" y="160" fill="#fff" font-size="11">トークンを出す</text>
+          <rect x="330" y="210" width="136" height="76" rx="8" fill="#5b80bf"/><text x="398" y="242" fill="#fff" font-weight="700">リソースサーバー</text><text x="398" y="260" fill="#fff" font-size="11">API（守られたデータ）</text>
+          <line x1="116" y1="30" x2="324" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3b)"/><text x="220" y="24" fill="#1f3a68">(A) 使わせて（認可の要求）</text>
+          <line x1="326" y1="66" x2="120" y2="66" stroke="#5b80bf" stroke-width="2" marker-end="url(#a3b)"/><text x="220" y="60" fill="#5b80bf">(B) いいよ（認可グラント）</text>
+          <line x1="116" y1="130" x2="324" y2="130" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3b)"/><text x="220" y="124" fill="#1f3a68">(C) グラントを見せる</text>
+          <line x1="326" y1="166" x2="120" y2="166" stroke="#b25000" stroke-width="2" marker-end="url(#a3b)"/><text x="220" y="160" fill="#b25000">(D) アクセストークン</text>
+          <line x1="116" y1="230" x2="324" y2="230" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3b)"/><text x="220" y="224" fill="#1f3a68">(E) トークンを付けて API</text>
+          <line x1="326" y1="266" x2="120" y2="266" stroke="#5b80bf" stroke-width="2" marker-end="url(#a3b)"/><text x="220" y="260" fill="#5b80bf">(F) 守られたデータ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:38%">役割</th><th class="l">中身</th></tr>
+        <tr><td class="t">リソースオーナー</td><td class="l">守られたデータへの<b>許可を出せる</b>人</td></tr>
+        <tr><td class="t">リソースサーバー</td><td class="l">データを持ち、<b>アクセストークン</b>で要求を受ける</td></tr>
+        <tr><td class="t">クライアント</td><td class="l">オーナーの代わりにデータを使う<b>アプリ</b></td></tr>
+        <tr><td class="t">認可サーバー</td><td class="l">オーナーを確かめ、許可を受けて<b>トークンを出す</b></td></tr>
+      </table>
+      <div class="point"><b>ねらい：</b>アプリにパスワードを<b>渡さない</b>。アプリは、範囲と期限が<b>限られた</b>トークンだけを持つ。</div>
+      <div class="point warn"><b>落とし穴：</b>トークンを出すのは<b>認可サーバー</b>、使われるのは<b>リソースサーバー</b>。同じ機械のこともあるが、役割は別。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>OAuth 2.0 のグラントとトークン</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">4 つのグラント（許可のもらい方）</div>
+      <table class="mx f12">
+        <tr><th style="width:36%">グラント</th><th class="l">使う場面</th></tr>
+        <tr><td class="t">認可コード</td><td class="l">人がブラウザーで「許可」を押し、アプリは<b>コード</b>をトークンに替える。いちばん一般的</td></tr>
+        <tr><td class="t">インプリシット</td><td class="l">ブラウザーの中のアプリにトークンを直接渡す（コードを使わない）</td></tr>
+        <tr><td class="t">パスワード</td><td class="l">オーナーのユーザー名とパスワードをアプリが使う。信頼できるアプリだけ</td></tr>
+        <tr><td class="t">クライアントクレデンシャル</td><td class="l">人がいない。<b>アプリ自身</b>の資格で取る（サーバー間の自動処理）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">2 つのトークン</div>
+      <table class="mx f12">
+        <tr><th style="width:32%"></th><th class="l">アクセストークン</th><th class="l">リフレッシュトークン</th></tr>
+        <tr><td class="t">使い道</td><td class="l">API を呼ぶ</td><td class="l">新しいアクセストークンをもらう</td></tr>
+        <tr><td class="t">送り先</td><td class="l">リソースサーバー</td><td class="l"><b>認可サーバーだけ</b></td></tr>
+        <tr><td class="t">寿命</td><td class="l">短い</td><td class="l">長い</td></tr>
+      </table>
+      <div class="point"><b>スコープ：</b>トークンで<b>できることの範囲</b>。「読むだけ」のように絞れる。</div>
+      <div class="point warn"><b>落とし穴：</b>アクセストークンが切れたとき、人にもう一度ログインさせる必要はない。<b>リフレッシュトークン</b>で取り直す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ヘッダーから認証の方式を見分ける</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の要求はどの認証の方式か。また、応答がどうなったら何を直すか。</div>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:6%"></th><th class="l">要求のヘッダー</th><th style="width:26%">方式</th></tr>
+        <tr><td class="t">ア</td><td class="l mono12">Authorization: Basic YWRtaW46Q2lzY28xMjM=</td><td class="t">Basic</td></tr>
+        <tr><td class="t">イ</td><td class="l mono12">X-Auth-Token: eyJ0eXAiOiJKV1Qi…</td><td class="t">トークン（Catalyst Center）</td></tr>
+        <tr><td class="t">ウ</td><td class="l mono12">Authorization: Bearer 6bec40cf957de4…</td><td class="t">API キー（Meraki）</td></tr>
+        <tr><td class="t">エ</td><td class="l">ブラウザーで「許可」→ コード → トークン</td><td class="t">OAuth 2.0（認可コード）</td></tr>
+      </table>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:24%">応答</th><th class="l">意味と直し方</th></tr>
+        <tr><td class="x">401</td><td class="l">だれかが確かめられない → トークンを<b>取り直す</b>、パスワードを確かめる</td></tr>
+        <tr><td class="x">403</td><td class="l">だれかはわかった → <b>権限（ロール）</b>を足してもらう。取り直しても同じ</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>ヘッダーの<b>名前</b>を見る（Authorization か X-Auth-Token か）</li>
+        <li>Authorization なら<b>頭の言葉</b>（Basic か Bearer か）</li>
+        <li>Basic → 値は Base64 のユーザー名:パスワード</li>
+        <li>Bearer → トークン。どこで発行したかで API キー・OAuth を分ける</li>
+        <li>失敗は 401（だれか）と 403（許可）を分ける</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>ウの Bearer も、エの OAuth のアクセストークンも、送る形は同じ。違いは<b>だれが・どう</b>発行したか。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>API を呼んでみる</h1>
+  <p>curl と Python の requests で要求を送り、応答のコード・ヘッダー・JSON を読む。RESTCONF で IOS XE のインタフェースを取る。</p>
+  <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>6.5 の実際</span></div>
+</section>
+
+<section class="slide">
+  <h1>curl のオプションと、要求の組み立て</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:26%">オプション</th><th class="l">意味</th><th class="l" style="width:30%">HTTP のどこ</th></tr>
+        <tr><td class="t">-X, --request</td><td class="l">使う<b>メソッド</b>を変える</td><td class="l">1 行目のメソッド</td></tr>
+        <tr><td class="t">-H, --header</td><td class="l"><b>ヘッダー</b>を足す</td><td class="l">ヘッダー</td></tr>
+        <tr><td class="t">-u, --user</td><td class="l">ユーザー名:パスワード（<b>Basic</b> 認証）</td><td class="l">Authorization</td></tr>
+        <tr><td class="t">-d, --data</td><td class="l"><b>ボディ</b>を送る</td><td class="l">ボディ</td></tr>
+        <tr><td class="t">-i</td><td class="l">応答の<b>ヘッダー</b>も表示する</td><td class="l">応答の 1 行目とヘッダー</td></tr>
+        <tr><td class="t">-k, --insecure</td><td class="l">サーバーの<b>証明書を確かめない</b></td><td class="l">TLS</td></tr>
+        <tr><td class="t">-L</td><td class="l">リダイレクト（3xx）について行く</td><td class="l">Location</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b><code>-k</code> は実験用。本番で使うと、なりすましのサーバーにもパスワードを送ってしまう。</div>
+    </div>
+    <div>
+      <div class="cap">VLAN を作る PUT を組み立てる</div>
+<pre class="cli small">BASE=https://10.1.1.1/restconf/data
+curl <b>-i -k</b> <span class="hl">-X PUT</span> \
+ "$BASE/Cisco-IOS-XE-native:native/vlan/vlan-list=30" \
+ <b>-u</b> "admin:Cisco123" \
+ <b>-H</b> "Content-Type: application/yang-data+json" \
+ <b>-H</b> "Accept: application/yang-data+json" \
+ <b>-d</b> '{"Cisco-IOS-XE-vlan:vlan-list":
+       [{"id": 30, "name": "SALES"}]}'</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th class="l">curl</th><th class="l">送られる HTTP</th></tr>
+        <tr><td class="l">-X PUT ＋ URL</td><td class="l mono12">PUT /restconf/data/… HTTP/1.1</td></tr>
+        <tr><td class="l">-u admin:Cisco123</td><td class="l mono12">Authorization: Basic YWRtaW46…</td></tr>
+        <tr><td class="l">-d '{…}'</td><td class="l">空行のあとの<b>ボディ</b></td></tr>
+      </table>
+      <div class="mini">URI とボディの形は例。実際の名前は機器の YANG モデルで確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>curl -i の応答を読む</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="cap">RESTCONF の GET（Cisco の資料の例の形）</div>
+<pre class="cli small">$ BASE=https://10.85.116.30:443/restconf/data
+$ curl <b>-i -k -X "GET"</b> \
+  "$BASE/Cisco-IOS-XE-native:native/logging/monitor/severity" \
+  -H "Accept: application/yang-data+json" -u "admin:…"
+
+<span class="hl">HTTP/1.1 200 OK</span>                          <i>← ①</i>
+<b>Content-Type: application/yang-data+json</b> <i>← ②</i>
+
+{
+  <b>"Cisco-IOS-XE-native:severity": "informational"</b>   <i>← ③</i>
+}</pre>
+      <div class="cap" style="margin-top:8px">同じ資料の、ほかのメソッドの答え</div>
+<pre class="cli small">POST   → HTTP/1.1 201 Created
+PUT    → HTTP/1.1 204 No Content
+PATCH  → HTTP/1.1 204 No Content
+DELETE → HTTP/1.1 204 No Content</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:12%"></th><th class="l">読むところ</th></tr>
+        <tr><td class="t">①</td><td class="l">ステータスライン。<b>200</b>＝成功。まずここ</td></tr>
+        <tr><td class="t">②</td><td class="l">応答のヘッダー（-i を付けたので見える）。ボディの形式は <b>JSON</b></td></tr>
+        <tr><td class="t">③</td><td class="l">中身。名前は「<b>モジュール名:ノード名</b>」の形。値は文字列 "informational"</td></tr>
+      </table>
+      <div class="point"><b>-i を付けないと</b>、ボディ（③）だけが出る。成功か失敗かを確かめるには <b>-i</b>（または -v）でステータスを見る。</div>
+      <div class="point warn"><b>落とし穴：</b>ボディが空でも失敗とはかぎらない。<b>204</b> はボディなしの成功。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Python requests で Catalyst Center を呼ぶ</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small"><b>import</b> requests
+<b>from</b> requests.auth <b>import</b> HTTPBasicAuth
+
+BASE_URL = "https://10.10.20.85"
+<i># ① トークンをもらう（POST ＋ Basic）</i>
+r = requests.<span class="hl">post</span>(BASE_URL + "/dna/system/api/v1/auth/token",
+        auth=HTTPBasicAuth("devnetuser", "…"), verify=False)
+token = r.json()[<b>"Token"</b>]
+
+<i># ② トークンを付けて機器の一覧を読む（GET）</i>
+headers = {"<b>X-Auth-Token</b>": token,
+           "Content-Type": "application/json"}
+response = requests.<span class="hl">get</span>(BASE_URL + "/dna/intent/api/v1/network-device",
+        headers=headers, verify=False)
+
+<i># ③ JSON を読んで、1 台ずつ出す</i>
+<b>for</b> item <b>in</b> response.json()[<b>'response'</b>]:
+    print(item['id'], item['hostname'], item['managementIpAddress'])</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">書き方</th><th class="l">意味</th></tr>
+        <tr><td class="t">requests.post</td><td class="l">POST を送る（get・put・patch・delete もある）</td></tr>
+        <tr><td class="t">auth=</td><td class="l">Basic 認証。Authorization ヘッダーを作ってくれる</td></tr>
+        <tr><td class="t">headers=</td><td class="l">ヘッダーを<b>辞書</b>で渡す</td></tr>
+        <tr><td class="t">verify=False</td><td class="l">証明書を確かめない（curl の -k と同じ）。ラボだけ</td></tr>
+        <tr><td class="t">.json()</td><td class="l">JSON のボディを Python の<b>辞書・リスト</b>に変える</td></tr>
+        <tr><td class="t">['response']</td><td class="l">外側のオブジェクトの "response" の値（機器の<b>配列</b>）</td></tr>
+      </table>
+      <div class="point"><b>流れ：</b>POST でトークン → ヘッダーに入れて GET → JSON をたどって値を出す。curl でも Python でも、送る HTTP は同じ。</div>
+      <div class="mini">ホストとユーザー名は例。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>応答の読み方：コード・ヘッダー・JSON</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">機器の一覧の応答（形の例）</div>
+<pre class="cli small">{
+  <b>"response"</b>: [                       <i>← 配列（機器ごと）</i>
+    {
+      "id": "6a49c827-…",
+      <span class="hl">"hostname": "SW1"</span>,
+      "managementIpAddress": "10.10.20.81",
+      "reachabilityStatus": "Reachable"
+    },
+    { "id": "…", "hostname": "SW2", … }
+  ],
+  <b>"version"</b>: "1.0"
+}</pre>
+      <div class="mini">数を数える API（…/network-device/count）の答えは {'response': 19, 'version': '1.0'} のような形。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:38%">Python</th><th class="l">取れるもの</th></tr>
+        <tr><td class="t">r.status_code</td><td class="l">ステータスコード（200 など）</td></tr>
+        <tr><td class="t">r.headers</td><td class="l">応答のヘッダー（Content-Type など）</td></tr>
+        <tr><td class="t">r.json()</td><td class="l">ボディの JSON を辞書・リストに</td></tr>
+        <tr><td class="t">r.raise_for_status()</td><td class="l">4xx・5xx なら例外を出す</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>2 台目のホスト名を取る式は？<br><b>答え：</b><code>r.json()["response"][1]["hostname"]</code>（配列の番号は <b>0 から</b>）</div>
+      <div class="point warn"><b>落とし穴：</b>r.json() が読めても<b>成功とはかぎらない</b>（エラーの中身も JSON で返る）。先に <b>status_code</b> を見る。204 のときに r.json() を呼ぶと例外になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IOS XE で RESTCONF を使えるようにする</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">設定（AAA ＋ RESTCONF ＋ HTTPS サーバー）</div>
+<pre class="cli">Device(config)# <b>aaa new-model</b>
+Device(config)# aaa authentication login default
+                  group <i>group-name</i> local
+Device(config)# aaa authorization exec default
+                  group <i>group-name</i> local
+Device(config)# username admin privilege 15
+                  secret <i>…</i>
+Device(config)# <span class="hl">restconf</span>
+Device(config)# <span class="hl">ip http secure-server</span></pre>
+      <div class="mini">username の行はローカルのユーザーで試すときの例。Cisco の資料は RADIUS・TACACS+ の特権レベル 15 のユーザーを挙げている。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:36%">行</th><th class="l">役目</th></tr>
+        <tr><td class="t">aaa new-model</td><td class="l">AAA を有効にする。RESTCONF の接続は <b>AAA で認証</b>する決まり</td></tr>
+        <tr><td class="t">aaa authentication／authorization</td><td class="l">だれか・何をしてよいかをどこで確かめるか</td></tr>
+        <tr><td class="t">privilege 15</td><td class="l">RESTCONF に入れるのは<b>特権レベル 15</b> のユーザー</td></tr>
+        <tr><td class="t">restconf</td><td class="l">RESTCONF を動かす</td></tr>
+        <tr><td class="t">ip http secure-server</td><td class="l"><b>HTTPS</b> のサーバー（既定のポート <b>443</b>）</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>NETCONF は <code>netconf-yang</code>（SSH の <b>830</b>）、RESTCONF は <code>restconf</code>＋<code>ip http secure-server</code>（HTTPS の <b>443</b>）。混ぜない。</div>
+      <div class="point"><b>入口：</b>クライアントは <code>/.well-known/host-meta</code> を GET して、RESTCONF の根（ふつう <code>/restconf</code>）を見つける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>RESTCONF で IOS XE のインタフェースを取る</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="cap">GET /restconf/data/ietf-interfaces:interfaces の答え</div>
+<pre class="cli small">HTTP/1.1 200 OK
+Content-Type: application/yang-data+json
+
+{
+  "<b>ietf-interfaces:interfaces</b>": {      <i>← モジュール名:箱</i>
+    "interface": [                       <i>← 配列</i>
+      {
+        "name": "<span class="hl">GigabitEthernet1</span>",
+        "description": "to-R2",
+        "type": "iana-if-type:ethernetCsmacd",
+        "enabled": <b>true</b>                  <i>← 真偽値</i>
+      },
+      { "name": "Loopback100",
+        "type": "iana-if-type:softwareLoopback",
+        "enabled": true }
+    ]
+  }
+}</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:42%">ほしいもの</th><th class="l">URI の終わり</th></tr>
+        <tr><td class="t">全インタフェース（IETF）</td><td class="l mono12">ietf-interfaces:interfaces</td></tr>
+        <tr><td class="t">1 つだけ（IETF）</td><td class="l mono12">…/interface=GigabitEthernet1</td></tr>
+        <tr><td class="t">1 つだけ（Cisco 独自）</td><td class="l mono12">Cisco-IOS-XE-native:native/interface/GigabitEthernet=0%2F0%2F2</td></tr>
+        <tr><td class="t">名前だけ</td><td class="l mono12">…?fields=name</td></tr>
+      </table>
+      <div class="point"><b>読み方：</b>いちばん外の名前は<b>「モジュール名:」付き</b>（RFC 7951）。interface は<b>配列</b>で [0] が 1 つ目。</div>
+      <div class="point warn"><b>2 つのモデル：</b>IETF のモデルはキーが名前<b>まるごと</b>（GigabitEthernet1/0/1）。Cisco のネイティブモデルは GigabitEthernet が箱で、キーは<b>番号</b>（1/0/1 → 1%2F0%2F1）。</div>
+      
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング：API の呼び出しがうまくいかない</h1>
+  <table class="mx f12">
+    <tr><th style="width:20%">症状</th><th class="l" style="width:22%">見るところ</th><th class="l">原因</th><th class="l" style="width:26%">直し方</th></tr>
+    <tr><td class="t">つながらない（タイムアウト・拒否）</td><td class="l">ping、ポート 443 へ届くか</td><td class="l">ip http secure-server がない。ACL で止まっている</td><td class="l">HTTPS サーバーを有効に。経路と ACL を見る</td></tr>
+    <tr><td class="t">証明書のエラー</td><td class="l">curl・requests のメッセージ</td><td class="l">機器が自己署名の証明書</td><td class="l">ラボなら -k・verify=False。本番は正しい証明書</td></tr>
+    <tr><td class="t">401</td><td class="l">WWW-Authenticate、トークンの時刻</td><td class="l">パスワード違い・<b>トークン切れ</b>（60 分）・AAA の設定なし</td><td class="l">トークンを取り直す。aaa new-model と認可を確かめる</td></tr>
+    <tr><td class="t">403</td><td class="l">ユーザーの権限</td><td class="l">権限が足りない（RESTCONF は特権 15）</td><td class="l">ロール・特権レベルを上げる</td></tr>
+    <tr><td class="t">404</td><td class="l">URI</td><td class="l">打ち間違い、<b>/ を %2F にしていない</b>、モデル名の違い、まだ設定がない</td><td class="l">パスを直す。モデルを確かめる</td></tr>
+    <tr><td class="t">400</td><td class="l">ボディ</td><td class="l">JSON の文法の誤り、知らない名前（unknown-element）</td><td class="l">JSON を検査する。YANG の名前に合わせる</td></tr>
+    <tr><td class="t">415</td><td class="l">Content-Type</td><td class="l">ボディの形式を書いていない・違う</td><td class="l">application/yang-data+json などを付ける</td></tr>
+    <tr><td class="t">409</td><td class="l">メソッド</td><td class="l">もうあるものに POST</td><td class="l">PUT か PATCH で変える</td></tr>
+  </table>
+  <div class="point"><b>切り分けの順：</b>① 届くか（ネットワーク・TLS）→ ② だれか（401）→ ③ してよいか（403）→ ④ 場所（404）→ ⑤ 中身（400・415）。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>JSON</h1>
+  <p>API の答えを読むための文法。6 つの型、正しい JSON の見分け、XML・YAML との違い、値の取り出し。</p>
+  <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>6.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>JSON の部品を読む</h1>
+  <div class="cols">
+    <div>
+      <svg width="411" height="260" viewBox="0 0 411 260">
+        <g font-size="12.5" font-family="monospace">
+          <rect x="4" y="6" width="250" height="246" rx="6" fill="#f6f8fb" stroke="#5b80bf"/>
+          <text x="14" y="30" fill="#1f3a68">{</text>
+          <text x="30" y="54" fill="#1f3a68">"hostname": <tspan fill="#b25000">"SW1"</tspan>,</text>
+          <text x="30" y="78" fill="#1f3a68">"mtu": <tspan fill="#2e7d32">1500</tspan>,</text>
+          <text x="30" y="102" fill="#1f3a68">"enabled": <tspan fill="#6a3fa0">true</tspan>,</text>
+          <text x="30" y="126" fill="#1f3a68">"location": <tspan fill="#6a3fa0">null</tspan>,</text>
+          <text x="30" y="150" fill="#1f3a68">"vlans": <tspan fill="#5b80bf" font-weight="700">[10, 20, 30]</tspan>,</text>
+          <text x="30" y="174" fill="#1f3a68">"stp": <tspan fill="#5b80bf" font-weight="700">{</tspan></text>
+          <text x="46" y="198" fill="#1f3a68">"mode": <tspan fill="#b25000">"rapid-pvst"</tspan></text>
+          <text x="30" y="222" fill="#5b80bf" font-weight="700">}</text>
+          <text x="14" y="244" fill="#1f3a68">}</text>
+        </g>
+        <g font-size="11.5">
+          <text x="262" y="34" fill="#1f3a68">← 外側の { }＝オブジェクト</text>
+          <text x="262" y="58" fill="#b25000">← 文字列（" "）</text>
+          <text x="262" y="82" fill="#2e7d32">← 数値（引用符なし）</text>
+          <text x="262" y="106" fill="#6a3fa0">← 真偽値（小文字）</text>
+          <text x="262" y="130" fill="#6a3fa0">← null（値なし）</text>
+          <text x="262" y="154" fill="#5b80bf">← 配列 [ ]</text>
+          <text x="262" y="178" fill="#5b80bf">← 中のオブジェクト</text>
+          <text x="262" y="232" fill="#1f3a68">オブジェクトは 2 個</text>
+          <text x="262" y="250" fill="#1f3a68">名前と値の組は 7 個</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:28%">部品</th><th class="l">決まり</th></tr>
+        <tr><td class="t">オブジェクト</td><td class="l"><b>{ }</b> の中に「名前<b>:</b> 値」を <b>,</b> で並べる。順番に意味はない</td></tr>
+        <tr><td class="t">配列</td><td class="l"><b>[ ]</b> の中に値を <b>,</b> で並べる。順番に意味がある</td></tr>
+        <tr><td class="t">名前（キー）</td><td class="l">必ず<b>文字列</b>（ダブルクォート）。重ならないようにする</td></tr>
+        <tr><td class="t">基本の型</td><td class="l">文字列・数値・真偽値・null の <b>4 つ</b></td></tr>
+        <tr><td class="t">組み立てる型</td><td class="l">オブジェクト・配列の <b>2 つ</b>。中に入れ子にできる</td></tr>
+        <tr><td class="t">空白・改行</td><td class="l">意味はない（読みやすくするため）</td></tr>
+      </table>
+      <div class="point"><b>数え方：</b>オブジェクトの数＝<b>{ の数</b>、配列の数＝<b>[ の数</b>、名前と値の組＝<b>: の数</b>（文字列の中のものは数えない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>JSON の文法をくわしく（RFC 8259）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:26%">項目</th><th class="l">決まり</th></tr>
+        <tr><td class="t">構造の文字</td><td class="l"><b>6 つ</b>：<code>[ ] { } : ,</code></td></tr>
+        <tr><td class="t">空白</td><td class="l">スペース・タブ・改行（LF・CR）の 4 つ。構造の文字の前後に置ける</td></tr>
+        <tr><td class="t">リテラル</td><td class="l"><code>true</code>・<code>false</code>・<code>null</code> の 3 つ。<b>小文字だけ</b></td></tr>
+        <tr><td class="t">文字列</td><td class="l"><b>"</b>（ダブルクォート）で始めて終わる。<code>"</code> と <code>\</code> と制御文字は <b><code>\</code> で逃がす</b>（\" \\ \n A）</td></tr>
+        <tr><td class="t">数値</td><td class="l">10 進。<b>-</b> は付けられる、<b>+</b> は頭に付けない。<b>頭に 0 を並べない</b>（01500 は誤り）。小数 1.5・指数 1e3 はよい。<b>NaN・Infinity・16 進はだめ</b></td></tr>
+        <tr><td class="t">文字コード</td><td class="l">システムの間でやり取りするときは <b>UTF-8</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">RFC 8259 の文法（一部）</div>
+<pre class="cli small">value  = false / null / true / object
+         / array / number / string
+object = begin-object [ member
+         *( value-separator member ) ]
+         end-object
+member = string name-separator value
+array  = begin-array [ value
+         *( value-separator value ) ]
+         end-array
+number = [ minus ] int [ frac ] [ exp ]</pre>
+      <div class="point"><b>読み方：</b>member の頭は <b>string</b>。だから名前には必ず " " が要る。array の中は value なので、<b>配列の中に配列・オブジェクト</b>も入る。</div>
+      <div class="point warn"><b>落とし穴：</b>JSON には<b>コメントの書き方がない</b>（// や # は誤り）。YAML の # とは違う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よくある JSON の誤り</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:46%">誤り</th><th class="l">正しくは</th></tr>
+        <tr><td class="x">{'hostname': 'SW1'}</td><td class="l"><b>"hostname": "SW1"</b>（ダブルクォート）</td></tr>
+        <tr><td class="x">{hostname: "SW1"}</td><td class="l">名前にも <b>" "</b> が要る</td></tr>
+        <tr><td class="x">"enabled": True</td><td class="l"><b>true</b>（小文字だけ）。NULL も null</td></tr>
+        <tr><td class="x">[10, 20, 30,]</td><td class="l">最後の値のあとに <b>,</b> を付けない</td></tr>
+        <tr><td class="x">{"a": 1 "b": 2}</td><td class="l">組と組の間に <b>,</b></td></tr>
+        <tr><td class="x">"mtu" 1500</td><td class="l">名前と値の間に <b>:</b></td></tr>
+        <tr><td class="x">"mtu": 01500</td><td class="l">数値の頭に余計な <b>0</b> を付けない</td></tr>
+        <tr><td class="x">{"vlans": [10, 20}</td><td class="l">かっこの<b>種類と数</b>をそろえる（[ は ] で閉じる）</td></tr>
+        <tr><td class="x">// VLAN の一覧</td><td class="l">コメントは書けない</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point warn"><b>型の落とし穴：</b><b>"10"</b> は文字列、<b>10</b> は数値。<b>"true"</b> も文字列、<b>true</b> が真偽値。<b>"null"</b> は文字列で、<b>null</b> が「値なし」。</div>
+      <div class="cap" style="margin-top:12px">同じ見た目でも型が違う</div>
+      <table class="mx f12">
+        <tr><th>書き方</th><th>型</th></tr>
+        <tr><td class="t">"1500"</td><td>文字列</td></tr>
+        <tr><td class="t">1500</td><td>数値</td></tr>
+        <tr><td class="t">1.5e3</td><td>数値（1500）</td></tr>
+        <tr><td class="t">"false"</td><td>文字列</td></tr>
+        <tr><td class="t">false</td><td>真偽値</td></tr>
+        <tr><td class="t">[]</td><td>配列（空）</td></tr>
+        <tr><td class="t">{}</td><td>オブジェクト（空）</td></tr>
+      </table>
+      <div class="point"><b>API での影響：</b>文法の誤りはサーバーが読めず <b>400</b>。型の誤り（"30" と 30）は YANG の決まりに合わず、やはり 400 になりやすい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：正しい JSON はどれか</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次のうち、RFC 8259 として正しい JSON はどれか。誤りは何か。</div>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:6%"></th><th class="l">テキスト</th><th style="width:12%">判定</th></tr>
+        <tr><td class="t">ア</td><td class="l mono12">{"interface": "Gi1/0/1", "vlan": 10, "trunk": false}</td><td class="t">○</td></tr>
+        <tr><td class="t">イ</td><td class="l mono12">{"interface": "Gi1/0/1", "vlan": 10, }</td><td class="x">×</td></tr>
+        <tr><td class="t">ウ</td><td class="l mono12">{"vlans": [{"id": 10}, {"id": 20}]}</td><td class="t">○</td></tr>
+        <tr><td class="t">エ</td><td class="l mono12">{"enabled": TRUE}</td><td class="x">×</td></tr>
+        <tr><td class="t">オ</td><td class="l mono12">["SW1", "SW2", 3, null]</td><td class="t">○</td></tr>
+        <tr><td class="t">カ</td><td class="l mono12">{"ip": 10.1.1.1}</td><td class="x">×</td></tr>
+        <tr><td class="t">キ</td><td class="l mono12">{"mask": "255.255.255.0", "prefix": 24.0}</td><td class="t">○</td></tr>
+        <tr><td class="t">ク</td><td class="l mono12">{"desc": "to "core""}</td><td class="x">×</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>かっこ（{ } と [ ]）の<b>対</b>がそろっているか</li>
+        <li>名前は全部 <b>" "</b> か。名前のあとに <b>:</b> があるか</li>
+        <li>, は組の<b>間だけ</b>か（最後に付いていないか）</li>
+        <li>値は 6 つの型のどれか（文字列は " "、true／false／null は小文字、数値は正しい形）</li>
+        <li>文字列の中の " は <code>\"</code> にしてあるか</li>
+      </ol>
+      <div class="point"><b>答え：</b>正しい＝<b>ア・ウ・オ・キ</b>。イ＝最後の ,、エ＝大文字、カ＝10.1.1.1 は数値の形でない（"10.1.1.1" にする）、ク＝中の " を <code>\"</code> にしていない。</div>
+      <div class="mini">オ：いちばん外が配列でもよい。型が混ざってもよい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>同じデータを JSON・XML・YAML で</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">JSON</div>
+<pre class="cli small">{
+  "interface": {
+    "name": "Gi1/0/1",
+    "enabled": true,
+    "vlans": [10, 20]
+  }
+}</pre>
+      <ul class="anno">
+        <li><b>{ }</b> と <b>[ ]</b>、"名前": 値</li>
+        <li>REST API の答えでいちばん多い</li>
+        <li>Content-Type: application/json</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">XML</div>
+<pre class="cli small">&lt;interface&gt;
+  &lt;name&gt;Gi1/0/1&lt;/name&gt;
+  &lt;enabled&gt;true&lt;/enabled&gt;
+  &lt;vlans&gt;10&lt;/vlans&gt;
+  &lt;vlans&gt;20&lt;/vlans&gt;
+&lt;/interface&gt;</pre>
+      <ul class="anno">
+        <li><b>&lt;タグ&gt;…&lt;/タグ&gt;</b> で囲む</li>
+        <li>NETCONF はいつも XML</li>
+        <li>型は文字では見えない（スキーマで決まる）</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">YAML</div>
+<pre class="cli small">interface:
+  name: Gi1/0/1
+  enabled: true
+  vlans:
+    - 10
+    - 20</pre>
+      <ul class="anno">
+        <li><b>字下げ</b>で入れ子、<b>名前: 値</b></li>
+        <li>リストは <b>- </b>（ハイフンと空白）</li>
+        <li>Ansible のプレイブック</li>
+      </ul>
+    </div>
+  </div>
+  <table class="mx f12" style="margin-top:8px">
+    <tr><th style="width:18%"></th><th>JSON</th><th>XML</th><th>YAML</th></tr>
+    <tr><td class="t">入れ子の示し方</td><td>かっこ</td><td>開始タグと終了タグ</td><td>字下げ（スペース）</td></tr>
+    <tr><td class="t">コメント</td><td class="x">書けない</td><td>&lt;!-- --&gt;</td><td>#</td></tr>
+    <tr><td class="t">よく使う場面</td><td>REST API・RESTCONF</td><td>NETCONF・RESTCONF</td><td>Ansible・設定ファイル</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>YAML の書き方（YAML 1.2）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">---                     <i># 文書の始まり（なくてもよい）</i>
+<b>switches:</b>               <i># マッピング（名前: 値）</i>
+  - name: SW1           <i># シーケンス（- と空白）</i>
+    mgmt_ip: 10.1.1.11
+    vlans: [10, 20]     <i># 1 行でも書ける（フロー）</i>
+  - name: SW2
+    mgmt_ip: 10.1.1.12
+    vlans:
+      - 10
+      - 30
+banner: |               <i># | は改行をそのまま残す</i>
+  Authorized access only
+enabled: true
+non_boolean: "yes"      <i># 文字列にしたいときは " "</i></pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">決まり</th><th class="l">中身</th></tr>
+        <tr><td class="t">マッピング</td><td class="l"><b>名前: 値</b>（コロンのあとに<b>空白</b>）。JSON のオブジェクトにあたる</td></tr>
+        <tr><td class="t">シーケンス</td><td class="l">行頭の <b>- </b>。JSON の配列にあたる</td></tr>
+        <tr><td class="t">字下げ</td><td class="l">入れ子は字下げで示す。<b>タブは使わない</b>（スペースだけ）</td></tr>
+        <tr><td class="t">コメント</td><td class="l"><b>#</b> から行の終わりまで</td></tr>
+        <tr><td class="t">JSON との関係</td><td class="l">YAML 1.2 は JSON の<b>上位互換</b>（JSON のテキストはおおむねそのまま YAML として読める）</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>Ansible では yes・True なども真偽値になりうる。文字列の "yes" にしたいときは<b>引用符</b>で囲む。真偽値はふつう小文字の true・false で書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>JSON の中の値を取り出す：パスでたどる</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">{
+  "response": [
+    {
+      "hostname": "SW1",
+      "managementIpAddress": "10.1.1.11",
+      "interfaces": [
+        {"name": "Gi1/0/1", "vlan": 10},
+        {"name": "Gi1/0/2", "vlan": 20}
+      ]
+    },
+    {
+      "hostname": "SW2",
+      "managementIpAddress": "10.1.1.12",
+      "interfaces": []
+    }
+  ],
+  "version": "1.0"
+}</pre>
+    </div>
+    <div>
+      <svg width="400" height="190" viewBox="0 0 400 190">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="140" y="4" width="120" height="26" rx="5" fill="#1f3a68"/><text x="200" y="22" fill="#fff">{ } いちばん外</text>
+          <line x1="170" y1="30" x2="90" y2="50" stroke="#5b80bf"/><line x1="230" y1="30" x2="310" y2="50" stroke="#5b80bf"/>
+          <rect x="30" y="50" width="120" height="26" rx="5" fill="#5b80bf"/><text x="90" y="68" fill="#fff">"response": [ ]</text>
+          <rect x="250" y="50" width="120" height="26" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="310" y="68" fill="#1f3a68">"version": "1.0"</text>
+          <line x1="70" y1="76" x2="50" y2="96" stroke="#5b80bf"/><line x1="110" y1="76" x2="150" y2="96" stroke="#5b80bf"/>
+          <rect x="4" y="96" width="92" height="26" rx="5" fill="#2f5596"/><text x="50" y="114" fill="#fff">[0] SW1</text>
+          <rect x="104" y="96" width="92" height="26" rx="5" fill="#2f5596"/><text x="150" y="114" fill="#fff">[1] SW2</text>
+          <line x1="50" y1="122" x2="50" y2="140" stroke="#5b80bf"/>
+          <rect x="4" y="140" width="130" height="26" rx="5" fill="#fde9d9" stroke="#b25000"/><text x="69" y="158" fill="#b25000">"interfaces": [ ]</text>
+          <text x="270" y="118" fill="#1f3a68" font-size="11">配列は [番号]（0 から）</text>
+          <text x="270" y="140" fill="#1f3a68" font-size="11">オブジェクトは ["名前"]</text>
+          <text x="200" y="184" fill="#1f3a68" font-size="11">上から 1 段ずつ、[ ] をつないでたどる</text>
+        </g>
+      </svg>
+      <table class="mx f12">
+        <tr><th class="l">ほしい値</th><th class="l">パス（Python の書き方）</th></tr>
+        <tr><td class="l">SW1 の管理 IP</td><td class="l mono12">["response"][0]["managementIpAddress"]</td></tr>
+        <tr><td class="l">SW1 の 2 つ目のポートの VLAN</td><td class="l mono12">["response"][0]["interfaces"][1]["vlan"]</td></tr>
+        <tr><td class="l">機器の台数</td><td class="l mono12">len(data["response"]) → 2</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：値を取り出す・数える</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">{
+  "Cisco-IOS-XE-native:native": {
+    "hostname": "R1",
+    "interface": {
+      "GigabitEthernet": [
+        {"name": "1", "description": "WAN",
+         "ip": {"address": {"primary": {
+           "address": "203.0.113.2",
+           "mask": "255.255.255.252"}}}},
+        {"name": "2", "shutdown": [null]}
+      ],
+      "Loopback": [
+        {"name": 0, "description": "router-id"}
+      ]
+    }
+  }
+}</pre>
+      <div class="mini">IOS XE のネイティブモデルの形に似せた例。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>(1) ホスト名 (2) Gi1 の IP アドレス (3) Loopback の name の型 (4) オブジェクトの数 (5) 配列の数</div>
+      <ol class="steps" style="margin-top:6px">
+        <li><code>["Cisco-IOS-XE-native:native"]["hostname"]</code> → <b>"R1"</b></li>
+        <li><code>…["interface"]["GigabitEthernet"][0]["ip"]["address"]["primary"]["address"]</code> → <b>"203.0.113.2"</b></li>
+        <li><code>"name": 0</code> は引用符なし → <b>数値</b>（Gi の "1" は文字列）</li>
+        <li>{ を数える → <b>9 個</b>（いちばん外も入れる）</li>
+        <li>[ を数える → <b>3 個</b>（GigabitEthernet・shutdown・Loopback）</li>
+      </ol>
+      <div class="point warn"><b>落とし穴：</b>"shutdown": [null] は「値なし」ではなく、<b>null を 1 つ入れた配列</b>。数えるときは [ も { も、文字列の中のもの以外を全部拾う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>構成管理：Ansible・Terraform・Puppet・Chef</h1>
+  <p>設定や基盤をファイル（コード）に書き、そのとおりの状態にそろえる。押すか引くか、エージェントがいるかで見分ける。</p>
   <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>6.6</span></div>
 </section>
 
 <section class="slide">
-  <h1>Ansible</h1>
+  <h1>なぜ構成管理ツールを使うか</h1>
   <div class="cols">
     <div>
-      <svg width="400" height="150" viewBox="0 0 400 150">
-        <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-        <g font-size="11" text-anchor="middle">
-          <rect x="4" y="20" width="150" height="104" rx="8" fill="#1f3a68"/><text x="79" y="42" fill="#fff" font-weight="700">コントロールノード</text>
-          <rect x="16" y="52" width="126" height="20" rx="3" fill="#fff"/><text x="79" y="66" fill="#1f3a68" font-size="10">インベントリ（機器の一覧）</text>
-          <rect x="16" y="76" width="126" height="20" rx="3" fill="#fff"/><text x="79" y="90" fill="#1f3a68" font-size="10">プレイブック（YAML）</text>
-          <rect x="16" y="100" width="126" height="20" rx="3" fill="#fff"/><text x="79" y="114" fill="#1f3a68" font-size="10">モジュール（ここで動く）</text>
-          <line x1="156" y1="50" x2="276" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
-          <line x1="156" y1="72" x2="276" y2="72" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
-          <line x1="156" y1="94" x2="276" y2="114" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
-          <text x="214" y="58" fill="#1f3a68" font-size="10">SSH など</text>
-          <rect x="280" y="14" width="110" height="30" rx="5" fill="#5b80bf"/><text x="335" y="34" fill="#fff">sw1</text>
-          <rect x="280" y="57" width="110" height="30" rx="5" fill="#5b80bf"/><text x="335" y="77" fill="#fff">sw2</text>
-          <rect x="280" y="100" width="110" height="30" rx="5" fill="#5b80bf"/><text x="335" y="120" fill="#fff">sw3</text>
-          <text x="335" y="146" fill="#1f3a68" font-size="10">管理対象ノード（エージェントなし）</text>
-        </g>
-      </svg>
-<pre class="cli small">- name: NTP をそろえる
-  hosts: switches
-  gather_facts: false
-  tasks:
-    - name: NTP サーバーを入れる
-      ansible.netcommon.cli_config:
-        config: ntp server 10.1.1.10</pre>
-      <div class="mini">プレイブックの例（Claude が作成）。hosts のグループはインベントリで決める。</div>
+      <table class="mx f12">
+        <tr><th style="width:24%"></th><th class="l">手作業（CLI で 1 台ずつ）</th><th class="l">構成管理ツール</th></tr>
+        <tr><td class="t">設定のもと</td><td class="l">各機器の running-config。人の頭の中</td><td class="l"><b>ファイル</b>（プレイブック・HCL など）</td></tr>
+        <tr><td class="t">100 台</td><td class="l">100 回ログインして打つ</td><td class="l">1 回の実行で全部</td></tr>
+        <tr><td class="t">ばらつき</td><td class="l">打ち間違い・漏れで<b>構成がずれる</b></td><td class="l">同じファイルから<b>同じ状態</b></td></tr>
+        <tr><td class="t">記録</td><td class="l">だれがいつ何を変えたか残りにくい</td><td class="l">ファイルを <b>Git</b> で管理。差分と履歴</td></tr>
+        <tr><td class="t">事前の確認</td><td class="l">本番で打ってみるしかない</td><td class="l">check モード・plan で<b>変わる所を先に見る</b></td></tr>
+      </table>
+      <div class="point"><b>IaC（Infrastructure as Code）：</b>基盤を人が読める<b>構成ファイル</b>で定義し、バージョン管理・使い回し・共有をする考え方。</div>
     </div>
     <div>
-      <table class="mx">
-        <tr><th style="width:32%">部品</th><th>中身</th></tr>
-        <tr><td class="t">コントロールノード</td><td style="text-align:left">Ansible を入れてコマンドを実行する PC・サーバー</td></tr>
-        <tr><td class="t">管理対象ノード</td><td style="text-align:left">管理される機器。Ansible は<b>入れない</b></td></tr>
-        <tr><td class="t">インベントリ</td><td style="text-align:left">機器の一覧と<b>グループ</b>、IP アドレスなど</td></tr>
-        <tr><td class="t">プレイブック</td><td style="text-align:left"><b>YAML</b>。どの機器に、どのタスクを順に行うか</td></tr>
-        <tr><td class="t">モジュール</td><td style="text-align:left">タスクで実際の仕事をする部品</td></tr>
-      </table>
-      <div class="point"><b>特徴：</b><b>エージェントレス</b>・YAML で読みやすい・<b>SSH</b> で入る・<b>べき等</b>（すでに望む状態なら何も変えない）。Python で書かれている。</div>
-      <div class="mini">ネットワーク機器のモジュールは機器の上でなくコントロールノードで動き、CLI over SSH（最も多い）・XML over SSH・API over HTTPS で話す。</div>
+      <svg width="411" height="200" viewBox="0 0 411 200">
+        <defs><marker id="a6a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="70" width="110" height="56" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="59" y="94" fill="#1f3a68" font-weight="700">望む状態</text><text x="59" y="112" fill="#1f3a68" font-size="11">ファイルに書く</text>
+          <rect x="150" y="70" width="110" height="56" rx="8" fill="#1f3a68"/><text x="205" y="94" fill="#fff" font-weight="700">ツール</text><text x="205" y="112" fill="#fff" font-size="11">今と比べる</text>
+          <rect x="296" y="10" width="110" height="40" rx="6" fill="#5b80bf"/><text x="351" y="35" fill="#fff">同じ → 何もしない</text>
+          <rect x="296" y="78" width="110" height="40" rx="6" fill="#b25000"/><text x="351" y="103" fill="#fff">違う → 直す</text>
+          <rect x="296" y="146" width="110" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="351" y="171" fill="#1f3a68">結果を報告</text>
+          <line x1="116" y1="98" x2="146" y2="98" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6a)"/>
+          <line x1="262" y1="88" x2="292" y2="34" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6a)"/>
+          <line x1="262" y1="98" x2="292" y2="98" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6a)"/>
+          <line x1="262" y1="108" x2="292" y2="160" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6a)"/>
+          <text x="205" y="160" fill="#1f3a68" font-size="11">何回実行しても同じ結果</text>
+          <text x="205" y="178" fill="#1f3a68" font-size="11">＝ べき等</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>落とし穴：</b>構成管理ツールは<b>コントローラー</b>（Catalyst Center など）の代わりではない。どちらも自動化の道具で、組み合わせて使うこともある。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://docs.ansible.com/ansible/latest/getting_started/introduction.html">Ansible「Introduction to Ansible」</a>（Agent-less architecture／straightforward YAML syntax／using SSH with existing OS credentials／When the system is in the state your playbook describes, Ansible does not change anything）／<a class="src" href="https://docs.ansible.com/ansible/latest/network/getting_started/basic_concepts.html">同「Basic Concepts」</a>（Control node／Managed nodes … Ansible is not normally installed on managed nodes／Inventory … assigning groups／Playbooks are written in YAML）／<a class="src" href="https://docs.ansible.com/ansible/latest/network/getting_started/network_differences.html">同「How Network Automation is Different」</a>（network modules do not run on the managed nodes／XML over SSH, CLI over SSH, API over HTTPS … The most common protocol is CLI over SSH／Ansible is written and executed in Python）</div>
 </section>
 
 <section class="slide">
-  <h1>Terraform</h1>
+  <h1>押す（push）か、引く（pull）か</h1>
+  <div class="cols">
+    <div>
+      <svg width="411" height="300" viewBox="0 0 411 300">
+        <defs><marker id="a6b" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <text x="205" y="16" fill="#1f3a68" font-weight="700">push 型（Ansible）：エージェントなし</text>
+          <rect x="4" y="26" width="120" height="70" rx="8" fill="#1f3a68"/><text x="64" y="56" fill="#fff">コントロール</text><text x="64" y="74" fill="#fff">ノード</text>
+          <rect x="290" y="26" width="116" height="20" rx="4" fill="#5b80bf"/><text x="348" y="41" fill="#fff" font-size="11">SW1</text>
+          <rect x="290" y="51" width="116" height="20" rx="4" fill="#5b80bf"/><text x="348" y="66" fill="#fff" font-size="11">SW2</text>
+          <rect x="290" y="76" width="116" height="20" rx="4" fill="#5b80bf"/><text x="348" y="91" fill="#fff" font-size="11">R1</text>
+          <line x1="126" y1="50" x2="284" y2="36" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6b)"/>
+          <line x1="126" y1="61" x2="284" y2="61" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6b)"/>
+          <line x1="126" y1="72" x2="284" y2="86" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6b)"/>
+          <text x="205" y="112" fill="#1f3a68" font-size="11">こちらから SSH・API で入って変える（実行したときだけ）</text>
+          <line x1="4" y1="130" x2="406" y2="130" stroke="#c9daf2" stroke-dasharray="4 4"/>
+          <text x="205" y="152" fill="#b25000" font-weight="700">pull 型（Puppet・Chef）：エージェントあり</text>
+          <rect x="4" y="166" width="120" height="70" rx="8" fill="#b25000"/><text x="64" y="196" fill="#fff">サーバー</text><text x="64" y="214" fill="#fff" font-size="11">（Puppet Server 等）</text>
+          <rect x="290" y="166" width="116" height="28" rx="4" fill="#fde9d9" stroke="#b25000"/><text x="348" y="185" fill="#b25000" font-size="11">ノード＋エージェント</text>
+          <rect x="290" y="206" width="116" height="28" rx="4" fill="#fde9d9" stroke="#b25000"/><text x="348" y="225" fill="#b25000" font-size="11">ノード＋エージェント</text>
+          <line x1="284" y1="180" x2="130" y2="190" stroke="#b25000" stroke-width="2" marker-end="url(#a6b)"/>
+          <line x1="284" y1="220" x2="130" y2="212" stroke="#b25000" stroke-width="2" marker-end="url(#a6b)"/>
+          <text x="205" y="256" fill="#b25000" font-size="11">ノードが<tspan font-weight="700">定期的に</tspan>取りに行き、自分で直す</text>
+          <text x="205" y="274" fill="#b25000" font-size="11">（Puppet の既定は 30 分ごと）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:26%"></th><th class="l">push 型</th><th class="l">pull 型</th></tr>
+        <tr><td class="t">始めるのは</td><td class="l">管理する側（実行したとき）</td><td class="l">管理される側（定期的）</td></tr>
+        <tr><td class="t">機器に入れるもの</td><td class="l"><b>なし</b>（SSH・API があればよい）</td><td class="l"><b>エージェント</b></td></tr>
+        <tr><td class="t">ずれたとき</td><td class="l">次に実行するまで直らない</td><td class="l">次の取りに行く時に直る</td></tr>
+        <tr><td class="t">ツール</td><td class="l"><b>Ansible</b>（Terraform もこちらから API を呼ぶ）</td><td class="l"><b>Puppet</b>・<b>Chef</b></td></tr>
+      </table>
+      <div class="point"><b>ネットワーク機器との相性：</b>多くのスイッチ・ルーターにはエージェントを入れられない。だから CCNA では<b>エージェントレスの Ansible</b> と、API を呼ぶ <b>Terraform</b> が中心。</div>
+      <div class="point warn"><b>落とし穴：</b>Ansible にも <code>ansible-pull</code> があり、向きを逆にできる。ただし<b>ふつうは push</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Ansible のしくみ</h1>
+  <div class="cols">
+    <div>
+      <svg width="411" height="150" viewBox="0 0 411 150">
+        <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="16" width="156" height="110" rx="8" fill="#1f3a68"/><text x="82" y="38" fill="#fff" font-weight="700">コントロールノード</text>
+          <rect x="16" y="48" width="132" height="22" rx="3" fill="#fff"/><text x="82" y="64" fill="#1f3a68" font-size="11">インベントリ（機器の一覧）</text>
+          <rect x="16" y="73" width="132" height="22" rx="3" fill="#fff"/><text x="82" y="89" fill="#1f3a68" font-size="11">プレイブック（YAML）</text>
+          <rect x="16" y="98" width="132" height="22" rx="3" fill="#fff"/><text x="82" y="114" fill="#1f3a68" font-size="11">モジュール（ここで動く）</text>
+          <line x1="162" y1="50" x2="282" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+          <line x1="162" y1="72" x2="282" y2="72" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+          <line x1="162" y1="94" x2="282" y2="114" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+          <text x="220" y="62" fill="#1f3a68" font-size="11">SSH など</text>
+          <rect x="286" y="14" width="120" height="30" rx="5" fill="#5b80bf"/><text x="346" y="34" fill="#fff">SW1</text>
+          <rect x="286" y="57" width="120" height="30" rx="5" fill="#5b80bf"/><text x="346" y="77" fill="#fff">SW2</text>
+          <rect x="286" y="100" width="120" height="30" rx="5" fill="#5b80bf"/><text x="346" y="120" fill="#fff">R1</text>
+          <text x="406" y="146" fill="#1f3a68" font-size="11" text-anchor="end">管理対象ノード（エージェントなし）</text>
+        </g>
+      </svg>
+      <div class="cap" style="margin-top:6px">ネットワーク機器へのつなぎ方（ansible_connection）</div>
+      <table class="mx f12">
+        <tr><th class="l">値</th><th class="l">話し方</th></tr>
+        <tr><td class="l mono12">ansible.netcommon.network_cli</td><td class="l"><b>CLI over SSH</b>（いちばん多い）</td></tr>
+        <tr><td class="l mono12">ansible.netcommon.netconf</td><td class="l">XML over SSH（NETCONF）</td></tr>
+        <tr><td class="l mono12">ansible.netcommon.httpapi</td><td class="l">API over HTTP／HTTPS</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:32%">部品</th><th class="l">中身</th></tr>
+        <tr><td class="t">コントロールノード</td><td class="l">Ansible を入れてコマンドを実行する PC・サーバー</td></tr>
+        <tr><td class="t">管理対象ノード</td><td class="l">管理される機器。Ansible は<b>入れない</b></td></tr>
+        <tr><td class="t">インベントリ</td><td class="l">機器の一覧と<b>グループ</b>、IP アドレス・変数</td></tr>
+        <tr><td class="t">プレイブック</td><td class="l"><b>YAML</b>。どの機器に、どのタスクを順に行うか</td></tr>
+        <tr><td class="t">プレイ・タスク</td><td class="l">プレイ＝対象と手順のまとまり。タスク＝<b>モジュール</b>を 1 回呼ぶ</td></tr>
+        <tr><td class="t">モジュール</td><td class="l">実際の仕事をする部品（cisco.ios.ios_config など）</td></tr>
+        <tr><td class="t">コレクション</td><td class="l">モジュールの束（cisco.ios・cisco.nxos など）</td></tr>
+      </table>
+      <div class="point"><b>特徴：</b><b>エージェントレス</b>・YAML・<b>SSH</b>・<b>べき等</b>。Python で書かれている。ネットワークのモジュールは機器の上でなく<b>コントロールノードで動く</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>インベントリ：どの機器を、どのグループで</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">YAML の形（Ansible の資料の例）</div>
+<pre class="cli small">---
+<b>leafs:</b>
+  hosts:
+    leaf01:
+      <span class="hl">ansible_host: 10.16.10.11</span>
+    leaf02:
+      ansible_host: 10.16.10.12
+<b>spines:</b>
+  hosts:
+    spine01:
+      ansible_host: 10.16.10.13
+<b>network:</b>
+  children:
+    leafs:
+    spines:
+  vars:
+    ansible_connection: ansible.netcommon.network_cli
+    ansible_network_os: vyos.vyos.vyos
+    ansible_user: my_vyos_user</pre>
+    </div>
+    <div>
+      <div class="cap">INI の形（同じグループ分け）</div>
+<pre class="cli small">[leafs]
+leaf01
+leaf02
+[spines]
+spine01
+[network:children]
+leafs
+spines</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:36%">書き方</th><th class="l">意味</th></tr>
+        <tr><td class="t">hosts</td><td class="l">そのグループに入る機器</td></tr>
+        <tr><td class="t">children</td><td class="l">グループの<b>グループ</b>（network ＝ leafs ＋ spines）</td></tr>
+        <tr><td class="t">vars</td><td class="l">グループの機器全部に効く<b>変数</b></td></tr>
+        <tr><td class="t">ansible_network_os</td><td class="l">機器の OS（Cisco なら cisco.ios.ios など）</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>パスワードをインベントリに平文で書かない。<b>ansible-vault</b> で暗号化する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>プレイブックの例：IOS の設定を入れる</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">---
+- <b>name:</b> アクセススイッチの共通設定        <i># ← プレイ</i>
+  <b>hosts:</b> access_switches                  <i># インベントリのグループ</i>
+  gather_facts: false
+  <b>tasks:</b>
+    - name: NTP とバナー                   <i># ← タスク 1</i>
+      <span class="hl">cisco.ios.ios_config:</span>                <i># モジュール</i>
+        lines:
+          - ntp server 10.1.1.10
+          - banner motd ^Authorized only^
+        <b>save_when: modified</b>
+
+    - name: アップリンクの説明              <i># ← タスク 2</i>
+      cisco.ios.ios_config:
+        <b>parents:</b> interface GigabitEthernet1/0/48
+        <b>lines:</b>
+          - description Uplink to Core
+
+    - name: VLAN をそろえる                 <i># ← タスク 3</i>
+      <span class="hl">cisco.ios.ios_vlans:</span>
+        config:
+          - vlan_id: 10
+            name: SALES
+        <b>state: merged</b></pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">キー</th><th class="l">意味</th></tr>
+        <tr><td class="t">hosts</td><td class="l">対象。インベントリのグループ名</td></tr>
+        <tr><td class="t">tasks</td><td class="l">上から<b>順に</b>、全機器に 1 つずつ実行</td></tr>
+        <tr><td class="t">lines</td><td class="l">入れたい設定の行</td></tr>
+        <tr><td class="t">parents</td><td class="l">その行が入る<b>親</b>（interface … など）。ないと全体の設定</td></tr>
+        <tr><td class="t">save_when</td><td class="l">既定では running-config だけが変わる。<b>modified</b> などで startup にも保存</td></tr>
+        <tr><td class="t">state: merged</td><td class="l">今の設定に<b>足し合わせる</b>（次の次のページ）</td></tr>
+      </table>
+      <div class="point"><b>読み方：</b>プレイブック＝プレイの<b>リスト</b>（- で始まる）。プレイの中の tasks もリスト。字下げがずれると YAML の誤りになる。</div>
+      <div class="mini">ホスト名・グループ名・設定値は例。モジュールと引数の名前は Ansible の資料のもの。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実行結果の読み方：ok・changed・PLAY RECAP</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">$ <b>ansible-playbook</b> -i vyos.example.net, -u ansible -k \
+    -e ansible_network_os=vyos.vyos.vyos first_playbook_ext.yml
+
+PLAY [Network Getting Started First Playbook Extended] ****
+
+TASK [Get config for VyOS devices] ***********************
+<b>ok:</b> [vyos.example.net]
+
+TASK [Display the config] ********************************
+ok: [vyos.example.net] => {
+    "msg": "The hostname is vyos and the OS is VyOS 1.1.8"
+}
+
+TASK [Update the hostname] *******************************
+<span class="hl">changed:</span> [vyos.example.net]
+
+TASK [Get changed config for VyOS devices] ***************
+ok: [vyos.example.net]
+  …
+PLAY RECAP ***********************************************
+vyos.example.net : <b>ok=5</b>  <span class="hl">changed=1</span>  unreachable=0  failed=0</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">表示</th><th class="l">意味</th></tr>
+        <tr><td class="t">PLAY [ ]</td><td class="l">プレイの始まり（name の文字）</td></tr>
+        <tr><td class="t">TASK [ ]</td><td class="l">タスクの始まり</td></tr>
+        <tr><td class="t">ok</td><td class="l">終わった。<b>変更なし</b>（すでにその状態・読むだけ）</td></tr>
+        <tr><td class="t">changed</td><td class="l">機器を<b>変えた</b></td></tr>
+        <tr><td class="t">unreachable</td><td class="l"><b>つながらない</b>（SSH・認証）</td></tr>
+        <tr><td class="t">failed</td><td class="l">タスクが<b>失敗</b></td></tr>
+      </table>
+      <div class="point"><b>PLAY RECAP：</b>機器ごとのまとめ。この例は 5 タスクが終わり（ok=5）、うち <b>1 つで変更</b>（ホスト名）。</div>
+      <div class="point warn"><b>落とし穴：</b>同じプレイブックを<b>もう一度</b>流すと、ホスト名はもう望む値なので <b>changed=0</b> になるのが正しい（べき等）。毎回 changed が出るなら、書き方を疑う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>べき等と、先に確かめる（check・diff）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">1 回目と 2 回目</div>
+      <svg width="411" height="150" viewBox="0 0 411 150">
+        <defs><marker id="a6c" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="120" height="50" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="64" y="30" fill="#1f3a68">機器：NTP なし</text><text x="64" y="48" fill="#1f3a68" font-size="11">1 回目</text>
+          <rect x="286" y="10" width="120" height="50" rx="6" fill="#b25000"/><text x="346" y="30" fill="#fff">changed</text><text x="346" y="48" fill="#fff" font-size="11">ntp を入れた</text>
+          <line x1="126" y1="35" x2="280" y2="35" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6c)"/>
+          <rect x="4" y="84" width="120" height="50" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="64" y="104" fill="#1f3a68">機器：NTP あり</text><text x="64" y="122" fill="#1f3a68" font-size="11">2 回目</text>
+          <rect x="286" y="84" width="120" height="50" rx="6" fill="#5b80bf"/><text x="346" y="104" fill="#fff">ok</text><text x="346" y="122" fill="#fff" font-size="11">何もしない</text>
+          <line x1="126" y1="109" x2="280" y2="109" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6c)"/>
+          <text x="205" y="28" fill="#1f3a68" font-size="11">望む状態と比べる</text>
+        </g>
+      </svg>
+      <div class="point"><b>べき等（構成管理）：</b>多くのモジュールは、望む状態に<b>もうなっているか</b>を先に調べ、なっていれば<b>何もしない</b>。だから何度流しても安全。</div>
+      <div class="point warn"><b>落とし穴：</b>ios_config の lines は、機器が表示する<b>正式な形</b>で書く（略した int gi1/0/1 ではなく interface GigabitEthernet1/0/1）。形が違うと毎回「違う」と判断される。</div>
+    </div>
+    <div>
+<pre class="cli small">$ ansible-playbook site.yml <b>--check</b>          <i># 変えずに試す</i>
+$ ansible-playbook site.yml <b>--check --diff</b>   <i># 変わる行も見る</i>
+$ ansible-playbook site.yml                   <i># 本番</i></pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:30%">オプション</th><th class="l">中身</th></tr>
+        <tr><td class="t">--check</td><td class="l"><b>シミュレーション</b>。機器は変えず、変わるはずのものを changed と出す</td></tr>
+        <tr><td class="t">--diff</td><td class="l">前と後の<b>違い</b>を出す。単独でも --check とでも使える</td></tr>
+        <tr><td class="t">check_mode: true</td><td class="l">そのタスクだけ、いつも check で動かす</td></tr>
+      </table>
+      <div class="point"><b>Terraform との対応：</b>--check は Terraform の <b>plan</b> に近い。「変える前に、何が変わるかを見る」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リソースモジュールの state：足す・置き換える・消す</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:24%">state</th><th class="l">すること</th><th class="l" style="width:34%">HTTP で近いもの</th></tr>
+        <tr><td class="t">merged</td><td class="l">機器の設定に、タスクの設定を<b>足し合わせる</b>（既定）</td><td class="l">PATCH</td></tr>
+        <tr><td class="t">replaced</td><td class="l">そのリソースの<b>その部分</b>を、タスクの設定で置き換える</td><td class="l">PUT（1 つ）</td></tr>
+        <tr><td class="t">overridden</td><td class="l">そのリソース<b>全体</b>をタスクの設定にそろえる。書いていないものは消える</td><td class="l">PUT（全体）</td></tr>
+        <tr><td class="t">deleted</td><td class="l">その部分を消して既定に戻す</td><td class="l">DELETE</td></tr>
+        <tr><td class="t">gathered</td><td class="l">機器から読んで返す（変えない）</td><td class="l">GET</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b><b>overridden</b> は、書き忘れた設定を<b>消す</b>。管理用インタフェースまで消して、つながらなくなることがある。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>機器に VLAN 10（SALES）・20（HR）がある。タスクに VLAN 10（SALES）・30（DEV）だけを書いて流すと、終わったあとの VLAN は？</div>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:30%">state</th><th>結果</th></tr>
+        <tr><td class="t">merged</td><td><b>10・20・30</b>（足すだけ）</td></tr>
+        <tr><td class="t">overridden</td><td><b>10・30</b>（20 は消える）</td></tr>
+        <tr><td class="t">deleted</td><td><b>20</b>（書いた 10・30 を消す）</td></tr>
+      </table>
+      <div class="point"><b>解き方：</b>merged は<b>和</b>、overridden は<b>書いたものだけ</b>、deleted は<b>書いたものを引く</b>。</div>
+      <div class="mini">VLAN 1 などの既定の VLAN は除いて考える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Terraform のしくみ</h1>
   <div class="cols">
     <div>
       <div class="cap">Write → Plan → Apply</div>
-      <svg width="400" height="170" viewBox="0 0 400 170">
+      <svg width="411" height="170" viewBox="0 0 411 170">
         <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-        <g font-size="11" text-anchor="middle">
-          <rect x="4" y="10" width="110" height="52" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="59" y="32" fill="#1f3a68" font-weight="700">Write</text><text x="59" y="50" fill="#1f3a68" font-size="10">HCL で書く</text>
-          <line x1="116" y1="36" x2="140" y2="36" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
-          <rect x="144" y="10" width="110" height="52" rx="8" fill="#5b80bf"/><text x="199" y="32" fill="#fff" font-weight="700">Plan</text><text x="199" y="50" fill="#fff" font-size="10">計画を見せる</text>
-          <line x1="256" y1="36" x2="280" y2="36" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
-          <rect x="284" y="10" width="110" height="52" rx="8" fill="#1f3a68"/><text x="339" y="32" fill="#fff" font-weight="700">Apply</text><text x="339" y="50" fill="#fff" font-size="10">承認して変更</text>
-          <rect x="144" y="96" width="110" height="44" rx="6" fill="#fde9d9" stroke="#b25000"/><text x="199" y="114" fill="#b25000" font-weight="700">ステートファイル</text><text x="199" y="130" fill="#b25000" font-size="9.5">実際の資源との対応</text>
-          <line x1="199" y1="94" x2="199" y2="66" stroke="#b25000" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a5)"/>
-          <rect x="284" y="96" width="110" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="339" y="114" fill="#1f3a68">プロバイダー</text><text x="339" y="130" fill="#1f3a68" font-size="9.5">各サービスの API</text>
-          <line x1="339" y1="64" x2="339" y2="94" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a5)"/>
-          <text x="200" y="162" fill="#1f3a68" font-size="10">plan だけでは何も変わらない</text>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="114" height="52" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="61" y="32" fill="#1f3a68" font-weight="700">Write</text><text x="61" y="50" fill="#1f3a68" font-size="11">HCL で書く</text>
+          <line x1="120" y1="36" x2="144" y2="36" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+          <rect x="148" y="10" width="114" height="52" rx="8" fill="#5b80bf"/><text x="205" y="32" fill="#fff" font-weight="700">Plan</text><text x="205" y="50" fill="#fff" font-size="11">計画を見せる</text>
+          <line x1="264" y1="36" x2="288" y2="36" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+          <rect x="292" y="10" width="114" height="52" rx="8" fill="#1f3a68"/><text x="349" y="32" fill="#fff" font-weight="700">Apply</text><text x="349" y="50" fill="#fff" font-size="11">承認して変更</text>
+          <rect x="148" y="96" width="114" height="46" rx="6" fill="#fde9d9" stroke="#b25000"/><text x="205" y="115" fill="#b25000" font-weight="700">ステートファイル</text><text x="205" y="132" fill="#b25000" font-size="10.5">実際の資源との対応</text>
+          <line x1="205" y1="94" x2="205" y2="66" stroke="#b25000" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a5)"/>
+          <rect x="292" y="96" width="114" height="46" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="349" y="115" fill="#1f3a68">プロバイダー</text><text x="349" y="132" fill="#1f3a68" font-size="10.5">各サービスの API</text>
+          <line x1="349" y1="64" x2="349" y2="92" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a5)"/>
+          <text x="205" y="164" fill="#1f3a68" font-size="11">plan だけでは何も変わらない</text>
         </g>
       </svg>
-<pre class="cli small">provider "aws" {
-  region = var.aws_region
-}
-resource "aws_vpc" "main" {
-  cidr_block = var.base_cidr_block
-}</pre>
-      <div class="mini">HashiCorp の資料の HCL の例から抜き出した。</div>
-    </div>
-    <div>
-      <table class="mx">
-        <tr><th style="width:30%">言葉</th><th>中身</th></tr>
-        <tr><td class="t">IaC</td><td style="text-align:left">基盤を人が読める<b>構成ファイル</b>で定義し、バージョン管理・使い回しをする</td></tr>
-        <tr><td class="t">HCL・宣言型</td><td style="text-align:left"><b>できあがりの状態</b>だけを書く。順番は Terraform が依存関係から決める</td></tr>
-        <tr><td class="t">プロバイダー</td><td style="text-align:left">クラウドなどの <b>API</b> とやり取りするプラグイン</td></tr>
-        <tr><td class="t">plan と apply</td><td style="text-align:left">plan＝作る・変える・消すの<b>計画</b>。apply＝承認して<b>実行</b></td></tr>
-        <tr><td class="t">ステートファイル</td><td style="text-align:left">作った資源の記録。環境の「<b>正しい情報のもと</b>」</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:34%">コマンド</th><th class="l">すること</th></tr>
+        <tr><td class="t">terraform init</td><td class="l">作業用フォルダーを用意し、<b>プロバイダーを取ってくる</b>。最初に 1 回</td></tr>
+        <tr><td class="t">terraform plan</td><td class="l">今の状態と比べて、変更の<b>計画</b>を出す</td></tr>
+        <tr><td class="t">terraform apply</td><td class="l">計画を見せて <b>yes</b> を待ち、実行する</td></tr>
+        <tr><td class="t">terraform destroy</td><td class="l">管理しているものを<b>全部消す</b></td></tr>
       </table>
     </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">言葉</th><th class="l">中身</th></tr>
+        <tr><td class="t">IaC</td><td class="l">基盤を人が読める<b>構成ファイル</b>で定義し、バージョン管理・使い回しをする</td></tr>
+        <tr><td class="t">HCL・宣言型</td><td class="l"><b>できあがりの状態</b>だけを書く。順番は Terraform が<b>依存関係</b>から決める</td></tr>
+        <tr><td class="t">プロバイダー</td><td class="l">クラウドや機器の <b>API</b> とやり取りするプラグイン</td></tr>
+        <tr><td class="t">リソース</td><td class="l">管理する 1 つのもの（VPC・ループバックなど）。resource ブロックで書く</td></tr>
+        <tr><td class="t">plan と apply</td><td class="l">plan＝作る・変える・消すの<b>計画</b>。apply＝承認して<b>実行</b></td></tr>
+        <tr><td class="t">ステートファイル</td><td class="l">作った資源の記録。環境の「<b>正しい情報のもと</b>」</td></tr>
+      </table>
+      <div class="point"><b>エージェント：</b>Terraform も相手にエージェントを入れない。<b>プロバイダーが API を呼ぶ</b>。</div>
+    </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://developer.hashicorp.com/terraform/intro">HashiCorp「What is Terraform?」</a>（infrastructure as code tool … human-readable configuration files that you can version, reuse, and share／Write … Plan … Apply: On approval／state file, which acts as a source of truth／declarative, meaning that they describe the end state）／<a class="src" href="https://developer.hashicorp.com/terraform/language/providers">同「Providers」</a>（plugins called providers to interact with cloud providers … and other APIs）／<a class="src" href="https://developer.hashicorp.com/terraform/cli/commands/plan">同「terraform plan」</a>（The plan command alone does not actually carry out the proposed changes）／<a class="src" href="https://developer.hashicorp.com/terraform/language">同「Terraform Language」</a>（declarative／The ordering of blocks … generally not significant）／<a class="src" href="https://developer.hashicorp.com/terraform/language/syntax/configuration">同「Configuration Syntax」</a>（HCL）</div>
+</section>
+
+<section class="slide">
+  <h1>HCL の例：IOS XE を Terraform で設定する</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><b>terraform</b> {
+  required_providers {
+    iosxe = {
+      source = "<span class="hl">CiscoDevNet/iosxe</span>"   <i># どのプロバイダーか</i>
+    }
+  }
+}
+
+<b>provider</b> "iosxe" {                    <i># つなぎ先</i>
+  username = "admin"
+  password = "password"
+  host     = "10.1.1.1"
+}
+
+<b>resource</b> "<span class="hl">iosxe_system</span>" "system" {     <i># 種類 名前</i>
+  hostname = "ROUTER-1"
+}
+
+<b>resource</b> "iosxe_interface_loopback" "loopback100" {
+  name              = 100
+  description       = "Managed by Terraform"
+  ipv4_address      = "10.0.0.1"
+  ipv4_address_mask = "255.255.255.255"
+}</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">HCL の部品</th><th class="l">意味</th></tr>
+        <tr><td class="t">ブロック</td><td class="l"><b>種類 "ラベル" { … }</b> の形（terraform・provider・resource）</td></tr>
+        <tr><td class="t">引数</td><td class="l"><b>名前 = 値</b>（YAML の「:」ではなく「=」）</td></tr>
+        <tr><td class="t">resource "種類" "名前"</td><td class="l">種類＝プロバイダーが決めた資源。名前＝この設定の中での呼び名</td></tr>
+        <tr><td class="t">required_providers</td><td class="l">使うプロバイダーと取ってくる場所</td></tr>
+      </table>
+      <div class="point"><b>このプロバイダーの話し方：</b>IOS XE のプロバイダーは機器と <b>NETCONF（SSH）</b>で話す。機器には <code>netconf-yang</code> が要る。</div>
+      <div class="point warn"><b>落とし穴：</b>例のようにパスワードを書いたファイルを Git に入れない。資料も<b>環境変数</b>（IOSXE_USERNAME・IOSXE_PASSWORD）を勧めている。</div>
+      <div class="mini">流れ：terraform init → terraform plan → terraform apply（yes で実行）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>terraform plan の出力を読む</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Terraform used the selected providers to generate the following
+execution plan. Resource actions are indicated with the following symbols:
+  <b>+</b> create   <b>~</b> update in-place   <b>-</b> destroy
+<b>-/+</b> destroy and then create replacement
+
+  # aws_instance.api will be <b>updated in-place</b>
+  <b>~</b> resource "aws_instance" "api" {
+      ~ tags = { + "Name" = "api" }
+
+  # aws_instance.web <span class="hl">must be replaced</span>
+<b>-/+</b> resource "aws_instance" "web" {
+      ~ ami = "ami-02c9…" -&gt; "ami-0d7d…" # forces replacement
+
+  # aws_s3_bucket.new_bucket will be <b>created</b>
+  <b>+</b> resource "aws_s3_bucket" "new_bucket" {
+
+  # aws_s3_bucket.old_bucket will be <b>destroyed</b>
+  # (because aws_s3_bucket.old_bucket is not in configuration)
+  <b>-</b> resource "aws_s3_bucket" "old_bucket" {
+
+<span class="hl">Plan: 2 to add, 1 to change, 2 to destroy.</span></pre>
+      <div class="mini">HashiCorp の資料の例（記号の行と中身を一部つめた）。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:18%">印</th><th class="l">意味</th></tr>
+        <tr><td class="t"><code style="font-size:14px">+</code></td><td class="l">新しく<b>作る</b></td></tr>
+        <tr><td class="t"><code style="font-size:14px">~</code></td><td class="l">その場で<b>変える</b></td></tr>
+        <tr><td class="t"><code style="font-size:14px">-</code></td><td class="l"><b>消す</b></td></tr>
+        <tr><td class="t"><code style="font-size:14px">-/+</code></td><td class="l">消して<b>作り直す</b>（置き換え）</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>なぜ「2 to add・2 to destroy」なのか。<br><b>答え：</b>new_bucket の作成（+1）と、web の<b>作り直し</b>（-/+ は消す 1・作る 1）。消すのは old_bucket と web の古いほう。変えるのは api の 1 つ。</div>
+      <div class="point warn"><b>落とし穴：</b>-/+ は「変える」でなく<b>いったん消える</b>。機器なら設定が消える瞬間がある。apply の前に plan で必ず見る。</div>
+      <div class="mini">変更がないときは「何もしなくてよい」と出る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ステートファイル：Terraform の記憶</h1>
+  <div class="cols">
+    <div>
+      <svg width="411" height="210" viewBox="0 0 411 210">
+        <defs><marker id="a6d" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="120" height="60" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="64" y="36" fill="#1f3a68" font-weight="700">構成ファイル</text><text x="64" y="54" fill="#1f3a68" font-size="11">望む状態（.tf）</text>
+          <rect x="145" y="10" width="120" height="60" rx="8" fill="#fde9d9" stroke="#b25000"/><text x="205" y="36" fill="#b25000" font-weight="700">ステート</text><text x="205" y="54" fill="#b25000" font-size="11">terraform.tfstate</text>
+          <rect x="286" y="10" width="120" height="60" rx="8" fill="#1f3a68"/><text x="346" y="36" fill="#fff" font-weight="700">実物</text><text x="346" y="54" fill="#fff" font-size="11">機器・クラウド</text>
+          <line x1="264" y1="40" x2="286" y2="40" stroke="#b25000" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="275" y="90" fill="#b25000" font-size="11">対応づけ</text>
+          <rect x="60" y="110" width="290" height="88" rx="8" fill="#fff" stroke="#5b80bf"/>
+          <text x="205" y="132" fill="#1f3a68" font-weight="700">plan のとき</text>
+          <text x="205" y="152" fill="#1f3a68" font-size="11.5">① 実物を読んでステートを新しくする（refresh）</text>
+          <text x="205" y="170" fill="#1f3a68" font-size="11.5">② 構成ファイルとステートを比べる</text>
+          <text x="205" y="188" fill="#1f3a68" font-size="11.5">③ 違いを埋める変更を出す</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">項目</th><th class="l">中身</th></tr>
+        <tr><td class="t">何のため</td><td class="l">構成ファイルの resource と、<b>実物</b>を対応づける</td></tr>
+        <tr><td class="t">置き場所</td><td class="l">既定は同じフォルダーの <b>terraform.tfstate</b>（前のものは .backup）</td></tr>
+        <tr><td class="t">チームでは</td><td class="l"><b>リモートバックエンド</b>（HCP Terraform など）に置き、<b>ロック</b>で同時の変更を防ぐ</td></tr>
+        <tr><td class="t">手で変えたら</td><td class="l">次の plan で「ずれ」として見える。-refresh-only でステートだけ合わせられる</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>ステートには<b>秘密の値</b>も入りうる。ロックと権限の管理ができない場所（ふつうの Git など）に置かない。</div>
+      <div class="point"><b>Ansible との違い：</b>Ansible はステートを持たず、毎回<b>機器の今の設定</b>を見て判断する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Puppet と Chef：エージェントが取りに行く</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Puppet（エージェント・サーバー型）</div>
+      <svg width="411" height="150" viewBox="0 0 411 150">
+        <defs><marker id="a6e" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="130" height="130" rx="8" fill="#1f3a68"/><text x="69" y="62" fill="#fff" font-weight="700">プライマリー</text><text x="69" y="80" fill="#fff" font-weight="700">サーバー</text><text x="69" y="100" fill="#fff" font-size="11">マニフェスト</text>
+          <rect x="276" y="10" width="130" height="130" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="341" y="70" fill="#1f3a68" font-weight="700">ノード</text><text x="341" y="90" fill="#1f3a68" font-size="11">Puppet エージェント</text>
+          <line x1="272" y1="34" x2="140" y2="34" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6e)"/><text x="205" y="28" fill="#1f3a68" font-size="11">① ファクト（ホスト名・IP・OS）</text>
+          <line x1="138" y1="70" x2="270" y2="70" stroke="#b25000" stroke-width="2" marker-end="url(#a6e)"/><text x="205" y="64" fill="#b25000" font-size="11">② カタログ（JSON）</text>
+          <text x="205" y="96" fill="#1f3a68" font-size="11">③ 望む状態にそろえる</text>
+          <line x1="272" y1="122" x2="140" y2="122" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6e)"/><text x="205" y="116" fill="#1f3a68" font-size="11">④ レポート</text>
+        </g>
+      </svg>
+      <div class="point"><b>Puppet：</b>望む状態を <b>Puppet のコード（マニフェスト）</b>に書く。エージェントは既定で <b>30 分ごと</b>に実行。何度当てても同じ状態（べき等）。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:34%">Chef の部品</th><th class="l">中身</th></tr>
+        <tr><td class="t">Chef Workstation</td><td class="l">コードを書いて試す PC。<b>knife</b> でサーバーとやり取り</td></tr>
+        <tr><td class="t">Chef Infra Server</td><td class="l">設定データの<b>集まる所</b>（クックブック・ポリシー）</td></tr>
+        <tr><td class="t">Chef Infra Client</td><td class="l">ノードに入る<b>エージェント</b>。定期的にサーバーから最新を取る</td></tr>
+        <tr><td class="t">リソース</td><td class="l">ファイル・パッケージなど 1 つの部品の<b>あるべき状態</b></td></tr>
+        <tr><td class="t">レシピ</td><td class="l">リソースを集めたファイル（Ruby が土台の言葉）</td></tr>
+        <tr><td class="t">クックブック</td><td class="l">レシピをまとめた単位</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>Puppet・Chef は<b>エージェント</b>を入れる <b>pull 型</b>。「エージェントレス」は Ansible。サーバー OS の管理でよく使い、ネットワーク機器ではエージェントが入らないことが多い。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>4 つのツールの比較</h1>
+  <table class="mx f12">
+    <tr><th style="width:15%"></th><th>Ansible</th><th>Terraform</th><th>Puppet</th><th>Chef</th></tr>
+    <tr><td class="t">主な用途</td><td>設定の自動化（機器・サーバー）</td><td><b>IaC</b>（基盤を作る・そろえる）</td><td>サーバーの構成管理</td><td>サーバーの構成管理</td></tr>
+    <tr><td class="t">書く言葉</td><td><b>YAML</b>（プレイブック）</td><td><b>HCL</b>（.tf）</td><td>Puppet のコード（マニフェスト）</td><td>Ruby が土台（レシピ）</td></tr>
+    <tr><td class="t">エージェント</td><td class="t">なし</td><td class="t">なし（API）</td><td class="x">あり</td><td class="x">あり</td></tr>
+    <tr><td class="t">向き</td><td><b>push</b></td><td>push（プロバイダーが API を呼ぶ）</td><td><b>pull</b>（既定 30 分ごと）</td><td><b>pull</b>（定期的）</td></tr>
+    <tr><td class="t">つなぎ方</td><td>SSH（CLI）・NETCONF・HTTPS API</td><td>各サービスの API</td><td>エージェント ⇄ サーバー</td><td>クライアント ⇄ サーバー</td></tr>
+    <tr><td class="t">状態の記録</td><td>持たない</td><td><b>ステートファイル</b></td><td>カタログ・レポート</td><td>サーバーにノードの情報</td></tr>
+    <tr><td class="t">まとまりの名前</td><td>プレイブック・ロール</td><td>モジュール（.tf の集まり）</td><td>マニフェスト・モジュール</td><td>レシピ・<b>クックブック</b></td></tr>
+    <tr><td class="t">変える前の確認</td><td>--check・--diff</td><td><b>plan</b></td><td>—</td><td>—</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>共通点：</b>望む状態をファイルに書き、<b>べき等</b>にそろえる。ファイルは Git で管理できる。</div>
+    <div class="point warn"><b>CCNA の範囲：</b>出題範囲 6.6 が名前を挙げるのは <b>Ansible と Terraform</b>。Puppet・Chef は「エージェントあり・pull」で見分けられればよい。</div>
+  </div>
 </section>
 
 <section class="slide">
@@ -483,135 +2074,434 @@ resource "aws_vpc" "main" {
     <tr><td class="t">書き方</td><td>望む状態を書いた<b>タスクを順に</b>実行</td><td><b>宣言型</b>。できあがりだけ書き、順番はツールが決める</td></tr>
     <tr><td class="t">相手への入り方</td><td><b>エージェントなし</b>。SSH（ネットワーク機器は CLI over SSH など）</td><td><b>プロバイダー</b>が各サービスの API を呼ぶ</td></tr>
     <tr><td class="t">状態の記録</td><td>持たない</td><td><b>ステートファイル</b></td></tr>
+    <tr><td class="t">先に確かめる</td><td>--check（シミュレーション）</td><td>terraform <b>plan</b></td></tr>
     <tr><td class="t">共通点</td><td colspan="2">設定をファイル（コード）にして、同じ状態を何度でも作れる。すでに望む状態なら何も変えない（<b>べき等</b>）</td></tr>
   </table>
   <div class="cols" style="margin-top:10px">
-    <div class="point"><b>見分けのキーワード：</b>YAML・プレイブック・インベントリ・エージェントレス → <b>Ansible</b>。HCL・プロバイダー・plan／apply・ステート → <b>Terraform</b>。</div>
-    <div class="point warn"><b>落とし穴：</b>「Ansible は機器にエージェントを入れる」は誤り。「Terraform は YAML で書く」も誤り。</div>
+    <div class="point"><b>見分けのキーワード：</b>YAML・プレイブック・インベントリ・エージェントレス・モジュール → <b>Ansible</b>。HCL・プロバイダー・plan／apply・ステート → <b>Terraform</b>。</div>
+    <div class="point warn"><b>落とし穴：</b>「Ansible は機器にエージェントを入れる」は誤り。「Terraform は YAML で書く」も誤り。「Terraform はステートを持たない」も誤り。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://docs.ansible.com/ansible/latest/getting_started/introduction.html">Ansible「Introduction to Ansible」</a>・<a class="src" href="https://docs.ansible.com/ansible/latest/network/getting_started/network_differences.html">「How Network Automation is Different」</a>／<a class="src" href="https://developer.hashicorp.com/terraform/intro">HashiCorp「What is Terraform?」</a>（If Terraform detects that no changes are needed … will report that no actions need to be taken：terraform plan のページ）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：どのツールの説明か</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の説明に当てはまるツールを、Ansible・Terraform・Puppet・Chef から選べ。</div>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th style="width:6%"></th><th class="l">説明</th><th style="width:20%">答え</th></tr>
+        <tr><td class="t">1</td><td class="l">SSH でスイッチに入り、YAML のタスクを上から順に実行する</td><td class="t">Ansible</td></tr>
+        <tr><td class="t">2</td><td class="l">.tf ファイルに書き、plan で変更の計画を見てから apply する</td><td class="t">Terraform</td></tr>
+        <tr><td class="t">3</td><td class="l">ノードのエージェントがファクトを送り、カタログを受け取って当てる</td><td class="t">Puppet</td></tr>
+        <tr><td class="t">4</td><td class="l">クックブックの中のレシピを、ノードのクライアントが定期的に取ってくる</td><td class="t">Chef</td></tr>
+        <tr><td class="t">5</td><td class="l">作った資源を記録したファイルで、実物との対応を覚えている</td><td class="t">Terraform</td></tr>
+        <tr><td class="t">6</td><td class="l">インベントリのグループ「core」に対して実行し、PLAY RECAP で結果を見る</td><td class="t">Ansible</td></tr>
+        <tr><td class="t">7</td><td class="l">機器に何も入れずに使える（2 つ選ぶ）</td><td class="t">Ansible・Terraform</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li><b>言葉</b>：YAML → Ansible、HCL・.tf → Terraform、マニフェスト → Puppet、レシピ・クックブック → Chef</li>
+        <li><b>エージェント</b>：あり → Puppet か Chef、なし → Ansible か Terraform</li>
+        <li><b>記録</b>：ステート → Terraform</li>
+        <li><b>手順の名前</b>：plan／apply → Terraform、プレイブック・PLAY RECAP → Ansible</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「宣言型」は Terraform の決め手としてよく出るが、Puppet・Chef のリソースも「あるべき状態」を書く。迷ったら<b>言葉とエージェント</b>で決める。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第4章</div>
-  <h1>JSON</h1>
-  <p>API の答えを読むための、6つの部品。</p>
-  <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>6.7</span></div>
+  <div class="k">第7章</div>
+  <h1>発展：モデル駆動と NetDevOps</h1>
+  <p>NETCONF と YANG、SNMP との違い、Git と CI/CD、pyATS によるテスト、OpenAPI による API の説明書。CCNP・DevNet で深まる話。</p>
+  <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>発展</span></div>
 </section>
 
 <section class="slide">
-  <h1>JSON の部品を読む</h1>
+  <h1>発展：NETCONF（RFC 6241）の 4 つの層</h1>
   <div class="cols">
     <div>
-      <svg width="400" height="250" viewBox="0 0 400 250">
-        <g font-size="12" font-family="monospace">
-          <rect x="4" y="6" width="250" height="236" rx="6" fill="#f6f8fb" stroke="#5b80bf"/>
-          <text x="14" y="30" fill="#1f3a68">{</text>
-          <text x="30" y="54" fill="#1f3a68">"hostname": <tspan fill="#b25000">"SW1"</tspan>,</text>
-          <text x="30" y="78" fill="#1f3a68">"mtu": <tspan fill="#2e7d32">1500</tspan>,</text>
-          <text x="30" y="102" fill="#1f3a68">"enabled": <tspan fill="#6a3fa0">true</tspan>,</text>
-          <text x="30" y="126" fill="#1f3a68">"location": <tspan fill="#6a3fa0">null</tspan>,</text>
-          <text x="30" y="150" fill="#1f3a68">"vlans": <tspan fill="#5b80bf" font-weight="700">[10, 20, 30]</tspan>,</text>
-          <text x="30" y="174" fill="#1f3a68">"stp": <tspan fill="#5b80bf" font-weight="700">{</tspan></text>
-          <text x="46" y="198" fill="#1f3a68">"mode": <tspan fill="#b25000">"rapid-pvst"</tspan></text>
-          <text x="30" y="222" fill="#5b80bf" font-weight="700">}</text>
-          <text x="14" y="238" fill="#1f3a68">}</text>
-        </g>
-        <g font-size="10.5">
-          <text x="262" y="34" fill="#1f3a68">← 外側の { }＝オブジェクト</text>
-          <text x="262" y="58" fill="#b25000">← 文字列（" "）</text>
-          <text x="262" y="82" fill="#2e7d32">← 数値（引用符なし）</text>
-          <text x="262" y="106" fill="#6a3fa0">← 真偽値（小文字）</text>
-          <text x="262" y="130" fill="#6a3fa0">← null（値なし）</text>
-          <text x="262" y="154" fill="#5b80bf">← 配列 [ ]</text>
-          <text x="262" y="178" fill="#5b80bf">← 中のオブジェクト</text>
-          <text x="262" y="226" fill="#1f3a68">オブジェクトは 2 個</text>
+      <svg width="411" height="230" viewBox="0 0 411 230">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="6" width="130" height="48" rx="6" fill="#c9daf2"/><text x="69" y="27" fill="#1f3a68" font-weight="700">(4) コンテンツ</text><text x="69" y="44" fill="#1f3a68" font-size="11">Content</text>
+          <rect x="150" y="6" width="256" height="48" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="278" y="27" fill="#1f3a68">設定データ・通知データ</text><text x="278" y="44" fill="#1f3a68" font-size="11">中身の形は YANG で決める</text>
+          <rect x="4" y="62" width="130" height="48" rx="6" fill="#5b80bf"/><text x="69" y="83" fill="#fff" font-weight="700">(3) 操作</text><text x="69" y="100" fill="#fff" font-size="11">Operations</text>
+          <rect x="150" y="62" width="256" height="48" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="278" y="91" fill="#1f3a68">&lt;get-config&gt;・&lt;edit-config&gt; など</text>
+          <rect x="4" y="118" width="130" height="48" rx="6" fill="#2f5596"/><text x="69" y="139" fill="#fff" font-weight="700">(2) メッセージ</text><text x="69" y="156" fill="#fff" font-size="11">Messages</text>
+          <rect x="150" y="118" width="256" height="48" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="278" y="147" fill="#1f3a68">&lt;rpc&gt;・&lt;rpc-reply&gt;・&lt;notification&gt;</text>
+          <rect x="4" y="174" width="130" height="48" rx="6" fill="#1f3a68"/><text x="69" y="195" fill="#fff" font-weight="700">(1) 安全な通り道</text><text x="69" y="212" fill="#fff" font-size="11">Secure Transport</text>
+          <rect x="150" y="174" width="256" height="48" rx="6" fill="#fde9d9" stroke="#b25000"/><text x="278" y="195" fill="#b25000" font-weight="700">SSH（TCP 830）</text><text x="278" y="212" fill="#b25000" font-size="11">TLS なども使える</text>
         </g>
       </svg>
-      <div class="mini">Claude が作成した例。</div>
     </div>
     <div>
-      <table class="mx">
-        <tr><th style="width:28%">部品</th><th>決まり</th></tr>
-        <tr><td class="t">オブジェクト</td><td style="text-align:left"><b>{ }</b> の中に「名前<b>:</b> 値」を <b>,</b> で並べる。順番に意味はない</td></tr>
-        <tr><td class="t">配列</td><td style="text-align:left"><b>[ ]</b> の中に値を <b>,</b> で並べる。順番に意味がある</td></tr>
-        <tr><td class="t">名前（キー）</td><td style="text-align:left">必ず<b>文字列</b>（ダブルクォート）。重ならないようにする</td></tr>
-        <tr><td class="t">基本の型</td><td style="text-align:left">文字列・数値・真偽値・null の<b>4つ</b></td></tr>
-        <tr><td class="t">組み立てる型</td><td style="text-align:left">オブジェクト・配列の<b>2つ</b></td></tr>
-        <tr><td class="t">空白・改行</td><td style="text-align:left">意味はない（読みやすくするため）</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:36%">基本の操作</th><th class="l">中身</th></tr>
+        <tr><td class="t">&lt;get&gt;</td><td class="l">設定と<b>状態</b>のデータを読む</td></tr>
+        <tr><td class="t">&lt;get-config&gt;</td><td class="l">データストアの<b>設定</b>を読む</td></tr>
+        <tr><td class="t">&lt;edit-config&gt;</td><td class="l">設定を変える（既定は merge）</td></tr>
+        <tr><td class="t">&lt;copy-config&gt;・&lt;delete-config&gt;</td><td class="l">データストアをまるごと写す・消す</td></tr>
+        <tr><td class="t">&lt;lock&gt;・&lt;unlock&gt;</td><td class="l">ほかの人に変えさせない</td></tr>
+        <tr><td class="t">&lt;commit&gt;</td><td class="l">candidate を running に反映する</td></tr>
+        <tr><td class="t">&lt;close-session&gt;・&lt;kill-session&gt;</td><td class="l">セッションを終える</td></tr>
       </table>
+      <div class="point"><b>データストア：</b><b>running</b>（今動いている設定）・<b>candidate</b>（下書き。commit で running へ）・startup。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259</a>（JSON can represent four primitive types (strings, numbers, booleans, and null) and two structured types (objects and arrays)／An object is an unordered collection of zero or more name/value pairs, where a name is a string／An array is an ordered sequence of zero or more values／Insignificant whitespace is allowed／The names within an object SHOULD be unique）</div>
 </section>
 
 <section class="slide">
-  <h1>よくある JSON の誤りと、XML・YAML</h1>
+  <h1>発展：NETCONF を IOS XE で使う</h1>
   <div class="cols">
     <div>
-      <table class="mx">
-        <tr><th style="width:44%">誤り</th><th>正しくは</th></tr>
-        <tr><td class="t">'hostname'</td><td><b>"hostname"</b>（ダブルクォート）</td></tr>
-        <tr><td class="t">True・NULL</td><td><b>true・null</b>（小文字だけ）</td></tr>
-        <tr><td class="t">[10, 20, 30,]</td><td>最後の値のあとに <b>,</b> を付けない</td></tr>
-        <tr><td class="t">"mtu" 1500</td><td>名前と値の間に <b>:</b></td></tr>
-        <tr><td class="t">"mtu": 01500</td><td>数値の頭に余計な <b>0</b> を付けない</td></tr>
-      </table>
-      <div class="point warn"><b>落とし穴：</b><b>"10"</b> は文字列、<b>10</b> は数値。<b>"true"</b> も文字列。</div>
+      <div class="cap">有効にする・確かめる</div>
+<pre class="cli">Device(config)# <b>netconf-yang</b>
+Device(config)# netconf-yang feature candidate-datastore
+
+Device# <b>show netconf-yang sessions</b>
+Number of sessions : 10
+  …
+Device# <b>show platform software yang-management process</b>
+confd            : Running
+nesd             : Running
+syncfd           : Running
+  …</pre>
+      <div class="mini">show の出力は Cisco の資料の例から一部を抜いた。</div>
+      <div class="point warn"><b>落とし穴：</b>netconf-yang を打ってから使えるまで<b>しばらく（最大 90 秒）</b>かかる。candidate を有効にすると、NETCONF からは <b>running に直接書けない</b>。</div>
     </div>
     <div>
-      <div class="cap">同じ「VLAN 10・名前 SALES」を3つの形式で（Claude が作成）</div>
-      <table class="mx">
-        <tr><th style="width:20%">形式</th><th>書き方</th></tr>
-        <tr><td class="t">JSON</td><td style="text-align:left;font-family:monospace">{"vlan": {"id": 10, "name": "SALES"}}</td></tr>
-        <tr><td class="t">XML</td><td style="text-align:left;font-family:monospace">&lt;vlan&gt;&lt;id&gt;10&lt;/id&gt;&lt;name&gt;SALES&lt;/name&gt;&lt;/vlan&gt;</td></tr>
-        <tr><td class="t">YAML</td><td style="text-align:left;font-family:monospace">vlan:<br>&nbsp;&nbsp;id: 10<br>&nbsp;&nbsp;name: SALES</td></tr>
+      <div class="cap">&lt;get-config&gt; の要求（RFC 6241 の例）</div>
+<pre class="cli small">&lt;rpc message-id="101"
+     xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;<b>get-config</b>&gt;
+    &lt;source&gt;
+      &lt;<span class="hl">running/</span>&gt;
+    &lt;/source&gt;
+  &lt;/get-config&gt;
+&lt;/rpc&gt;</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:34%"></th><th class="l">RESTCONF でいうと</th></tr>
+        <tr><td class="t">&lt;get-config&gt;</td><td class="l">GET</td></tr>
+        <tr><td class="t">&lt;edit-config&gt;（merge）</td><td class="l">PATCH</td></tr>
+        <tr><td class="t">&lt;edit-config&gt;（replace）</td><td class="l">PUT</td></tr>
+        <tr><td class="t">operation="delete"</td><td class="l">DELETE</td></tr>
       </table>
-      <div class="point"><b>見分け方：</b><b>{ } と [ ]</b> → JSON、<b>&lt;タグ&gt;</b> → XML、<b>字下げと「名前: 値」</b> → YAML（Ansible のプレイブック）。RESTCONF は JSON か XML。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259</a>（A string begins and ends with quotation marks／The literal names MUST be lowercase／array = begin-array [ value *( value-separator value ) ] end-array／name-separator = ws %x3A ws ; : colon／Leading zeros are not allowed）／<a class="src" href="https://docs.ansible.com/ansible/latest/reference_appendices/YAMLSyntax.html">Ansible「YAML Syntax」</a>（A dictionary is represented in a simple key: value form）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/179/b_179_programmability_cg/m_179_prog_restconf.html">IOS XE 17.9 Programmability CG「RESTCONF Protocol」</a>（Application/YANG-Data+XML OR Application/YANG-Data+JSON）</div>
+</section>
+
+<section class="slide">
+  <h1>発展：YANG ― データの「型紙」</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ietf-interfaces の木（RFC 8343 の一部）</div>
+<pre class="cli small">module: ietf-interfaces
+  +--<b>rw</b> interfaces                       <i>← container（箱）</i>
+     +--rw interface* [<span class="hl">name</span>]            <i>← list（キーは name）</i>
+        +--rw name           string       <i>← leaf（値）</i>
+        +--rw description?   string
+        +--rw type           identityref
+        +--rw enabled?       boolean
+        +--<b>ro</b> admin-status   enumeration
+        +--<b>ro</b> oper-status    enumeration
+        +--ro phys-address?  yang:phys-address
+        +--ro speed?         yang:gauge64
+        +--ro statistics
+           +--ro in-octets?  yang:counter64
+           +--ro in-errors?  yang:counter32</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:28%">記号・言葉</th><th class="l">意味</th></tr>
+        <tr><td class="t">rw</td><td class="l"><b>設定</b>（読み書きできる）</td></tr>
+        <tr><td class="t">ro</td><td class="l"><b>状態</b>（読むだけ。カウンターなど）</td></tr>
+        <tr><td class="t">container</td><td class="l">中に部品を入れる箱 → JSON のオブジェクト</td></tr>
+        <tr><td class="t">list・*</td><td class="l">同じ形のものの並び → JSON の<b>配列</b>。[ ] の中がキー</td></tr>
+        <tr><td class="t">leaf</td><td class="l">1 つの値（string・boolean など型つき）</td></tr>
+        <tr><td class="t">?</td><td class="l">なくてもよい</td></tr>
+      </table>
+      <div class="point"><b>YANG（RFC 7950）：</b>設定・状態・RPC・通知を表す<b>データモデリング言語</b>。NETCONF のために作られ、RESTCONF も同じモデルを使う。</div>
+      <div class="point warn"><b>モデルの種類：</b>標準の <b>IETF</b> モデル（ietf-interfaces）と、機器メーカーの<b>ネイティブ</b>モデル（Cisco-IOS-XE-native）がある。同じものでも URI と名前が違う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：SNMP・NETCONF・RESTCONF を比べる</h1>
+  <table class="mx f12">
+    <tr><th style="width:16%"></th><th>SNMP</th><th>NETCONF</th><th>RESTCONF</th><th>REST API（コントローラー）</th></tr>
+    <tr><td class="t">運ぶ道</td><td>UDP 161（トラップ 162）</td><td><b>SSH 830</b></td><td><b>HTTPS 443</b></td><td>HTTPS</td></tr>
+    <tr><td class="t">データの形</td><td>MIB（OID）</td><td><b>XML</b></td><td><b>JSON</b> か XML</td><td>ふつう JSON</td></tr>
+    <tr><td class="t">モデル</td><td>MIB</td><td><b>YANG</b></td><td><b>YANG</b></td><td>製品ごとの API</td></tr>
+    <tr><td class="t">操作</td><td>get・set・trap</td><td>&lt;get&gt;・&lt;edit-config&gt;・&lt;commit&gt;</td><td>GET・POST・PUT・PATCH・DELETE</td><td>GET・POST・PUT・DELETE</td></tr>
+    <tr><td class="t">得意なこと</td><td>監視（読む）</td><td>まとめて安全に変える（ロック・candidate）</td><td>HTTP の道具でかんたんに</td><td>ネットワーク全体を 1 か所で</td></tr>
+    <tr><td class="t">IOS XE で有効化</td><td>snmp-server …</td><td>netconf-yang</td><td>restconf ＋ ip http secure-server</td><td>—（Catalyst Center 側）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>関係：</b>RESTCONF は NETCONF の<b>データストアの考え</b>を、HTTP のメソッドで扱えるようにしたもの。どちらも YANG のモデルを使う。</div>
+    <div class="point warn"><b>落とし穴：</b>「NETCONF は JSON」「RESTCONF は SSH」は誤り。NETCONF＝<b>XML／SSH</b>、RESTCONF＝<b>JSON か XML／HTTPS</b>。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：Git と CI/CD ― NetDevOps</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <defs><marker id="a7a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="4" y="20" width="120" height="70" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="64" y="46" fill="#1f3a68" font-weight="700">① 書く</text><text x="64" y="64" fill="#1f3a68" font-size="11">プレイブック・.tf</text><text x="64" y="80" fill="#1f3a68" font-size="11">・変数を直す</text>
+      <rect x="150" y="20" width="120" height="70" rx="8" fill="#1f3a68"/><text x="210" y="46" fill="#fff" font-weight="700">② commit</text><text x="210" y="64" fill="#fff" font-size="11">Git に記録</text><text x="210" y="80" fill="#fff" font-size="11">（差分・履歴）</text>
+      <rect x="296" y="20" width="120" height="70" rx="8" fill="#2f5596"/><text x="356" y="46" fill="#fff" font-weight="700">③ レビュー</text><text x="356" y="64" fill="#fff" font-size="11">プルリクエストで</text><text x="356" y="80" fill="#fff" font-size="11">人が見る</text>
+      <rect x="442" y="20" width="120" height="70" rx="8" fill="#5b80bf"/><text x="502" y="46" fill="#fff" font-weight="700">④ CI：試す</text><text x="502" y="64" fill="#fff" font-size="11">文法の検査・plan</text><text x="502" y="80" fill="#fff" font-size="11">・検証用の仮想機器</text>
+      <rect x="588" y="20" width="120" height="70" rx="8" fill="#b25000"/><text x="648" y="46" fill="#fff" font-weight="700">⑤ CD：入れる</text><text x="648" y="64" fill="#fff" font-size="11">本番へ apply・</text><text x="648" y="80" fill="#fff" font-size="11">プレイブック実行</text>
+      <rect x="734" y="20" width="118" height="70" rx="8" fill="#c9daf2"/><text x="793" y="46" fill="#1f3a68" font-weight="700">⑥ 確かめる</text><text x="793" y="64" fill="#1f3a68" font-size="11">pyATS で</text><text x="793" y="80" fill="#1f3a68" font-size="11">前後を比べる</text>
+      <line x1="126" y1="55" x2="146" y2="55" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7a)"/>
+      <line x1="272" y1="55" x2="292" y2="55" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7a)"/>
+      <line x1="418" y1="55" x2="438" y2="55" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7a)"/>
+      <line x1="564" y1="55" x2="584" y2="55" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7a)"/>
+      <line x1="710" y1="55" x2="730" y2="55" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7a)"/>
+      <text x="428" y="120" fill="#1f3a68">commit をきっかけに、④〜⑥ を自動で流す（パイプライン）。失敗したら止まる</text>
+      <text x="428" y="140" fill="#5b80bf" font-size="11">CI＝Continuous Integration　CD＝Continuous Delivery／Deployment</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:6px">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">Git の言葉</th><th class="l">意味</th></tr>
+        <tr><td class="t">バージョン管理</td><td class="l">ファイルの変更を<b>時間を追って記録</b>し、前の版に戻せる</td></tr>
+        <tr><td class="t">リポジトリ</td><td class="l">ファイルと履歴の置き場</td></tr>
+        <tr><td class="t">commit</td><td class="l">変更を 1 つの記録として残す</td></tr>
+        <tr><td class="t">分散型</td><td class="l">各自が<b>履歴まるごと</b>の写しを持つ（Git）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>NetDevOps：</b>DevOps の考えと道具を、ネットワークの<b>設定と運用</b>に当てはめること。設定の変更を<b>バージョン管理</b>に commit すると、自動のテストと本番への反映が動く。</div>
+      <div class="point warn"><b>落とし穴：</b>パスワード・API キー・Terraform のステートを Git に入れない。秘密は vault や環境変数へ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：pyATS と Genie ― ネットワークをテストする</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># testbed.yaml（つなぐ機器の一覧）を用意して</i>
+$ genie learn ospf --testbed-file testbed.yaml \
+      --output before            <i># 変更前を記録</i>
+
+<i># ……設定を変える（Ansible・Terraform など）……</i>
+
+$ genie learn ospf --testbed-file testbed.yaml \
+      --output after             <i># 変更後を記録</i>
+$ <b>genie diff before after</b> --output diff1
+<i># 違いだけが出る → 思わぬ変化がないか見る</i></pre>
+      <div class="mini">--output の使い方は genie diff の資料の例（dir1 dir2）に合わせた。</div>
+      <div class="point"><b>show を構造化：</b>Genie のパーサーは show の出力を <b>Python のデータ（辞書）</b>に変える。文字を目で読まずに、値で比べられる。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:28%">名前</th><th class="l">中身</th></tr>
+        <tr><td class="t">pyATS</td><td class="l">Cisco の <b>Python のテスト自動化</b>の基盤。もとは Cisco の社内で作られた</td></tr>
+        <tr><td class="t">Genie</td><td class="l">pyATS の上の<b>ライブラリー</b>。機器への接続・<b>パーサー</b>・API</td></tr>
+        <tr><td class="t">testbed</td><td class="l">テストする機器と接続方法を書いた <b>YAML</b></td></tr>
+        <tr><td class="t">genie learn</td><td class="l">機能（OSPF など）の<b>状態</b>を Python のデータで取る</td></tr>
+        <tr><td class="t">genie diff</td><td class="l">2 つの記録（スナップショット）の<b>違い</b>を出す</td></tr>
+      </table>
+      <div class="point warn"><b>CI/CD の中で：</b>pyATS は「⑥ 確かめる」の役。変更のあとにネイバーやルートが減っていないかを自動で調べ、だめならパイプラインを止める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：OpenAPI ― REST API の説明書を機械が読める形で</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Paths Object の例（OpenAPI 仕様書の例）</div>
+<pre class="cli small"><b>/pets:</b>                        <i># パス（エンドポイント）</i>
+  <b>get:</b>                        <i># メソッド</i>
+    description: Returns all pets from the system
+      that the user has access to
+    <b>responses:</b>
+      <span class="hl">'200':</span>                  <i># ステータスコードごと</i>
+        description: A list of pets.
+        content:
+          <b>application/json:</b>     <i># メディアタイプ</i>
+            schema:
+              type: array      <i># 答えは配列</i>
+              items:
+                $ref: '#/components/schemas/pet'</pre>
+      <div class="mini">同じ内容を JSON でも書ける（仕様書は両方の例を載せている）。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">書くこと</th><th class="l">この章のどこにあたるか</th></tr>
+        <tr><td class="t">paths</td><td class="l">URI のパス（第 1 章）</td></tr>
+        <tr><td class="t">get・post …</td><td class="l">HTTP のメソッド（第 2 章）</td></tr>
+        <tr><td class="t">responses</td><td class="l">ステータスコードと返る形（第 2 章）</td></tr>
+        <tr><td class="t">securitySchemes</td><td class="l">認証の方式（第 3 章）</td></tr>
+        <tr><td class="t">schema</td><td class="l">JSON の型（第 5 章）</td></tr>
+      </table>
+      <div class="point"><b>OpenAPI 仕様（OAS）：</b>HTTP API を、言語に関係なく説明する<b>標準の形</b>。ソースを見なくても、人もプログラムも API でできることがわかる。文書は JSON か YAML。</div>
+      <div class="point"><b>使い道：</b>この説明書から、説明のページ・サーバーやクライアントのコード・テストを作る道具が使える。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>よくあるひっかけ</h1>
-  <table class="mx">
-    <tr><th style="width:44%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">POST はべき等</td><td style="text-align:left">べき等なのは <b>PUT・DELETE</b> と GET など。POST は違う</td></tr>
-    <tr><td class="t">一部だけ変えるのは PUT</td><td style="text-align:left">一部は <b>PATCH</b>。PUT はまるごと置き換え</td></tr>
-    <tr><td class="t">401 は権限が足りないとき</td><td style="text-align:left">401＝<b>認証の情報がない</b>。権限が足りないのは <b>403</b></td></tr>
-    <tr><td class="t">5xx は要求の書き方の誤り</td><td style="text-align:left">書き方の誤りは <b>4xx</b>（400）。5xx はサーバー側</td></tr>
-    <tr><td class="t">Basic 認証はパスワードを暗号化する</td><td style="text-align:left"><b>Base64</b> はただの変換。HTTPS と使う</td></tr>
-    <tr><td class="t">Ansible は機器にエージェントを入れる</td><td style="text-align:left"><b>エージェントレス</b>。SSH で入る</td></tr>
-    <tr><td class="t">Terraform は YAML のプレイブック</td><td style="text-align:left"><b>HCL</b> の構成ファイル。プレイブックは Ansible</td></tr>
-    <tr><td class="t">JSON の真偽値は True</td><td style="text-align:left">小文字の <b>true</b>。"true" は文字列</td></tr>
-    <tr><td class="t">JSON の配列は { }</td><td style="text-align:left">配列は <b>[ ]</b>、オブジェクトが <b>{ }</b></td></tr>
+  <table class="mx f12 tight">
+    <tr><th style="width:40%">よくある思い込み</th><th class="l">正しくは</th></tr>
+    <tr><td class="t">REST はステートフル</td><td class="l"><b>ステートレス</b>。要求ごとに認証の情報を付ける</td></tr>
+    <tr><td class="t">POST はべき等</td><td class="l">べき等なのは <b>PUT・DELETE</b> と GET など。POST は違う</td></tr>
+    <tr><td class="t">一部だけ変えるのは PUT</td><td class="l">一部は <b>PATCH</b>。PUT はまるごと置き換え</td></tr>
+    <tr><td class="t">401 は権限が足りないとき</td><td class="l">401＝<b>認証の情報がない・正しくない</b>。権限が足りないのは <b>403</b></td></tr>
+    <tr><td class="t">5xx は要求の書き方の誤り</td><td class="l">書き方の誤りは <b>4xx</b>（400）。5xx はサーバー側</td></tr>
+    <tr><td class="t">204 は失敗（中身がない）</td><td class="l"><b>成功</b>して返す中身がない</td></tr>
+    <tr><td class="t">Basic 認証はパスワードを暗号化する</td><td class="l"><b>Base64</b> はただの変換。HTTPS と使う</td></tr>
+    <tr><td class="t">OAuth 2.0 ではアプリにパスワードを渡す</td><td class="l">渡さない。認可サーバーが出す<b>アクセストークン</b>を使う</td></tr>
+    <tr><td class="t">Ansible は機器にエージェントを入れる</td><td class="l"><b>エージェントレス</b>。SSH で入る（push）。エージェント型は Puppet・Chef（pull）</td></tr>
+    <tr><td class="t">Terraform は YAML のプレイブック</td><td class="l"><b>HCL</b> の構成ファイル。プレイブックは Ansible</td></tr>
+    <tr><td class="t">terraform plan で機器が変わる</td><td class="l">plan は<b>計画だけ</b>。変えるのは apply</td></tr>
+    <tr><td class="t">JSON の真偽値は True、名前は 'name' でもよい</td><td class="l">小文字の <b>true</b>。文字列は<b>ダブルクォート</b>だけ</td></tr>
+    <tr><td class="t">JSON の配列は { }</td><td class="l">配列は <b>[ ]</b>、オブジェクトが <b>{ }</b></td></tr>
+    <tr><td class="t">NETCONF は HTTPS で JSON</td><td class="l">NETCONF は <b>SSH（830）で XML</b>。HTTPS は RESTCONF</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <div class="cols">
+    <ol class="steps">
+      <li><b>REST</b>：HTTP の上。<b>ステートレス</b>・クライアントサーバー・キャッシュ・統一インタフェース・階層化（＋任意のコードオンデマンド）</li>
+      <li>要求＝<b>メソッド＋URI＋ヘッダー＋ボディ</b>。応答＝<b>ステータスコード</b>＋ヘッダー＋ボディ</li>
+      <li><b>CRUD</b>：Create＝POST、Read＝GET、Update＝PUT（置き換え）・PATCH（一部）、Delete＝DELETE</li>
+      <li><b>安全</b>＝GET など。<b>べき等</b>＝GET・PUT・DELETE。POST はどちらでもない</li>
+      <li><b>2xx</b> 成功（200・201・204）、<b>4xx</b> こちら（400・401・403・404）、<b>5xx</b> サーバー</li>
+    </ol>
+    <ol class="steps" start="6" style="counter-reset: st 5">
+      <li>認証：<b>Basic</b>（Base64）・<b>トークン</b>（Catalyst Center は X-Auth-Token、60 分）・<b>API キー</b>・<b>OAuth 2.0</b>（認可サーバー、スコープ）</li>
+      <li><b>Accept</b>＝ほしい形式、<b>Content-Type</b>＝ボディの形式。RESTCONF は yang-data+json／+xml</li>
+      <li><b>JSON</b>：{ } オブジェクト・[ ] 配列・"名前": 値。型は文字列・数値・true／false・null（＋オブジェクト・配列）</li>
+      <li><b>Ansible</b>：エージェントレス・push・SSH・YAML のプレイブック・インベントリ・モジュール・べき等</li>
+      <li><b>Terraform</b>：HCL・宣言型・プロバイダー・init／plan／apply・ステートファイル。<b>Puppet・Chef</b>はエージェントで pull</li>
+    </ol>
+  </div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">REST API のしくみ<span>HTTP の上でメソッド＋URI＋ヘッダー＋ボディ。ステートレス。RESTCONF は HTTPS で YANG のデータを JSON／XML で CRUD</span></div>
-      <div class="box b2">CRUD と認証<span>POST／GET／PUT・PATCH／DELETE。安全＝GET、べき等＝PUT・DELETE。2xx 成功・4xx こちら・5xx サーバー。Basic・トークン・API キー・OAuth</span></div>
-      <div class="box b3">Ansible と Terraform<span>Ansible＝エージェントレス・YAML・SSH・インベントリ。Terraform＝HCL・宣言型・プロバイダー・plan／apply・ステート</span></div>
-      <div class="box b4">JSON<span>{ } オブジェクト、[ ] 配列、"名前": 値。文字列・数値・true／false・null</span></div>
+      <div class="box b1">REST API のしくみ<span>6 つの制約。スタートライン → ヘッダー → 空行 → ボディ。URI はスキーム・ホスト・パス・クエリ</span></div>
+      <div class="box b1">CRUD とステータスコード<span>POST／GET／PUT・PATCH／DELETE。安全とべき等。200・201・204／400・401・403・404・409</span></div>
+      <div class="box b2">認証<span>Basic（Base64）・トークン（X-Auth-Token・Bearer）・API キー・OAuth 2.0（4 つの役割、A〜F）</span></div>
+      <div class="box b2">API を呼ぶ<span>curl -X -H -u -d -i。requests の status_code・json()。RESTCONF は AAA＋restconf＋ip http secure-server</span></div>
+      <div class="box b3">JSON<span>6 つの型、" " と小文字、最後に , なし。XML はタグ、YAML は字下げと「- 」。パスでたどる</span></div>
+      <div class="box b4">構成管理<span>Ansible（push・エージェントレス・YAML）、Terraform（HCL・plan・ステート）、Puppet・Chef（pull・エージェント）</span></div>
     </div>
     <div>
-      <table class="mx">
+      <table class="mx f12">
         <tr><th style="width:44%">数字・名前</th><th>中身</th></tr>
-        <tr><td class="t">Catalyst Center のトークン</td><td>X-Auth-Token・<b>60 分</b></td></tr>
-        <tr><td class="t">トークンを取る</td><td><b>POST</b> …/auth/token</td></tr>
-        <tr><td class="t">RESTCONF の形式</td><td>yang-data+<b>json</b>／+<b>xml</b></td></tr>
-        <tr><td class="t">新しくできた</td><td><b>201</b> Created</td></tr>
-        <tr><td class="t">認証がない</td><td><b>401</b></td></tr>
+        <tr><td class="t">Catalyst Center のトークン</td><td>POST …/auth/token・<b>60 分</b></td></tr>
+        <tr><td class="t">トークンを送るヘッダー</td><td><b>X-Auth-Token</b></td></tr>
+        <tr><td class="t">RESTCONF</td><td>HTTPS <b>443</b>・/restconf/data</td></tr>
+        <tr><td class="t">NETCONF</td><td>SSH <b>830</b>・XML・netconf-yang</td></tr>
+        <tr><td class="t">新しくできた／中身なし</td><td><b>201</b>／<b>204</b></td></tr>
+        <tr><td class="t">認証なし／許可なし</td><td><b>401</b>／<b>403</b></td></tr>
+        <tr><td class="t">もうある（RESTCONF の POST）</td><td><b>409</b></td></tr>
+        <tr><td class="t">Puppet エージェントの既定</td><td><b>30 分</b>ごと</td></tr>
       </table>
       <div class="point"><b>次の分野：</b>#01 ネットワーク機器と構成で、ルーター・スイッチ・ファイアウォール・AP などの役割と、2 層・3 層のつなぎ方を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #25 REST API・構成管理・JSON</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/4）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2,61">p.2・61</span></li>
+    <li><a class="src" href="https://developer.cisco.com/docs/dna-center/devices">Cisco DevNet「Catalyst Center API: Devices Guide」</a><span class="pg" data-pages="4,9,25,33,34,45">p.4・9・25・33・34・45</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/179/b_179_programmability_cg/m_179_prog_restconf.html">Cisco IOS XE 17.9 Programmability CG「RESTCONF Protocol」</a><span class="pg" data-pages="4,6,8,9,11,13,20,31,32,35,36,37,43,68">p.4・6・8・9・11・13・20・31・32・35・36・37・43・68</span></li>
+    <li><a class="src" href="https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm">Roy Fielding「Architectural Styles and the Design of Network-based Software Architectures」Chapter 5 REST</a><span class="pg" data-pages="5,6">p.5・6</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110「HTTP Semantics」</a><span class="pg" data-pages="6,8,10,13,14,15,16,17,18,19,21,24,29,37,41">p.6・8・10・13・14・15・16・17・18・19・21・24・29・37・41</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9112">RFC 9112「HTTP/1.1」</a><span class="pg" data-pages="7">p.7</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3986">RFC 3986「Uniform Resource Identifier (URI): Generic Syntax」</a><span class="pg" data-pages="9">p.9</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750「OAuth 2.0 Bearer Token Usage」</a><span class="pg" data-pages="10,23,26,29">p.10・23・26・29</span></li>
+    <li><a class="src" href="https://developer.cisco.com/docs/catalyst-center/authentication/">Cisco DevNet「Catalyst Center API: Authentication」</a><span class="pg" data-pages="10,14,21,23,25,29,33,37">p.10・14・21・23・25・29・33・37</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8040">RFC 8040「RESTCONF Protocol」</a><span class="pg" data-pages="11,15,20,21,35,37,66,68">p.11・15・20・21・35・37・66・68</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5789">RFC 5789「PATCH Method for HTTP」</a><span class="pg" data-pages="13,14,15,17">p.13・14・15・17</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6585">RFC 6585「Additional HTTP Status Codes」</a><span class="pg" data-pages="19,21">p.19・21</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7617">RFC 7617「The 'Basic' HTTP Authentication Scheme」</a><span class="pg" data-pages="23,24,29">p.23・24・29</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749「The OAuth 2.0 Authorization Framework」</a><span class="pg" data-pages="23,27,28">p.23・27・28</span></li>
+    <li><a class="src" href="https://developer.cisco.com/meraki/api-v1/authorization/">Meraki Dashboard API v1「Authorization」</a><span class="pg" data-pages="23,26,29">p.23・26・29</span></li>
+    <li><a class="src" href="https://curl.se/docs/manpage.html">curl「man page」</a><span class="pg" data-pages="31,37">p.31・37</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7951">RFC 7951「JSON Encoding of Data Modeled with YANG」</a><span class="pg" data-pages="32,36,46">p.32・36・46</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/4）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://requests.readthedocs.io/en/latest/user/quickstart/">Requests「Quickstart」</a><span class="pg" data-pages="33,34">p.33・34</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8343">RFC 8343「A YANG Data Model for Interface Management」</a><span class="pg" data-pages="36,67">p.36・67</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8259">RFC 8259「The JavaScript Object Notation (JSON) Data Interchange Format」</a><span class="pg" data-pages="39,40,41,42,43,45,46">p.39・40・41・42・43・45・46</span></li>
+    <li><a class="src" href="https://yaml.org/spec/1.2.2/">YAML Ain't Markup Language (YAML) Version 1.2.2</a><span class="pg" data-pages="43,44">p.43・44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6241">RFC 6241「Network Configuration Protocol (NETCONF)」</a><span class="pg" data-pages="43,65,66,68">p.43・65・66・68</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/reference_appendices/YAMLSyntax.html">Ansible「YAML Syntax」</a><span class="pg" data-pages="44">p.44</span></li>
+    <li><a class="src" href="https://developer.hashicorp.com/terraform/intro">HashiCorp「What is Terraform?」</a><span class="pg" data-pages="48,56,61,62,63">p.48・56・61・62・63</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html">Ansible「Ansible playbooks」</a><span class="pg" data-pages="48,49,52,53,54">p.48・49・52・53・54</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_checkmode.html">Ansible「Validating tasks: check mode and diff mode」</a><span class="pg" data-pages="48,54">p.48・54</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/getting_started/introduction.html">Ansible「Introduction to Ansible」</a><span class="pg" data-pages="49,50,61,62">p.49・50・61・62</span></li>
+    <li><a class="src" href="https://help.puppet.com/core/8/Content/PuppetCore/platform_components.htm">Puppet Core 8「The Puppet platform」</a><span class="pg" data-pages="49,60,61,63">p.49・60・61・63</span></li>
+    <li><a class="src" href="https://help.puppet.com/osp/8/Content/PuppetCore/nix_agent_as_service.htm">Puppet 8「Run Puppet agent as a service」</a><span class="pg" data-pages="49,60">p.49・60</span></li>
+    <li><a class="src" href="https://docs.chef.io/platform_overview/">Chef「Platform Overview」</a><span class="pg" data-pages="49,60,61,63">p.49・60・61・63</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/network/getting_started/basic_concepts.html">Ansible「Basic Concepts」</a><span class="pg" data-pages="50,63">p.50・63</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/network/getting_started/network_differences.html">Ansible「How Network Automation is Different」</a><span class="pg" data-pages="50,62">p.50・62</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/network/getting_started/first_inventory.html">Ansible「Build Your Inventory」</a><span class="pg" data-pages="51">p.51</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_config_module.html">Ansible「cisco.ios.ios_config module」</a><span class="pg" data-pages="52,54">p.52・54</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/4）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/collections/cisco/ios/ios_vlans_module.html">Ansible「cisco.ios.ios_vlans module」</a><span class="pg" data-pages="52,55">p.52・55</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/network/getting_started/first_playbook.html">Ansible「Run Your First Command and Playbook」</a><span class="pg" data-pages="53">p.53</span></li>
+    <li><a class="src" href="https://docs.ansible.com/ansible/latest/network/user_guide/network_resource_modules.html">Ansible「Network Resource Modules」</a><span class="pg" data-pages="55">p.55</span></li>
+    <li><a class="src" href="https://developer.hashicorp.com/terraform/cli/commands/init">HashiCorp「terraform init」</a><span class="pg" data-pages="56">p.56</span></li>
+    <li><a class="src" href="https://developer.hashicorp.com/terraform/cli/commands/plan">HashiCorp「terraform plan」</a><span class="pg" data-pages="56,58,59">p.56・58・59</span></li>
+    <li><a class="src" href="https://developer.hashicorp.com/terraform/cli/commands/destroy">HashiCorp「terraform destroy」</a><span class="pg" data-pages="56">p.56</span></li>
+    <li><a class="src" href="https://developer.hashicorp.com/terraform/language/providers">HashiCorp「Providers」</a><span class="pg" data-pages="56">p.56</span></li>
+    <li><a class="src" href="https://github.com/CiscoDevNet/terraform-provider-iosxe/blob/main/docs/guides/getting_started.md">CiscoDevNet terraform-provider-iosxe「Getting Started」</a><span class="pg" data-pages="57,66">p.57・66</span></li>
+    <li><a class="src" href="https://developer.hashicorp.com/terraform/language/syntax/configuration">HashiCorp「Configuration Syntax」</a><span class="pg" data-pages="57">p.57</span></li>
+    <li><a class="src" href="https://developer.hashicorp.com/terraform/language/state">HashiCorp「State」</a><span class="pg" data-pages="59">p.59</span></li>
+    <li><a class="src" href="https://help.puppet.com/core/8/Content/PuppetCore/key_concepts_puppet.htm">Puppet Core 8「Key concepts behind Puppet」</a><span class="pg" data-pages="60">p.60</span></li>
+    <li><a class="src" href="https://docs.chef.io/client/18/infra_language/">Chef「About the Chef Infra Language」</a><span class="pg" data-pages="60">p.60</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6242">RFC 6242「Using the NETCONF Protocol over Secure Shell (SSH)」</a><span class="pg" data-pages="65,68">p.65・68</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/179/b_179_programmability_cg/m_179_prog_yang_netconf.html">Cisco IOS XE 17.9 Programmability CG「NETCONF Protocol」</a><span class="pg" data-pages="66,67">p.66・67</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7950">RFC 7950「The YANG 1.1 Data Modeling Language」</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://github.com/CiscoDevNet/cml-cicd">CiscoDevNet「CML CI/CD Pipeline」</a><span class="pg" data-pages="69">p.69</span></li>
+    <li><a class="src" href="https://git-scm.com/book/en/v2/Getting-Started-About-Version-Control">Pro Git「About Version Control」</a><span class="pg" data-pages="69">p.69</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（4/4）</h1>
+  <ol class="srcs" start="52">
+    <li><a class="src" href="https://developer.cisco.com/docs/pyats/">Cisco DevNet「pyATS」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://pubhub.devnetcloud.com/media/genie-docs/docs/cli/genie_learn.html">Genie Docs「genie learn」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://pubhub.devnetcloud.com/media/genie-docs/docs/cli/genie_diff.html">Genie Docs「genie diff」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://spec.openapis.org/oas/v3.1.0.html">OpenAPI Specification v3.1.0</a><span class="pg" data-pages="71">p.71</span></li>
+  </ol>
 </section>
 
 </body>
+</html>

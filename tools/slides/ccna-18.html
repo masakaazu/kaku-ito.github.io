@@ -115,6 +115,22 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
 </style>
+<style>
+/* #17 で追加 */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cols.w37 { grid-template-columns: 0.75fr 1.25fr; }
+.cols.g20 { gap: 20px; }
+code { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 0.92em; }
+.mx td.l, .mx th.l { text-align: left; }
+.mx.tight td, .mx.tight th { padding: 4px 6px; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
@@ -122,32 +138,37 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
   <div class="k">CCNA（200-301 v1.1）　4.0 IPサービス　#18</div>
   <h1>SNMP・syslog・TFTP/FTP</h1>
   <p>出題範囲 4.4・4.5・4.9 ― 機器の値を集めて通知を受ける SNMP、ログを集める syslog、ファイルを運ぶ TFTP と FTP</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料・RFCを書いた（青い文字を押すと開く）</div>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>4.4 Explain the function of SNMP／4.5 Describe the use of syslog features including facilities and levels／4.9 Describe the capabilities and functions of TFTP/FTP</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 SNMP<span>マネージャー・エージェント・MIB、get／set・trap／inform、UDP 161／162、v2c と v3</span></div>
-      <div class="box b2">2 syslog<span>重大度 0〜7・ファシリティ・ログの形・送り先（console・monitor・buffer・server）</span></div>
-      <div class="box b3">3 TFTP と FTP<span>UDP 69 と TCP 21／20、認証の有無、アクティブとパッシブ、copy・SCP</span></div>
+      <div class="box b1">1 SNMP のしくみ<span>マネージャー・エージェント・MIB・OID の木・get／getnext／getbulk／set・trap／inform・メッセージの形</span></div>
+      <div class="box b1">2 SNMP のバージョンと設定<span>v1／v2c／v3・コミュニティ名・USM（noAuthNoPriv／authNoPriv／authPriv）・VACM・show snmp</span></div>
+      <div class="box b2">3 syslog<span>重大度 0〜7・%FACILITY-SEVERITY-MNEMONIC・PRI・console／monitor／buffered／trap・show logging</span></div>
+      <div class="box b3">4 TFTP と FTP<span>UDP 69 の lock step・TCP 21 と 20・アクティブとパッシブ・PORT／PASV・FTPS と SFTP</span></div>
+      <div class="box b3">5 機器のファイル操作<span>ファイルシステム・copy・設定のバックアップ・IOS の更新と verify・SCP</span></div>
+      <div class="box b4">6 比較とひっかけ ／ 7 発展<span>NetFlow／IPFIX・テレメトリ（gNMI）・syslog over TLS・SNMP の攻撃面・archive</span></div>
     </div>
     <div>
-      <div class="cap">CCNAでの問われ方</div>
+      <div class="cap">CCNA での問われ方</div>
       <table>
-        <tr><td style="width:26%">Explain・Describe</td><td>設定の細部より<b>役割・違い・番号</b>。「trap と inform の違い」「レベル 4 の名前」「TFTP に認証はあるか」「どのポートか」</td></tr>
+        <tr><td style="width:24%">Explain（4.4）</td><td>SNMP の<b>部品と動き</b>：だれがどちらへ送るか、trap と inform の違い、v2c と v3 の違い、ポート 161／162</td></tr>
+        <tr><td>Describe（4.5）</td><td>重大度の<b>番号と名前</b>、「logging trap 4 で何が送られるか」、ログの形の読み方</td></tr>
+        <tr><td>Describe（4.9）</td><td>TFTP と FTP の<b>違い</b>（UDP／TCP・認証・ポート）、copy での使い方</td></tr>
+        <tr><td>実務</td><td>v3 の設定、show snmp と show logging の読み方、IOS の更新手順まで分かると現場で困らない</td></tr>
       </table>
-      <div class="point"><b>覚え方の芯：</b>SNMP は「<b>値</b>を読み書きして通知」、syslog は「<b>文章のログ</b>」、TFTP／FTP は「<b>ファイル</b>」。数字は SNMP 161／162、syslog 514、TFTP 69、FTP 21／20。</div>
+      <div class="point"><b>芯：</b>SNMP は「決まった<b>値</b>を読み書きして通知」、syslog は「<b>文章のログ</b>」、TFTP／FTP は「<b>ファイル</b>」。番号は SNMP 161／162、syslog 514、TFTP 69、FTP 21／20。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（4.4・4.5・4.9）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>SNMP</h1>
-  <p>マネージャーが機器の値を読み書きし、機器は異変を自分から知らせる。</p>
+  <h1>SNMP のしくみ</h1>
+  <p>マネージャーが機器の値を読み書きし、機器は異変を自分から知らせる。値の住所（OID）と、6つの操作の流れ。</p>
   <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>4.4</span></div>
 </section>
 
@@ -158,367 +179,2191 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
       <svg width="420" height="270" viewBox="0 0 420 270">
         <g font-size="12" text-anchor="middle">
           <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
-          <rect x="10" y="90" width="130" height="70" rx="10" fill="#1f3a68"/><text x="75" y="118" fill="#fff" font-weight="700">マネージャー</text><text x="75" y="136" fill="#fff" font-size="10.5">NMS（管理ソフト）</text><text x="75" y="150" fill="#fff" font-size="10.5">UDP 162 で待つ</text>
+          <rect x="10" y="90" width="130" height="70" rx="10" fill="#1f3a68"/><text x="75" y="118" fill="#fff" font-weight="700">マネージャー</text><text x="75" y="136" fill="#fff" font-size="11">NMS（管理ソフト）</text><text x="75" y="150" fill="#fff" font-size="11">UDP 162 で待つ</text>
           <rect x="270" y="60" width="140" height="150" rx="10" fill="#eef2f8" stroke="#5b80bf"/>
           <text x="340" y="82" fill="#1f3a68" font-weight="700">ルーター・スイッチ</text>
-          <rect x="285" y="92" width="110" height="40" rx="6" fill="#5b80bf"/><text x="340" y="110" fill="#fff" font-weight="700">エージェント</text><text x="340" y="125" fill="#fff" font-size="10">UDP 161 で待つ</text>
-          <rect x="285" y="145" width="110" height="52" rx="6" fill="#fff" stroke="#5b80bf"/><text x="340" y="164" fill="#1f3a68" font-weight="700">MIB</text><text x="340" y="180" fill="#1f3a68" font-size="10">sysName・ifInOctets…</text><text x="340" y="192" fill="#1f3a68" font-size="10">（OID で指す）</text>
-          <line x1="140" y1="105" x2="283" y2="105" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#a1)"/><text x="210" y="97" fill="#1f3a68" font-size="11">get・set（→161）</text>
-          <line x1="283" y1="122" x2="142" y2="122" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a1)"/><text x="210" y="138" fill="#1f3a68" font-size="11">response</text>
-          <path d="M285 200 C230 240 120 230 90 162" fill="none" stroke="#b25000" stroke-width="2.5" marker-end="url(#a2)"/><text x="190" y="252" fill="#b25000" font-size="11">trap・inform（→162）自分から</text>
+          <rect x="285" y="92" width="110" height="40" rx="6" fill="#5b80bf"/><text x="340" y="110" fill="#fff" font-weight="700">エージェント</text><text x="340" y="125" fill="#fff" font-size="11">UDP 161 で待つ</text>
+          <rect x="285" y="145" width="110" height="52" rx="6" fill="#fff" stroke="#5b80bf"/><text x="340" y="164" fill="#1f3a68" font-weight="700">MIB</text><text x="340" y="180" fill="#1f3a68" font-size="11">sysName・ifInOctets…</text><text x="340" y="193" fill="#1f3a68" font-size="11">（OID で指す）</text>
+          <line x1="140" y1="105" x2="283" y2="105" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#a1)"/><text x="210" y="97" fill="#1f3a68" font-size="11.5">get・set（→161）</text>
+          <line x1="283" y1="122" x2="142" y2="122" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a1)"/><text x="210" y="138" fill="#1f3a68" font-size="11.5">response</text>
+          <path d="M285 200 C230 240 120 230 90 162" fill="none" stroke="#b25000" stroke-width="2.5" marker-end="url(#a2)"/><text x="190" y="252" fill="#b25000" font-size="11.5">trap・inform（→162）自分から</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
         <tr><th style="width:30%">名前</th><th>役目</th></tr>
-        <tr><td class="t">マネージャー</td><td style="text-align:left">機器に問い合わせて値を集め、グラフや警告にする（NMS）</td></tr>
-        <tr><td class="t">エージェント</td><td style="text-align:left">機器の中で動き、MIB の値で答える・値を変える・通知を送る</td></tr>
-        <tr><td class="t">MIB</td><td style="text-align:left">管理できる情報の一覧。木の形で、各変数を <b>OID</b>（例 1.3.6.1.2.1.1.5＝sysName）で指す</td></tr>
+        <tr><td class="t">マネージャー</td><td class="l">機器に問い合わせて値を集め、グラフや警告にする（NMS）。trap・inform を受ける</td></tr>
+        <tr><td class="t">エージェント</td><td class="l">機器の中で動き、MIB の値で答える・値を変える・通知を送る</td></tr>
+        <tr><td class="t">MIB</td><td class="l">管理できる情報の一覧。木の形で、各変数を <b>OID</b>（例 1.3.6.1.2.1.1.5＝sysName）で指す</td></tr>
       </table>
       <div class="point warn"><b>初期値：</b>Cisco の機器では SNMP エージェントは<b>無効</b>。snmp-server community・host・user などを1つ入れると有効になり、UDP 161・162 が開く。</div>
+      <div class="point">RFC の言葉では、マネージャー側は <b>command generator</b>（要求を作る）と notification receiver、エージェント側は <b>command responder</b>（答える）と notification originator。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_simple_network_management_protocol.html">Network Management CG IOS XE 17.9（Catalyst 9300）「Configuring SNMP」</a>（The SNMP system consists of an SNMP manager, an SNMP agent, and a MIB／Default SNMP Configuration：SNMP agent Disabled／one of the following … to open SNMP UDP ports 161 and 162）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3417">RFC 3417</a>（3.2：UDP port 161・162）。図はClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>操作と通知：だれが、どちらへ</h1>
+  <h1>監視の2つのやり方：聞きに行くポーリングと、知らせてもらう通知</h1>
   <div class="cols">
     <div>
-      <table class="mx">
-        <tr><th style="width:30%">操作</th><th style="width:22%">向き</th><th>何をするか</th></tr>
-        <tr><td class="t">get-request</td><td>M → A</td><td style="text-align:left">指定した変数の値を読む</td></tr>
-        <tr><td class="t">get-next-request</td><td>M → A</td><td style="text-align:left">次の変数を読む（名前を知らなくても順にたどれる）</td></tr>
-        <tr><td class="t">get-bulk-request</td><td>M → A</td><td style="text-align:left">表などをまとめて読む。<b>v2c 以降</b></td></tr>
-        <tr><td class="t">set-request</td><td>M → A</td><td style="text-align:left">値を<b>書き換える</b>（RW が要る）</td></tr>
-        <tr><td class="t">response</td><td>A → M</td><td style="text-align:left">get・set への答え</td></tr>
-        <tr><td class="t">trap</td><td>A → M</td><td style="text-align:left">異変を自分から知らせる。<b>返事なし</b></td></tr>
-        <tr><td class="t">inform</td><td>A → M</td><td style="text-align:left">異変を知らせ、<b>マネージャーが返事</b>。v2c 以降</td></tr>
-      </table>
-      <div class="ex" style="margin-top:6px"><span class="lbl">略</span>M＝マネージャー、A＝エージェント</div>
+      <svg width="420" height="250" viewBox="0 0 420 250">
+        <g font-size="12" text-anchor="middle">
+          <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="b2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="10" y="6" width="110" height="28" rx="6" fill="#1f3a68"/><text x="65" y="25" fill="#fff">マネージャー</text>
+          <rect x="300" y="6" width="110" height="28" rx="6" fill="#5b80bf"/><text x="355" y="25" fill="#fff">エージェント</text>
+          <line x1="65" y1="34" x2="65" y2="246" stroke="#c7c7cc" stroke-width="2"/><line x1="355" y1="34" x2="355" y2="246" stroke="#c7c7cc" stroke-width="2"/>
+          <text x="14" y="56" fill="#6e6e73" font-size="11" text-anchor="start">0 分</text>
+          <line x1="67" y1="52" x2="351" y2="52" stroke="#1f3a68" stroke-width="2" marker-end="url(#b1)"/><text x="210" y="47" fill="#1f3a68">① get ifInOctets.3</text>
+          <line x1="353" y1="72" x2="69" y2="72" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#b1)"/><text x="210" y="87" fill="#1f3a68">② response 1,000,000</text>
+          <text x="14" y="118" fill="#6e6e73" font-size="11" text-anchor="start">5 分</text>
+          <line x1="67" y1="114" x2="351" y2="114" stroke="#1f3a68" stroke-width="2" marker-end="url(#b1)"/><text x="210" y="109" fill="#1f3a68">③ get ifInOctets.3</text>
+          <line x1="353" y1="134" x2="69" y2="134" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#b1)"/><text x="210" y="149" fill="#1f3a68">④ response 31,000,000</text>
+          <text x="355" y="186" fill="#b25000" font-weight="700">リンクダウン！</text>
+          <line x1="353" y1="198" x2="69" y2="198" stroke="#b25000" stroke-width="2.5" marker-end="url(#b2)"/><text x="210" y="193" fill="#b25000">⑤ trap linkDown（すぐ）</text>
+          <text x="210" y="234" fill="#6e6e73" font-size="11">差 30,000,000 バイト ÷ 300 秒 → 平均の流量</text>
+        </g>
+      </svg>
     </div>
     <div>
-      <div class="cap">trap と inform</div>
       <table class="mx">
-        <tr><th style="width:34%"></th><th>trap</th><th>inform</th></tr>
-        <tr><td class="t">受け取った返事</td><td>なし</td><td><b>あり</b>（response）</td></tr>
-        <tr><td class="t">届かなかったら</td><td>わからない</td><td>送り直す</td></tr>
-        <tr><td class="t">機器の負荷</td><td>小さい</td><td>大きい（返事までメモリに残る）</td></tr>
-        <tr><td class="t">SNMPv1</td><td>ある</td><td><b>ない</b></td></tr>
+        <tr><th style="width:24%"></th><th>ポーリング</th><th>通知（trap・inform）</th></tr>
+        <tr><td class="t">始める側</td><td>マネージャー</td><td>エージェント</td></tr>
+        <tr><td class="t">向く用途</td><td class="l">流量・CPU などの<b>グラフ</b>（決まった間隔で集める）</td><td class="l">リンクダウン・再起動など<b>すぐ知りたいこと</b></td></tr>
+        <tr><td class="t">弱み</td><td class="l">間隔のあいだの変化は見えない。台数が多いと負荷</td><td class="l">trap は届いたか分からない。機器が落ちると送れない</td></tr>
       </table>
-      <div class="point"><b>通知の例：</b>ポートのアップ・ダウン、スパニングツリーの変化、認証の失敗、再起動。</div>
+      <div class="point"><b>両方使う：</b>通知で「何か起きた」と知り、ポーリングで「どれくらいか」を見る。通知が抜けても、定期のポーリングで気づける。</div>
+      <div class="point">エージェントが送る通知の例：ポートやモジュールの状態の変化、スパニングツリーのトポロジーの変化、<b>認証の失敗</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_simple_network_management_protocol.html">IOS XE 17.9「Configuring SNMP」</a>SNMP Manager Functions・SNMP Notifications（get-request … get-next-request … get-bulk-request … set-request … trap／The get-bulk command only works with SNMPv2 or later／informs are more likely than traps to reach … consume more resources／SNMPv1 does not support informs）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3416">RFC 3416</a></div>
 </section>
 
 <section class="slide">
-  <h1>バージョンとセキュリティ：v2c はコミュニティ名、v3 はユーザー</h1>
-  <div class="cols">
+  <h1>MIB と OID の木：値の「住所」は根からたどった番号の列</h1>
+  <div class="cols wide-l">
     <div>
-      <table class="mx">
-        <tr><th style="width:18%">版</th><th style="width:26%">レベル</th><th>認証</th><th>暗号化</th></tr>
-        <tr><td class="t">v1</td><td>noAuthNoPriv</td><td>コミュニティ名</td><td>なし</td></tr>
-        <tr><td class="t">v2c</td><td>noAuthNoPriv</td><td>コミュニティ名</td><td>なし</td></tr>
-        <tr><td class="t">v3</td><td>noAuthNoPriv</td><td>ユーザー名だけ</td><td>なし</td></tr>
-        <tr><td class="t">v3</td><td>authNoPriv</td><td>HMAC-SHA など</td><td>なし</td></tr>
-        <tr><td class="t">v3</td><td><b>authPriv</b></td><td>HMAC-SHA など</td><td><b>AES など</b></td></tr>
-      </table>
-      <div class="ex" style="margin-top:8px"><span class="lbl">語</span>auth＝authentication（認証）、priv＝privacy（中身を隠す＝暗号化）</div>
+      <svg width="470" height="370" viewBox="0 0 470 370">
+        <g font-size="11.5" text-anchor="middle">
+          <g stroke="#5b80bf" stroke-width="1.5">
+            <line x1="60" y1="34" x2="60" y2="58"/><line x1="60" y1="80" x2="60" y2="104"/><line x1="60" y1="126" x2="60" y2="150"/>
+            <line x1="60" y1="172" x2="170" y2="196"/><line x1="60" y1="172" x2="360" y2="196"/>
+            <line x1="170" y1="218" x2="170" y2="242"/><line x1="360" y1="218" x2="360" y2="242"/>
+            <line x1="170" y1="264" x2="90" y2="290"/><line x1="170" y1="264" x2="250" y2="290"/>
+            <line x1="90" y1="312" x2="50" y2="336"/><line x1="90" y1="312" x2="130" y2="336"/>
+            <line x1="360" y1="264" x2="360" y2="290"/>
+          </g>
+          <rect x="10" y="12" width="100" height="22" rx="4" fill="#6e6e73"/><text x="60" y="28" fill="#fff">iso (1)</text>
+          <rect x="10" y="58" width="100" height="22" rx="4" fill="#6e6e73"/><text x="60" y="74" fill="#fff">org (3)</text>
+          <rect x="10" y="104" width="100" height="22" rx="4" fill="#6e6e73"/><text x="60" y="120" fill="#fff">dod (6)</text>
+          <rect x="10" y="150" width="100" height="22" rx="4" fill="#1f3a68"/><text x="60" y="166" fill="#fff" font-weight="700">internet (1)</text>
+          <text x="150" y="166" fill="#6e6e73" font-size="11" text-anchor="start">＝ 1.3.6.1</text>
+          <rect x="120" y="196" width="100" height="22" rx="4" fill="#2f5596"/><text x="170" y="212" fill="#fff">mgmt (2)</text>
+          <rect x="300" y="196" width="120" height="22" rx="4" fill="#2f5596"/><text x="360" y="212" fill="#fff">private (4)</text>
+          <rect x="120" y="242" width="100" height="22" rx="4" fill="#5b80bf"/><text x="170" y="258" fill="#fff" font-weight="700">mib-2 (1)</text>
+          <rect x="300" y="242" width="120" height="22" rx="4" fill="#5b80bf"/><text x="360" y="258" fill="#fff">enterprises (1)</text>
+          <rect x="40" y="290" width="100" height="22" rx="4" fill="#c9daf2"/><text x="90" y="306" fill="#1f3a68" font-weight="700">system (1)</text>
+          <rect x="200" y="290" width="100" height="22" rx="4" fill="#c9daf2"/><text x="250" y="306" fill="#1f3a68" font-weight="700">interfaces (2)</text>
+          <rect x="300" y="290" width="120" height="34" rx="4" fill="#e8eef8" stroke="#5b80bf"/><text x="360" y="305" fill="#1f3a68">各メーカーの番号</text><text x="360" y="319" fill="#1f3a68" font-size="10.5">独自の MIB</text>
+          <rect x="4" y="336" width="92" height="22" rx="4" fill="#fde7cf"/><text x="50" y="352" fill="#b25000">sysDescr (1)</text>
+          <rect x="100" y="336" width="92" height="22" rx="4" fill="#fde7cf"/><text x="146" y="352" fill="#b25000" font-weight="700">sysName (5)</text>
+          <text x="250" y="352" fill="#1f3a68" font-size="11">ifTable(2)→ifEntry(1)→…</text>
+          <text x="440" y="212" fill="#6e6e73" font-size="10.5">1.3.6.1.4</text>
+          <text x="232" y="232" fill="#6e6e73" font-size="10.5" text-anchor="start">1.3.6.1.2.1</text>
+        </g>
+      </svg>
     </div>
     <div>
-      <div class="cap">コミュニティ名（v1・v2c）</div>
-<pre class="cli small">snmp-server community <b>MyRO123</b> <span class="hl">RO</span>   <i>! 読むだけ</i>
-snmp-server community <b>MyRW456</b> <span class="hl">RW</span>   <i>! 読み書き</i></pre>
+      <table class="mx">
+        <tr><th style="width:42%">枝</th><th class="l">意味</th></tr>
+        <tr><td class="t">1.3.6.1</td><td class="l">internet。ここから下が IETF の管理</td></tr>
+        <tr><td class="t">1.3.6.1.2.1</td><td class="l"><b>mib-2</b>：どのメーカーでも共通の標準 MIB</td></tr>
+        <tr><td class="t">1.3.6.1.2.1.1</td><td class="l">system グループ（機器名・稼働時間など）</td></tr>
+        <tr><td class="t">1.3.6.1.2.1.2</td><td class="l">interfaces グループ（ポートごとの表）</td></tr>
+        <tr><td class="t">1.3.6.1.4.1</td><td class="l"><b>enterprises</b>：メーカーごとの独自 MIB の入口</td></tr>
+      </table>
+      <div class="point"><b>OID（Object Identifier）：</b>木の根から、枝の番号を点でつないだもの。名前（sysName）でも番号（1.3.6.1.2.1.1.5）でも同じものを指す。番号の割り当ては世界で1つに決まっているので、どのメーカーの機器でも同じ OID は同じ意味。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よく使う MIB の値と、値の型（カウンター・ゲージ・時刻）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">system グループ（1.3.6.1.2.1.1）</div>
+      <table class="mx">
+        <tr><th style="width:30%">名前</th><th style="width:10%">番号</th><th class="l">中身</th></tr>
+        <tr><td class="t">sysDescr</td><td>1</td><td class="l">機器と OS の説明</td></tr>
+        <tr><td class="t">sysObjectID</td><td>2</td><td class="l">機種を表す OID（enterprises の下）</td></tr>
+        <tr><td class="t">sysUpTime</td><td>3</td><td class="l">起動してからの時間（<b>1/100 秒</b>単位）</td></tr>
+        <tr><td class="t">sysContact</td><td>4</td><td class="l">連絡先（snmp-server contact）</td></tr>
+        <tr><td class="t">sysName</td><td>5</td><td class="l">機器名（hostname）</td></tr>
+        <tr><td class="t">sysLocation</td><td>6</td><td class="l">場所（snmp-server location）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">interfaces の ifTable（1.3.6.1.2.1.2.2.1）</div>
+      <table class="mx">
+        <tr><td class="t" style="width:30%">ifDescr</td><td style="width:10%">2</td><td class="l">ポートの名前</td></tr>
+        <tr><td class="t">ifAdminStatus</td><td>7</td><td class="l">設定の状態（shutdown か）</td></tr>
+        <tr><td class="t">ifOperStatus</td><td>8</td><td class="l">実際の状態（up／down）</td></tr>
+        <tr><td class="t">ifInOctets</td><td>10</td><td class="l">受けたバイト数（積み上げ）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">値の型（SMIv2）</div>
+      <table class="mx">
+        <tr><th style="width:28%">型</th><th class="l">性質</th></tr>
+        <tr><td class="t">Counter32</td><td class="l">増えるだけ。最大 2<sup>32</sup>−1 を超えると <b>0 に戻る</b>（wrap）。差を取って使う</td></tr>
+        <tr><td class="t">Counter64</td><td class="l">64 ビットのカウンター。高速ポート用の <b>ifHCInOctets</b> など（IF-MIB）</td></tr>
+        <tr><td class="t">Gauge32</td><td class="l">上がり下がりする今の値（速度・使用量）</td></tr>
+        <tr><td class="t">TimeTicks</td><td class="l">1/100 秒の数（sysUpTime）</td></tr>
+        <tr><td class="t">DisplayString</td><td class="l">文字列（sysName など）</td></tr>
+      </table>
+      <div class="point"><b>表の値は末尾に「行の番号」：</b>ifInOctets のような表の列は、OID の最後に <b>ifIndex</b>（ポートの番号）を付けて1つの値を指す。表ではない値（sysName など）は最後に <b>.0</b> を付ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：OID を読む ― 1.3.6.1.2.1.2.2.1.10.3 は何の値か</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>マネージャーのログに <code>1.3.6.1.2.1.2.2.1.10.3 = Counter32: 48213377</code> とある。何の値か。また、機器名を読む OID は何か。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li><b>1.3.6.1</b> ＝ internet。<b>.2.1</b> ＝ mgmt → mib-2（標準 MIB）</li>
+        <li>次の <b>.2</b> ＝ mib-2 の 2 番＝ <b>interfaces</b></li>
+        <li><b>.2.1</b> ＝ ifTable（2）→ ifEntry（1）。ポートの表の1行</li>
+        <li><b>.10</b> ＝ ifEntry の 10 番の列＝ <b>ifInOctets</b>（受けたバイト数）</li>
+        <li>最後の <b>.3</b> ＝ 行の番号＝ <b>ifIndex 3</b> のポート</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">答え</span>ifIndex 3 のポートが受けたバイト数（48,213,377）。機器名は sysName＝<b>1.3.6.1.2.1.1.5.0</b>（表でないので .0）。</div>
+    </div>
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="13" text-anchor="middle" font-family="DejaVu Sans Mono">
+          <rect x="4" y="20" width="80" height="34" rx="4" fill="#6e6e73"/><text x="44" y="42" fill="#fff">1.3.6.1</text>
+          <rect x="88" y="20" width="44" height="34" rx="4" fill="#2f5596"/><text x="110" y="42" fill="#fff">.2.1</text>
+          <rect x="136" y="20" width="34" height="34" rx="4" fill="#5b80bf"/><text x="153" y="42" fill="#fff">.2</text>
+          <rect x="174" y="20" width="58" height="34" rx="4" fill="#5b80bf"/><text x="203" y="42" fill="#fff">.2.1</text>
+          <rect x="236" y="20" width="48" height="34" rx="4" fill="#1f3a68"/><text x="260" y="42" fill="#fff">.10</text>
+          <rect x="288" y="20" width="40" height="34" rx="4" fill="#b25000"/><text x="308" y="42" fill="#fff">.3</text>
+        </g>
+        <g font-size="11" text-anchor="middle">
+          <text x="44" y="74" fill="#6e6e73">internet</text><text x="110" y="74" fill="#6e6e73">mib-2</text><text x="153" y="74" fill="#6e6e73">interfaces</text><text x="203" y="92" fill="#6e6e73">ifTable.ifEntry</text><text x="260" y="74" fill="#1f3a68" font-weight="700">ifInOctets</text><text x="308" y="92" fill="#b25000" font-weight="700">ifIndex</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:52%">OID</th><th class="l">指すもの</th></tr>
+        <tr><td class="t">1.3.6.1.2.1.1.3.0</td><td class="l">sysUpTime（稼働時間）</td></tr>
+        <tr><td class="t">1.3.6.1.2.1.1.6.0</td><td class="l">sysLocation（場所）</td></tr>
+        <tr><td class="t">1.3.6.1.2.1.2.2.1.8.3</td><td class="l">ifIndex 3 の ifOperStatus</td></tr>
+        <tr><td class="t">1.3.6.1.2.1.2.2.1.2.3</td><td class="l">ifIndex 3 の ifDescr（名前）</td></tr>
+      </table>
+      <div class="point warn"><b>ifIndex は機種ごと：</b>3 が Gi0/1 とは限らない。ifDescr で名前を確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>操作は7種類：PDU の番号と向き</h1>
+  <div class="cols wide-l">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">PDU（操作）</th><th style="width:8%">番号</th><th style="width:13%">向き</th><th class="l">何をするか</th></tr>
+        <tr><td class="t">GetRequest</td><td>0</td><td>M → A</td><td class="l">指定した変数の値を読む</td></tr>
+        <tr><td class="t">GetNextRequest</td><td>1</td><td>M → A</td><td class="l">指定した OID の<b>次</b>の変数を読む（名前を知らなくても順にたどれる）</td></tr>
+        <tr><td class="t">Response</td><td>2</td><td>A → M</td><td class="l">get・set・inform への答え</td></tr>
+        <tr><td class="t">SetRequest</td><td>3</td><td>M → A</td><td class="l">値を<b>書き換える</b>（RW が要る）</td></tr>
+        <tr><td class="t">GetBulkRequest</td><td>5</td><td>M → A</td><td class="l">表などをまとめて読む。<b>v2c 以降</b></td></tr>
+        <tr><td class="t">InformRequest</td><td>6</td><td>A → M</td><td class="l">通知を送り、<b>Response で確認</b>してもらう。v2c 以降</td></tr>
+        <tr><td class="x">SNMPv2-Trap</td><td>7</td><td>A → M</td><td class="l">通知を送りっぱなし。<b>返事なし</b></td></tr>
+        <tr><td class="t">Report</td><td>8</td><td>A ⇄ M</td><td class="l">v3 でエラーや時刻合わせを伝える</td></tr>
+      </table>
+      <div class="ex" style="margin-top:6px"><span class="lbl">略</span>M＝マネージャー、A＝エージェント。4 番は v1 の Trap-PDU（形が違う）で、v2c からは 7 番の SNMPv2-Trap を使う</div>
+    </div>
+    <div>
+      <div class="cap">Cisco のガイドの言い方</div>
+      <table class="mini">
+        <tr><td style="width:40%">get-request</td><td>特定の変数の値を取り出す</td></tr>
+        <tr><td>get-next-request</td><td>表の中の変数の値を取り出す</td></tr>
+        <tr><td>get-bulk-request</td><td>大きなかたまりを取り出す。SNMPv2 以降だけ</td></tr>
+        <tr><td>set-request</td><td>特定の変数に値を入れる</td></tr>
+        <tr><td>get-response</td><td>get・get-next・set への答え</td></tr>
+        <tr><td>trap</td><td>出来事が起きたときに、頼まれずに送る</td></tr>
+      </table>
+      <div class="point"><b>覚え方：</b>「<b>get 系と set はマネージャーから</b>」「<b>trap と inform はエージェントから</b>」。返事が来るのは trap 以外の全部。</div>
+      <div class="point warn"><b>ひっかけ：</b>get-bulk と inform は <b>v1 にない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：get と get-next で表をたどる（walk）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="370" viewBox="0 0 470 370">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="c1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="c2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="10" y="4" width="110" height="26" rx="6" fill="#1f3a68"/><text x="65" y="22" fill="#fff">マネージャー</text>
+          <rect x="350" y="4" width="110" height="26" rx="6" fill="#5b80bf"/><text x="405" y="22" fill="#fff">エージェント</text>
+          <line x1="65" y1="30" x2="65" y2="366" stroke="#c7c7cc" stroke-width="2"/><line x1="405" y1="30" x2="405" y2="366" stroke="#c7c7cc" stroke-width="2"/>
+          <line x1="67" y1="52" x2="401" y2="52" stroke="#1f3a68" stroke-width="2" marker-end="url(#c1)"/><text x="235" y="47" fill="#1f3a68">① GetRequest sysName.0</text>
+          <line x1="403" y1="76" x2="69" y2="76" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c1)"/><text x="235" y="91" fill="#1f3a68">② Response sysName.0 = "R1"</text>
+          <line x1="67" y1="124" x2="401" y2="124" stroke="#b25000" stroke-width="2" marker-end="url(#c2)"/><text x="235" y="119" fill="#b25000">③ GetNext ifDescr（列の名前だけ）</text>
+          <line x1="403" y1="148" x2="69" y2="148" stroke="#b25000" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c2)"/><text x="235" y="163" fill="#b25000">④ ifDescr.1 = "Gi0/0"</text>
+          <line x1="67" y1="190" x2="401" y2="190" stroke="#b25000" stroke-width="2" marker-end="url(#c2)"/><text x="235" y="185" fill="#b25000">⑤ GetNext ifDescr.1</text>
+          <line x1="403" y1="214" x2="69" y2="214" stroke="#b25000" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c2)"/><text x="235" y="229" fill="#b25000">⑥ ifDescr.2 = "Gi0/1"</text>
+          <text x="235" y="256" fill="#6e6e73">…くり返す…</text>
+          <line x1="67" y1="284" x2="401" y2="284" stroke="#b25000" stroke-width="2" marker-end="url(#c2)"/><text x="235" y="279" fill="#b25000">⑦ GetNext ifDescr.3（最後の行）</text>
+          <line x1="403" y1="308" x2="69" y2="308" stroke="#b25000" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c2)"/><text x="235" y="323" fill="#b25000">⑧ ifType.1 = …（次の列に移った）</text>
+          <text x="235" y="352" fill="#1d1d1f">→ 名前が ifDescr でなくなったので、マネージャーはやめる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
       <ul class="anno">
-        <li>コミュニティ名は<b>合言葉</b>。マネージャーと同じ文字列ならアクセスできる</li>
-        <li><b>暗号化されずに流れる</b>ので、のぞかれると読まれる。public・private のような初期値の名前は使わない</li>
-        <li>v2c の c は community。v1 に get-bulk・inform・細かいエラーを加えた版</li>
-        <li>安全にしたいなら <b>v3 の authPriv</b></li>
+        <li><b>get</b> は「その OID ちょうど」を読む。ない OID なら noSuchObject・noSuchInstance が返る</li>
+        <li><b>get-next</b> は「辞書順でその次の OID」を返す。行の番号を知らなくても、前の答えを次の問いに入れれば表を全部たどれる</li>
+        <li>表の終わりでは、<b>次の列や次の表</b>の値が返る（wrap）。マネージャーは名前の頭が変わったら止める</li>
+        <li>木の最後まで行くと <b>endOfMibView</b></li>
+        <li>この「たどる」作業を <b>walk</b> と呼ぶ（snmpwalk のようなツール）</li>
+      </ul>
+      <div class="point"><b>sysUpTime を一緒に読む：</b>RFC の例では、毎回 sysUpTime も並べて読む。値と<b>いつの値か</b>を組にできる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：get-bulk は1回で何行も ― non-repeaters と max-repetitions</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="230" viewBox="0 0 420 230">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="d1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+          <rect x="10" y="4" width="110" height="26" rx="6" fill="#1f3a68"/><text x="65" y="22" fill="#fff">マネージャー</text>
+          <rect x="300" y="4" width="110" height="26" rx="6" fill="#5b80bf"/><text x="355" y="22" fill="#fff">エージェント</text>
+          <line x1="65" y1="30" x2="65" y2="226" stroke="#c7c7cc" stroke-width="2"/><line x1="355" y1="30" x2="355" y2="226" stroke="#c7c7cc" stroke-width="2"/>
+          <line x1="67" y1="56" x2="351" y2="56" stroke="#1f3a68" stroke-width="2" marker-end="url(#d1)"/>
+          <text x="210" y="44" fill="#1f3a68">① GetBulk  non-rep=1  max-rep=3</text>
+          <text x="210" y="74" fill="#6e6e73" font-size="11">変数：sysUpTime, ifDescr, ifInOctets</text>
+          <line x1="353" y1="96" x2="69" y2="96" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#d1)"/>
+          <text x="210" y="90" fill="#1f3a68">② Response（1 ＋ 2 × 3 ＝ 7 個）</text>
+          <rect x="80" y="110" width="260" height="110" rx="6" fill="#f5f5f7" stroke="#d2d2d7"/>
+          <g font-size="11" text-anchor="start" fill="#1d1d1f">
+            <text x="92" y="128">sysUpTime.0 = 123456　← 1回だけ</text>
+            <text x="92" y="146" fill="#1f3a68">ifDescr.1　ifInOctets.1　← 1行目</text>
+            <text x="92" y="164" fill="#1f3a68">ifDescr.2　ifInOctets.2　← 2行目</text>
+            <text x="92" y="182" fill="#1f3a68">ifDescr.3　ifInOctets.3　← 3行目</text>
+            <text x="92" y="208" fill="#6e6e73">get-next なら 3 往復かかる分</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">欄</th><th class="l">意味</th></tr>
+        <tr><td class="t">non-repeaters</td><td class="l">先頭から何個の変数を「<b>1回だけ</b> get-next する」か</td></tr>
+        <tr><td class="t">max-repetitions</td><td class="l">残りの変数を「<b>何回くり返して</b> get-next する」か（何行読むか）</td></tr>
+      </table>
+      <div class="formula" style="font-size:16px">答えの数 ＝ N ＋ (変数の数 − N) × M</div>
+      <ul class="anno">
+        <li>N＝non-repeaters、M＝max-repetitions</li>
+        <li>往復の回数が減るので、大きな表（ルート表・ARP 表）を速く読める</li>
+        <li>答えが大きすぎてメッセージに入らないときは、入る分だけ返す（tooBig にしない）</li>
+        <li><b>v1 にはない</b>。v2c・v3 だけ</li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_simple_network_management_protocol.html">IOS XE 17.9「Configuring SNMP」</a>（SNMP Versions の表：noAuthNoPriv・authNoPriv・authPriv／community strings … function as embedded passwords／Read-only (RO)・Read-write (RW)）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/simple-network-management-protocol-snmp/7282-12.html">Cisco「Configure SNMP Community Strings」</a>（snmp-server community public RO／private RW）</div>
 </section>
 
 <section class="slide">
-  <h1>SNMP の設定例</h1>
+  <h1>set と、失敗したときの error-status</h1>
   <div class="cols">
     <div>
-<pre class="cli small"><i>! v2c：読むだけのコミュニティと通知の宛先</i>
-R1(config)#<b>snmp-server community MyRO123 RO</b>
-R1(config)#<b>snmp-server location Tokyo-DC1 Rack3</b>
-R1(config)#<b>snmp-server contact noc@example.com</b>
-R1(config)#<b>snmp-server enable traps</b>
-R1(config)#<b>snmp-server host 10.1.99.20 version 2c MyRO123</b>
-
-<i>! v3：authPriv のグループとユーザー</i>
-R1(config)#<b>snmp-server group ADMIN v3 priv</b>
-R1(config)#<b>snmp-server user nms1 ADMIN v3 auth sha AuthPass1 priv aes 128 PrivPass1</b></pre>
+      <svg width="420" height="190" viewBox="0 0 420 190">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="e1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="e2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="10" y="4" width="110" height="26" rx="6" fill="#1f3a68"/><text x="65" y="22" fill="#fff">マネージャー</text>
+          <rect x="300" y="4" width="110" height="26" rx="6" fill="#5b80bf"/><text x="355" y="22" fill="#fff">エージェント</text>
+          <line x1="65" y1="30" x2="65" y2="186" stroke="#c7c7cc" stroke-width="2"/><line x1="355" y1="30" x2="355" y2="186" stroke="#c7c7cc" stroke-width="2"/>
+          <line x1="67" y1="54" x2="351" y2="54" stroke="#1f3a68" stroke-width="2" marker-end="url(#e1)"/><text x="210" y="48" fill="#1f3a68">① SetRequest sysContact.0 = "noc"（RW）</text>
+          <line x1="353" y1="78" x2="69" y2="78" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#e1)"/><text x="210" y="93" fill="#1f3a68">② Response noError(0)</text>
+          <line x1="67" y1="126" x2="351" y2="126" stroke="#b25000" stroke-width="2" marker-end="url(#e2)"/><text x="210" y="120" fill="#b25000">③ SetRequest …（RO のコミュニティで）</text>
+          <line x1="353" y1="150" x2="69" y2="150" stroke="#b25000" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#e2)"/><text x="210" y="165" fill="#b25000">④ 断られる（v2c では noAccess など）</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>set は危ない：</b>RW のコミュニティ名が漏れると、だれでも設定を変えられる。使わないなら RW は作らない。</div>
     </div>
     <div>
-      <table class="mini">
-        <tr><td style="width:44%">snmp-server community</td><td>v1・v2c の合言葉と RO／RW</td></tr>
-        <tr><td>snmp-server location／contact</td><td>機器の場所と連絡先（MIB の値になる）</td></tr>
-        <tr><td>snmp-server enable traps</td><td>送る通知の種類を有効にする</td></tr>
-        <tr><td>snmp-server host</td><td>通知の宛先・版・コミュニティ名（ポートを省略すると <b>162</b>）</td></tr>
-        <tr><td>snmp-server group … v3 priv</td><td>v3 の authPriv のグループ</td></tr>
+      <div class="cap">error-status の主な値（Response の中）</div>
+      <table class="mx">
+        <tr><th style="width:12%">値</th><th style="width:34%">名前</th><th class="l">意味</th></tr>
+        <tr><td class="t">0</td><td>noError</td><td class="l">成功</td></tr>
+        <tr><td class="t">1</td><td>tooBig</td><td class="l">答えが大きすぎてメッセージに入らない</td></tr>
+        <tr><td class="t">2</td><td>noSuchName</td><td class="l">その名前はない（v1 の言い方）</td></tr>
+        <tr><td class="t">5</td><td>genErr</td><td class="l">その他のエラー</td></tr>
+        <tr><td class="t">6</td><td>noAccess</td><td class="l">アクセスが許されていない</td></tr>
+        <tr><td class="t">7</td><td>wrongType</td><td class="l">値の型が違う</td></tr>
+        <tr><td class="t">16</td><td>authorizationError</td><td class="l">許可されていない（v2c 以降）</td></tr>
+        <tr><td class="t">17</td><td>notWritable</td><td class="l">書き込めない変数</td></tr>
       </table>
-      <div class="point"><b>読み方のコツ：</b>「community＝v2c の合言葉」「host＝通知の宛先」「enable traps＝何を送るか」の3つに分ける。</div>
+      <div class="point"><b>error-index：</b>何番目の変数で失敗したかを示す。成功なら 0。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_simple_network_management_protocol.html">IOS XE 17.9「Configuring SNMP」</a>（snmp-server contact・location／snmp-server enable traps／snmp-server host 192.180.1.27 version 2c public／udp-port … The default is 162／snmp-server group … v3 … priv／snmp-server user）。設定はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：trap は送りっぱなし、inform は返事が来るまで送り直す</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="300" viewBox="0 0 420 300">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="f1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker><marker id="f2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+          <rect x="10" y="4" width="110" height="26" rx="6" fill="#5b80bf"/><text x="65" y="22" fill="#fff">エージェント</text>
+          <rect x="300" y="4" width="110" height="26" rx="6" fill="#1f3a68"/><text x="355" y="22" fill="#fff">マネージャー</text>
+          <line x1="65" y1="30" x2="65" y2="296" stroke="#c7c7cc" stroke-width="2"/><line x1="355" y1="30" x2="355" y2="296" stroke="#c7c7cc" stroke-width="2"/>
+          <text x="210" y="50" fill="#1f3a68" font-weight="700">trap</text>
+          <line x1="67" y1="68" x2="351" y2="68" stroke="#b25000" stroke-width="2" marker-end="url(#f1)"/><text x="210" y="62" fill="#b25000">① SNMPv2-Trap（→ UDP 162）</text>
+          <text x="210" y="88" fill="#6e6e73">返事なし。途中で消えても分からない</text>
+          <text x="210" y="122" fill="#1f3a68" font-weight="700">inform</text>
+          <line x1="67" y1="140" x2="300" y2="140" stroke="#b25000" stroke-width="2" marker-end="url(#f1)"/><text x="180" y="134" fill="#b25000">① InformRequest</text>
+          <text x="322" y="144" fill="#b25000" font-size="16">×</text>
+          <text x="210" y="164" fill="#6e6e73">返事が来ない → 時間切れ</text>
+          <line x1="67" y1="188" x2="351" y2="188" stroke="#b25000" stroke-width="2" marker-end="url(#f1)"/><text x="210" y="182" fill="#b25000">② InformRequest（送り直し）</text>
+          <line x1="353" y1="214" x2="69" y2="214" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#f2)"/><text x="210" y="229" fill="#1f3a68">③ Response（受け取った）</text>
+          <text x="210" y="258" fill="#6e6e73">返事が来るまでメモリに残す</text>
+          <text x="210" y="280" fill="#6e6e73" font-size="11">中身の先頭は sysUpTime.0 と snmpTrapOID.0</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%"></th><th>trap</th><th>inform</th></tr>
+        <tr><td class="t">返事</td><td>なし</td><td><b>あり</b>（Response）</td></tr>
+        <tr><td class="t">届かなかったら</td><td>わからない</td><td>送り直す</td></tr>
+        <tr><td class="t">機器の負荷</td><td>小さい</td><td>大きい（メモリ・通信が増える）</td></tr>
+        <tr><td class="t">SNMPv1</td><td>ある</td><td><b>ない</b></td></tr>
+        <tr><td class="t">Cisco の設定</td><td class="l">snmp-server host … traps（省略時）</td><td class="l">snmp-server host … <b>informs</b></td></tr>
+      </table>
+      <div class="point"><b>どちらを使うか：</b>全部の通知が大事なら inform、機器の資源（メモリ・帯域）が心配なら trap。</div>
+      <div class="point">v2c の通知の中身は、1つめが sysUpTime.0（いつ）、2つめが snmpTrapOID.0（どの通知か：linkDown など）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：SNMPv1／v2c のメッセージの形</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="300" viewBox="0 0 470 300">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="462" height="28" fill="#6e6e73"/><text x="235" y="29" fill="#fff">IP ヘッダー ／ UDP ヘッダー（宛先 161 または 162）</text>
+          <rect x="4" y="44" width="100" height="40" fill="#1f3a68"/><text x="54" y="62" fill="#fff" font-weight="700">version</text><text x="54" y="77" fill="#fff" font-size="10.5">v1＝0、v2c＝1</text>
+          <rect x="104" y="44" width="130" height="40" fill="#b25000"/><text x="169" y="62" fill="#fff" font-weight="700">community</text><text x="169" y="77" fill="#fff" font-size="10.5">平文の文字列</text>
+          <rect x="234" y="44" width="232" height="40" fill="#2f5596"/><text x="350" y="68" fill="#fff" font-weight="700">PDU（下の形）</text>
+          <line x1="234" y1="84" x2="4" y2="108" stroke="#5b80bf" stroke-dasharray="3 3"/><line x1="466" y1="84" x2="466" y2="108" stroke="#5b80bf" stroke-dasharray="3 3"/>
+          <rect x="4" y="108" width="80" height="44" fill="#2f5596"/><text x="44" y="127" fill="#fff">PDU 型</text><text x="44" y="142" fill="#fff" font-size="10.5">[0]〜[8]</text>
+          <rect x="84" y="108" width="90" height="44" fill="#5b80bf"/><text x="129" y="127" fill="#fff">request-id</text><text x="129" y="142" fill="#fff" font-size="10.5">要求と答えを結ぶ</text>
+          <rect x="174" y="108" width="90" height="44" fill="#5b80bf"/><text x="219" y="127" fill="#fff">error-status</text><text x="219" y="142" fill="#fff" font-size="10.5">0＝成功</text>
+          <rect x="264" y="108" width="80" height="44" fill="#5b80bf"/><text x="304" y="127" fill="#fff">error-index</text><text x="304" y="142" fill="#fff" font-size="10.5">何番目で失敗</text>
+          <rect x="344" y="108" width="122" height="44" fill="#c9daf2"/><text x="405" y="127" fill="#1f3a68" font-weight="700">variable-bindings</text><text x="405" y="142" fill="#1f3a68" font-size="10.5">OID と値の組の列</text>
+          <rect x="344" y="170" width="122" height="30" fill="#e8eef8" stroke="#5b80bf"/><text x="405" y="190" fill="#1f3a68">OID ＝ 値</text>
+          <rect x="344" y="200" width="122" height="30" fill="#e8eef8" stroke="#5b80bf"/><text x="405" y="220" fill="#1f3a68">OID ＝ 値</text>
+          <text x="405" y="246" fill="#6e6e73">…</text>
+          <text x="170" y="196" fill="#1d1d1f" font-size="11.5">get-bulk では error-status・error-index の</text>
+          <text x="170" y="214" fill="#1d1d1f" font-size="11.5">位置に non-repeaters・max-repetitions</text>
+          <text x="170" y="246" fill="#6e6e73" font-size="11">形は ASN.1 で書き、BER で符号化（長さは可変）</text>
+          <text x="170" y="270" fill="#6e6e73" font-size="11">どの実装も 484 バイトまでは受け取れる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">欄</th><th class="l">ポイント</th></tr>
+        <tr><td class="t">version</td><td class="l">v1 は 0、v2c は 1（v3 は 3 で、形がちがう）</td></tr>
+        <tr><td class="x">community</td><td class="l"><b>暗号化されない</b>。キャプチャすればそのまま読める</td></tr>
+        <tr><td class="t">request-id</td><td class="l">答えの request-id は要求と同じ。UDP なので、どの要求の答えかをこれで結ぶ</td></tr>
+        <tr><td class="t">variable-bindings</td><td class="l">要求では値は空（NULL）、答えで値が入る</td></tr>
+      </table>
+      <div class="point"><b>v1 の trap だけは別の形：</b>enterprise・agent-addr・<b>generic-trap</b>（coldStart 0、warmStart 1、linkDown 2、linkUp 3、authenticationFailure 4、egpNeighborLoss 5、enterpriseSpecific 6）・specific-trap・time-stamp を持つ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：2回のポーリングからポートの使用率を出す（カウンターの一周に注意）</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>1 Gbps のポートの ifInOctets（Counter32）を 60 秒おきに読んだ。1回目 <b>4,000,000,000</b>、2回目 <b>1,500,000,000</b>。この 60 秒の受信の使用率は？</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>2回目のほうが小さい → 途中で最大値を超えて <b>0 に戻った</b>（一周した）</li>
+        <li>増えた量 ＝ 1,500,000,000 ＋ 2<sup>32</sup> − 4,000,000,000<br>＝ 1,500,000,000 ＋ 4,294,967,296 − 4,000,000,000 ＝ <b>1,794,967,296 バイト</b></li>
+        <li>ビットにする：× 8 ＝ 14,359,738,368 ビット</li>
+        <li>秒あたり：÷ 60 ≒ <b>239.3 Mbps</b></li>
+        <li>使用率：239.3 ÷ 1000 ≒ <b>24 %</b></li>
+      </ol>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答え</span>約 24 %（受信方向）</div>
+    </div>
+    <div>
+      <div class="formula" style="font-size:15.5px">使用率 ＝ (差のバイト数 × 8) ÷ (秒 × 速度)</div>
+      <div class="cap">32 ビットのカウンターが一周する速さ（RFC 2863）</div>
+      <table class="mx">
+        <tr><th>回線</th><th>最短で一周する時間</th></tr>
+        <tr><td class="t">10 Mbps</td><td>57 分ちょっと</td></tr>
+        <tr><td class="t">100 Mbps</td><td>5.7 分</td></tr>
+        <tr><td class="x">1 Gbps</td><td><b>34 秒</b></td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>1 Gbps で満杯近く流れると、60 秒のあいだに<b>2回以上</b>一周しうる。そのときは差からは分からない。</div>
+      <div class="point"><b>直し方：</b>64 ビットの <b>ifHCInOctets</b>（Counter64）を読む。RFC 2863 では 20 Mbps を超えるポートは 64 ビットのバイト数を持たなければならない。Counter64 は <b>v2c 以降</b>で読める。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>syslog</h1>
-  <p>機器のログを、重大度とファシリティを付けて、画面・メモリ・サーバーへ送る。</p>
-  <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>4.5</span></div>
+  <h1>SNMP のバージョンと設定</h1>
+  <p>v1・v2c は合言葉（コミュニティ名）、v3 はユーザーごとの認証と暗号化。設定と show snmp の読み方まで。</p>
+  <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>4.4</span></div>
 </section>
 
 <section class="slide">
-  <h1>重大度レベル 0〜7：数字が小さいほど重大</h1>
+  <h1>v1・v2c・v3 を比べる</h1>
+  <table class="mx">
+    <tr><th style="width:18%">項目</th><th>SNMPv1</th><th>SNMPv2c</th><th>SNMPv3</th></tr>
+    <tr><td class="t">RFC</td><td>1157</td><td>1901（操作は 3416）</td><td>3411〜3418</td></tr>
+    <tr><td class="t">認証のしかた</td><td>コミュニティ名（平文）</td><td>コミュニティ名（平文）</td><td class="l"><b>ユーザー名</b>＋HMAC（MD5・SHA）</td></tr>
+    <tr><td class="t">暗号化</td><td>なし</td><td>なし</td><td class="l"><b>authPriv</b> で DES・3DES・AES</td></tr>
+    <tr><td class="t">セキュリティレベル</td><td>noAuthNoPriv</td><td>noAuthNoPriv</td><td class="l">noAuthNoPriv／authNoPriv／<b>authPriv</b></td></tr>
+    <tr><td class="t">get-bulk</td><td>なし</td><td><b>あり</b></td><td>あり</td></tr>
+    <tr><td class="t">inform</td><td>なし</td><td><b>あり</b></td><td>あり</td></tr>
+    <tr><td class="t">Counter64</td><td>なし</td><td>あり</td><td>あり</td></tr>
+    <tr><td class="t">エラーの種類</td><td>少ない（noSuchName など）</td><td class="l">細かい（noAccess・notWritable・例外値）</td><td>v2c と同じ</td></tr>
+    <tr><td class="t">見せる範囲を絞る</td><td>community ＋ view</td><td>community ＋ view</td><td class="l">VACM：グループごとに read／write／notify の view</td></tr>
+    <tr><td class="t">Cisco の初期値</td><td colspan="3" class="l">版を書かないと <b>v1</b>。v3 のグループはレベルを書かないと <b>noauth</b></td></tr>
+  </table>
+  <div class="point"><b>選び方：</b>今の新しいネットワークでは <b>v3 の authPriv</b>。v2c は読むだけ（RO）＋ACL で、古い監視ソフトのために残すことが多い。v2c の c は community。</div>
+</section>
+
+<section class="slide">
+  <h1>コミュニティ名（v1・v2c）：RO／RW と、ACL・view で絞る</h1>
   <div class="cols">
     <div>
-      <table class="mx">
-        <tr><th style="width:12%">#</th><th style="width:34%">キーワード</th><th>意味</th></tr>
-        <tr><td class="t">0</td><td>emergencies</td><td style="text-align:left">機器が使えない</td></tr>
-        <tr><td class="t">1</td><td>alerts</td><td style="text-align:left">すぐ対処が要る</td></tr>
-        <tr><td class="t">2</td><td>critical</td><td style="text-align:left">重大な状態</td></tr>
-        <tr><td class="t">3</td><td>errors</td><td style="text-align:left">エラー</td></tr>
-        <tr><td class="t">4</td><td>warnings</td><td style="text-align:left">警告</td></tr>
-        <tr><td class="t">5</td><td>notifications</td><td style="text-align:left">正常だが大事なこと</td></tr>
-        <tr><td class="t">6</td><td>informational</td><td style="text-align:left">情報</td></tr>
-        <tr><td class="t">7</td><td>debugging</td><td style="text-align:left">デバッグ</td></tr>
+<pre class="cli small">snmp-server community <b>MyRO123</b> <span class="hl">RO</span>   <i>! 読むだけ</i>
+snmp-server community <b>MyRW456</b> <span class="hl">RW</span>   <i>! 読み書き</i>
+
+<i>! ACL で使える送り元を絞る（番号 10）</i>
+access-list 10 permit 10.1.99.20
+snmp-server community MyRO123 RO <b>10</b>
+
+<i>! view で見せる木の範囲を絞る</i>
+snmp-server view <b>SYSONLY</b> system included
+snmp-server community MyRO123 view SYSONLY RO 10</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:24%">RO</td><td>コミュニティ名以外の全部の MIB を<b>読める</b></td></tr>
+        <tr><td>RW</td><td>コミュニティ名以外の全部の MIB を<b>読み書き</b>できる</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">logging trap 4 で送られる範囲</div>
-      <svg width="400" height="90" viewBox="0 0 400 90">
+      <ul class="anno">
+        <li>コミュニティ名は<b>合言葉</b>。マネージャーと同じ文字列ならアクセスできる</li>
+        <li><b>暗号化されずに流れる</b>ので、のぞかれると読まれる。public・private のような例によく出る名前は使わない</li>
+        <li>Cisco の資料は、コミュニティ名を<b>パスワードと同じに</b>扱い、定期的に変えることをすすめる</li>
+        <li><b>ACL</b>：決まったマネージャーの IP からだけ受け付ける（合言葉が漏れても外から使えない）</li>
+        <li><b>view</b>：見せる MIB を木の枝ごとに選ぶ（included＝見せる、excluded＝隠す）</li>
+      </ul>
+      <div class="point warn"><b>ひっかけ：</b>ACL は SNMP の<b>送り元</b>を絞るもの。trap の宛先は snmp-server host で決める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SNMPv3 のしくみ：エンジン・engineID・USM・VACM</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="270" viewBox="0 0 420 270">
         <g font-size="12" text-anchor="middle">
-          <rect x="10" y="20" width="230" height="34" rx="4" fill="#1f3a68"/><text x="125" y="42" fill="#fff" font-weight="700">0 1 2 3 4 → 送る</text>
-          <rect x="245" y="20" width="145" height="34" rx="4" fill="#e5e5ea"/><text x="317" y="42" fill="#6e6e73">5 6 7 → 送らない</text>
-          <text x="200" y="78" fill="#6e6e73" font-size="11">指定したレベルと、それより重大（数字が小さい）なもの</text>
+          <rect x="10" y="10" width="400" height="250" rx="10" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="210" y="32" fill="#1f3a68" font-weight="700">SNMP エンティティ（機器の中）</text>
+          <rect x="24" y="44" width="372" height="120" rx="8" fill="#fff" stroke="#5b80bf"/>
+          <text x="210" y="62" fill="#1f3a68" font-weight="700">SNMP エンジン（snmpEngineID で1つに決まる）</text>
+          <rect x="34" y="72" width="80" height="80" rx="6" fill="#6e6e73"/><text x="74" y="104" fill="#fff" font-size="11">Dispatcher</text><text x="74" y="120" fill="#fff" font-size="10.5">振り分け</text>
+          <rect x="120" y="72" width="80" height="80" rx="6" fill="#2f5596"/><text x="160" y="104" fill="#fff" font-size="11">Message</text><text x="160" y="118" fill="#fff" font-size="11">Processing</text><text x="160" y="134" fill="#fff" font-size="10.5">v1／v2c／v3</text>
+          <rect x="206" y="72" width="88" height="80" rx="6" fill="#b25000"/><text x="250" y="100" fill="#fff" font-size="11">Security</text><text x="250" y="118" fill="#fff" font-weight="700">USM</text><text x="250" y="134" fill="#fff" font-size="10.5">認証・暗号化</text>
+          <rect x="300" y="72" width="88" height="80" rx="6" fill="#1f3a68"/><text x="344" y="100" fill="#fff" font-size="11">Access</text><text x="344" y="118" fill="#fff" font-weight="700">VACM</text><text x="344" y="134" fill="#fff" font-size="10.5">何を見せるか</text>
+          <rect x="24" y="176" width="372" height="70" rx="8" fill="#fff" stroke="#5b80bf"/>
+          <text x="210" y="196" fill="#1f3a68" font-weight="700">アプリケーション</text>
+          <text x="210" y="216" fill="#1d1d1f" font-size="11">command responder（エージェント）・notification originator</text>
+          <text x="210" y="234" fill="#1d1d1f" font-size="11">command generator・notification receiver（マネージャー）</text>
         </g>
       </svg>
-      <table class="mini">
-        <tr><td style="width:46%">コンソール・vty の初期値</td><td><b>debugging</b>（7 まで全部）</td></tr>
-        <tr><td>syslog サーバーの初期値</td><td><b>informational</b>（6 まで）</td></tr>
-        <tr><td>サーバーへのファシリティ</td><td>local7</td></tr>
-      </table>
-      <div class="point warn"><b>名前で書いても数字でも同じ：</b>logging trap warnings ＝ logging trap 4。</div>
     </div>
-  </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc5424">RFC 5424</a>（Table 2 Syslog Message Severities：0 Emergency … 7 Debug）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/configuring_system_message_logs.html">System Management CG IOS XE 17.9「Configuring System Message Logs」</a>（Console severity Debugging／Server facility Local7／Server severity Informational／numerically lower levels）</div>
-</section>
-
-<section class="slide">
-  <h1>ログの形を読む：%ファシリティ-レベル-ニーモニック</h1>
-<pre class="cli">000123: *Nov  7 10:15:03.158: %<span class="hl">LINEPROTO</span>-<span class="hl">5</span>-<span class="hl">UPDOWN</span>: Line protocol on Interface GigabitEthernet0/1, changed state to down</pre>
-  <div class="cols" style="margin-top:8px">
     <div>
       <table class="mx">
-        <tr><th style="width:30%">部分</th><th>意味</th><th style="width:32%">付ける設定</th></tr>
-        <tr><td class="t">000123</td><td style="text-align:left">連番</td><td>service sequence-numbers</td></tr>
-        <tr><td class="t">*Nov 7 10:15:03.158</td><td style="text-align:left">時刻（* は時計が NTP で合っていない印）</td><td>service timestamps</td></tr>
-        <tr><td class="t">LINEPROTO</td><td style="text-align:left"><b>ファシリティ</b>：何に関するログか</td><td>―</td></tr>
-        <tr><td class="t">5</td><td style="text-align:left"><b>重大度</b>（notifications）</td><td>―</td></tr>
-        <tr><td class="t">UPDOWN</td><td style="text-align:left"><b>ニーモニック</b>：メッセージの短い名前</td><td>―</td></tr>
+        <tr><th style="width:30%">部品</th><th class="l">役目</th></tr>
+        <tr><td class="t">snmpEngineID</td><td class="l">エンジンの名前。管理の範囲の中で<b>1つだけ</b>。v3 の鍵や時刻はこれに結びつく</td></tr>
+        <tr><td class="t">USM</td><td class="l">User-based Security Model。<b>ユーザーごと</b>に認証と暗号化（RFC 3414）</td></tr>
+        <tr><td class="t">VACM</td><td class="l">View-based Access Control Model。<b>グループ</b>ごとに読める・書ける・通知できる view を決める（RFC 3415）</td></tr>
       </table>
-    </div>
-    <div>
-      <div class="cap">よく見るログ</div>
-      <table class="mini">
-        <tr><td style="width:52%">%LINK-3-UPDOWN</td><td>物理リンクの up／down（errors）</td></tr>
-        <tr><td>%LINEPROTO-5-UPDOWN</td><td>回線プロトコルの up／down</td></tr>
-        <tr><td>%SYS-5-CONFIG_I</td><td>だれかが設定を変えた</td></tr>
-      </table>
-      <div class="point"><b>2つの軸：</b>ファシリティ＝<b>何の</b>ログか、重大度＝<b>どれだけ</b>重大か。</div>
+      <div class="point"><b>Cisco の engineID：</b>snmp-server engineID local で決める（24 文字の16進）。<b>engineID を変えると v3 ユーザーの鍵（digest）が無効</b>になり、ユーザーを作り直すことになる。</div>
+      <div class="point warn">相手（remote）のエンジンのユーザーを作る前には、その engineID を snmp-server engineID remote で設定しておく。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/configuring_system_message_logs.html">IOS XE 17.9「Configuring System Message Logs」</a>System Log Message Format（seq no:timestamp: %facility-severity-MNEMONIC:description／%LINK-3-UPDOWN・%LINEPROTO-5-UPDOWN・%SYS-5-CONFIG_I の例）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/command/bsm-cr-book/bsm-cr-n1.html">Basic System Management CR</a>（show clock：* Time is not authoritative）。ログはその形式にそろえてClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>送り先と設定：画面・メモリ・サーバー</h1>
+  <h1>USM の3つのレベル：noAuthNoPriv・authNoPriv・authPriv</h1>
   <div class="cols">
     <div>
       <table class="mx">
-        <tr><th style="width:24%">送り先</th><th style="width:34%">レベルを決める</th><th>ポイント</th></tr>
-        <tr><td class="t">コンソール</td><td>logging console</td><td style="text-align:left">初期値で出る（debugging）</td></tr>
-        <tr><td class="t">Telnet・SSH</td><td>logging monitor</td><td style="text-align:left">見るには <b>terminal monitor</b>（セッションごと）</td></tr>
-        <tr><td class="t">メモリ</td><td>logging buffered</td><td style="text-align:left">show logging で見る。<b>再起動で消える</b></td></tr>
-        <tr><td class="t">syslog サーバー</td><td>logging trap</td><td style="text-align:left">宛先は logging host。<b>UDP 514</b>。初期値 informational</td></tr>
+        <tr><th style="width:26%">レベル</th><th style="width:18%">Cisco の語</th><th>認証</th><th>暗号化</th></tr>
+        <tr><td class="t">noAuthNoPriv</td><td>noauth</td><td class="l">ユーザー名が合うだけ</td><td>なし</td></tr>
+        <tr><td class="t">authNoPriv</td><td>auth</td><td class="l">HMAC-MD5 か HMAC-SHA</td><td>なし</td></tr>
+        <tr><td class="x">authPriv</td><td>priv</td><td class="l">HMAC-MD5 か HMAC-SHA</td><td class="l"><b>DES・3DES・AES</b>（128／192／256）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:10px">メッセージの msgFlags の下2ビット（RFC 3412）</div>
+      <table class="mx">
+        <tr><th>ビット</th><th class="l">意味</th></tr>
+        <tr><td class="t">00</td><td class="l">noAuthNoPriv</td></tr>
+        <tr><td class="t">01</td><td class="l">authNoPriv（authFlag だけ）</td></tr>
+        <tr><td class="x">10</td><td class="l"><b>使ってはいけない</b>（認証なしの暗号化はない）</td></tr>
+        <tr><td class="t">11</td><td class="l">authPriv</td></tr>
       </table>
     </div>
     <div>
-<pre class="cli small">R1(config)#<b>service timestamps log datetime msec</b>
-R1(config)#<b>logging buffered 16384</b>
-R1(config)#<b>logging host 10.1.99.30</b>
-R1(config)#<b>logging trap warnings</b>
-R1(config)#line console 0
-R1(config-line)#<b>logging synchronous</b>
-R1#<b>terminal monitor</b></pre>
+      <div class="cap">アルゴリズムの決まり（RFC）</div>
+      <table class="mini">
+        <tr><td style="width:40%">HMAC-MD5-96・HMAC-SHA-96</td><td>RFC 3414 の認証。MAC は 96 ビット（12 バイト）に切って付ける</td></tr>
+        <tr><td>HMAC-SHA-2</td><td>RFC 7860 で追加（SHA-224／256／384／512）。Cisco は sha-2 256／384／512 を選べる版がある</td></tr>
+        <tr><td>CBC-DES</td><td>RFC 3414 の暗号化。鍵が短く、今は弱い</td></tr>
+        <tr><td>CFB128-AES-128</td><td>RFC 3826 で追加。<b>aes 128</b> がこれ</td></tr>
+      </table>
+      <div class="point"><b>auth と priv の意味：</b>auth＝authentication（送り手の確認と改ざんの検出）、priv＝privacy（中身を隠す＝暗号化）。</div>
+      <div class="point warn"><b>ひっかけ：</b>「暗号化だけで認証なし」というレベルはない。priv を選ぶと auth も必ず付く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>USM は何を守るか：改ざん・なりすまし・盗み見・古いメッセージの再送</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">脅威</th><th class="l">USM の守り方</th></tr>
+        <tr><td class="t">改ざん</td><td class="l">HMAC で中身が変えられていないか確かめる（auth）</td></tr>
+        <tr><td class="t">なりすまし</td><td class="l">鍵を知らないと正しい HMAC が作れない（auth）</td></tr>
+        <tr><td class="t">盗み見</td><td class="l">scopedPDU を暗号化（priv）</td></tr>
+        <tr><td class="t">遅延・再送</td><td class="l">engineBoots と engineTime を入れ、<b>150 秒</b>の窓から外れたら捨てる</td></tr>
+        <tr><td class="x">守らないもの</td><td class="l"><b>DoS</b>（妨害）と<b>通信量の分析</b></td></tr>
+      </table>
+      <div class="point"><b>時刻の窓：</b>認証つきのメッセージには相手のエンジンの「再起動回数（engineBoots）」と「起動からの秒（engineTime）」が入る。ずれが 150 秒を超えると古いメッセージとみなす。</div>
+    </div>
+    <div>
+      <div class="cap">鍵のローカライズ（同じパスワードでも機器ごとに別の鍵）</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="g1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+          <rect x="10" y="14" width="110" height="34" rx="6" fill="#6e6e73"/><text x="65" y="36" fill="#fff">パスワード</text>
+          <line x1="120" y1="31" x2="158" y2="31" stroke="#1f3a68" stroke-width="2" marker-end="url(#g1)"/>
+          <rect x="160" y="14" width="80" height="34" rx="6" fill="#2f5596"/><text x="200" y="36" fill="#fff">鍵 Ku</text>
+          <line x1="240" y1="31" x2="278" y2="31" stroke="#1f3a68" stroke-width="2" marker-end="url(#g1)"/>
+          <rect x="280" y="8" width="112" height="46" rx="6" fill="#fde7cf"/><text x="336" y="27" fill="#b25000">Ku＋engineID＋Ku</text><text x="336" y="44" fill="#b25000">をハッシュ</text>
+          <line x1="336" y1="54" x2="336" y2="86" stroke="#1f3a68" stroke-width="2" marker-end="url(#g1)"/>
+          <rect x="250" y="88" width="142" height="34" rx="6" fill="#1f3a68"/><text x="321" y="110" fill="#fff" font-weight="700">ローカライズした鍵 Kul</text>
+          <text x="140" y="104" fill="#1d1d1f" font-size="11">機器 A と機器 B で</text>
+          <text x="140" y="120" fill="#1d1d1f" font-size="11">engineID が違う → 鍵も違う</text>
+          <text x="200" y="154" fill="#6e6e73" font-size="11">1台の鍵が漏れても、ほかの機器の鍵は分からない</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>だから：</b>engineID を変えると鍵が変わり、前のユーザーは使えなくなる。running-config に v3 ユーザーが出ないのも、鍵（digest）として持っているから（show snmp user で見る）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：SNMPv3 のメッセージの形（RFC 3412）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="320" viewBox="0 0 470 320">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="8" width="462" height="26" fill="#6e6e73"/><text x="235" y="26" fill="#fff">IP ／ UDP（161・162）</text>
+          <rect x="4" y="40" width="96" height="44" fill="#1f3a68"/><text x="52" y="59" fill="#fff" font-weight="700">msgVersion</text><text x="52" y="75" fill="#fff" font-size="10.5">3</text>
+          <rect x="100" y="40" width="366" height="20" fill="#2f5596"/><text x="283" y="55" fill="#fff" font-weight="700">msgGlobalData（暗号化されない）</text>
+          <rect x="100" y="60" width="70" height="24" fill="#5b80bf"/><text x="135" y="77" fill="#fff" font-size="11">msgID</text>
+          <rect x="170" y="60" width="90" height="24" fill="#5b80bf"/><text x="215" y="77" fill="#fff" font-size="11">msgMaxSize</text>
+          <rect x="260" y="60" width="86" height="24" fill="#b25000"/><text x="303" y="77" fill="#fff" font-size="11">msgFlags</text>
+          <rect x="346" y="60" width="120" height="24" fill="#5b80bf"/><text x="406" y="77" fill="#fff" font-size="11">msgSecurityModel</text>
+          <rect x="4" y="92" width="462" height="56" fill="#fde7cf"/><text x="235" y="112" fill="#b25000" font-weight="700">msgSecurityParameters（USM の欄）</text>
+          <text x="235" y="130" fill="#b25000" font-size="11">engineID ・ engineBoots ・ engineTime ・ userName</text>
+          <text x="235" y="144" fill="#b25000" font-size="11">authenticationParameters（HMAC）・ privacyParameters（暗号の種）</text>
+          <rect x="4" y="156" width="462" height="20" fill="#1f3a68"/><text x="235" y="171" fill="#fff" font-weight="700">msgData：scopedPDU（authPriv ならここが暗号化）</text>
+          <rect x="4" y="176" width="140" height="44" fill="#c9daf2"/><text x="74" y="203" fill="#1f3a68">contextEngineID</text>
+          <rect x="144" y="176" width="110" height="44" fill="#c9daf2"/><text x="199" y="203" fill="#1f3a68">contextName</text>
+          <rect x="254" y="176" width="212" height="44" fill="#2f5596"/><text x="360" y="195" fill="#fff" font-weight="700">PDU</text><text x="360" y="212" fill="#fff" font-size="10.5">v2c と同じ（get・set・trap…）</text>
+          <text x="235" y="250" fill="#1d1d1f" font-size="11.5">community の欄はない。代わりに userName と HMAC</text>
+          <text x="235" y="272" fill="#6e6e73" font-size="11">msgFlags の 3 ビット目は reportableFlag（Report を返してよいか）</text>
+          <text x="235" y="294" fill="#6e6e73" font-size="11">msgSecurityModel：USM は 3</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">欄</th><th class="l">ポイント</th></tr>
+        <tr><td class="t">msgID</td><td class="l">要求と答えを結ぶ番号</td></tr>
+        <tr><td class="t">msgMaxSize</td><td class="l">送り手が受け取れる最大の大きさ（484 以上）</td></tr>
+        <tr><td class="x">msgFlags</td><td class="l">auth・priv・reportable のビット。<b>レベルがここで分かる</b></td></tr>
+        <tr><td class="t">msgSecurity Parameters</td><td class="l">USM の欄。ユーザー名・時刻・HMAC</td></tr>
+        <tr><td class="t">scopedPDU</td><td class="l">context と PDU。authPriv では<b>丸ごと暗号化</b></td></tr>
+      </table>
+      <div class="point"><b>キャプチャで見ると：</b>authPriv でもヘッダーとユーザー名は読める。読めないのは scopedPDU（どの OID のどんな値か）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>設定例 1：v2c で読むだけ ＋ trap を送る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! マネージャーだけに読ませる</i>
+R1(config)#<b>access-list 10 permit 10.1.99.20</b>
+R1(config)#<b>snmp-server community MyRO123 RO 10</b>
+
+<i>! MIB に入る値（sysLocation・sysContact）</i>
+R1(config)#<b>snmp-server location Tokyo-DC1 Rack3</b>
+R1(config)#<b>snmp-server contact noc@example.com</b>
+
+<i>! 通知：何を送るかと、どこへ送るか</i>
+R1(config)#<b>snmp-server enable traps snmp linkdown linkup</b>
+R1(config)#<b>snmp-server enable traps config</b>
+R1(config)#<b>snmp-server host 10.1.99.20 version 2c MyRO123</b>
+
+<i>! 送り元のアドレスをループバックにそろえる</i>
+R1(config)#<b>snmp-server trap-source Loopback0</b></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:46%">snmp-server community … RO 10</td><td>合言葉・読むだけ・ACL 10 の送り元だけ</td></tr>
+        <tr><td>snmp-server location／contact</td><td>sysLocation・sysContact の値</td></tr>
+        <tr><td>snmp-server enable traps …</td><td><b>何を</b>送るか。種類を書かないと全部</td></tr>
+        <tr><td>snmp-server host …</td><td><b>どこへ</b>送るか。traps／informs・版・コミュニティ名。ポートを省略すると <b>162</b></td></tr>
+        <tr><td>snmp-server trap-source</td><td>通知の送り元のインタフェース</td></tr>
+      </table>
+      <div class="point"><b>3つに分けて読む：</b>「community＝だれに読ませるか」「enable traps＝何を送るか」「host＝どこへ送るか」。</div>
+      <div class="point warn"><b>host だけでは足りない：</b>enable traps がないと、その種類の通知は作られない。逆に enable traps だけで host がないと、どこにも送られない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>設定例 2：v3 の authPriv（view → group → user → host）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! ① 見せる範囲（view）</i>
+R1(config)#<b>snmp-server view MGMT-VIEW iso included</b>
+
+<i>! ② グループ：v3・authPriv・使う view</i>
+R1(config)#<b>snmp-server group ADMIN v3 priv read MGMT-VIEW</b>
+
+<i>! ③ ユーザー：グループ・認証と暗号のパスワード</i>
+R1(config)#<b>snmp-server user nms1 ADMIN v3 auth sha AuthPass1</b>
+              <b>priv aes 128 PrivPass1</b>
+
+<i>! ④ 通知の宛先：v3 の priv で、ユーザー nms1 として</i>
+R1(config)#<b>snmp-server host 10.1.99.20 version 3 priv nms1</b>
+R1(config)#<b>snmp-server enable traps</b></pre>
+      <div class="ex" style="margin-top:6px"><span class="lbl">注</span>③ は1行で入力する（見やすさのため折り返した）</div>
+    </div>
+    <div>
+      <svg width="400" height="120" viewBox="0 0 400 120">
+        <g font-size="12" text-anchor="middle">
+          <defs><marker id="h1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+          <rect x="4" y="30" width="100" height="44" rx="6" fill="#b25000"/><text x="54" y="50" fill="#fff" font-weight="700">user</text><text x="54" y="66" fill="#fff" font-size="10.5">nms1・鍵</text>
+          <line x1="104" y1="52" x2="146" y2="52" stroke="#1f3a68" stroke-width="2" marker-end="url(#h1)"/>
+          <rect x="148" y="30" width="104" height="44" rx="6" fill="#2f5596"/><text x="200" y="50" fill="#fff" font-weight="700">group</text><text x="200" y="66" fill="#fff" font-size="10.5">ADMIN・priv</text>
+          <line x1="252" y1="52" x2="294" y2="52" stroke="#1f3a68" stroke-width="2" marker-end="url(#h1)"/>
+          <rect x="296" y="30" width="100" height="44" rx="6" fill="#1f3a68"/><text x="346" y="50" fill="#fff" font-weight="700">view</text><text x="346" y="66" fill="#fff" font-size="10.5">read／write／notify</text>
+          <text x="200" y="104" fill="#6e6e73" font-size="11">ユーザーはグループに入り、グループが view とレベルを決める</text>
+        </g>
+      </svg>
       <ul class="anno">
-        <li><b>logging trap</b> は syslog サーバーへのレベル。SNMP の trap とは別物</li>
-        <li><b>logging synchronous</b>：ログが出ても打ちかけのコマンドを出し直す</li>
-        <li>時刻をそろえるには NTP（#16）も要る</li>
+                <li>auth は <b>md5 か sha</b>、priv は <b>des・3des・aes 128／192／256</b></li>
+        <li>read の view を書かないと <b>1.3.6.1 の下全部</b>が読める。write を書かなければ set はできない。notify は host を入れると自動で作られる</li>
+        <li>v3 のユーザーは <b>show running-config に出ない</b>。show snmp user で確かめる</li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/configuring_system_message_logs.html">IOS XE 17.9「Configuring System Message Logs」</a>（logging buffered … default 102400 bytes … lost unless … saved to flash／logging host … UNIX syslog server／terminal monitor … for each session／logging console・monitor・trap の初期値／logging synchronous）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3164">RFC 3164</a>（UDP port … 514）。設定はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>show snmp を読む：受けた数・断った数・送った数</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">R1#<b>show snmp</b>
+Chassis: FOC2135X0AB
+<b>1520 SNMP packets input</b>
+    0 Bad SNMP version errors
+    <span class="hl">12 Unknown community name</span>
+    0 Illegal operation for community name supplied
+    0 Encoding errors
+    1650 Number of requested variables
+    0 Number of altered variables
+    120 Get-request PDUs
+    1388 Get-next PDUs
+    0 Set-request PDUs
+    0 Input queue packet drops (Maximum queue size 1000)
+<b>1511 SNMP packets output</b>
+    0 Too big errors (Maximum packet size 1500)
+    0 No such name errors
+    0 Bad values errors
+    0 General errors
+    1508 Response PDUs
+    <span class="hl">3 Trap PDUs</span>
+SNMP logging: enabled
+    Logging to 10.1.99.20.162, 0/10, 3 sent, 0 dropped.</pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:44%">SNMP packets input</td><td>受けた SNMP の数（全部）</td></tr>
+        <tr><td>Bad SNMP version errors</td><td>版が合わない（v1 と v2c と v3 のちがい）</td></tr>
+        <tr><td><b>Unknown community name</b></td><td>知らないコミュニティ名で来た数。<b>増えていたら</b>名前の打ちまちがいか、だれかが当てようとしている</td></tr>
+        <tr><td>Illegal operation for community name supplied</td><td>許されない操作（<b>RO で set</b> など）</td></tr>
+        <tr><td>Get-request／Get-next／Set-request PDUs</td><td>操作ごとの数</td></tr>
+        <tr><td>Response PDUs</td><td>返した答えの数</td></tr>
+        <tr><td><b>Trap PDUs</b></td><td>送った通知の数</td></tr>
+        <tr><td>Logging to …</td><td>通知の宛先（IP.ポート）と、送った数・捨てた数</td></tr>
+      </table>
+      <div class="point"><b>計算が合う：</b>入力 1520 ＝ 断った 12 ＋ get 120 ＋ get-next 1388。出力 1511 ＝ 答え 1508 ＋ trap 3。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show snmp user と show snmp group を読む（v3 の確かめ方）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1#<b>show snmp user</b>
+
+User name: <b>nms1</b>
+Engine ID: 800000090300AABBCC000100
+storage-type: nonvolatile        active
+Authentication Protocol: <span class="hl">SHA</span>
+Privacy protocol: <span class="hl">AES128</span>
+Group name: <b>ADMIN</b></pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:40%">Engine ID</td><td>このユーザーが結びついたエンジン（ローカル）</td></tr>
+        <tr><td>storage-type</td><td>nonvolatile＝設定に残る</td></tr>
+        <tr><td>Authentication Protocol</td><td>認証のしかた（MD5・SHA など）</td></tr>
+        <tr><td>Privacy protocol</td><td>暗号のしかた（DES・AES128 など）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">R1#<b>show snmp group</b>
+
+groupname: <b>ADMIN</b>            security model:<span class="hl">v3 priv</span>
+readview : MGMT-VIEW
+writeview: &lt;no writeview specified&gt;
+notifyview: &lt;no notifyview specified&gt;
+row status: active</pre>
+      <ul class="anno">
+        <li><b>security model</b>：v1・v2c・v3 noauth／auth／priv。グループのレベルが分かる</li>
+        <li><b>readview・writeview</b>：読める・書ける範囲。writeview がなければ set できない</li>
+      </ul>
+      <div class="point warn"><b>よくあるミス：</b>ユーザーは auth だけなのにグループは priv → マネージャーから読めない。Authentication／Privacy の欄とグループの security model を見比べる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：この設定で、マネージャーは何ができるか</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">access-list 10 permit 10.1.99.20
+snmp-server view SYSONLY system included
+snmp-server community MyRO123 view SYSONLY RO 10
+snmp-server community MyRW456 RW 20
+access-list 20 permit 10.1.99.21</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>次の4つはそれぞれ成功するか。<br>
+      (a) 10.1.99.20 から MyRO123 で sysName.0 を get<br>
+      (b) 10.1.99.20 から MyRO123 で ifInOctets.3 を get<br>
+      (c) 10.1.99.30 から MyRO123 で sysName.0 を get<br>
+      (d) 10.1.99.20 から MyRW456 で sysContact.0 を set</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>(a) 成功</b>：ACL 10 で許可、sysName は system（view に含まれる）、RO で get は OK</li>
+        <li><b>(b) 失敗</b>：ifInOctets は interfaces の下で、view SYSONLY の<b>外</b>。v2c では noSuchObject が返り、値は見えない</li>
+        <li><b>(c) 失敗</b>：送り元 10.1.99.30 は ACL 10 にない。<b>答えは返らない</b>（時間切れに見える）</li>
+        <li><b>(d) 失敗</b>：MyRW456 は ACL 20（10.1.99.21 だけ）。送り元が違う</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">答え</span>成功するのは (a) だけ。チェックの順は「<b>コミュニティ名 → ACL → 操作（RO／RW） → view</b>」と考える。</div>
+      <div class="point warn"><b>見分け方：</b>コミュニティ名や ACL で断られると、マネージャーには「返事が来ない」ように見える。show snmp の Unknown community name が増えていないかを見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：SNMP で値が取れない・通知が来ない</h1>
+  <table class="mx">
+    <tr><th style="width:22%">症状</th><th style="width:22%">見るもの</th><th class="l">よくある原因</th><th class="l" style="width:26%">直し方</th></tr>
+    <tr><td class="t">マネージャーが時間切れ</td><td>show snmp（Unknown community name）</td><td class="l">コミュニティ名のまちがい（大文字小文字も区別）</td><td class="l">両方の文字列をそろえる</td></tr>
+    <tr><td class="t">一部の機器からだけ時間切れ</td><td>show access-lists</td><td class="l">community に付けた ACL にマネージャーの IP がない</td><td class="l">ACL に送り元を足す</td></tr>
+    <tr><td class="t">v3 で認証エラー</td><td>show snmp user／group</td><td class="l">パスワード・auth の方式（md5／sha）・priv の方式がマネージャーと違う。engineID を変えた</td><td class="l">ユーザーを作り直す</td></tr>
+    <tr><td class="t">一部の OID だけ取れない</td><td>show snmp group（readview）</td><td class="l">view の外。excluded にしている</td><td class="l">view に枝を足す</td></tr>
+    <tr><td class="t">set だけ失敗</td><td>show snmp（Illegal operation）</td><td class="l">RO で set。v3 のグループに writeview がない</td><td class="l">RW／write view を付ける（必要なときだけ）</td></tr>
+    <tr><td class="t">trap が来ない</td><td>show snmp（Trap PDUs・Logging to）</td><td class="l">snmp-server host がない、enable traps がない、途中の ACL で UDP 162 が止まる</td><td class="l">host と enable traps を入れ、経路の ACL を確かめる</td></tr>
+    <tr><td class="t">trap の送り元が予想と違う</td><td>マネージャー側の受信ログ</td><td class="l">出ていくインタフェースのアドレスで送っている</td><td class="l">snmp-server trap-source Loopback0</td></tr>
+    <tr><td class="t">グラフが急に 0 や巨大な値</td><td>読んでいる OID</td><td class="l">Counter32 の一周、機器の再起動でカウンターがリセット</td><td class="l">ifHCInOctets（64 ビット）を読む</td></tr>
+  </table>
 </section>
 
 <section class="slide chapter">
   <div class="k">第3章</div>
+  <h1>syslog</h1>
+  <p>機器のログを、重大度とファシリティを付けて、画面・メモリ・サーバーへ送る。どの設定で何が出るか、ログの形と show logging の読み方。</p>
+  <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>4.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：1つのログが、5つの送り先へ別々のレベルで分かれる</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="330" viewBox="0 0 470 330">
+        <g font-size="12" text-anchor="middle">
+          <defs><marker id="i1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+          <rect x="10" y="130" width="110" height="60" rx="8" fill="#b25000"/><text x="65" y="155" fill="#fff" font-weight="700">出来事</text><text x="65" y="173" fill="#fff" font-size="11">リンクダウンなど</text>
+          <line x1="120" y1="160" x2="156" y2="160" stroke="#1f3a68" stroke-width="2" marker-end="url(#i1)"/>
+          <rect x="158" y="120" width="104" height="80" rx="8" fill="#1f3a68"/><text x="210" y="148" fill="#fff" font-weight="700">ログの係</text><text x="210" y="166" fill="#fff" font-size="11">重大度・時刻を</text><text x="210" y="182" fill="#fff" font-size="11">付けて配る</text>
+          <g stroke="#1f3a68" stroke-width="1.8">
+            <line x1="262" y1="160" x2="296" y2="30" marker-end="url(#i1)"/><line x1="262" y1="160" x2="296" y2="94" marker-end="url(#i1)"/><line x1="262" y1="160" x2="296" y2="160" marker-end="url(#i1)"/><line x1="262" y1="160" x2="296" y2="226" marker-end="url(#i1)"/><line x1="262" y1="160" x2="296" y2="292" marker-end="url(#i1)"/>
+          </g>
+          <rect x="298" y="10" width="166" height="42" rx="6" fill="#2f5596"/><text x="381" y="28" fill="#fff" font-weight="700">コンソール</text><text x="381" y="44" fill="#fff" font-size="10.5">logging console</text>
+          <rect x="298" y="74" width="166" height="42" rx="6" fill="#2f5596"/><text x="381" y="92" fill="#fff" font-weight="700">Telnet・SSH の画面</text><text x="381" y="108" fill="#fff" font-size="10.5">logging monitor</text>
+          <rect x="298" y="140" width="166" height="42" rx="6" fill="#5b80bf"/><text x="381" y="158" fill="#fff" font-weight="700">メモリ（バッファー）</text><text x="381" y="174" fill="#fff" font-size="10.5">logging buffered</text>
+          <rect x="298" y="206" width="166" height="42" rx="6" fill="#1f3a68"/><text x="381" y="224" fill="#fff" font-weight="700">syslog サーバー</text><text x="381" y="240" fill="#fff" font-size="10.5">logging host ＋ logging trap</text>
+          <rect x="298" y="272" width="166" height="42" rx="6" fill="#6e6e73"/><text x="381" y="290" fill="#fff" font-weight="700">履歴表 → SNMP</text><text x="381" y="306" fill="#fff" font-size="10.5">logging history</text>
+          <text x="140" y="250" fill="#6e6e73" font-size="11">送り先ごとに</text><text x="140" y="266" fill="#6e6e73" font-size="11">「どのレベルまで出すか」</text><text x="140" y="282" fill="#6e6e73" font-size="11">を別々に決める</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">送り先</th><th class="l">初期値（Catalyst 9300・IOS XE 17.9）</th></tr>
+        <tr><td class="t">コンソール</td><td class="l">有効・<b>debugging</b>（全部）</td></tr>
+        <tr><td class="t">Telnet・SSH</td><td class="l">debugging。ただし <b>terminal monitor</b> を打たないと出ない</td></tr>
+        <tr><td class="t">バッファー</td><td class="l">102400 バイト</td></tr>
+        <tr><td class="t">syslog サーバー</td><td class="l">宛先なし。入れると <b>informational</b>・ファシリティ <b>local7</b>・UDP 514</td></tr>
+        <tr><td class="t">履歴表</td><td class="l">warnings 以上・1件</td></tr>
+      </table>
+      <div class="point"><b>メッセージのログは初期値で有効</b>（no logging console で止め、logging on で戻す）。</div>
+      <div class="point warn"><b>バッファーは消える：</b>スタックでない1台の機器では、ログのファイルはフラッシュに保存していなければ（再起動などで）失われる。残すならサーバーへ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>重大度レベル 0〜7：数字が小さいほど重大</h1>
+  <div class="cols wide-l">
+    <div>
+      <table class="mx">
+        <tr><th style="width:8%">#</th><th style="width:22%">Cisco のキーワード</th><th style="width:18%">RFC 5424</th><th style="width:20%">syslog の定義</th><th class="l">意味</th></tr>
+        <tr><td class="t">0</td><td>emergencies</td><td>Emergency</td><td>LOG_EMERG</td><td class="l">機器が使えない</td></tr>
+        <tr><td class="t">1</td><td>alerts</td><td>Alert</td><td>LOG_ALERT</td><td class="l">すぐ対処が要る</td></tr>
+        <tr><td class="t">2</td><td>critical</td><td>Critical</td><td>LOG_CRIT</td><td class="l">重大な状態</td></tr>
+        <tr><td class="t">3</td><td>errors</td><td>Error</td><td>LOG_ERR</td><td class="l">エラー</td></tr>
+        <tr><td class="t">4</td><td>warnings</td><td>Warning</td><td>LOG_WARNING</td><td class="l">警告</td></tr>
+        <tr><td class="t">5</td><td>notifications</td><td>Notice</td><td>LOG_NOTICE</td><td class="l">正常だが大事なこと</td></tr>
+        <tr><td class="t">6</td><td>informational</td><td>Informational</td><td>LOG_INFO</td><td class="l">情報</td></tr>
+        <tr><td class="t">7</td><td>debugging</td><td>Debug</td><td>LOG_DEBUG</td><td class="l">デバッグの出力</td></tr>
+      </table>
+      <div class="point"><b>よく見るレベル：</b>%LINK-3-UPDOWN は <b>3</b>（errors）、%LINEPROTO-5-UPDOWN と %SYS-5-CONFIG_I は <b>5</b>（notifications）。logging trap warnings にすると、設定を変えたログ（5）はサーバーに届かない。</div>
+    </div>
+    <div>
+      <div class="cap">レベルを指定すると</div>
+      <svg width="360" height="96" viewBox="0 0 360 96">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="16" width="210" height="34" rx="4" fill="#1f3a68"/><text x="109" y="38" fill="#fff" font-weight="700">0 1 2 3 4 → 出す</text>
+          <rect x="218" y="16" width="138" height="34" rx="4" fill="#e5e5ea"/><text x="287" y="38" fill="#6e6e73">5 6 7 → 出さない</text>
+          <text x="180" y="72" fill="#6e6e73" font-size="11">logging trap 4（warnings）のとき</text>
+          <text x="180" y="88" fill="#6e6e73" font-size="11">指定したレベルと、それより重大（数字が小さい）なもの</text>
+        </g>
+      </svg>
+      <ul class="anno">
+        <li>名前で書いても数字でも同じ：logging trap warnings ＝ logging trap 4</li>
+        <li>debugging（7）を選ぶと 0〜7 の<b>全部</b></li>
+        <li>emergencies（0）を選ぶと 0 だけ</li>
+      </ul>
+      <div class="point warn"><b>SNMP では 1 ずれる：</b>ログを SNMP の履歴表で見ると、emergencies は 0 でなく <b>1</b>、critical は 2 でなく 3 になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：この設定で、どのログがどこに出るか</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">logging console errors
+logging monitor informational
+logging buffered 32768 warnings
+logging host 10.1.99.30
+logging trap notifications</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>次の3つのログが出た。それぞれ<b>コンソール・SSH の画面（terminal monitor 済み）・バッファー・サーバー</b>のどこに出るか。<br>
+      ① %LINK-3-UPDOWN（物理リンクの down）<br>
+      ② %SYS-5-CONFIG_I（設定の変更）<br>
+      ③ debug の出力（レベル 7）</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>console<br>≤3</th><th>monitor<br>≤6</th><th>buffered<br>≤4</th><th>trap<br>≤5</th></tr>
+        <tr><td class="t">① レベル 3</td><td class="t">出る</td><td class="t">出る</td><td class="t">出る</td><td class="t">出る</td></tr>
+        <tr><td class="t">② レベル 5</td><td class="x">×</td><td class="t">出る</td><td class="x">×</td><td class="t">出る</td></tr>
+        <tr><td class="t">③ レベル 7</td><td class="x">×</td><td class="x">×</td><td class="x">×</td><td class="x">×</td></tr>
+      </table>
+      <ol class="steps" style="margin-top:6px">
+        <li>各送り先のレベルを<b>数字に直す</b>：errors＝3、informational＝6、warnings＝4、notifications＝5</li>
+        <li>ログのレベルが<b>その数字以下</b>なら出る</li>
+        <li>③ の debug は 7。どこも 7 を許していないので<b>どこにも出ない</b></li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>② の設定変更は<b>バッファーに残らない</b>（warnings までだから）。show logging で探しても見つからない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ログの形を分解する：連番・時刻・%FACILITY-SEVERITY-MNEMONIC・説明</h1>
+<pre class="cli">000123: *Nov  7 10:15:03.158: %<span class="hl">LINEPROTO</span>-<span class="hl">5</span>-<span class="hl">UPDOWN</span>: Line protocol on Interface GigabitEthernet0/1, changed state to down</pre>
+  <div class="cols" style="margin-top:8px">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">部分</th><th class="l">意味</th><th style="width:32%">付ける設定</th></tr>
+        <tr><td class="t">000123</td><td class="l">連番（seq no）</td><td>service sequence-numbers</td></tr>
+        <tr><td class="t">*Nov 7 10:15:03.158</td><td class="l">時刻（先頭の * は時計が正しいと確かめられていない印）</td><td>service timestamps</td></tr>
+        <tr><td class="t">LINEPROTO</td><td class="l"><b>ファシリティ</b>：何（ハードウェア・プロトコル・機能）に関するログか</td><td>―</td></tr>
+        <tr><td class="t">5</td><td class="l"><b>重大度</b>：0〜7 の1けた（5＝notifications）</td><td>―</td></tr>
+        <tr><td class="t">UPDOWN</td><td class="l"><b>ニーモニック</b>：メッセージを1つに決める短い名前</td><td>―</td></tr>
+        <tr><td class="t">Line protocol …</td><td class="l">説明（description）。中の値は場合で変わる</td><td>―</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">Cisco のガイドの例</div>
+<pre class="cli small">00:00:46: %LINK-3-UPDOWN: Interface Port-channel1,
+  changed state to up
+*Mar  1 18:46:11: %SYS-5-CONFIG_I: Configured from
+  console by vty2 (10.34.195.36)</pre>
+      <ul class="anno">
+        <li>1行目の時刻 00:00:46 は<b>起動からの時間</b>（uptime 形式）</li>
+        <li>2行目は日付と時刻の形式（datetime）</li>
+        <li>スタックでは時刻の後ろに <b>hostname-n</b>（何番のスイッチか）が付く</li>
+      </ul>
+      <div class="point"><b>2つの軸：</b>ファシリティ＝<b>何の</b>ログか、重大度＝<b>どれだけ</b>重大か。ニーモニック＝<b>どの</b>メッセージか。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>2つの「ファシリティ」：ログの中の %LINK と、サーバーへ送るときの local7</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th class="l">Cisco のメッセージの中</th><th class="l">syslog の送り方の中</th></tr>
+        <tr><td class="t">例</td><td class="l">%<b>LINK</b>-3-UPDOWN の LINK、SYS、LINEPROTO</td><td class="l"><b>local7</b>（23）、kern（0）、auth（4）…</td></tr>
+        <tr><td class="t">何を表すか</td><td class="l">どの部品・機能が出したか</td><td class="l">サーバー側で振り分けるための番号</td></tr>
+        <tr><td class="t">変えられるか</td><td class="l">変えられない</td><td class="l">logging facility で変える（初期値 local7）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">RFC 5424 のファシリティ（0〜23）の抜粋</div>
+      <table class="mini">
+        <tr><td style="width:14%">0</td><td>kernel</td><td style="width:14%">4</td><td>security／authorization</td></tr>
+        <tr><td>1</td><td>user-level</td><td>11</td><td>FTP daemon</td></tr>
+        <tr><td>3</td><td>system daemons</td><td>12</td><td>NTP subsystem</td></tr>
+        <tr><td colspan="2">16〜23</td><td colspan="2"><b>local0〜local7</b>（自由に使える）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"><i>! サーバーで「ルーター」と「スイッチ」を分けたい</i>
+R1(config)#<b>logging facility local6</b>
+SW1(config)#<b>logging facility local5</b>      <i>! 初期値は local7</i></pre>
+      <ul class="anno">
+        <li>サーバーはファシリティごとに別のファイルへ書ける。機器の種類ごとに local0〜7 を割り当てると整理しやすい</li>
+        <li>logging facility のキーワード：auth・cron・daemon・kern・local0〜local7・lpr・mail・news・sys9〜sys14・syslog・user・uucp</li>
+      </ul>
+      <div class="point warn"><b>試験の「facility」：</b>4.5 の facilities は、まず <b>%の直後の部分</b>（何のログか）と、サーバーへの <b>local7</b> の両方を指せるようにしておく。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：サーバーに届く PRI の値を計算する（ファシリティ × 8 ＋ 重大度）</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>ファシリティが初期値（local7）のルーターが、%LINK-3-UPDOWN を syslog サーバーに送った。メッセージの先頭の <b>&lt;PRI&gt;</b> はいくつか。また &lt;165&gt; は何を表すか。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>local7 のファシリティ番号は <b>23</b>（RFC 5424 Table 1）</li>
+        <li>%LINK-<b>3</b>-UPDOWN の重大度は <b>3</b>（errors）</li>
+        <li>PRI ＝ 23 × 8 ＋ 3 ＝ <b>187</b> → 先頭は &lt;187&gt;</li>
+        <li>逆に 165 は：165 ÷ 8 ＝ 20 あまり 5 → ファシリティ <b>20（local4）</b>、重大度 <b>5（Notice）</b></li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">答え</span>&lt;187&gt;。&lt;165&gt; は local4・Notice（RFC の例と同じ）</div>
+    </div>
+    <div>
+      <div class="formula">PRI ＝ ファシリティ × 8 ＋ 重大度</div>
+      <table class="mx">
+        <tr><th>ファシリティ</th><th>重大度</th><th>PRI</th></tr>
+        <tr><td class="t">0 kernel</td><td>0 Emergency</td><td>0</td></tr>
+        <tr><td class="t">4 auth</td><td>2 Critical</td><td>34</td></tr>
+        <tr><td class="t">23 local7</td><td>6 Informational</td><td>190</td></tr>
+        <tr><td class="t">23 local7</td><td>4 Warning</td><td>188</td></tr>
+      </table>
+      <div class="point"><b>なぜ 8 倍：</b>重大度は 0〜7 の 8 種類なので、下の 3 ビットが重大度、上の部分がファシリティになる。8 で割ったあまりが重大度。</div>
+      <div class="point warn">PRI は &lt; &gt; の中に 1〜3 けたで書き、0 以外で頭に 0 を付けない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：syslog メッセージの形（RFC 5424 と 古い BSD 形式）</h1>
+<pre class="cli small"><b>&lt;34&gt;1 2003-10-11T22:14:15.003Z mymachine.example.com su - ID47 - 'su root' failed for lonvick on /dev/pts/8</b></pre>
+  <svg width="856" height="96" viewBox="0 0 856 96" style="margin-top:6px">
+    <g font-size="12" text-anchor="middle">
+      <rect x="4" y="10" width="64" height="40" fill="#b25000"/><text x="36" y="28" fill="#fff" font-weight="700">PRI</text><text x="36" y="43" fill="#fff" font-size="10.5">&lt;34&gt;</text>
+      <rect x="68" y="10" width="64" height="40" fill="#6e6e73"/><text x="100" y="28" fill="#fff">VERSION</text><text x="100" y="43" fill="#fff" font-size="10.5">1</text>
+      <rect x="132" y="10" width="180" height="40" fill="#1f3a68"/><text x="222" y="28" fill="#fff" font-weight="700">TIMESTAMP</text><text x="222" y="43" fill="#fff" font-size="10.5">2003-10-11T22:14:15.003Z</text>
+      <rect x="312" y="10" width="170" height="40" fill="#2f5596"/><text x="397" y="28" fill="#fff" font-weight="700">HOSTNAME</text><text x="397" y="43" fill="#fff" font-size="10.5">mymachine.example.com</text>
+      <rect x="482" y="10" width="80" height="40" fill="#5b80bf"/><text x="522" y="28" fill="#fff">APP-NAME</text><text x="522" y="43" fill="#fff" font-size="10.5">su</text>
+      <rect x="562" y="10" width="70" height="40" fill="#5b80bf"/><text x="597" y="28" fill="#fff">PROCID</text><text x="597" y="43" fill="#fff" font-size="10.5">-</text>
+      <rect x="632" y="10" width="70" height="40" fill="#5b80bf"/><text x="667" y="28" fill="#fff">MSGID</text><text x="667" y="43" fill="#fff" font-size="10.5">ID47</text>
+      <rect x="702" y="10" width="80" height="40" fill="#c9daf2"/><text x="742" y="28" fill="#1f3a68">SD</text><text x="742" y="43" fill="#1f3a68" font-size="10.5">-（なし）</text>
+      <rect x="782" y="10" width="70" height="40" fill="#e8eef8" stroke="#5b80bf"/><text x="817" y="34" fill="#1f3a68">MSG</text>
+      <text x="428" y="78" fill="#6e6e73" font-size="11.5">HEADER ＝ PRI VERSION TIMESTAMP HOSTNAME APP-NAME PROCID MSGID ／ そのあと STRUCTURED-DATA と MSG</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:4px">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th class="l">RFC 3164（BSD syslog）</th><th class="l">RFC 5424</th></tr>
+        <tr><td class="t">位置づけ</td><td class="l">昔からの実装を書きとめた情報 RFC</td><td class="l">標準の形（3164 を置き換え）</td></tr>
+        <tr><td class="t">時刻</td><td class="l">Mmm dd hh:mm:ss（年・時差なし）</td><td class="l">年・ミリ秒・時差つき</td></tr>
+        <tr><td class="t">構造化データ</td><td class="l">なし</td><td class="l">[id 名前="値"] の形で足せる</td></tr>
+      </table>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>この例は Facility 4（auth）・Severity 2（Critical）で 4×8＋2＝34</li>
+        <li>送り方は別の RFC：UDP 514（RFC 5426）、TLS の TCP 6514（RFC 5425）</li>
+        <li>Cisco の %…-…-… の文字列は、この <b>MSG</b> の部分に入る</li>
+      </ul>
+      <div class="point"><b>形と運び方は別：</b>RFC 5424 は「何を書くか」、5426・5425 は「どう運ぶか」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>送り先ごとのコマンド：console・monitor・buffered・host と trap</h1>
+  <table class="mx">
+    <tr><th style="width:15%">送り先</th><th style="width:25%">コマンド</th><th style="width:15%">初期のレベル</th><th class="l">ポイント</th></tr>
+    <tr><td class="t">コンソール</td><td class="l">logging console <i>level</i></td><td>debugging</td><td class="l">遅い回線なので、ログが多いと CPU に負担。止めるなら no logging console</td></tr>
+    <tr><td class="t">vty（Telnet・SSH）</td><td class="l">logging monitor <i>level</i></td><td>debugging</td><td class="l">見るには、その画面で <b>terminal monitor</b>（セッションの間だけ）</td></tr>
+    <tr><td class="t">メモリ</td><td class="l">logging buffered [<i>size</i>] [<i>level</i>]</td><td>―</td><td class="l">大きさは 4096〜2147483647 バイト（初期 102400）。<b>show logging</b> で見る</td></tr>
+    <tr><td class="t">syslog サーバー</td><td class="l">logging host <i>address</i><br>logging trap <i>level</i></td><td>informational</td><td class="l">host は何台でも足せる。<b>trap はサーバー全部に共通</b>のレベル。UDP 514（TCP は 601）</td></tr>
+    <tr><td class="t">フラッシュのファイル</td><td class="l">logging file flash:<i>name</i></td><td>―</td><td class="l">再起動しても残る</td></tr>
+    <tr><td class="t">履歴表（SNMP）</td><td class="l">logging history <i>level</i></td><td>warnings</td><td class="l">ここに入ったログは SNMP の通知にもできる</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point warn"><b>logging trap は SNMP の trap ではない：</b>名前が同じでも、syslog サーバーに送るレベルを決めるだけ。SNMP の通知は snmp-server host。</div>
+    <div class="point"><b>送り元をそろえる：</b>logging source-interface Loopback0 で、サーバーから見た送り元の IP を1つにする（初期値はワイルドカード＝出ていくインタフェース）。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>設定例：時刻・連番・バッファー・サーバーまでまとめて</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! ① 時刻と連番を付ける（NTP で時計を合わせておく）</i>
+R1(config)#<b>service timestamps log datetime msec localtime show-timezone</b>
+R1(config)#<b>service sequence-numbers</b>
+
+<i>! ② メモリに 64 KB、informational まで</i>
+R1(config)#<b>logging buffered 65536 informational</b>
+
+<i>! ③ サーバー2台、notifications まで、送り元は Lo0</i>
+R1(config)#<b>logging host 10.1.99.30</b>
+R1(config)#<b>logging host 10.1.99.31</b>
+R1(config)#<b>logging trap notifications</b>
+R1(config)#<b>logging source-interface Loopback0</b>
+
+<i>! ④ コンソールは重大なものだけ、打ちかけを守る</i>
+R1(config)#<b>logging console critical</b>
+R1(config)#<b>line console 0</b>
+R1(config-line)#<b>logging synchronous</b></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:44%">datetime msec</td><td>日付・時刻とミリ秒（uptime なら起動からの時間）</td></tr>
+        <tr><td>localtime show-timezone</td><td>現地時刻を使い、時間帯の名前も付ける</td></tr>
+        <tr><td>service sequence-numbers</td><td>先頭に連番。抜けたログに気づける</td></tr>
+        <tr><td>logging buffered 65536 informational</td><td>大きさとレベルを一度に</td></tr>
+        <tr><td>logging trap notifications</td><td>2台のサーバーとも 0〜5 を送る</td></tr>
+        <tr><td>logging synchronous</td><td>ログが出ても打ちかけの行を出し直す</td></tr>
+      </table>
+      <div class="point"><b>Cisco の堅牢化ガイドのすすめ：</b>ログはサーバーに集め、ローカルはバッファーに。コンソールと vty への出力はしぼる。時刻には日付・ミリ秒・時間帯を入れる。レベル 7 は必要なとき以外は避ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show logging を読む：今の設定・数・バッファーの中身</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">R1#<b>show logging</b>
+Syslog logging: enabled (0 messages dropped, 2 messages rate-limited,
+                0 flushes, 0 overruns, xml disabled, filtering disabled)
+
+    <b>Console logging: level critical</b>, 0 messages logged, xml disabled,
+                     filtering disabled
+    <b>Monitor logging: level debugging</b>, 0 messages logged, xml disabled,
+                     filtering disabled
+    <b>Buffer logging:  level informational</b>, 58 messages logged, xml disabled,
+                     filtering disabled
+
+    <b>Trap logging: level notifications</b>, 61 message lines logged
+        <span class="hl">Logging to 10.1.99.30</span> (udp port 514, audit disabled,
+              link up),
+              61 message lines logged,
+              0 message lines rate-limited,
+              0 message lines dropped-by-MD,
+
+<b>Log Buffer (65536 bytes):</b>
+000041: Nov  7 10:15:03.158 JST: %LINEPROTO-5-UPDOWN: Line protocol
+  on Interface GigabitEthernet0/1, changed state to down</pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:38%">Syslog logging</td><td>ログ全体が有効か。捨てた数・rate-limit で抑えた数</td></tr>
+        <tr><td>Console／Monitor／Buffer logging</td><td>それぞれの<b>レベル</b>と、出した数。disabled なら止めている</td></tr>
+        <tr><td>Trap logging</td><td>syslog サーバーへのレベル（logging trap）。「trap」はサーバーへ送るきっかけの名前</td></tr>
+        <tr><td>Logging to</td><td>サーバーごとの宛先・ポート・送った行数</td></tr>
+        <tr><td>Log Buffer (… bytes)</td><td>かっこの中がバッファーの大きさ。この下が<b>ログの中身</b>（古い順）</td></tr>
+      </table>
+      <div class="point"><b>まず見るところ：</b>①各送り先のレベル ②Logging to の宛先とポート ③バッファーの最後のログ。バッファーが空なら、出力は Log Buffer の行で終わる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>画面でログと付き合う：terminal monitor・logging synchronous・rate-limit</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">SSH でつないだ画面にログを出す</div>
+<pre class="cli small">R1#<b>terminal monitor</b>        <i>! このセッションだけ</i>
+R1#<b>debug ip ospf adj</b>
+R1#<b>terminal no monitor</b>     <i>! 止める</i>
+R1#<b>undebug all</b></pre>
+      <ul class="anno">
+        <li><b>terminal monitor</b> はそのセッションの間だけ有効。つなぎ直すとまた打つ</li>
+        <li>logging monitor のレベルより軽いログは、terminal monitor でも出ない</li>
+      </ul>
+      <div class="cap" style="margin-top:8px">打ちかけのコマンドを守る</div>
+<pre class="cli small">R1(config)#<b>line vty 0 4</b>
+R1(config-line)#<b>logging synchronous level 3 limit 20</b></pre>
+      <ul class="anno">
+        <li>ログで打ちかけの行が割られたら、プロンプトと打ちかけを出し直す</li>
+        <li>初期は無効。入れると level 2・limit 20 が初期値</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">ログの出すぎを抑える</div>
+<pre class="cli small">R1(config)#<b>logging rate-limit 100 except errors</b></pre>
+      <ul class="anno">
+        <li>1秒に出すログの数を抑える（初期は 1 秒に 10、1〜10000）</li>
+        <li>except の後のレベル（ここでは errors＝3）<b>より重大なもの</b>は抑えない</li>
+        <li>show logging の「messages rate-limited」が抑えた数</li>
+      </ul>
+      <div class="point warn"><b>debug は本番機で注意：</b>レベル 7 のログは CPU を使う。Cisco の資料も、必要なとき以外は 7 を避けるようすすめる。コンソールに debug を出すと特に重い。</div>
+      <div class="point"><b>ログが多いときの順番：</b>まず no logging console（コンソールを止める）→ バッファーとサーバーで見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>時刻をそろえる：timestamps・NTP・時刻の「*」</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">設定</th><th class="l">ログの時刻の形</th></tr>
+        <tr><td class="t">service timestamps log uptime</td><td class="l">起動からの時間（00:00:46 など）</td></tr>
+        <tr><td class="t">service timestamps log datetime</td><td class="l">日付と時刻（Nov 7 10:15:03）</td></tr>
+        <tr><td class="t">… datetime msec</td><td class="l">ミリ秒まで（.158）</td></tr>
+        <tr><td class="t">… datetime localtime</td><td class="l">clock timezone で決めた現地時刻を使う</td></tr>
+        <tr><td class="t">… datetime show-timezone</td><td class="l">JST などの時間帯の名前を付ける</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">R1(config)#<b>clock timezone JST 9 0</b>
+R1(config)#<b>ntp server 10.1.99.10</b>
+R1(config)#<b>service timestamps log datetime msec localtime show-timezone</b></pre>
+    </div>
+    <div>
+      <div class="cap">何台もの機器のログを並べるとき</div>
+<pre class="cli small">R1: *Nov  7 10:15:03.158: %LINEPROTO-5-UPDOWN: ...
+SW1: Nov  7 10:15:03.161 JST: %LINK-3-UPDOWN: ...</pre>
+      <ul class="anno">
+        <li>先頭の <b>*</b>：時計が正しいと確かめられていない（NTP で合っていない）印。時刻を信じてはいけない</li>
+        <li>NTP で全部の機器の時計を合わせると、別々の機器のログを時刻の順に並べて原因をたどれる（#16）</li>
+        <li>時刻なしのログは、いつ起きたか分からない。syslog サーバー側の受け取った時刻はずれることがある</li>
+      </ul>
+      <div class="point"><b>実務の定番：</b>timestamps datetime msec ＋ NTP ＋ logging host ＋ service sequence-numbers。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：ログが出ない・届かない</h1>
+  <table class="mx">
+    <tr><th style="width:22%">症状</th><th style="width:20%">見るもの</th><th class="l">よくある原因</th><th class="l" style="width:26%">直し方</th></tr>
+    <tr><td class="t">SSH の画面にログが出ない</td><td>―</td><td class="l">terminal monitor を打っていない（つなぎ直すと消える）</td><td class="l">terminal monitor</td></tr>
+    <tr><td class="t">サーバーにログが来ない</td><td>show logging（Trap logging・Logging to）</td><td class="l">logging host がない。途中の ACL・ファイアウォールで UDP 514 が止まる。サーバーが別ポートで待つ</td><td class="l">host を入れ、経路と待ち受けのポートを確かめる</td></tr>
+    <tr><td class="t">一部のログだけサーバーに来ない</td><td>show logging（Trap logging: level）</td><td class="l">logging trap のレベルが低すぎる（例：warnings だと 5 の設定変更は送られない）</td><td class="l">logging trap notifications など</td></tr>
+    <tr><td class="t">show logging に昔のログがない</td><td>Log Buffer の大きさ</td><td class="l">バッファーが小さく上書きされた。再起動で消えた</td><td class="l">logging buffered を大きく、サーバーにも送る</td></tr>
+    <tr><td class="t">時刻がばらばら・* が付く</td><td>show clock・show ntp status</td><td class="l">NTP で合っていない。timestamps が uptime</td><td class="l">NTP を設定、datetime にする</td></tr>
+    <tr><td class="t">サーバー側で機器が分からない</td><td>サーバーの受信ログ</td><td class="l">送り元が出ていくインタフェースごとに変わる</td><td class="l">logging source-interface Loopback0</td></tr>
+    <tr><td class="t">コンソールが重い・打てない</td><td>show logging（Console の数）</td><td class="l">debug やログが大量にコンソールへ</td><td class="l">no logging console、logging synchronous、rate-limit</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
   <h1>TFTP と FTP</h1>
-  <p>設定や OS のファイルを運ぶ。簡単な TFTP と、ログインして操作する FTP。</p>
+  <p>設定や OS のファイルを運ぶ。UDP で一歩ずつ運ぶ簡単な TFTP と、TCP の2本のコネクションでログインして操作する FTP。</p>
   <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>4.9</span></div>
 </section>
 
 <section class="slide">
-  <h1>TFTP と FTP を比べる</h1>
-  <div class="cols">
-    <div>
-      <table class="mx">
-        <tr><th style="width:30%">項目</th><th>TFTP</th><th>FTP</th></tr>
-        <tr><td class="t">運ぶもの</td><td><b>UDP 69</b></td><td><b>TCP 21</b>（制御）＋データ</td></tr>
-        <tr><td class="t">認証</td><td><b>なし</b></td><td>ユーザー名・パスワード</td></tr>
-        <tr><td class="t">暗号化</td><td>なし</td><td>なし（パスワードも平文）</td></tr>
-        <tr><td class="t">できること</td><td>読む・書くだけ</td><td>一覧・削除・名前の変更なども</td></tr>
-        <tr><td class="t">抜けの直し方</td><td>512 バイトごとに ACK</td><td>TCP にまかせる</td></tr>
-        <tr><td class="t">向く用途</td><td>小さなファイル・機器の設定の保存</td><td>大きなファイル・いろいろな操作</td></tr>
-      </table>
-    </div>
-    <div>
-      <div class="cap">TFTP の lock step（Claudeが作った例）</div>
-      <svg width="400" height="200" viewBox="0 0 400 200">
-        <g font-size="11.5" text-anchor="middle">
-          <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker></defs>
-          <rect x="10" y="4" width="100" height="28" rx="6" fill="#5b80bf"/><text x="60" y="23" fill="#fff">機器</text>
-          <rect x="290" y="4" width="100" height="28" rx="6" fill="#1f3a68"/><text x="340" y="23" fill="#fff">TFTP サーバー</text>
-          <line x1="60" y1="32" x2="60" y2="196" stroke="#c7c7cc" stroke-width="2"/><line x1="340" y1="32" x2="340" y2="196" stroke="#c7c7cc" stroke-width="2"/>
-          <line x1="62" y1="52" x2="336" y2="52" stroke="#1d1d1f" stroke-width="2" marker-end="url(#a3)"/><text x="200" y="47">読みたい（宛先 UDP 69）</text>
-          <line x1="338" y1="82" x2="64" y2="82" stroke="#b25000" stroke-width="2" marker-end="url(#a3)"/><text x="200" y="77" fill="#b25000">DATA 1（512 バイト）</text>
-          <line x1="62" y1="108" x2="336" y2="108" stroke="#1d1d1f" stroke-width="2" marker-end="url(#a3)"/><text x="200" y="103">ACK 1</text>
-          <line x1="338" y1="138" x2="64" y2="138" stroke="#b25000" stroke-width="2" marker-end="url(#a3)"/><text x="200" y="133" fill="#b25000">DATA 2（512 バイト未満＝最後）</text>
-          <line x1="62" y1="164" x2="336" y2="164" stroke="#1d1d1f" stroke-width="2" marker-end="url(#a3)"/><text x="200" y="159">ACK 2</text>
-          <text x="200" y="190" fill="#6e6e73">ACK が来なければ送り直す</text>
-        </g>
-      </svg>
-    </div>
+  <h1>TFTP と FTP を比べる（安全な仲間 SCP・SFTP・FTPS も）</h1>
+  <table class="mx">
+    <tr><th style="width:15%">項目</th><th>TFTP</th><th>FTP</th><th>FTPS</th><th>SFTP</th><th>SCP</th></tr>
+    <tr><td class="t">下の層</td><td><b>UDP 69</b></td><td><b>TCP 21</b>（制御）＋データ（アクティブは 20 から）</td><td>FTP ＋ TLS</td><td>SSH（TCP 22）</td><td>SSH（TCP 22）</td></tr>
+    <tr><td class="t">認証</td><td><b>なし</b></td><td>ユーザー名・パスワード</td><td>あり（証明書も）</td><td>SSH の認証</td><td>SSH の認証</td></tr>
+    <tr><td class="t">暗号化</td><td>なし</td><td>なし（パスワードも平文）</td><td><b>あり</b></td><td><b>あり</b></td><td><b>あり</b></td></tr>
+    <tr><td class="t">できること</td><td class="l">読む・書くだけ（一覧も出せない）</td><td class="l">一覧・削除・名前の変更・フォルダの移動</td><td class="l">FTP と同じ</td><td class="l">一覧・削除なども</td><td class="l">コピーだけ</td></tr>
+    <tr><td class="t">抜けの直し方</td><td class="l">1 ブロック（512 バイト）ごとに ACK、来なければ送り直す</td><td class="l">TCP にまかせる</td><td colspan="3" class="l">TCP にまかせる</td></tr>
+    <tr><td class="t">よく使う場面</td><td class="l">機器の起動（ネットワークブート）、設定の保存、IP 電話の設定</td><td class="l">大きなファイル・いろいろな操作</td><td colspan="3" class="l">安全に運びたいとき（今はこちらが基本）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>覚え方：</b>TFTP の T は <b>Trivial</b>（ささいな）。小さな ROM でも動くほど簡単で、そのぶん<b>認証も一覧もない</b>。</div>
+    <div class="point warn"><b>ひっかけ：</b>FTP は認証はあるが<b>暗号化はない</b>。SFTP は FTP に TLS を足したものではなく、<b>SSH の上の別のプロトコル</b>（TLS を足したのは FTPS）。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1350">RFC 1350</a>（It cannot list directories, and currently has no provisions for user authentication／fixed length blocks of 512 bytes … must be acknowledged … before the next packet／A data packet of less than 512 bytes signals termination／TID 69）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc959">RFC 959</a>（port 21）</div>
 </section>
 
 <section class="slide">
-  <h1>FTP は2本のコネクション：アクティブとパッシブ</h1>
+  <h1>ヘッダーで見る：TFTP のパケットは5種類（RFC 1350）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="470" height="300" viewBox="0 0 470 300">
+        <g font-size="12" text-anchor="middle">
+          <text x="4" y="14" fill="#1f3a68" font-weight="700" text-anchor="start">RRQ・WRQ（opcode 1・2）</text>
+          <rect x="4" y="22" width="70" height="30" fill="#1f3a68"/><text x="39" y="42" fill="#fff">opcode 2B</text>
+          <rect x="74" y="22" width="150" height="30" fill="#5b80bf"/><text x="149" y="42" fill="#fff">ファイル名</text>
+          <rect x="224" y="22" width="30" height="30" fill="#6e6e73"/><text x="239" y="42" fill="#fff">0</text>
+          <rect x="254" y="22" width="150" height="30" fill="#5b80bf"/><text x="329" y="42" fill="#fff">モード（octet など）</text>
+          <rect x="404" y="22" width="30" height="30" fill="#6e6e73"/><text x="419" y="42" fill="#fff">0</text>
+          <text x="4" y="78" fill="#1f3a68" font-weight="700" text-anchor="start">DATA（opcode 3）</text>
+          <rect x="4" y="86" width="70" height="30" fill="#1f3a68"/><text x="39" y="106" fill="#fff">opcode 2B</text>
+          <rect x="74" y="86" width="90" height="30" fill="#b25000"/><text x="119" y="106" fill="#fff">ブロック# 2B</text>
+          <rect x="164" y="86" width="270" height="30" fill="#c9daf2"/><text x="299" y="106" fill="#1f3a68">データ 0〜512 バイト</text>
+          <text x="4" y="142" fill="#1f3a68" font-weight="700" text-anchor="start">ACK（opcode 4）</text>
+          <rect x="4" y="150" width="70" height="30" fill="#1f3a68"/><text x="39" y="170" fill="#fff">opcode 2B</text>
+          <rect x="74" y="150" width="90" height="30" fill="#b25000"/><text x="119" y="170" fill="#fff">ブロック# 2B</text>
+          <text x="4" y="206" fill="#1f3a68" font-weight="700" text-anchor="start">ERROR（opcode 5）</text>
+          <rect x="4" y="214" width="70" height="30" fill="#1f3a68"/><text x="39" y="234" fill="#fff">opcode 2B</text>
+          <rect x="74" y="214" width="100" height="30" fill="#b25000"/><text x="124" y="234" fill="#fff">エラー番号 2B</text>
+          <rect x="174" y="214" width="200" height="30" fill="#5b80bf"/><text x="274" y="234" fill="#fff">エラーの文</text>
+          <rect x="374" y="214" width="30" height="30" fill="#6e6e73"/><text x="389" y="234" fill="#fff">0</text>
+          <text x="235" y="272" fill="#6e6e73" font-size="11">IP ／ UDP ヘッダーのあとに続く。ヘッダーはたった 2〜4 バイト</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:14%">番号</th><th class="l">エラー（ERROR の番号）</th></tr>
+        <tr><td class="t">0</td><td class="l">決まっていない（文を見る）</td></tr>
+        <tr><td class="t">1</td><td class="l"><b>File not found</b>（ファイルがない）</td></tr>
+        <tr><td class="t">2</td><td class="l"><b>Access violation</b>（権限がない）</td></tr>
+        <tr><td class="t">3</td><td class="l">Disk full（いっぱい）</td></tr>
+        <tr><td class="t">4</td><td class="l">Illegal TFTP operation</td></tr>
+        <tr><td class="t">5</td><td class="l">Unknown transfer ID</td></tr>
+        <tr><td class="t">6</td><td class="l">File already exists</td></tr>
+        <tr><td class="t">7</td><td class="l">No such user</td></tr>
+      </table>
+      <div class="point"><b>モード：</b>netascii（文字）・<b>octet</b>（そのままの 8 ビット。昔の binary）・mail。IOS のイメージは octet で運ぶ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：TFTP の読み出し ― 69 番に頼み、別のポートから lock step で返る</h1>
   <div class="cols">
     <div>
-      <svg width="420" height="250" viewBox="0 0 420 250">
+      <svg width="420" height="330" viewBox="0 0 420 330">
         <g font-size="11.5" text-anchor="middle">
-          <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
-          <text x="210" y="16" fill="#1f3a68" font-weight="700">アクティブ</text>
-          <rect x="10" y="26" width="100" height="70" rx="8" fill="#5b80bf"/><text x="60" y="65" fill="#fff">クライアント</text>
-          <rect x="310" y="26" width="100" height="70" rx="8" fill="#1f3a68"/><text x="360" y="65" fill="#fff">FTP サーバー</text>
-          <line x1="110" y1="44" x2="308" y2="44" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/><text x="210" y="39" fill="#1f3a68">制御 → TCP 21</text>
-          <line x1="310" y1="80" x2="112" y2="80" stroke="#b25000" stroke-width="2.5" marker-end="url(#a5)"/><text x="210" y="96" fill="#b25000">データ：サーバー（20 番）から張る</text>
-          <text x="210" y="136" fill="#1f3a68" font-weight="700">パッシブ（PASV）</text>
-          <rect x="10" y="146" width="100" height="70" rx="8" fill="#5b80bf"/><text x="60" y="185" fill="#fff">クライアント</text>
-          <rect x="310" y="146" width="100" height="70" rx="8" fill="#1f3a68"/><text x="360" y="185" fill="#fff">FTP サーバー</text>
-          <line x1="110" y1="164" x2="308" y2="164" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/><text x="210" y="159" fill="#1f3a68">制御 → TCP 21</text>
-          <line x1="110" y1="200" x2="308" y2="200" stroke="#b25000" stroke-width="2.5" marker-end="url(#a5)"/><text x="210" y="216" fill="#b25000">データ：クライアントから張る</text>
-          <text x="210" y="244" fill="#6e6e73">（サーバーが待ち受けるポートへ）</text>
+          <defs><marker id="j1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1d1f"/></marker><marker id="j2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="10" y="4" width="110" height="40" rx="6" fill="#5b80bf"/><text x="65" y="21" fill="#fff">ルーター</text><text x="65" y="37" fill="#fff" font-size="10.5">ポート 50001</text>
+          <rect x="300" y="4" width="110" height="40" rx="6" fill="#1f3a68"/><text x="355" y="21" fill="#fff">TFTP サーバー</text><text x="355" y="37" fill="#fff" font-size="10.5">69 → 新しく 61234</text>
+          <line x1="65" y1="44" x2="65" y2="326" stroke="#c7c7cc" stroke-width="2"/><line x1="355" y1="44" x2="355" y2="326" stroke="#c7c7cc" stroke-width="2"/>
+          <line x1="67" y1="70" x2="351" y2="70" stroke="#1d1d1f" stroke-width="2" marker-end="url(#j1)"/><text x="210" y="64">① RRQ "r1-confg" octet（宛先 69）</text>
+          <line x1="353" y1="104" x2="69" y2="104" stroke="#b25000" stroke-width="2" marker-end="url(#j2)"/><text x="210" y="98" fill="#b25000">② DATA #1 512 B（送り元 61234）</text>
+          <line x1="67" y1="132" x2="351" y2="132" stroke="#1d1d1f" stroke-width="2" marker-end="url(#j1)"/><text x="210" y="126">③ ACK #1（宛先 61234）</text>
+          <line x1="353" y1="166" x2="69" y2="166" stroke="#b25000" stroke-width="2" marker-end="url(#j2)"/><text x="210" y="160" fill="#b25000">④ DATA #2 512 B</text>
+          <text x="210" y="190" fill="#6e6e73">ACK #2 が消えた → サーバーは時間切れで④を送り直す</text>
+          <line x1="353" y1="216" x2="69" y2="216" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#j2)"/><text x="210" y="210" fill="#b25000">⑤ DATA #2（送り直し）</text>
+          <line x1="67" y1="242" x2="351" y2="242" stroke="#1d1d1f" stroke-width="2" marker-end="url(#j1)"/><text x="210" y="236">⑥ ACK #2</text>
+          <line x1="353" y1="276" x2="69" y2="276" stroke="#b25000" stroke-width="2" marker-end="url(#j2)"/><text x="210" y="270" fill="#b25000">⑦ DATA #3 200 B（512 未満＝最後）</text>
+          <line x1="67" y1="302" x2="351" y2="302" stroke="#1d1d1f" stroke-width="2" marker-end="url(#j1)"/><text x="210" y="296">⑧ ACK #3 → おわり</text>
         </g>
       </svg>
     </div>
     <div>
       <ul class="anno">
-        <li><b>制御</b>のコネクション（TCP 21）でログインやコマンドをやりとりし、つないだまま</li>
-        <li><b>データ</b>のコネクションで、ファイルや一覧を運ぶ。運ぶたびに張る</li>
-        <li>アクティブは<b>サーバーから</b>張るので、クライアント側のファイアウォールや NAT で止められやすい</li>
-        <li>パッシブは<b>いつもクライアントから</b>張るので、越えやすい</li>
+        <li><b>①だけ 69 番</b>宛て。サーバーは自分の新しいポート（TID）を選び、②からはそのポートで話す。ポートの組で、どの転送かを見分ける</li>
+        <li><b>lock step</b>：1 ブロック送ったら ACK を待つ。ACK が来るまで次は送らない</li>
+        <li>ブロック番号は 1 から1ずつ増える。同じ番号が来たら<b>重複</b>と分かる</li>
+        <li>データが <b>512 バイト未満（0〜511）</b>なら最後のブロック</li>
+        <li>書き込み（WRQ）では、サーバーは <b>ACK #0</b> で「始めてよい」と答える</li>
       </ul>
-      <div class="point warn"><b>症状で見分ける：</b>ログインはできるのに一覧や転送だけ失敗する ― データのコネクションが止められている。パッシブにすると直ることが多い。</div>
+      <div class="point warn"><b>ファイアウォールで止まる理由：</b>答えが 69 番からでなく<b>別のポート</b>から来るので、「69 番の返事だけ通す」設定では届かない。</div>
+      <div class="point">1 往復ごとに待つので、遠い（遅延が大きい）相手だと遅い。RFC 2348 の <b>blksize</b> オプションで 8〜65464 バイトに大きくできる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc959">RFC 959</a>（3.2：server-process default data port … L-1／4.1.2：PASSIVE (PASV) … "listen" on a data port … wait for a connection rather than initiate one／5.2：The server … shall "listen" on Port L／service port 21）。図はClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>機器でファイルを運ぶ：copy 元 先</h1>
+  <h1>例題：TFTP で何個の DATA が流れるか（ちょうど 512 の倍数に注意）</h1>
   <div class="cols">
     <div>
-<pre class="cli small"><i>! 今の設定を TFTP サーバーへ保存</i>
-R1#<b>copy running-config tftp://10.1.99.40/r1-confg</b>
+      <div class="ex"><span class="lbl">例題</span>ブロックの大きさは標準の 512 バイト。(1) 1,300 バイトのファイルと (2) 1,024 バイトのファイルを読み出す。それぞれ DATA パケットはいくつ流れ、最後の DATA の大きさはいくつか（失敗・送り直しなし）。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>(1) 1,300 ÷ 512 ＝ 2 あまり 276 → DATA #1・#2 は 512、<b>#3 は 276</b>（512 未満なので最後）→ <b>3 個</b></li>
+        <li>(2) 1,024 ÷ 512 ＝ 2 あまり 0 → #1・#2 は 512。でも 512 ちょうどは「まだ続く」の意味</li>
+        <li>だから最後に <b>0 バイトの DATA #3</b> を送って終わりを知らせる → <b>3 個</b></li>
+        <li>ACK も DATA と同じ数だけ返る（lock step）</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">答え</span>(1) 3 個・最後は 276 バイト　(2) 3 個・最後は 0 バイト</div>
+    </div>
+    <div>
+      <div class="formula" style="font-size:16px">DATA の数 ＝ ⌊ファイルの大きさ ÷ 512⌋ ＋ 1</div>
+      <ul class="anno">
+        <li>あまりが 0 でも ＋1（0 バイトの終わりの DATA）</li>
+        <li>ブロック番号は 2 バイト（最大 65535）。512 バイトのままだと番号が足りなくなる大きさのファイルがある。大きな IOS イメージを TFTP で運ぶときに問題になりうる</li>
+        <li>blksize オプション（RFC 2348）で 1 ブロックを大きくすると、数も往復も減る</li>
+      </ul>
+      <div class="point"><b>lock step の速さ：</b>1 往復で 512 バイトしか進まない。往復 50 ms なら 1 秒に 20 往復＝約 10 KB/秒。遠くのサーバーから大きなファイルを運ぶなら FTP や SCP（TCP のウィンドウで一度に多く送れる）。</div>
+    </div>
+  </div>
+</section>
 
-<i>! OS を FTP サーバーからフラッシュへ</i>
-R1#<b>copy ftp://admin:Pass1@10.1.99.40/c9300.bin flash:</b>
-
-<i>! 同じことを SCP で（認証＋暗号化）</i>
-R1#<b>copy scp://admin@10.1.99.40/c9300.bin flash:</b></pre>
+<section class="slide">
+  <h1>FTP は2本のコネクション：制御（21）とデータ</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! 制御のコネクション（TCP 21）でのやりとり</i>
+S: <b>220</b> Service ready for new user.
+C: USER admin
+S: <b>331</b> User name okay, need password.
+C: PASS Pass1                <i>← 平文で流れる</i>
+S: <b>230</b> User logged in, proceed.
+C: TYPE I                    <i>← バイナリ（イメージ）</i>
+C: PASV
+S: <b>227</b> Entering Passive Mode (10,1,99,40,195,80).
+C: RETR c9300.bin            <i>← データのコネクションで運ぶ</i>
+S: <b>150</b> File status okay; about to open data connection.
+S: <b>226</b> Closing data connection.
+C: QUIT
+S: <b>221</b> Service closing control connection.</pre>
+    </div>
+    <div>
       <table class="mini">
-        <tr><td style="width:28%">tftp:</td><td>tftp://場所/ファイル（ユーザー名なし）</td></tr>
-        <tr><td>ftp:</td><td>ftp://ユーザー:パスワード@場所/ファイル</td></tr>
-        <tr><td>scp:</td><td>scp://ユーザー@場所/ファイル（SSH の上）</td></tr>
+        <tr><td style="width:24%">USER／PASS</td><td>ユーザー名とパスワード（平文）</td></tr>
+        <tr><td>PORT／PASV</td><td>データのコネクションをどちらから張るか</td></tr>
+        <tr><td>RETR／STOR</td><td>取ってくる（retrieve）／置く（store）</td></tr>
+        <tr><td>LIST</td><td>ファイルの一覧（これもデータのコネクションで来る）</td></tr>
+        <tr><td>TYPE A／I</td><td>文字（ASCII）／そのまま（Image）</td></tr>
+      </table>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:24%">1xx</td><td>始めた（まだ続く）</td></tr>
+        <tr><td>2xx</td><td>成功</td></tr>
+        <tr><td>3xx</td><td>あと少し情報が要る（331 のパスワードなど）</td></tr>
+        <tr><td>4xx／5xx</td><td>一時的な失敗／失敗（425 データのコネクションが張れない、530 ログインしていない、550 できない）</td></tr>
+      </table>
+      <div class="point"><b>2本の役目：</b>制御はログイン中ずっとつないだまま。データはファイルや一覧を運ぶ<b>たびに</b>張って閉じる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：アクティブモード ― データはサーバーの 20 番から張る</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="320" viewBox="0 0 420 320">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="k1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="k2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="10" y="4" width="120" height="40" rx="6" fill="#5b80bf"/><text x="70" y="21" fill="#fff">クライアント</text><text x="70" y="37" fill="#fff" font-size="10.5">10.1.10.5</text>
+          <rect x="290" y="4" width="120" height="40" rx="6" fill="#1f3a68"/><text x="350" y="21" fill="#fff">FTP サーバー</text><text x="350" y="37" fill="#fff" font-size="10.5">21（制御）・20（データ）</text>
+          <line x1="70" y1="44" x2="70" y2="316" stroke="#c7c7cc" stroke-width="2"/><line x1="350" y1="44" x2="350" y2="316" stroke="#c7c7cc" stroke-width="2"/>
+          <line x1="72" y1="72" x2="346" y2="72" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><text x="210" y="66" fill="#1f3a68">① TCP 接続 50000 → 21（制御）</text>
+          <text x="210" y="96" fill="#1f3a68">② USER・PASS → 230</text>
+          <line x1="72" y1="128" x2="346" y2="128" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><text x="210" y="122" fill="#1f3a68">③ PORT 10,1,10,5,195,81（＝50001 で待つ）</text>
+          <line x1="72" y1="160" x2="346" y2="160" stroke="#1f3a68" stroke-width="2" marker-end="url(#k1)"/><text x="210" y="154" fill="#1f3a68">④ RETR file</text>
+          <line x1="348" y1="200" x2="74" y2="200" stroke="#b25000" stroke-width="3" marker-end="url(#k2)"/><text x="210" y="194" fill="#b25000" font-weight="700">⑤ サーバーから TCP 接続 20 → 50001</text>
+          <line x1="348" y1="236" x2="74" y2="236" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#k2)"/><text x="210" y="230" fill="#b25000">⑥ ファイルのデータ</text>
+          <text x="210" y="264" fill="#1f3a68">⑦ 226（データのコネクションを閉じた）</text>
+          <rect x="16" y="282" width="388" height="30" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="210" y="302" fill="#b25000">⑤は外から中への接続 → クライアント側の FW・NAT で止まりやすい</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>クライアントが自分のデータ用のポートを開けて待ち、<b>PORT</b> コマンドで「このアドレスのこのポートへつないで」と伝える</li>
+        <li>サーバーは自分の<b>データ用の初期ポート（21 の1つ下＝20）</b>から、そのポートへ接続する</li>
+        <li>PORT を省略すると、クライアントの制御のポートと同じ番号が使われる（RFC 959 の初期値）</li>
+      </ul>
+      <div class="point warn"><b>症状：</b>ログインはできる（①②は外向き）のに、ls や get で止まる（⑤が内向き）。家庭やオフィスの NAT の内側からだとよく起きる。</div>
+      <div class="point">PORT にはクライアントの <b>IP アドレスが文字で入る</b>ので、NAT を通るときは NAT がデータの中のアドレスまで書き換える必要がある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>流れ図：パッシブモード（PASV）― データもクライアントから張る</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="320" viewBox="0 0 420 320">
+        <g font-size="11.5" text-anchor="middle">
+          <defs><marker id="l1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="l2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="10" y="4" width="120" height="40" rx="6" fill="#5b80bf"/><text x="70" y="21" fill="#fff">クライアント</text><text x="70" y="37" fill="#fff" font-size="10.5">10.1.10.5</text>
+          <rect x="290" y="4" width="120" height="40" rx="6" fill="#1f3a68"/><text x="350" y="21" fill="#fff">FTP サーバー</text><text x="350" y="37" fill="#fff" font-size="10.5">10.1.99.40</text>
+          <line x1="70" y1="44" x2="70" y2="316" stroke="#c7c7cc" stroke-width="2"/><line x1="350" y1="44" x2="350" y2="316" stroke="#c7c7cc" stroke-width="2"/>
+          <line x1="72" y1="72" x2="346" y2="72" stroke="#1f3a68" stroke-width="2" marker-end="url(#l1)"/><text x="210" y="66" fill="#1f3a68">① TCP 接続 50000 → 21（制御）</text>
+          <text x="210" y="96" fill="#1f3a68">② USER・PASS → 230</text>
+          <line x1="72" y1="126" x2="346" y2="126" stroke="#1f3a68" stroke-width="2" marker-end="url(#l1)"/><text x="210" y="120" fill="#1f3a68">③ PASV</text>
+          <line x1="348" y1="152" x2="74" y2="152" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#l1)"/><text x="210" y="168" fill="#1f3a68">④ 227 Entering Passive Mode (10,1,99,40,195,80)</text>
+          <line x1="72" y1="200" x2="346" y2="200" stroke="#b25000" stroke-width="3" marker-end="url(#l2)"/><text x="210" y="194" fill="#b25000" font-weight="700">⑤ クライアントから TCP 接続 → 50000</text>
+          <line x1="72" y1="228" x2="346" y2="228" stroke="#1f3a68" stroke-width="2" marker-end="url(#l1)"/><text x="210" y="222" fill="#1f3a68">⑥ RETR file（制御で）</text>
+          <line x1="348" y1="256" x2="74" y2="256" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#l2)"/><text x="210" y="250" fill="#b25000">⑦ ファイルのデータ（⑤のコネクションで）</text>
+          <rect x="16" y="282" width="388" height="30" rx="6" fill="#e8eef8" stroke="#5b80bf"/><text x="210" y="302" fill="#1f3a68">接続は全部クライアントから外向き → FW・NAT を越えやすい</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%"></th><th>アクティブ</th><th>パッシブ</th></tr>
+        <tr><td class="t">合図</td><td>PORT</td><td>PASV → 227</td></tr>
+        <tr><td class="t">待つ側</td><td>クライアント</td><td><b>サーバー</b></td></tr>
+        <tr><td class="t">データを張る側</td><td><b>サーバー</b>（20 番から）</td><td><b>クライアント</b></td></tr>
+        <tr><td class="t">困る側</td><td class="l">クライアント側の FW・NAT</td><td class="l">サーバー側の FW（待つポートの範囲を開ける）</td></tr>
+      </table>
+      <div class="point"><b>PASV の意味：</b>サーバーに「自分の初期ポートでないデータ用のポートで<b>待って</b>（listen）、こちらからの接続を受けて」と頼む。答えに待っているアドレスとポートが入る。</div>
+      <div class="point warn"><b>IPv6 では：</b>PORT・PASV は IPv4 のアドレスしか書けない。RFC 2428 の <b>EPRT・EPSV</b>（229 の答え）を使う。EPSV はアドレスを書かないので NAT も書き換えなくてよい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：PORT と 227 の6つの数字から、アドレスとポートを読む</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>キャプチャに <code>227 Entering Passive Mode (10,1,99,40,195,80)</code> とあった。クライアントはどのアドレスの何番ポートへデータのコネクションを張るか。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>前の4つ（h1〜h4）は IP アドレス：<b>10.1.99.40</b></li>
+        <li>後ろの2つ（p1・p2）はポートの上の 8 ビットと下の 8 ビット</li>
+        <li>ポート ＝ p1 × 256 ＋ p2 ＝ 195 × 256 ＋ 80 ＝ 49,920 ＋ 80 ＝ <b>50,000</b></li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">答え</span>10.1.99.40 の TCP 50000 番へ、クライアントから接続する</div>
+    </div>
+    <div>
+      <div class="formula">ポート ＝ p1 × 256 ＋ p2</div>
+      <table class="mx">
+        <tr><th style="width:50%">数字</th><th>ポート</th></tr>
+        <tr><td class="t">…,195,81</td><td>195×256＋81 ＝ 50001</td></tr>
+        <tr><td class="t">…,4,1</td><td>4×256＋1 ＝ 1025</td></tr>
+        <tr><td class="t">…,0,20</td><td>0×256＋20 ＝ 20</td></tr>
+      </table>
+      <div class="point"><b>なぜ 256：</b>ポートは 16 ビット。8 ビットずつ 10 進で書くので、上の数は 256 倍する。IP アドレスを点でなく<b>カンマ</b>で書く点もひっかけになる。</div>
+      <div class="point warn">FTP の制御は暗号化されないので、PORT・PASV もパスワードも<b>キャプチャでそのまま読める</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>機器のファイル操作</h1>
+  <p>IOS のファイルシステムと copy。設定のバックアップと戻し方、IOS イメージの更新と確かめ方、SCP で安全に運ぶ設定。</p>
+  <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>4.9</span></div>
+</section>
+
+<section class="slide">
+  <h1>IOS のファイルシステム：flash:・nvram:・system:・tftp:</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">R1#<b>show file systems</b>
+File Systems:
+
+       Size(b)       Free(b)      Type  Flags  Prefixes
+*   11353194496   9178263552      disk     rw   <b>flash:</b>
+             -             -    opaque     rw   system:
+             -             -    opaque     rw   tmpsys:
+       2097152       2084487     nvram     rw   <b>nvram:</b>
+             -             -   network     rw   <b>tftp:</b>
+             -             -   network     rw   <b>ftp:</b>
+             -             -   network     rw   <b>scp:</b>
+             -             -   network     rw   http:
+             -             -   network     rw   https:
+             -             -    opaque     wo   null:</pre>
+      <div class="ex" style="margin-top:6px"><span class="lbl">読み方</span>* が初期のファイルシステム。Type は disk・network・nvram・opaque。Flags は ro（読むだけ）・rw・wo（書くだけ）</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">接頭辞</th><th class="l">中身</th></tr>
+        <tr><td class="t">flash:</td><td class="l">IOS イメージ・ファイルを置く場所</td></tr>
+        <tr><td class="t">nvram:</td><td class="l"><b>startup-config</b> の置き場所</td></tr>
+        <tr><td class="t">system:</td><td class="l"><b>running-config</b>（メモリの中）</td></tr>
+        <tr><td class="t">tftp: ftp: scp: http(s):</td><td class="l">ネットワークの向こうのサーバー</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">R1#<b>dir flash:</b>        <i>! 中身の一覧</i>
+R1#<b>more flash:r1-confg</b> <i>! 中身を表示</i>
+R1#<b>delete flash:old.bin</b> <i>! 消す（確認あり）</i></pre>
+      <div class="point warn">delete で消したファイルは<b>戻せない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>copy の形：copy 元 先 ― URL の書き方とできない組み合わせ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">種類</th><th class="l">URL の形</th></tr>
+        <tr><td class="t">TFTP</td><td class="l">tftp:[[//<i>場所</i>]/<i>dir</i>]/<i>file</i>（ユーザー名なし）</td></tr>
+        <tr><td class="t">FTP</td><td class="l">ftp:[[//<i>user</i>[:<i>pass</i>]@<i>場所</i>]/<i>dir</i>]/<i>file</i></td></tr>
+        <tr><td class="t">SCP</td><td class="l">scp:[[//<i>user</i>[:<i>pass</i>]@<i>場所</i>]/<i>dir</i>]/<i>file</i></td></tr>
+        <tr><td class="t">HTTP(S)</td><td class="l">http(s)://[<i>user</i>:<i>pass</i>@]<i>場所</i>/<i>file</i></td></tr>
+        <tr><td class="t">ローカル</td><td class="l">flash:<i>file</i>、running-config、startup-config</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">R1#<b>copy running-config tftp://10.1.99.40/r1-confg</b>
+Address or name of remote host [10.1.99.40]?
+Destination filename [r1-confg]?
+!!
+3412 bytes copied in 0.512 secs</pre>
+    </div>
+    <div>
+      <div class="cap">できない copy</div>
+      <table class="mini">
+        <tr><td style="width:56%">copy running-config running-config</td><td>同じものどうし</td></tr>
+        <tr><td>copy startup-config startup-config</td><td>同じものどうし</td></tr>
+        <tr><td>copy flash: flash:</td><td>同じ機器の同じ場所</td></tr>
+      </table>
+      <ul class="anno">
+        <li>URL を省くと、場所やファイル名を<b>聞いてくる</b>（[ ] の中が初期値。Enter でそのまま）</li>
+        <li>FTP・SCP の URL のパスワードに <b>@ は使えない</b>（サーバーのアドレスと区別できなくなる）</li>
+        <li>! は進み具合。TFTP では受け取ったパケットのしるし</li>
+      </ul>
+      <div class="point"><b>向き：</b>copy は必ず「<b>元 → 先</b>」。copy tftp: running-config は「サーバーから読んで今の設定に入れる」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>設定のバックアップと戻し方：TFTP から running-config へは「足し算」</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! バックアップ</i>
+R1#<b>copy running-config tftp://10.1.99.40/r1-confg</b>
+R1#<b>copy startup-config flash:r1-startup-2026-12.cfg</b>
+
+<i>! 戻す（今の設定に混ぜる＝merge）</i>
+R1#<b>copy tftp://10.1.99.40/r1-confg running-config</b>
+
+<i>! 丸ごと置き換える（次の起動から）</i>
+R1#<b>copy tftp://10.1.99.40/r1-confg startup-config</b>
+R1#<b>reload</b></pre>
+      <div class="cap" style="margin-top:8px">初期のファイル名</div>
+      <table class="mini">
+        <tr><td style="width:40%">ホストの設定</td><td>ホスト名（小文字・ドメインなし）＋ <b>-confg</b>（例 r1-confg）。ホスト名がなければ device-confg</td></tr>
+        <tr><td>ネットワークの設定</td><td>network-confg</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">3つを比べる</div>
-      <table class="mx">
-        <tr><th style="width:24%"></th><th>認証</th><th>暗号化</th></tr>
-        <tr><td class="t">TFTP</td><td>なし</td><td>なし</td></tr>
-        <tr><td class="t">FTP</td><td>あり</td><td>なし</td></tr>
-        <tr><td class="t">SCP</td><td>あり</td><td><b>あり</b></td></tr>
-      </table>
-      <div class="point"><b>順番：</b>copy は「<b>元 → 先</b>」。copy tftp: running-config は逆向き（サーバーの設定を読み込む）。</div>
-      <div class="ex" style="margin-top:8px"><span class="lbl">関連</span>SCP には SSH の設定が要る（#11）</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="12" text-anchor="middle">
+          <rect x="4" y="10" width="120" height="70" rx="6" fill="#5b80bf"/><text x="64" y="32" fill="#fff" font-weight="700">今の設定</text><text x="64" y="50" fill="#fff" font-size="11">hostname R1</text><text x="64" y="66" fill="#fff" font-size="11">ip route A</text>
+          <text x="140" y="50" fill="#1f3a68" font-size="20">＋</text>
+          <rect x="156" y="10" width="110" height="70" rx="6" fill="#1f3a68"/><text x="211" y="32" fill="#fff" font-weight="700">ファイル</text><text x="211" y="50" fill="#fff" font-size="11">hostname R1</text><text x="211" y="66" fill="#fff" font-size="11">ip route B</text>
+          <text x="282" y="50" fill="#1f3a68" font-size="20">＝</text>
+          <rect x="298" y="10" width="98" height="70" rx="6" fill="#b25000"/><text x="347" y="32" fill="#fff" font-weight="700">結果</text><text x="347" y="50" fill="#fff" font-size="11">route A も</text><text x="347" y="66" fill="#fff" font-size="11">route B も</text>
+          <text x="200" y="108" fill="#1d1d1f" font-size="11.5">ファイルの行を「打ちこんだのと同じ」に実行する</text>
+          <text x="200" y="128" fill="#6e6e73" font-size="11">ファイルにない設定は消えずに残る</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>ひっかけ：</b>copy tftp: running-config は<b>置き換えではない</b>。今の設定を消さずに上から足す（ぶつかる所はファイルが勝つ）。そっくり同じにするには、startup-config にコピーして reload する（または configure replace）。</div>
+      <div class="point">TFTP サーバーによっては、<b>書き込む前に空のファイルを作り</b>、書き込みの権限を付けておく必要がある。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/working_with_the_flash_file_system.html">System Management CG IOS XE 17.9「Working with the Flash File System」</a>Copying Files（copy source-url destination-url／FTP—ftp:[[//username [:password]@location]/directory]/filename／TFTP—tftp:[[//location]/directory]/filename／SCP—scp:…）。設定はClaudeが作った例</div>
+</section>
+
+<section class="slide">
+  <h1>IOS イメージを更新する手順（ルーターの昔ながらの形：bundle で起動）</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>今を記録</b>：show version（今の版・起動したファイル・コンフィグレジスター）、show running-config を保存</li>
+        <li><b>空きを確かめる</b>：dir flash:（Free が新しいファイルより大きいか）</li>
+        <li><b>サーバーに届くか</b>：ping 10.1.99.40</li>
+        <li><b>運ぶ</b>：copy tftp:／ftp:／scp: flash:（大きいので FTP・SCP が向く）</li>
+        <li><b>壊れていないか</b>：verify /md5 で、Cisco のサイトの MD5 と比べる</li>
+        <li><b>起動するファイルを指定</b>：boot system flash:新しいファイル（古いものを2つめに残すと保険になる）</li>
+        <li><b>保存</b>：copy running-config startup-config</li>
+        <li><b>再起動</b>：reload → show version で新しい版になったか</li>
+      </ol>
+    </div>
+    <div>
+<pre class="cli small">R1#<b>copy ftp://admin:Pass1@10.1.99.40/new.bin flash:</b>
+R1#<b>verify /md5 flash:new.bin</b>
+R1(config)#<b>no boot system</b>
+R1(config)#<b>boot system flash:new.bin</b>
+R1(config)#<b>boot system flash:old.bin</b>   <i>! 予備</i>
+R1(config)#<b>end</b>
+R1#<b>copy running-config startup-config</b>
+R1#<b>reload</b></pre>
+      <ul class="anno">
+        <li>boot system を何行も書くと、<b>書いた順に</b>試す。だめなら次へ</li>
+        <li>boot system は打つたびに<b>後ろに足される</b>。並べ直すときは no boot system で全部消してから入れ直す</li>
+        <li>boot system は running-config を変えるだけ。<b>保存しないと次の起動に効かない</b></li>
+        <li>boot system が効くには、コンフィグレジスターの設定が正しい必要がある</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>verify /md5 の出力を読む：イメージが壊れていないかを確かめる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! MD5 を計算して表示</i>
+Router#<b>verify /md5 disk1:c7200-js-mz</b>
+...............................
+...............................Done!
+verify /md5 (disk1:c7200-js-mz) = <span class="hl">0f369ed9e98756f179d4f29d6e7755d3</span>
+
+<i>! 期待する値を付けて、合うかどうかを答えさせる</i>
+Router#<b>verify /md5 disk1:c7200-js-mz 0f369ed9e98756f179d4f29d6e7755d3</b>
+...............................
+...............................Done!
+<b>Verified</b> (disk1:c7200-js-mz) = 0f369ed9e98756f179d4f29d6e7755d3</pre>
+    </div>
+    <div>
+      <ul class="anno">
+        <li>Cisco のダウンロードのページに載っている MD5 と同じなら、運ぶ途中で壊れていない</li>
+        <li>期待する値を後ろに付けると、機器が比べて「Verified」か食い違いを知らせる</li>
+        <li>違っていたら、<b>そのファイルで起動しない</b>。もう一度運び直す</li>
+        <li>copy に <b>/verify</b> を付ける・<b>file verify auto</b> を入れると、コピーのときに自動で確かめる。署名つきのイメージは show software authenticity file で確かめられる</li>
+      </ul>
+      <div class="point warn"><b>限界：</b>verify が確かめるのは、<b>保存されたファイル</b>。いま動いている（メモリの中の）イメージは確かめられない。</div>
+      <div class="point"><b>TFTP は特に確かめる：</b>UDP で、ファイル全体の正しさを確かめるしくみがない。大きなイメージを運んだら必ず verify。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Catalyst 9000（IOS XE）の更新：install mode と install add … activate commit</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! ① 古い使わないファイルを消して空きを作る</i>
+Switch#<b>install remove inactive</b>
+<i>! ② イメージを運ぶ</i>
+Switch#<b>copy tftp://10.1.99.40/cat9k_iosxe.17.09.01.SPA.bin flash:</b>
+Switch#<b>dir flash:*.bin</b>
+<i>! ③ 起動の設定（install mode は packages.conf で起動）</i>
+Switch(config)#<b>no boot system</b>
+Switch(config)#<b>boot system flash:packages.conf</b>
+Switch(config)#<b>no boot manual</b>
+Switch#<b>write memory</b>
+<i>! ④ 足して・有効にして・確定（自動で再起動）</i>
+Switch#<b>install add file flash:cat9k_iosxe.17.09.01.SPA.bin activate commit</b>
+<i>! ⑤ 確かめる</i>
+Switch#<b>show version</b></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th class="l">中身</th></tr>
+        <tr><td class="t">install mode</td><td class="l">.bin を .pkg に展開し、<b>packages.conf</b> で起動する形。更新は install コマンドで</td></tr>
+        <tr><td class="t">bundle mode</td><td class="l">.bin をそのまま boot system で指して起動する形（前のページのやり方）</td></tr>
+        <tr><td class="t">packages.conf</td><td class="l">入れた .pkg の一覧を書いたファイル。install のたびに書き直される</td></tr>
+      </table>
+      <ul class="anno">
+        <li>add＝ファイルを展開して足す、activate＝有効にする（再起動）、commit＝確定する</li>
+        <li>更新するには、packages.conf で起動している必要がある</li>
+        <li>write memory は copy running-config startup-config と同じ（保存）</li>
+      </ul>
+      <div class="point warn"><b>CCNA では：</b>コマンドの細部より「イメージを運ぶ → 起動の設定 → 保存 → 再起動 → 確かめる」の流れと、TFTP・FTP・SCP のどれで運ぶかが大事。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>FTP のユーザー名とパスワードはどれが使われるか・SCP を使えるようにする</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">FTP：最初に見つかったものを使う</div>
+      <table class="mx">
+        <tr><th style="width:12%">順</th><th class="l">ユーザー名</th><th class="l">パスワード</th></tr>
+        <tr><td class="t">1</td><td class="l">copy の URL に書いたもの</td><td class="l">copy の URL に書いたもの</td></tr>
+        <tr><td class="t">2</td><td class="l">ip ftp username</td><td class="l">ip ftp password</td></tr>
+        <tr><td class="t">3</td><td class="l"><b>anonymous</b></td><td class="l">ユーザー名@機器名.ドメイン</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">R1(config)#<b>ip ftp username backup</b>
+R1(config)#<b>ip ftp password BkPass1</b>
+R1#<b>copy running-config ftp://10.1.99.40/r1-confg</b></pre>
+      <div class="point warn">URL にパスワードを書くと画面や履歴に残る。設定に入れるか、SCP にする。</div>
+    </div>
+    <div>
+      <div class="cap">SCP：機器を SCP のサーバーにする</div>
+<pre class="cli small">R1(config)#<b>hostname R1</b>
+R1(config)#<b>ip domain name example.com</b>
+R1(config)#<b>crypto key generate rsa modulus 2048</b>
+R1(config)#<b>aaa new-model</b>
+R1(config)#<b>aaa authentication login default local</b>
+R1(config)#<b>aaa authorization exec default local</b>
+R1(config)#<b>username admin privilege 15 secret Adm1nPass</b>
+R1(config)#<b>ip scp server enable</b></pre>
+      <ul class="anno">
+        <li>SCP は <b>SSH の上</b>で動く。先に SSH（RSA の鍵）を用意する（#11）</li>
+        <li>AAA の認証と、exec の<b>認可</b>が要る</li>
+        <li>コピーできるのは<b>特権レベル 15</b> のユーザーだけ。低いと接続が切られる</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：ファイルが運べない・更新がうまくいかない</h1>
+  <table class="mx">
+    <tr><th style="width:22%">症状</th><th style="width:20%">見るもの</th><th class="l">よくある原因</th><th class="l" style="width:26%">直し方</th></tr>
+    <tr><td class="t">TFTP が時間切れ</td><td>ping・経路の ACL</td><td class="l">サーバーに届かない。答えが 69 以外のポートから来て FW で止まる</td><td class="l">経路と FW を直す（UDP の別ポートも通す）</td></tr>
+    <tr><td class="t">TFTP で File not found／Access violation</td><td>サーバーのフォルダと権限</td><td class="l">ファイル名の打ちまちがい、サーバーの公開フォルダの外、書き込み権限がない</td><td class="l">名前とフォルダ、権限を確かめる（空のファイルを先に作る）</td></tr>
+    <tr><td class="t">FTP でログイン後に止まる</td><td>アクティブかパッシブか</td><td class="l">データのコネクションが FW・NAT で止まる</td><td class="l">パッシブにする、FW を直す</td></tr>
+    <tr><td class="t">FTP で 530 Not logged in</td><td>どのユーザー名が使われたか</td><td class="l">URL にも ip ftp username にもなく anonymous で入ろうとした</td><td class="l">ip ftp username／password を入れる</td></tr>
+    <tr><td class="t">SCP がすぐ切れる</td><td>debug ip scp・ユーザーの特権</td><td class="l">ip scp server enable がない、AAA の exec 認可がない、特権が 15 でない</td><td class="l">AAA・特権 15・SSH を整える</td></tr>
+    <tr><td class="t">コピーの途中で止まる</td><td>dir（Free）</td><td class="l">フラッシュの空きが足りない</td><td class="l">古いイメージを消す（install remove inactive）</td></tr>
+    <tr><td class="t">再起動したら古い版のまま</td><td>show boot・show version</td><td class="l">boot system を保存していない、古い行が先に書いてある</td><td class="l">no boot system → 入れ直す → 保存</td></tr>
+    <tr><td class="t">新しい版で起動しない</td><td>verify /md5</td><td class="l">運ぶ途中でファイルが壊れた</td><td class="l">運び直し、MD5 を比べてから boot system</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>比較とひっかけ</h1>
+  <p>SNMP・syslog・TFTP・FTP を横に並べる。番号と向き、似た名前のコマンドのちがい。</p>
+  <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>4.4・4.5・4.9</span></div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：番号・向き・運ぶもの</h1>
+  <table class="mx">
+    <tr><th style="width:16%"></th><th>SNMP</th><th>syslog</th><th>TFTP</th><th>FTP</th><th>SCP</th></tr>
+    <tr><td class="t">運ぶもの</td><td class="l">決まった項目の<b>値</b>・通知</td><td class="l"><b>文章のログ</b></td><td class="l">ファイル</td><td class="l">ファイル・一覧</td><td class="l">ファイル</td></tr>
+    <tr><td class="t">トランスポート</td><td><b>UDP</b></td><td>UDP（TCP・TLS も）</td><td><b>UDP</b></td><td><b>TCP</b></td><td>TCP</td></tr>
+    <tr><td class="t">ポート</td><td class="l">161（エージェント）<br>162（通知の受け手）</td><td class="l">514（UDP）<br>6514（TLS）</td><td>69</td><td class="l">21（制御）<br>20（アクティブのデータ）</td><td>22</td></tr>
+    <tr><td class="t">始める側</td><td class="l">get・set はマネージャー、trap・inform は機器</td><td class="l">機器（送りっぱなし）</td><td class="l">クライアント</td><td class="l">クライアント（データはモード次第）</td><td class="l">クライアント</td></tr>
+    <tr><td class="t">認証</td><td class="l">v1・v2c：コミュニティ名<br>v3：ユーザー＋HMAC</td><td class="l">なし（TLS なら証明書）</td><td>なし</td><td class="l">ユーザー名・パスワード（平文）</td><td class="l">SSH</td></tr>
+    <tr><td class="t">暗号化</td><td class="l">v3 authPriv だけ</td><td class="l">TLS のときだけ</td><td>なし</td><td>なし</td><td>あり</td></tr>
+    <tr><td class="t">確かめる show</td><td class="l">show snmp<br>show snmp user／group</td><td class="l">show logging</td><td class="l" colspan="3">dir・show file systems・verify /md5・show version</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>似た名前に注意：</b>「logging <b>trap</b>」は syslog サーバーへのレベル、「snmp-server enable <b>traps</b>」は SNMP の通知。</div>
+    <div class="point warn"><b>番号のひっかけ：</b>162 は<b>マネージャー側</b>の待ち受け（通知を受ける）。エージェントが待つのは 161。</div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>よくあるひっかけ</h1>
-  <table class="mx">
-    <tr><th style="width:42%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">trap はマネージャーからエージェントへ送る</td><td style="text-align:left"><b>エージェント → マネージャー</b>。返事なし</td></tr>
-    <tr><td class="t">trap と inform は同じ</td><td style="text-align:left">inform は<b>返事あり・送り直しあり</b>。v1 にはない</td></tr>
-    <tr><td class="t">SNMP は TCP 161／162</td><td style="text-align:left"><b>UDP</b>。問い合わせ 161、通知 162</td></tr>
-    <tr><td class="t">v2c のコミュニティ名は暗号化される</td><td style="text-align:left">平文。暗号化は <b>v3 の authPriv</b></td></tr>
-    <tr><td class="t">syslog のレベルは数字が大きいほど重大</td><td style="text-align:left"><b>小さい</b>ほど重大。0 emergencies、7 debugging</td></tr>
-    <tr><td class="t">logging trap 4 は 4〜7 を送る</td><td style="text-align:left"><b>0〜4</b> を送る</td></tr>
-    <tr><td class="t">SSH で入れば自動でログが流れる</td><td style="text-align:left"><b>terminal monitor</b> が要る</td></tr>
-    <tr><td class="t">TFTP はユーザー名とパスワードで認証する</td><td style="text-align:left">TFTP は<b>認証なし</b>・UDP 69。認証するのは FTP</td></tr>
-    <tr><td class="t">FTP は暗号化して安全</td><td style="text-align:left">FTP は平文。安全に運ぶなら <b>SCP</b>（や SFTP）</td></tr>
+  <table class="mx tight">
+    <tr><th style="width:42%">よくある思い込み</th><th class="l">正しくは</th></tr>
+    <tr><td class="t">trap はマネージャーからエージェントへ送る</td><td class="l"><b>エージェント → マネージャー</b>（UDP 162）。返事なし</td></tr>
+    <tr><td class="t">trap と inform は同じ</td><td class="l">inform は<b>返事あり・送り直しあり</b>。v1 にはない</td></tr>
+    <tr><td class="t">SNMP は TCP 161／162</td><td class="l"><b>UDP</b>。問い合わせ 161、通知 162</td></tr>
+    <tr><td class="t">v2c のコミュニティ名は暗号化される</td><td class="l">平文。暗号化は <b>v3 の authPriv</b> だけ</td></tr>
+    <tr><td class="t">v3 なら必ず暗号化される</td><td class="l">noAuthNoPriv・authNoPriv は暗号化<b>なし</b></td></tr>
+    <tr><td class="t">v3 のユーザーは show running-config で見える</td><td class="l">出ない。<b>show snmp user</b></td></tr>
+    <tr><td class="t">syslog のレベルは数字が大きいほど重大</td><td class="l"><b>小さい</b>ほど重大。0 emergencies、7 debugging</td></tr>
+    <tr><td class="t">logging trap 4 は 4〜7 を送る</td><td class="l"><b>0〜4</b> を送る</td></tr>
+    <tr><td class="t">SSH で入れば自動でログが流れる</td><td class="l"><b>terminal monitor</b> が要る（セッションごと）</td></tr>
+    <tr><td class="t">show logging のバッファーは再起動しても残る</td><td class="l">消える。残すならサーバーかフラッシュ</td></tr>
+    <tr><td class="t">TFTP はユーザー名とパスワードで認証する</td><td class="l">TFTP は<b>認証なし</b>・UDP 69。認証するのは FTP</td></tr>
+    <tr><td class="t">FTP は暗号化して安全</td><td class="l">FTP は平文。安全に運ぶなら <b>SCP</b>・SFTP・FTPS</td></tr>
+    <tr><td class="t">copy tftp: running-config で設定がそっくり入れ替わる</td><td class="l"><b>混ざる</b>（merge）。置き換えは startup-config ＋ reload か configure replace</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>発展：流れの統計・テレメトリ・守り</h1>
+  <p>SNMP と syslog の先にあるもの。NetFlow／IPFIX、モデル駆動テレメトリと gNMI、syslog over TLS、SNMP の攻撃面、設定の自動バックアップ。</p>
+  <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：NetFlow／IPFIX ― 「だれが、だれと、どれだけ」を流れごとに数える</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="220" viewBox="0 0 420 220">
+        <g font-size="12" text-anchor="middle">
+          <defs><marker id="m1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+          <rect x="10" y="20" width="160" height="120" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="90" y="40" fill="#1f3a68" font-weight="700">ルーター（Exporter）</text>
+          <rect x="22" y="50" width="136" height="38" rx="6" fill="#5b80bf"/><text x="90" y="74" fill="#fff">① パケットを見る</text>
+          <rect x="22" y="94" width="136" height="38" rx="6" fill="#1f3a68"/><text x="90" y="112" fill="#fff">② フローの表</text><text x="90" y="126" fill="#fff" font-size="10.5">（キャッシュ）</text>
+          <line x1="170" y1="113" x2="256" y2="113" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#m1)"/>
+          <text x="213" y="104" fill="#1f3a68" font-size="11">③ 書き出し</text><text x="213" y="132" fill="#1f3a68" font-size="11">UDP 4739 など</text>
+          <rect x="258" y="80" width="150" height="66" rx="8" fill="#1f3a68"/><text x="333" y="106" fill="#fff" font-weight="700">コレクター</text><text x="333" y="126" fill="#fff" font-size="11">集計・グラフ・異常検知</text>
+          <rect x="10" y="160" width="398" height="50" rx="6" fill="#f5f5f7" stroke="#d2d2d7"/>
+          <text x="209" y="180" fill="#1d1d1f" font-size="11.5">フロー ＝ 同じ「キー」をもつ一方向のパケットのまとまり</text>
+          <text x="209" y="198" fill="#6e6e73" font-size="11">キーの例：送り元・宛先の IP、ポート、プロトコル、入力インタフェース</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th class="l">SNMP（ifInOctets）</th><th class="l">NetFlow／IPFIX</th></tr>
+        <tr><td class="t">分かること</td><td class="l">ポートの<b>合計</b>の量</td><td class="l"><b>だれとだれ</b>の通信か、どのアプリか</td></tr>
+        <tr><td class="t">向き</td><td class="l">マネージャーが聞く</td><td class="l">機器が押し出す</td></tr>
+        <tr><td class="t">使い道</td><td class="l">回線の使用率のグラフ</td><td class="l">課金・容量計画・攻撃の発見</td></tr>
+      </table>
+      <ul class="anno">
+        <li><b>NetFlow v9</b>（RFC 3954）：テンプレートで「何の欄を送るか」を先に知らせる形</li>
+        <li><b>IPFIX</b>（RFC 7011）：v9 をもとにした IETF の標準。「NetFlow v10」とも。コレクターは UDP・TCP・SCTP の <b>4739</b> で待つのが初期値（TLS などは 4740）</li>
+        <li>Cisco の資料は、コレクターに送らなくても NetFlow を有効にしておき、いざというとき見られるようにすることをすすめる</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：Flexible NetFlow の設定 ― record・exporter・monitor の3つを組む</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! ① 何をキーにして、何を数えるか</i>
+R1(config)#<b>flow record REC1</b>
+R1(config-flow-record)#<b>match ipv4 source address</b>
+R1(config-flow-record)#<b>match ipv4 destination address</b>
+R1(config-flow-record)#<b>match transport destination-port</b>
+R1(config-flow-record)#<b>collect counter bytes long</b>
+R1(config-flow-record)#<b>collect counter packets long</b>
+
+<i>! ② どこへ、どの形で送るか</i>
+R1(config)#<b>flow exporter EXP1</b>
+R1(config-flow-exporter)#<b>destination 10.1.99.50</b>
+R1(config-flow-exporter)#<b>transport udp 4739</b>
+R1(config-flow-exporter)#<b>export-protocol ipfix</b>
+
+<i>! ③ 組み合わせて、インタフェースに付ける</i>
+R1(config)#<b>flow monitor MON1</b>
+R1(config-flow-monitor)#<b>record REC1</b>
+R1(config-flow-monitor)#<b>exporter EXP1</b>
+R1(config)#<b>interface GigabitEthernet1/0/1</b>
+R1(config-if)#<b>ip flow monitor MON1 input</b></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">部品</th><th class="l">役目</th></tr>
+        <tr><td class="t">flow record</td><td class="l"><b>match</b>＝キーの欄（違えば別のフロー）、<b>collect</b>＝数える欄（バイト・パケット）</td></tr>
+        <tr><td class="t">flow exporter</td><td class="l">送り先・ポート・形（netflow-v9／ipfix）。1つの exporter に宛先は1つ</td></tr>
+        <tr><td class="t">flow monitor</td><td class="l">record と exporter とキャッシュをまとめ、インタフェースに付ける</td></tr>
+        <tr><td class="t">flow sampler</td><td class="l">一部のパケットだけ見て負荷を下げる（正確さは落ちる）</td></tr>
+      </table>
+      <ul class="anno">
+        <li>export-protocol を書かないと NetFlow v9</li>
+        <li>確かめる：<b>show flow monitor MON1 cache</b>（今のフローの表）、<b>show flow exporter</b></li>
+      </ul>
+      <div class="point">collect の値が変わっても新しいフローにはならない。match の値が1つでも違えば別のフロー。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：モデル駆動テレメトリ ― 聞きに行く SNMP から、押し出すストリームへ</h1>
+  <table class="mx">
+    <tr><th style="width:14%"></th><th class="l">データの形</th><th class="l">送り方</th><th class="l">きっかけ</th><th class="l">形式</th></tr>
+    <tr><td class="t">SNMP</td><td class="l">MIB（OID）</td><td class="l">マネージャーが毎回聞く（pull）</td><td class="l">ポーリングの間隔</td><td class="l">BER</td></tr>
+    <tr><td class="t">テレメトリ</td><td class="l"><b>YANG</b> のモデル（パスで指す）</td><td class="l">一度申し込むと機器が送り続ける（<b>push</b>）</td><td class="l"><b>periodic</b>（決まった間隔）か <b>on-change</b>（変わったとき）</td><td class="l">kvGPB・XML・JSON_IETF</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div>
+      <div class="cap">2つの申し込み方</div>
+      <table class="mini">
+        <tr><td style="width:28%"><b>dial-in</b>（動的）</td><td>受け手が機器につないで申し込む。その接続が切れると終わる。設定には残らない。NETCONF・gRPC・gNMI</td></tr>
+        <tr><td><b>dial-out</b>（設定）</td><td>機器の設定に書き、機器から受け手へつなぐ。再起動しても残る。gRPC</td></tr>
+      </table>
+      <div class="point"><b>なぜ広まるか：</b>ポーリングより細かい間隔で、たくさんの機器から集められる。YANG・NETCONF・RESTCONF は #25 で。</div>
+    </div>
+    <div>
+<pre class="cli small">(config)#<b>telemetry ietf subscription 101</b>
+(config-mdt-subs)#<b>encoding encode-kvgpb</b>
+(config-mdt-subs)#<b>filter xpath /memory-ios-xe-oper:</b>
+                  <b>memory-statistics/memory-statistic</b>
+(config-mdt-subs)#<b>stream yang-push</b>
+(config-mdt-subs)#<b>update-policy periodic 6000</b>
+(config-mdt-subs)#<b>receiver ip address 10.28.35.45 57555</b>
+                  <b>protocol grpc-tcp</b></pre>
+      <ul class="anno">
+        <li>periodic の単位は <b>1/100 秒</b>（センチ秒）。6000 ＝ 60 秒。最小は 100（1 秒）</li>
+        <li>on-change は、最初に全部を送り、あとは変わった所だけ</li>
+        <li>確かめる：show telemetry ietf subscription 101 detail（折り返した行は1行で入力）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：gNMI ― gRPC の上で、設定の読み書きとテレメトリを1つに</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="230" viewBox="0 0 420 230">
+        <g font-size="12" text-anchor="middle">
+          <defs><marker id="n1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="n2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <rect x="10" y="10" width="120" height="210" rx="8" fill="#1f3a68"/><text x="70" y="110" fill="#fff" font-weight="700">クライアント</text><text x="70" y="128" fill="#fff" font-size="11">（収集・自動化）</text>
+          <rect x="290" y="10" width="120" height="210" rx="8" fill="#5b80bf"/><text x="350" y="110" fill="#fff" font-weight="700">ターゲット</text><text x="350" y="128" fill="#fff" font-size="11">（ルーター）</text>
+          <line x1="130" y1="40" x2="288" y2="40" stroke="#1f3a68" stroke-width="2" marker-end="url(#n1)"/><text x="210" y="34" fill="#1f3a68">Capabilities（何が使えるか）</text>
+          <line x1="130" y1="84" x2="288" y2="84" stroke="#1f3a68" stroke-width="2" marker-end="url(#n1)"/><text x="210" y="78" fill="#1f3a68">Get（今の値を一度）</text>
+          <line x1="130" y1="128" x2="288" y2="128" stroke="#1f3a68" stroke-width="2" marker-end="url(#n1)"/><text x="210" y="122" fill="#1f3a68">Set（設定を変える）</text>
+          <line x1="130" y1="172" x2="288" y2="172" stroke="#b25000" stroke-width="2" marker-end="url(#n2)"/><text x="210" y="166" fill="#b25000">Subscribe（申し込む）</text>
+          <line x1="288" y1="200" x2="132" y2="200" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#n2)"/><text x="210" y="216" fill="#b25000">更新が流れ続ける</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">Subscribe の型</th><th class="l">動き</th></tr>
+        <tr><td class="t">ONCE</td><td class="l">一度だけ全部送って終わり</td></tr>
+        <tr><td class="t">POLL</td><td class="l">クライアントが Poll を送るたびに送る</td></tr>
+        <tr><td class="t">STREAM</td><td class="l">ずっと流す。中は <b>SAMPLE</b>（決まった間隔）・<b>ON_CHANGE</b>（変わったとき）・TARGET_DEFINED</td></tr>
+      </table>
+      <ul class="anno">
+        <li>OpenConfig が決めた仕様。メッセージは <b>Protocol Buffers（proto3）</b>、運ぶのは <b>gRPC</b></li>
+        <li>セッションは <b>TLS で暗号化しなければならない</b>（TLS 1.2 以上をすすめる）</li>
+        <li>SNMP にたとえると：Get≒get、Set≒set、Subscribe≒trap と定期のポーリングをまとめたもの</li>
+      </ul>
+      <div class="point">Cisco IOS XE では、gNMI は <b>dial-in</b> のテレメトリの方法の1つ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：syslog over TLS（RFC 5425）― 盗み見・改ざん・なりすましを防ぐ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th class="l">UDP 514</th><th class="l">TLS（TCP 6514）</th></tr>
+        <tr><td class="t">届いたか</td><td class="l">分からない（消えても気づかない）</td><td class="l">TCP なので送り直す</td></tr>
+        <tr><td class="t">中身</td><td class="l">平文。途中で読める</td><td class="l"><b>暗号化</b></td></tr>
+        <tr><td class="t">改ざん</td><td class="l">分からない</td><td class="l">区間ごとに検出</td></tr>
+        <tr><td class="t">なりすまし</td><td class="l">送り元の IP を偽れる</td><td class="l">証明書でサーバー（と送り手）を確かめる</td></tr>
+      </table>
+      <div class="point warn"><b>TLS が守るのは「運ぶ区間」だけ：</b>中継のサーバーをまたぐと、区間ごとの守りになる。メッセージの中の HOSTNAME が本物かまでは保証しない（それには署名の仕組みが別にある）。</div>
+    </div>
+    <div>
+      <div class="cap">Cisco の syslog の運び方の選択肢</div>
+<pre class="cli small">R1(config)#<b>logging host 10.1.99.30</b>                     <i>! UDP 514</i>
+R1(config)#<b>logging host 10.1.99.30 transport udp port 1514</b>
+R1(config)#<b>logging host 10.1.99.30 transport tcp port 601</b></pre>
+      <ul class="anno">
+        <li>transport を書かないと <b>UDP</b>。ポートを書かないと UDP は 514、TCP は 601</li>
+        <li>TCP にすると届いたかは分かるが、暗号化はされない</li>
+        <li>Cisco の堅牢化ガイドも、syslog は UDP の平文なので、管理用の通信と同じように守る（管理用のネットワークに分けるなど）ことをすすめる</li>
+      </ul>
+      <div class="point"><b>使い分け：</b>守られた管理ネットワークの中なら UDP、インターネットやクラウドの SIEM へ送るなら TLS。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：SNMP の攻撃面 ― 合言葉の盗み見・総当たり・RW の悪用・脆弱性</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">ねらわれ方</th><th class="l">何が起きるか</th></tr>
+        <tr><td class="t">盗み見</td><td class="l">v1・v2c のコミュニティ名は平文。キャプチャで読まれる</td></tr>
+        <tr><td class="t">当て推量</td><td class="l">public・private のようなよくある名前を順に試す（show snmp の Unknown community name が増える）</td></tr>
+        <tr><td class="x">RW の悪用</td><td class="l">set で機器の値（設定）を書き換えられる</td></tr>
+        <tr><td class="t">ソフトの脆弱性</td><td class="l">細工した SNMP で機器を再起動させたり、コードを動かしたりする（2017 年の Cisco の例）</td></tr>
+        <tr><td class="t">情報の漏れ</td><td class="l">RO でも、ルート表・ARP 表・インタフェースなどネットワークの地図が読める</td></tr>
+      </table>
+      <div class="point warn"><b>2017 年の Cisco の脆弱性：</b>v1・v2c・v3 の全部が対象。v2c では<b>RO のコミュニティ名</b>、v3 ではユーザーの認証情報を知る攻撃者が、細工したパケットで機器を再起動させたり任意のコードを動かせた。</div>
+    </div>
+    <div>
+      <div class="cap">守り方（Cisco の資料のすすめ）</div>
+      <ol class="steps">
+        <li><b>v3 の authPriv</b> にする。v2c を残すなら RO だけ</li>
+        <li>コミュニティ名はパスワードと同じに扱い、<b>推測されにくく・定期的に変える</b></li>
+        <li><b>ACL</b> でマネージャーの IP だけに絞る</li>
+        <li><b>view</b> で見せる MIB を絞る（使わない MIB を excluded に）</li>
+        <li>RW は作らない。どうしても要るなら ACL ＋ view で最小に</li>
+        <li>ソフトを更新する（脆弱性の修正）</li>
+      </ol>
+      <div class="point">USM も <b>DoS は防がない</b>（RFC 3414）。インフラの ACL で、管理のネットワーク以外からの UDP 161 を止める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：archive ― 設定の自動バックアップと、だれが何を変えたかの記録</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i>! ① 設定を自動でとっておく</i>
+R1(config)#<b>archive</b>
+R1(config-archive)#<b>path tftp://10.1.99.40/$h-$t</b>
+R1(config-archive)#<b>write-memory</b>
+R1(config-archive)#<b>time-period 1440</b>
+<i>! ② 変更のコマンドを記録して syslog へ</i>
+R1(config-archive)#<b>log config</b>
+R1(config-archive-log-cfg)#<b>logging enable</b>
+R1(config-archive-log-cfg)#<b>notify syslog</b>
+R1(config-archive-log-cfg)#<b>hidekeys</b>
+
+<i>! 確かめる・戻す</i>
+R1#<b>archive config</b>                 <i>! 今すぐとる</i>
+R1#<b>show archive</b>
+R1#<b>show archive log config all</b>
+R1#<b>configure replace flash:R1-config-3</b></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:36%">path</td><td>とっておく場所と名前の頭。<b>$h</b>＝ホスト名、<b>$t</b>＝日時。TFTP・FTP などのサーバーも指せる</td></tr>
+        <tr><td>write-memory</td><td>保存（write memory・copy run start）のたびにとる</td></tr>
+        <tr><td>time-period</td><td>何分ごとにとるか（1440＝1日）</td></tr>
+        <tr><td>maximum</td><td>とっておく数（1〜14）。多くなると古いものから消える</td></tr>
+        <tr><td>log config・logging enable</td><td>入力した設定のコマンド・だれが・いつを記録</td></tr>
+        <tr><td>notify syslog</td><td>変更を syslog のメッセージにする</td></tr>
+        <tr><td>hidekeys</td><td>パスワードを記録に残さない</td></tr>
+      </table>
+      <div class="point"><b>configure replace：</b>今の設定を、とっておいたファイルと<b>同じに置き換える</b>。copy tftp: running-config の「混ぜる」とのちがいに注意。</div>
+      <div class="point warn">とっておいたファイルにはユーザー名・パスワード・ACL が入る。置き場所のサーバーも守る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th class="l">ポイント</th></tr>
+    <tr><td class="t">1</td><td class="l">SNMP の部品は<b>マネージャー（NMS）・エージェント・MIB</b>。MIB の値は <b>OID</b>（1.3.6.1.2.1… の木）で指す</td></tr>
+    <tr><td class="t">2</td><td class="l">get・get-next・get-bulk・set は<b>マネージャー → エージェント</b>（UDP 161）。trap・inform は<b>エージェント → マネージャー</b>（UDP 162）</td></tr>
+    <tr><td class="t">3</td><td class="l"><b>trap は返事なし、inform は返事あり・送り直しあり</b>。get-bulk と inform は v2c から（v1 にない）</td></tr>
+    <tr><td class="t">4</td><td class="l">v1・v2c は<b>平文のコミュニティ名</b>（RO／RW）。v3 は <b>noAuthNoPriv・authNoPriv・authPriv</b>、暗号化は authPriv だけ</td></tr>
+    <tr><td class="t">5</td><td class="l">syslog の重大度は <b>0 emergencies 〜 7 debugging</b>。数字が<b>小さいほど重大</b>。名前と番号を両方言える</td></tr>
+    <tr><td class="t">6</td><td class="l">レベルを指定すると<b>そのレベルと、それより小さい数字</b>が出る（logging trap 4 → 0〜4）</td></tr>
+    <tr><td class="t">7</td><td class="l">ログの形は <b>%FACILITY-SEVERITY-MNEMONIC: 説明</b>。サーバーへのファシリティの初期値は <b>local7</b></td></tr>
+    <tr><td class="t">8</td><td class="l">送り先：console・monitor（<b>terminal monitor</b> が要る）・buffered（<b>show logging</b>、再起動で消える）・host と trap（UDP <b>514</b>）</td></tr>
+    <tr><td class="t">9</td><td class="l"><b>TFTP＝UDP 69・認証なし・一覧なし</b>、<b>FTP＝TCP 21（制御）＋20（データ）・認証あり・平文</b>。安全に運ぶなら SCP</td></tr>
+    <tr><td class="t">10</td><td class="l">FTP の<b>アクティブはサーバーから</b>、<b>パッシブはクライアントから</b>データを張る。copy は「<b>元 → 先</b>」</td></tr>
+  </table>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">SNMP<span>マネージャー・エージェント・MIB（OID）・get／set（UDP 161）・trap／inform（UDP 162）・v2c は合言葉、v3 authPriv</span></div>
-      <div class="box b2">syslog<span>0 emergencies 〜 7 debugging・%ファシリティ-レベル-ニーモニック・console／monitor／buffered／host・UDP 514</span></div>
-      <div class="box b3">TFTP と FTP<span>TFTP＝UDP 69・認証なし／FTP＝TCP 21＋データ・認証あり・平文／SCP＝SSH で安全</span></div>
+      <div class="box b1">SNMP<span>マネージャー・エージェント・MIB（OID の木）・get／getnext／getbulk／set（UDP 161）・trap／inform（UDP 162）・Counter32 の一周と ifHCInOctets</span></div>
+      <div class="box b1">SNMP のバージョン<span>v1・v2c＝コミュニティ名（RO／RW＋ACL＋view）／v3＝USM（noAuthNoPriv・authNoPriv・authPriv）＋VACM（group・view）</span></div>
+      <div class="box b2">syslog<span>0 emergencies 〜 7 debugging・%FACILITY-SEVERITY-MNEMONIC・PRI＝facility×8＋severity・console／monitor／buffered／trap・UDP 514</span></div>
+      <div class="box b3">TFTP と FTP<span>TFTP＝UDP 69・lock step・認証なし／FTP＝TCP 21＋データ・PORT と PASV／SCP・SFTP・FTPS で安全に</span></div>
+      <div class="box b4">機器のファイル操作 ／ 発展<span>copy 元 先・merge・verify /md5・boot system／NetFlow・IPFIX・テレメトリ・gNMI・archive</span></div>
     </div>
     <div>
       <div class="cap">設定のまとめ</div>
-<pre class="cli small">snmp-server community MyRO123 RO
+<pre class="cli small">snmp-server community MyRO123 RO 10
+snmp-server group ADMIN v3 priv
+snmp-server user nms1 ADMIN v3 auth sha AuthPass1 priv aes 128 PrivPass1
+snmp-server host 10.1.99.20 version 3 priv nms1
 snmp-server enable traps
-snmp-server host 10.1.99.20 version 2c MyRO123
 service timestamps log datetime msec
+logging buffered 65536 informational
 logging host 10.1.99.30
-logging trap warnings
+logging trap notifications
+ip scp server enable
 copy running-config tftp://10.1.99.40/r1-confg</pre>
-      <div class="point"><b>確かめる：</b><code>show logging</code>（バッファーと設定）／<code>show snmp</code>／<code>terminal monitor</code></div>
+      <div class="point"><b>確かめる：</b>show snmp／show snmp user／show snmp group／show logging／terminal monitor／dir／verify /md5／show version</div>
       <div class="point"><b>次の分野：</b>#19 QoS で、混んだときにどのパケットを先に送るかを読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #18 SNMP・syslog・TFTP/FTP</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/3）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_simple_network_management_protocol.html">Network Management CG IOS XE 17.9（Catalyst 9300）「Configuring SNMP」</a><span class="pg" data-pages="4,5,9,11,12,13,17,18,19,20,21,23,24,26,27,28">p.4・5・9・11・12・13・17・18・19・20・21・23・24・26・27・28</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3417">RFC 3417 Transport Mappings for SNMP</a><span class="pg" data-pages="4,14,62">p.4・14・62</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3411">RFC 3411 An Architecture for Describing SNMP Management Frameworks</a><span class="pg" data-pages="4,17,19,22">p.4・17・19・22</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3413">RFC 3413 Simple Network Management Protocol (SNMP) Applications</a><span class="pg" data-pages="4">p.4</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2863">RFC 2863 The Interfaces Group MIB</a><span class="pg" data-pages="5,7,15,28">p.5・7・15・28</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2578">RFC 2578 Structure of Management Information Version 2 (SMIv2)</a><span class="pg" data-pages="6,7,8,15">p.6・7・8・15</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1213">RFC 1213 MIB-II</a><span class="pg" data-pages="6,7,8">p.6・7・8</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3416">RFC 3416 Version 2 of the Protocol Operations for SNMP</a><span class="pg" data-pages="9,10,11,12,13,14,27">p.9・10・11・12・13・14・27</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1157">RFC 1157 A Simple Network Management Protocol (SNMP)</a><span class="pg" data-pages="9,14">p.9・14</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3418">RFC 3418 Management Information Base (MIB) for SNMP</a><span class="pg" data-pages="13">p.13</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1901">RFC 1901 Introduction to Community-based SNMPv2</a><span class="pg" data-pages="14,17">p.14・17</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3584">RFC 3584 Coexistence between Version 1, Version 2, and Version 3 of SNMP</a><span class="pg" data-pages="15,17">p.15・17</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/13608-21.html">Cisco「Harden IOS Devices」</a><span class="pg" data-pages="18,38,40,41,42,59,65,69,70,71">p.18・38・40・41・42・59・65・69・70・71</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3415">RFC 3415 View-based Access Control Model (VACM) for SNMP</a><span class="pg" data-pages="18,19,26">p.18・19・26</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3414">RFC 3414 User-based Security Model (USM) for SNMPv3</a><span class="pg" data-pages="19,20,21,22,70">p.19・20・21・22・70</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3412">RFC 3412 Message Processing and Dispatching for SNMP</a><span class="pg" data-pages="20,22">p.20・22</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/3）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3826">RFC 3826 The AES Cipher Algorithm in the SNMP User-based Security Model</a><span class="pg" data-pages="20">p.20</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7860">RFC 7860 HMAC-SHA-2 Authentication Protocols in USM for SNMP</a><span class="pg" data-pages="20">p.20</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/command/nm-snmp-cr-book/nm-snmp-cr-s5.html">Cisco IOS SNMP Support Command Reference「snmp-server engineID local through snmp trap link-status」</a><span class="pg" data-pages="20,23,24,27">p.20・23・24・27</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/snmp/command/nm-snmp-cr-book/nm-snmp-cr-s1.html">Cisco IOS SNMP Support Command Reference「sample (event trigger) through snmp mib event sample」</a><span class="pg" data-pages="25,26,28">p.25・26・28</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/configuring_system_message_logs.html">System Management CG IOS XE 17.9（Catalyst 9300）「Configuring System Message Logs」</a><span class="pg" data-pages="30,31,32,33,34,37,38,40,41,42">p.30・31・32・33・34・37・38・40・41・42</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5426">RFC 5426 Transmission of Syslog Messages over UDP</a><span class="pg" data-pages="30,36,62">p.30・36・62</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5424">RFC 5424 The Syslog Protocol</a><span class="pg" data-pages="31,34,35,36">p.31・34・35・36</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/esm/command/esm-cr-book/book_cjab_m_escalate-a-cisco-jabber-group_chapter_00.html">Cisco IOS Embedded Syslog Manager Command Reference「A through Z Commands」</a><span class="pg" data-pages="31,34,37,40,69">p.31・34・37・40・69</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/bsm/command/bsm-cr-book/bsm-cr-n1.html">Cisco IOS Basic System Management Command Reference「N through T」</a><span class="pg" data-pages="33,41">p.33・41</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3164">RFC 3164 The BSD syslog Protocol</a><span class="pg" data-pages="36">p.36</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5425">RFC 5425 Transport Layer Security (TLS) Transport Mapping for Syslog</a><span class="pg" data-pages="36,62,69">p.36・62・69</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/ios-xml/ios/fundamentals/command/show_gsr_through_show_monitor_event_trace.html">Cisco IOS Configuration Fundamentals Command Reference「show gsr through show monitor event-trace」</a><span class="pg" data-pages="39,42">p.39・42</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1350">RFC 1350 The TFTP Protocol (Revision 2)</a><span class="pg" data-pages="44,45,46,47,60,62">p.44・45・46・47・60・62</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2348">RFC 2348 TFTP Blocksize Option</a><span class="pg" data-pages="44,46,47">p.44・46・47</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc959">RFC 959 File Transfer Protocol (FTP)</a><span class="pg" data-pages="44,48,49,50,51,60,62">p.44・48・49・50・51・60・62</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4217">RFC 4217 Securing FTP with TLS</a><span class="pg" data-pages="44">p.44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4253">RFC 4253 The Secure Shell (SSH) Transport Layer Protocol</a><span class="pg" data-pages="44,62">p.44・62</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/3）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9400/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9400_cg/secure_copy.html">System Management CG IOS XE 17.9（Catalyst 9400）「Secure Copy」</a><span class="pg" data-pages="44,59,60">p.44・59・60</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1579">RFC 1579 Firewall-Friendly FTP</a><span class="pg" data-pages="49,50">p.49・50</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2428">RFC 2428 FTP Extensions for IPv6 and NATs</a><span class="pg" data-pages="49,50">p.49・50</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/working_with_the_flash_file_system.html">System Management CG IOS XE 17.9（Catalyst 9300）「Working with the Flash File System」</a><span class="pg" data-pages="53,54">p.53・54</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/16-11/configuration_guide/sys_mgmt/b_1611_sys_mgmt_9500_cg/managing_configuration_files.html">System Management CG IOS XE 16.11（Catalyst 9500）「Managing Configuration Files」</a><span class="pg" data-pages="55,59">p.55・59</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fundamentals/command/cf_command_ref/A_through_B.html">Cisco IOS Configuration Fundamentals Command Reference「A through B」</a><span class="pg" data-pages="56,60">p.56・60</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sys-image-mgmt/configuration/15-mt/sysimgmgmt-15-mt-book/sysimgmgmt-md5.pdf">Loading and Managing System Images CG 15M&amp;T「MD5 File Validation」</a><span class="pg" data-pages="56,57">p.56・57</span></li>
+    <li><a class="src" href="https://sec.cloudapps.cisco.com/security/center/resources/integrity_assurance.html">Cisco IOS Software Integrity Assurance</a><span class="pg" data-pages="57">p.57</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/release_notes/ol-17-9-9300/upgrading_the_switch_software.html">Release Notes for Catalyst 9300, IOS XE 17.9「Upgrading the Switch Software」</a><span class="pg" data-pages="58">p.58</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3954">RFC 3954 Cisco Systems NetFlow Services Export Version 9</a><span class="pg" data-pages="65">p.65</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7011">RFC 7011 Specification of the IPFIX Protocol</a><span class="pg" data-pages="65">p.65</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/nmgmt/b_179_nmgmt_9300_cg/configuring_flexible_netflow.html">Network Management CG IOS XE 17.9（Catalyst 9300）「Configuring Flexible NetFlow」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/prog/configuration/179/b_179_programmability_cg/m_179_prog_ietf_telemetry.html">Programmability CG IOS XE 17.9「Model-Driven Telemetry」</a><span class="pg" data-pages="67,68">p.67・68</span></li>
+    <li><a class="src" href="https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-specification.md">OpenConfig「gRPC Network Management Interface (gNMI)」Specification</a><span class="pg" data-pages="68">p.68</span></li>
+    <li><a class="src" href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-20170629-snmp">Cisco Security Advisory「SNMP Remote Code Execution Vulnerabilities in Cisco IOS and IOS XE Software」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/fundamentals/command/Cisco_IOS_Configuration_Fundamentals_Command_Reference/monitor_event-trace_through_Q.html">Cisco IOS Configuration Fundamentals Command Reference「monitor event-trace through Q」</a><span class="pg" data-pages="71">p.71</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/config-mgmt/configuration/xe-16/config-mgmt-xe-16-book/cm-config-rollback.html">Configuration Management CG IOS XE 16「Configuration Replace and Configuration Rollback」</a><span class="pg" data-pages="71">p.71</span></li>
+  </ol>
 </section>
 
 </body>
+</html>
