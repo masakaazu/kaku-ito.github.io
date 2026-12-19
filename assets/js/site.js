@@ -124,6 +124,9 @@
 
   /* ---------- ページの親子関係（パンくず・前後移動） ---------- */
 
+  // 用語マップ（{資格}/termmap.html）がある資格
+  const TERMMAP_TOPICS = ["ap", "ccna"];
+
   const buildPages = (site) => {
     const pages = {};
     const sequences = {};
@@ -146,7 +149,7 @@
       add(`${topic}/notes/index.html`, "ノート一覧", `${topic}/index.html`);
       add(`${topic}/read.html`, "図解を読む", `${topic}/index.html`);
       if (topic === "ap") add(`${topic}/exam.html`, "午前の模擬試験", `${topic}/index.html`);
-      if (topic === "ap") add(`${topic}/termmap.html`, "用語マップ", `${topic}/index.html`);
+      if (TERMMAP_TOPICS.includes(topic)) add(`${topic}/termmap.html`, "用語マップ", `${topic}/index.html`);
       if (info.pm) add(`${topic}/pm/index.html`, "午後の演習", `${topic}/index.html`);
 
       if (info.days) {
