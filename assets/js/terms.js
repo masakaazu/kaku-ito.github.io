@@ -422,9 +422,10 @@
       .join("")}</${tag}>
     ${sub && (term.reading || term.english) ? `<p class="term-sub">${escapeHtml([term.reading, term.english].filter(Boolean).join(" ／ "))}</p>` : ""}`;
 
-  // 応用情報の用語は「マップで見る」から用語マップ（ap/termmap.html）へ。その用語が中心で開く
+  // 用語マップがある資格（応用情報・CCNA）の用語は「マップで見る」から用語マップ（{資格}/termmap.html）へ。その用語が中心で開く
+  const MAP_TOPICS = ["ap", "ccna"];
   const mapLink = (term) =>
-    topic === "ap" && term.meaning && !term.flags.includes("重複") && /\/ap\/terms\//.test(location.pathname)
+    MAP_TOPICS.includes(topic) && term.meaning && !term.flags.includes("重複") && new RegExp(`/${topic}/terms/`).test(location.pathname)
       ? `<p class="term-maplink"><a href="../termmap.html?t=${encodeURIComponent(term.name)}">マップで見る</a></p>`
       : "";
 

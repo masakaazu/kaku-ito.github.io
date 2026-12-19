@@ -2,9 +2,11 @@
   用語マップ（ap/termmap.html）
 
   - termmap.json（tools/termmap/build.mjs が用語集 md から作る）を1回だけ読む
-  - 表示は2種類
+  - 資格ごとの違い（資格名・大分類の名前）は termmap.json の meta に入っている（ないときは応用情報の3系）
+  - 表示は2種類（meta.tree がある資格は3種類）
     つながり    … 選んだ用語を真ん中に置き、関連用語を周りに最大26個並べる。点をタップするとその用語が新しい中心になる
     分野の全体  … 1分野の用語をすべて1枚に並べる。点をタップすると、その用語とつながる用語だけが浮かび上がる
+    立体        … 用語→グループ→中分類→小分野→大分類を高さの段にした立体（assets/js/termmap3d.js、選んだときだけ読む）
   - 関連は3種類：説明に出てくる用語（太線）／同じグループの用語（細線）／この用語を説明に使っている用語（点線）
   - termmap.html?t=用語名 で、その用語を中心に開く（用語集の「マップで見る」から来るときの形）。?f=分野番号 を付けると分野の全体で開く
   - 見た目は assets/css/termmap.css、グラフの動きは d3（d3-force）
@@ -14,8 +16,9 @@
   if (!main) return;
 
   const MAX = 26; // つながり表示で周りに出す用語の数
-  const KEI = ["テクノロジ系", "マネジメント系", "ストラテジ系"];
-  const KEI_COLOR = ["var(--tm-tech)", "var(--tm-mgmt)", "var(--tm-strat)"];
+  // 大分類（系）の名前と灰色の濃さ。meta.majors があればそれを使う（濃さの段は CSS の --tm-k0〜）
+  let KEI = ["テクノロジ系", "マネジメント系", "ストラテジ系"];
+  const KEI_COLOR = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `var(--tm-k${k})`);
   const LABEL = [
     ["m", "意味"],
     ["a", "たとえ"],
@@ -35,6 +38,10 @@
   let G = [];
   let F = {};
   let byName = new Map();
+  let meta = null;
+  const loose = (s) => String(s).replace(/ (?=[^\x00-\x7f])|(?<=[^\x00-\x7f]) /g, "");
+  let byLoose = new Map(); // 半角スペースを抜いた名前・別名 → 番号（?t= で来た名前の書き方が少し違っても開けるように）
+  const find = (name) => (name == null ? undefined : byName.get(name) ?? byLoose.get(loose(name)));
   let back = [];
   let center = -1; // いま説明を出している用語
   let onlyField = ""; // 分野で絞る（"" は全分野）
@@ -42,15 +49,23 @@
 
   /* ---------- 文字の整形 ---------- */
 
-  // **太字**・`コード`・[[用語]] だけを HTML にする
+  // **太字**・`コード`・[[用語]]・[[用語|文の中の書き方]] だけを HTML にする
+  const unesc = (s) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
   const rich = (text) =>
     escapeHtml(text)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\[\[([^\]]+)\]\]/g, (m, name) => {
-        const raw = name.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+      .replace(/\[\[([^\]]+)\]\]/g, (m, inner) => {
+        let raw = unesc(inner);
+        let shown = inner;
+        // 名前に「|」を含む用語（show running-config | include …）もあるので、まず全体を名前として探す
+        if (!byName.has(raw) && raw.includes("|")) {
+          const k = raw.indexOf("|");
+          shown = escapeHtml(raw.slice(k + 1));
+          raw = raw.slice(0, k);
+        }
         const i = byName.get(raw);
-        return i == null ? name : `<a class="term-link" href="?t=${encodeURIComponent(raw)}" data-id="${i}">${name}</a>`;
+        return i == null ? shown : `<a class="term-link" href="?t=${encodeURIComponent(raw)}" data-id="${i}">${shown}</a>`;
       });
 
   const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
@@ -486,6 +501,8 @@
       url.searchParams.set("t", T[center].n);
       if (view === "field" && fieldShown) url.searchParams.set("f", fieldShown);
       else url.searchParams.delete("f");
+      if (view === "tree") url.searchParams.set("v", "tree");
+      else url.searchParams.delete("v");
       history.replaceState(null, "", url);
     } catch (e) {
       /* URL を書き換えられなくても使える */
@@ -507,7 +524,9 @@
       showPanel(id);
       showTrail();
     }
-    if (view === "focus") {
+    if (view === "tree") {
+      tree.select(id);
+    } else if (view === "focus") {
       if (!same || !shown.has(id) || shown.size <= 1) drawFocus(id, from);
     } else {
       highlight(id, true);
@@ -524,13 +543,17 @@
 
   /* ---------- 表示の切り替え ---------- */
 
-  const modeButtons = [...main.querySelectorAll("[data-mode]")];
+  let modeButtons = [...main.querySelectorAll("[data-mode]")];
   const setView = (next, redraw = true) => {
+    const was = view;
     view = next;
     main.dataset.view = next;
     modeButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === next)));
+    if (was === "tree" && next !== "tree") tree.hide();
     if (!redraw || center < 0) return;
-    if (next === "field") {
+    if (next === "tree") {
+      tree.show();
+    } else if (next === "field") {
       // 分野を選んでいなければ、いまの用語の最初の分野
       const f = onlyField || fieldsOf(center)[0];
       if (!onlyField) {
@@ -545,6 +568,58 @@
     remember();
   };
   modeButtons.forEach((b) => b.addEventListener("click", () => setView(b.dataset.mode)));
+
+  /* ---------- 立体（meta.tree がある資格だけ） ---------- */
+
+  // 中身は assets/js/termmap3d.js。「立体」を選んだときに初めて読む（平面の表示は重くならない）
+  const tree = {
+    api: null,
+    loading: null,
+    canUse: () => {
+      try {
+        return !!document.createElement("canvas").getContext("webgl2");
+      } catch (e) {
+        return false;
+      }
+    },
+    load() {
+      if (!this.loading) {
+        this.loading = import(new URL("termmap3d.js", document.querySelector('script[src$="termmap.js"]').src).href).then((mod) =>
+          mod.mount({ main, canvas, T, G, F, back, meta, KEI, reduceMotion, escapeHtml, panel, inField, fieldsOf, tap: (id) => tap(id), getCenter: () => center, getField: () => onlyField })
+        );
+      }
+      return this.loading;
+    },
+    show() {
+      main.classList.add("is-tree");
+      this.load()
+        .then((api) => {
+          this.api = api;
+          if (view === "tree") api.show(onlyField || fieldsOf(center)[0], center);
+        })
+        .catch((error) => {
+          console.warn("[termmap 3d]", error);
+          main.classList.remove("is-tree");
+          setView("focus");
+        });
+    },
+    hide() {
+      main.classList.remove("is-tree");
+      if (this.api) this.api.hide();
+    },
+    select(id) {
+      if (this.api) this.api.select(id, onlyField || fieldsOf(id)[0]);
+    },
+  };
+  const addTreeButton = () => {
+    if (!meta || !meta.tree || !tree.canUse()) return;
+    const box = main.querySelector(".termmap-mode");
+    box.insertAdjacentHTML("beforeend", `<button type="button" data-mode="tree" aria-pressed="false">立体</button>`);
+    const b = box.lastElementChild;
+    b.addEventListener("click", () => setView("tree"));
+    modeButtons = [...main.querySelectorAll("[data-mode]")];
+    main.querySelector(".termmap-legend").insertAdjacentHTML("beforeend", `<li data-only="tree"><span class="is-up"></span>上のくくり（用語→グループ→中分類→小分野→大分類）</li>`);
+  };
 
   /* ---------- 検索・分野・ランダム ---------- */
 
@@ -565,8 +640,9 @@
     index.forEach((keys, i) => {
       if (!inField(i)) return;
       let best = 99;
-      keys.forEach((x, k) => {
+      keys.forEach((x, j) => {
         if (!x) return;
+        const k = Math.min(j, 2); // 別名は英語と同じ重み
         if (x === s) best = Math.min(best, k);
         else if (x.startsWith(s)) best = Math.min(best, 3 + k);
         else if (x.includes(s)) best = Math.min(best, 6 + k);
@@ -620,6 +696,15 @@
   fieldSelect.addEventListener("change", () => {
     onlyField = fieldSelect.value;
     if (center < 0) return;
+    if (view === "tree") {
+      if (onlyField && !inField(center)) {
+        const p = pool().sort((a, b) => T[b].m.length + back[b].length - (T[a].m.length + back[a].length));
+        if (p.length) center = p[0];
+        showPanel(center);
+      }
+      tree.show();
+      return;
+    }
     if (view === "field") {
       if (!onlyField) return setView("focus");
       drawField(onlyField);
@@ -654,10 +739,19 @@
       T = data.terms;
       G = data.groups;
       F = data.fields;
+      meta = data.meta || null;
+      if (meta && meta.majors) {
+        KEI = meta.majors;
+        main.dataset.levels = String(meta.majors.length);
+      }
       byName = new Map(T.map((t, i) => [t.n, i]));
+      byLoose = new Map();
+      T.forEach((t, i) => (t.al || []).forEach((a) => !byLoose.has(loose(a)) && byLoose.set(loose(a), i)));
+      T.forEach((t, i) => byLoose.set(loose(t.n), i));
       back = T.map(() => []);
       T.forEach((t, i) => t.m.forEach((j) => back[j].push(i)));
-      index = T.map((t) => [norm(t.n), norm(t.y), norm(t.e)]);
+      index = T.map((t) => [norm(t.n), norm(t.y), norm(t.e), ...(t.al || []).map(norm)]);
+      addTreeButton();
       $("[data-count]").textContent = `全${T.length.toLocaleString()}語`;
       Object.entries(F)
         .sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -666,14 +760,21 @@
       const params = new URLSearchParams(location.search);
       const want = params.get("t");
       const f = params.get("f");
-      const start = (want && byName.get(want)) ?? byName.get("DNS") ?? 0;
+      const v = params.get("v");
+      const start = find(want) ?? byName.get("DNS") ?? 0;
       if (f && F[f]) {
         onlyField = f;
         fieldSelect.value = f;
         center = inField(start) ? start : pool()[0] ?? start;
         trail.push(center);
         showPanel(center);
-        setView("field");
+        setView(v === "tree" && modeButtons.some((b) => b.dataset.mode === "tree") ? "tree" : "field");
+      } else if (v === "tree" && modeButtons.some((b) => b.dataset.mode === "tree")) {
+        center = start;
+        trail.push(center);
+        showPanel(center);
+        showTrail();
+        setView("tree");
       } else {
         main.dataset.view = "focus";
         tap(start);

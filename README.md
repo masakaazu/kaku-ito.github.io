@@ -22,7 +22,7 @@ kaku-ito.github.io/
 ├── ap/                     応用情報技術者試験（学習中）
 │   ├── index.html          分野マップ
 │   ├── field.html          中分類ページ（field.html?f=番号）
-│   ├── termmap.html        用語マップ（termmap.html?t=用語名。中身は termmap.json）
+│   ├── termmap.html        用語マップ（termmap.html?t=用語名。中身は termmap.json）。CCNA も同じ（ccna/termmap.html）
 │   ├── notes/              ノート（apno1.html〜）
 │   └── terms/              用語集（01〜23。分野番号.md が中身、同名の .html が表示用、.pdf が図解）
 ├── fe/                     基本情報技術者試験（受験済み）
@@ -47,7 +47,8 @@ kaku-ito.github.io/
         ├── site.js         ナビバー・一覧・分野マップ・正答率の描画
         ├── study-sync.js   回答をSupabaseへ記録（ログインもここ経由）
         ├── terms.js        用語集の md を読んで一覧・カード・クイズにする（デザインは css/terms.css）
-        └── termmap.js      用語マップの動き（デザインは css/termmap.css）
+        ├── termmap.js      用語マップの動き（デザインは css/termmap.css）
+        └── termmap3d.js    用語マップの「立体」表示（立体を選んだときだけ読む）
 ```
 
 ## デザインを変える
@@ -120,8 +121,13 @@ md は次のどちらの書き方でも読める（混ぜてもよい）。
 用語集の md を差し替えたり用語を足したりしたら、次の1行で作り直してから push する（何度実行しても同じ結果になる）。
 
 ```bash
-node tools/termmap/build.mjs
+node tools/termmap/build.mjs        # 応用情報（ap/terms → ap/termmap.json）
+node tools/termmap/build.mjs ccna   # CCNA（ccna/terms → ccna/termmap.json、ccna/termmap.html が読む）
 ```
+
+- 資格ごとの違い（md の場所・分類・自動リンクの決まり）は `tools/termmap/build.mjs` の `CERTS` に書く。ページの JS・CSS（`assets/js/termmap.js`・`assets/css/termmap.css`）は全資格で共用
+- CCNA は、英数字と日本語の間の半角スペースの有無を同じ名前とみなし、カタカナ語の途中には当てず、別の意味でも使われる「MAC・ヘッダー・タイプ・クラス」は自動でつながない。「- 別名：」は検索に使う
+- CCNA には「立体」表示がある（`assets/js/termmap3d.js`、3d-force-graph を選んだときだけ読む）。用語→グループ（###）→中分類（##）→小分野→大分類を高さの段にする
 
 - つながりは3種類：説明（意味・ポイント・例など）に出てくるほかの用語／md の同じ `###` に並ぶ用語／その用語を説明に使っている用語
 - 説明に出てくる用語は、名前が長いものを優先して自動で見つける（日本語は3文字以上、英字は単語の切れ目だけ）
