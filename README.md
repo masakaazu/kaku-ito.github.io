@@ -127,7 +127,7 @@ node tools/termmap/build.mjs ccna   # CCNA（ccna/terms → ccna/termmap.json、
 
 - 資格ごとの違い（md の場所・分類・自動リンクの決まり）は `tools/termmap/build.mjs` の `CERTS` に書く。ページの JS・CSS（`assets/js/termmap.js`・`assets/css/termmap.css`）は全資格で共用
 - CCNA は、英数字と日本語の間の半角スペースの有無を同じ名前とみなし、カタカナ語の途中には当てず、別の意味でも使われる「MAC・ヘッダー・タイプ・クラス」は自動でつながない。「- 別名：」は検索に使う
-- CCNA には「立体」表示がある（`assets/js/termmap3d.js`、3d-force-graph を選んだときだけ読む）。用語→グループ（###）→中分類（##）→小分野→大分類を高さの段にする
+- CCNA には「立体」表示がある（`assets/js/termmap3d.js`、3d-force-graph を選んだときだけ読む）。###）→中分類（##）→小分野→大分類を高さの段にする
 
 - つながりは3種類：説明（意味・ポイント・例など）に出てくるほかの用語／md の同じ `###` に並ぶ用語／その用語を説明に使っている用語
 - 説明に出てくる用語は、名前が長いものを優先して自動で見つける（日本語は3文字以上、英字は単語の切れ目だけ）
