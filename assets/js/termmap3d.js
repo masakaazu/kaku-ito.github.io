@@ -4,7 +4,11 @@
   - 高さ（y）が「くくりの大きさ」。下から 0 用語 → 1 グループ（md の ###）→ 2 中分類（##）→ 3 小分野 → 4 大分類 → 5 資格名
   - 線：段のあいだは子と親（縦の細い線）／0 段の中は「説明に出てくる」と「同じグループ」／
         1〜3 段の中は、子どうしの「説明に出てくる」線の本数を親どうしの線の太さにまとめたもの
-  - 範囲は3つ：1分野（最初）／1大分類／全体（0 段なし）。1〜5 段はいつも全部出す
+  - 範囲は3つ。どれも「その範囲の木」だけを出す
+      1分野     … 選んだ分野の 小分野→中分類→グループ→用語（ほかの分野の点・線は出さない）
+      1大分類   … 選んだ分野が入る大分類の 大分類→小分野→中分類→グループ→用語
+      くくりだけ … 全分野の 1〜5 段（用語なし）
+    「分野で絞る」が全分野のときは、中心の用語の最初の分野の木
   - 用語が2つ以上の分野にあるときは、分野ごとに別の点にする（親が1つに決まり、真下に集まる）
   - ライブラリは 3d-force-graph 1.81.0 と three.js 0.187.0（cdn.jsdelivr.net、版を固定）。
     1.81.0 は中で使う three がすべて 0.187.0 にそろっている（1.80.3 は 0.186.1 と 0.187.0 が混ざる）
@@ -201,9 +205,11 @@ export const mount = async (ctx) => {
     if (key === built) return false;
     built = key;
     const want = (f) => (scope === "field" ? f === curField : scope === "major" ? majorOf(f) === majorOf(curField) : false);
+    // 段の点も、その範囲の木の分だけ（1分野は小分野が、1大分類は大分類がてっぺん）
+    const wantUp = (n) => (scope === "all" ? true : scope === "field" ? n.lv <= 3 && n.field === curField : n.lv <= 4 && n.major === majorOf(curField));
     const keep = new Map(); // 前の位置を引き継ぐ
     nodes.forEach((n) => keep.set(n.id, n));
-    nodes = up.map((n) => Object.assign(keep.get(n.id) || {}, n, { fy: (n.lv - (scope === "all" ? 1 : 0)) * GAP }));
+    nodes = up.filter(wantUp).map((n) => Object.assign(keep.get(n.id) || {}, n, { fy: (n.lv - (scope === "all" ? 1 : 0)) * GAP }));
     const tIds = [];
     copies.forEach((list, i) =>
       list.forEach(({ f, group }) => {
@@ -253,6 +259,7 @@ export const mount = async (ctx) => {
     if (scope === "field") nodes.forEach((n) => n.lv === 1 && loud.add(n.id));
     aimed = false;
     wait.hidden = false;
+    box.dataset.points = String(nodes.length); // 点の数（確かめるとき用）
     graph
       .warmupTicks(reduceMotion ? 300 : 40)
       .cooldownTicks(reduceMotion ? 0 : 160)
@@ -302,14 +309,21 @@ export const mount = async (ctx) => {
     } else graph.cameraPosition({ x: cx + d * 0.55, y: mid + d * 0.45, z: cz + d * 0.75 }, { x: cx, y: mid * 0.7, z: cz }, ms);
   };
   // 並べ始めたら（最初の一コマで）「並べています」を消し、全体が入る向きにカメラを置く
+  // 並び終わったら、まだ自分で回していなければ、広がった全体が入るようにもう一度向け直す
+  let moved = false;
+  graph.controls().addEventListener("start", () => (moved = true));
   const aim = () => {
     wait.hidden = true;
     if (!aimed) {
       aimed = true;
+      moved = false;
       camera("start");
     }
   };
-  graph.onEngineTick(aim).onEngineStop(aim);
+  graph.onEngineTick(aim).onEngineStop(() => {
+    aim();
+    if (!moved) camera("start");
+  });
 
   /* ---------- タップ ---------- */
   const strongest = (id) =>
