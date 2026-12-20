@@ -8,7 +8,7 @@
 
   中身を大きく変えたときは VERSION を上げると、古い保存分が消える。
 */
-const VERSION = "v41";
+const VERSION = "v42";
 const CACHE = `site-${VERSION}`;
 const CORE = [
   "./",
@@ -30,6 +30,8 @@ const CORE = [
   "assets/js/termmap.js",
   "assets/js/termmap3d.js",
   "assets/css/termmap.css",
+  "assets/js/netmap.js",
+  "assets/css/netmap.css",
   "assets/icons/icon-192.png",
 ];
 const SHARED_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"];
