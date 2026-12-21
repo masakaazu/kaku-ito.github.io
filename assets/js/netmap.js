@@ -14,7 +14,8 @@
 (() => {
   const R = 2.6;                       // 1段ぶんの倍率
   const LEVELS = 5;
-  const LEVEL_NAMES = ["", "全体", "機器と手順", "層とヘッダー", "細部", "ヘッダー図"];
+  const FAR_K = 0.3; // これより引くと、機器を隠して日本地図の眺めにする
+  const LEVEL_NAMES = ["", "日本地図と機器", "機器と手順", "層とヘッダー", "細部", "ヘッダー図"];
   const PX = [0, 15, 13.5, 13, 12.5, 11.5]; // 段ごとの文字の大きさ（画面の px）
   const STORE = "netmap:view";
   const NS = "http://www.w3.org/2000/svg";
@@ -169,20 +170,21 @@
   };
 
   /* 区間（ゾーン）は左から右へ並べ、line が 1 の区間は次の段（下の行）に続ける。
-     機器は区間の中で col（列）と row（0＝上の脇道、1＝本筋）に置く */
-  const layout = () => {
+     機器は区間の中で col（列）と row（0＝上の脇道、1＝本筋）に置く。
+     日本地図があるシナリオは、場所（place）ごとにこのまとまりを作り、地図の上の点のそばに置く */
+  const GEO_M = 8; // 地図の1目盛り（幅 1000 の地図）を全体図の何単位にするか
+  const ZPAD = 36, ZHEAD = 56, DGAP = 44, LGAP = 70;
+
+  const layoutBlock = (zonesAll, ox, oy, outZones, outBreaks) => {
     const d = state.data;
-    d.devices.forEach(measure);
-    const ZPAD = 36, ZHEAD = 56, DGAP = 44, LGAP = 70;
-    const lines = [...new Set(d.zones.map((z) => z.line || 0))].sort();
-    let y = 0, maxW = 0;
-    state.zones = [];
-    state.lineBreaks = [];
+    const lines = [...new Set(zonesAll.map((z) => z.line || 0))].sort();
+    let y = oy, maxW = 0;
     lines.forEach((line, li) => {
-      const zones = d.zones.filter((z) => (z.line || 0) === line);
+      const zones = zonesAll.filter((z) => (z.line || 0) === line);
       const devsIn = d.devices.filter((v) => zones.some((z) => z.id === v.zone));
       const rowH = [0, 1].map((r) => Math.max(0, ...devsIn.filter((v) => (v.row ?? 1) === r).map((v) => v.h)));
-      let x = 0;
+      let x = ox;
+      const lineZones = [];
       zones.forEach((z) => {
         const devs = d.devices.filter((v) => v.zone === z.id);
         const ncol = Math.max(...devs.map((v) => v.col)) + 1;
@@ -196,17 +198,55 @@
           const cx = left + colW.slice(0, v.col).reduce((a, b) => a + b, 0) + DGAP * v.col + colW[v.col] / 2;
           const yTop = y + ZHEAD + ((v.row ?? 1) === 1 && rowH[0] ? rowH[0] + DGAP : 0);
           place(v, cx - v.w / 2, yTop);
+          v.place = z.place;
         });
-        state.zones.push({ ...z, x, y, w: width });
+        lineZones.push({ ...z, x, y, w: width });
         x += width;
       });
       const h = ZHEAD + (rowH[0] ? rowH[0] + DGAP : 0) + rowH[1] + ZPAD;
-      state.zones.filter((z) => (z.line || 0) === line).forEach((z) => { z.h = h; });
-      maxW = Math.max(maxW, x);
+      lineZones.forEach((z) => { z.h = h; outZones.push(z); });
+      maxW = Math.max(maxW, x - ox);
       y += h;
-      if (li < lines.length - 1) { state.lineBreaks.push(y + LGAP / 2); y += LGAP; }
+      if (li < lines.length - 1) { outBreaks.push(y + LGAP / 2); y += LGAP; }
     });
-    state.world = { w: maxW, h: y };
+    return { w: maxW, h: y - oy };
+  };
+
+  const geoXY = (lon, lat) => {
+    const [x, y] = state.proj([lon, lat]);
+    return { x: x * GEO_M, y: y * GEO_M };
+  };
+
+  const layout = () => {
+    const d = state.data;
+    d.devices.forEach(measure);
+    state.zones = [];
+    state.lineBreaks = [];
+    state.places = [];
+    if (!d.geo || !state.japan) {
+      const size = layoutBlock(d.zones, 0, 0, state.zones, state.lineBreaks);
+      state.world = { x: 0, y: 0, w: size.w, h: size.h };
+      return;
+    }
+    const J = state.japan;
+    state.proj = d3.geoMercator().scale(J.scale).translate(J.translate);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const grow = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
+    d.geo.places.forEach((pl) => {
+      const zones = d.zones.filter((z) => z.place === pl.id);
+      const size = layoutBlock(zones, 0, 0, [], []); // 大きさだけ先に測る
+      const pin = geoXY(pl.lon, pl.lat);
+      const bx = pl.anchor === "top" ? pin.x + pl.dx * GEO_M - size.w / 2 : pin.x + pl.dx * GEO_M;
+      const by = pl.anchor === "top" ? pin.y + pl.dy * GEO_M : pin.y + pl.dy * GEO_M - size.h / 2;
+      layoutBlock(zones, bx, by, state.zones, state.lineBreaks);
+      // 点からまとまりの縁へ引く線の端
+      const edge = pl.anchor === "top" ? { x: bx + size.w / 2, y: by } : { x: bx, y: by + size.h / 2 };
+      state.places.push({ ...pl, pin, box: { x: bx, y: by, w: size.w, h: size.h }, edge });
+      grow(pin.x, pin.y); grow(bx, by); grow(bx + size.w, by + size.h);
+    });
+    // 地図の文字（左の西ルート、下の那覇の名前）が切れないよう、左と下を広めにあける
+    const pad = { l: 1300, r: 300, t: 300, b: 700 };
+    state.world = { x: x0 - pad.l, y: y0 - pad.t, w: x1 - x0 + pad.l + pad.r, h: y1 - y0 + pad.t + pad.b };
   };
 
   /* 機器と機器をつなぐ道（線と封筒が通る折れ線）。行が変わるときは行の間のすき間を通る */
@@ -218,7 +258,58 @@
     return [p, { x: p.x, y: my }, { x: q.x, y: my }, q];
   };
 
+  /* 場所をまたぐつながりは、地図の上の点 → 海底ケーブル → 基幹回線 → 点 の順に通る */
+  const geoPathPts = (fromPlace, toPlace) => {
+    const g = state.data.geo;
+    const pa = state.places.find((p) => p.id === fromPlace), pb = state.places.find((p) => p.id === toPlace);
+    const main = g.cables.find((c) => c.main) || g.cables[0];
+    let mid = [...main.pts, ...g.backbone.pts.slice(1)].map(([lon, lat]) => geoXY(lon, lat));
+    // 地図の点の並びは沖縄→東京。逆向きなら裏返す（どちらの場所が先かは places の順で決める）
+    const order = g.places.map((p) => p.id);
+    if (order.indexOf(fromPlace) > order.indexOf(toPlace)) mid = mid.reverse();
+    return [pa.edge, pa.pin, ...mid, pb.pin, pb.edge];
+  };
+
+  const routeDev = (a, b) => {
+    const p = anchor(a), q = anchor(b);
+    if (!state.places.length || !a.place || a.place === b.place) return route(p, q);
+    const g = geoPathPts(a.place, b.place);
+    return [p, { x: p.x, y: g[0].y }, ...g, { x: q.x, y: g[g.length - 1].y }, q].filter((pt, i, arr) => i === 0 || Math.hypot(pt.x - arr[i - 1].x, pt.y - arr[i - 1].y) > 0.5);
+  };
+
   /* ---------- 描く ---------- */
+  // 日本地図・海底ケーブル・基幹回線・場所の点。文字と点は画面の上で同じ大きさ（refresh で合わせる）
+  const drawGeo = (g) => {
+    const J = state.japan, geo = state.data.geo;
+    el("path", { d: J.d, class: "nm-land", transform: `scale(${GEO_M})` }, g);
+    const line = (pts, cls) => el("path", { d: pts.map(([lon, lat], i) => { const p = geoXY(lon, lat); return `${i ? "L" : "M"}${p.x} ${p.y}`; }).join(""), class: cls }, g);
+    const label = (p, text, cls, px, anchorX = "start") => {
+      const t = el("text", { x: p.x, y: p.y, class: cls, "data-gpx": px, "text-anchor": anchorX }, g);
+      t.textContent = text;
+      return t;
+    };
+    geo.cables.forEach((c) => {
+      line(c.pts, c.main ? "nm-cable is-main" : "nm-cable");
+      // 主のケーブルは真ん中の右に、もう1本は九州側の端の左に名前を置く（線と文字が重ならないように）
+      const m = c.main ? c.pts[Math.floor((c.pts.length - 1) / 2)] : c.pts[c.pts.length - 1];
+      const p = geoXY(m[0], m[1]);
+      label({ x: p.x, y: p.y }, c.l, "nm-geo-note", 11.5, c.main ? "start" : "end").dataset.off = c.main ? "10,4" : "-10,10";
+    });
+    line(geo.backbone.pts, "nm-backbone");
+    const bm = geo.backbone.pts[1];
+    label(geoXY(bm[0], bm[1]), geo.backbone.l, "nm-geo-note", 11.5, "start").dataset.off = "10,14";
+    state.places.forEach((pl) => {
+      el("path", { d: `M${pl.pin.x} ${pl.pin.y}L${pl.edge.x} ${pl.edge.y}`, class: "nm-leader" }, g);
+      el("circle", { cx: pl.pin.x, cy: pl.pin.y, r: 6, class: "nm-pin", "data-r": 6 }, g);
+      // 名前は点の左（lab: "left"）か下（lab: "below"）に置く
+      const below = pl.lab === "below";
+      const t = label(pl.pin, pl.label, "nm-place", 15, below ? "middle" : "end");
+      t.dataset.off = below ? "0,26" : "-12,-4";
+      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, below ? "middle" : "end");
+      sub.dataset.off = below ? "0,44" : "-12,14";
+    });
+  };
+
   let gWorld, gLinks, gRel, gPacket;
   const icon = (name, parent, x, y, size, cls = "nm-icon") => {
     const g = el("g", { class: cls, transform: `translate(${x} ${y}) scale(${size / 24})` }, parent);
@@ -237,6 +328,7 @@
       sym.innerHTML = inner;
     }
     gWorld = el("g", { class: "nm-world" }, svgEl);
+    if (state.places.length) drawGeo(el("g", { class: "nm-geo" }, gWorld));
     const gZones = el("g", {}, gWorld);
     state.zones.forEach((z) => {
       const g = el("g", { class: "nm-zone" }, gZones);
@@ -247,7 +339,7 @@
     gLinks = el("g", { class: "nm-links" }, gWorld);
     const devs = new Map(d.devices.map((v) => [v.id, v]));
     state.linkEls = d.links.map(([a, b]) => {
-      const pts = route(anchor(devs.get(a)), anchor(devs.get(b)));
+      const pts = routeDev(devs.get(a), devs.get(b));
       const path = pts.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join("");
       const e = el("path", { d: path, class: "nm-link", "data-a": a, "data-b": b }, gLinks);
       return { a, b, e };
@@ -366,6 +458,14 @@
       // 段1の名前は、引いた全体の眺めでも読めるよう少し大きめに保つ
       t.setAttribute("font-size", Number(t.dataset.px) / Math.max(k, lv === 1 ? Math.min(k * 1.6, 0.75) || 0.75 : kOf(lv)));
     });
+    // 地図の文字と点は画面の上で同じ大きさ。引いているときは機器を隠し、場所の名前で見せる
+    svgEl.classList.toggle("is-far", state.places.length > 0 && k < FAR_K);
+    svgEl.querySelectorAll("text[data-gpx]").forEach((t) => {
+      t.setAttribute("font-size", Number(t.dataset.gpx) / k);
+      const [ox, oy] = (t.dataset.off || "0,0").split(",").map(Number);
+      t.setAttribute("transform", `translate(${ox / k} ${oy / k})`);
+    });
+    svgEl.querySelectorAll("circle[data-r]").forEach((c) => c.setAttribute("r", Number(c.dataset.r) / k));
     // 区間の名前は画面上で一定の大きさ。ただし帯の幅からはみ出すときは縮める
     svgEl.querySelectorAll(".nm-zone-label").forEach((t) => {
       const want = 18 / Math.min(Math.max(k, 0.35), 1.6);
@@ -411,7 +511,7 @@
 
   const setupZoom = () => {
     zoom = d3.zoom()
-      .scaleExtent([0.08, kOf(LEVELS) * 3])
+      .scaleExtent([0.04, kOf(LEVELS) * 3])
       .on("zoom", (e) => onZoom(e.transform));
     svg.call(zoom).on("dblclick.zoom", null);
     svg.on("click", () => clearSel());
@@ -419,9 +519,9 @@
 
   const fitTransform = () => {
     const { w, h } = viewSize();
-    const W = state.world.w, H = state.world.h;
+    const { x: X, y: Y, w: W, h: H } = state.world;
     const k = Math.min(w / W, h / H) * 0.96;
-    return d3.zoomIdentity.translate((w - W * k) / 2, (h - H * k) / 2).scale(k);
+    return d3.zoomIdentity.translate((w - W * k) / 2 - X * k, (h - H * k) / 2 - Y * k).scale(k);
   };
 
   const zoomTo = (k, cx, cy, ms = 600) => {
@@ -451,6 +551,7 @@
   root.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("click", () => {
     // 選んだ語があればそこへ、なければ画面の真ん中にいちばん近いその段の語へ寄る
     const lv = Number(b.dataset.level);
+    if (lv === 1 && state.places.length) { svg.transition().duration(600).call(zoom.transform, fitTransform()); return; }
     const c = center();
     let n = state.sel && state.byId.get(state.sel);
     if (n && lv === LEVELS) n = n.hdr ? n : (n.kids || []).find((m) => m.hdr);
@@ -621,7 +722,7 @@
     }
     // 機器の間は、線と同じ折れ線で動く
     const pts = [anchor(devs[0])];
-    for (let i = 1; i < devs.length; i += 1) pts.push(...route(anchor(devs[i - 1]), anchor(devs[i])).slice(1));
+    for (let i = 1; i < devs.length; i += 1) pts.push(...routeDev(devs[i - 1], devs[i]).slice(1));
     const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
     const total = lens.reduce((a, b) => a + b, 0) || 1;
     const ms = Math.min(4200, 700 + (devs.length - 1) * 420);
@@ -682,7 +783,8 @@
         // 機器をまたいで動く手順は、通り道が見える倍率まで引く
         const ps = s.path.map((id) => anchor(state.byId.get(id)));
         const px = ps.map((p) => p.x), py = ps.map((p) => p.y);
-        const pk = Math.min(w / (Math.max(...px) - Math.min(...px) + 200), h / (Math.max(...py) - Math.min(...py) + 200));
+        // 端の機器が画面の縁に掛からないよう、通り道の大きさの2割と少しの余白をとる
+        const pk = Math.min(w / ((Math.max(...px) - Math.min(...px)) * 1.2 + 200), h / ((Math.max(...py) - Math.min(...py)) * 1.25 + 200));
         if (pk < k) {
           zoomTo(Math.max(pk, 0.1), (Math.min(...px) + Math.max(...px)) / 2, (Math.min(...py) + Math.max(...py)) / 2, 700);
           setTimeout(() => runPacket(s.path), 720);
@@ -726,6 +828,7 @@
   const loadScenario = async (id, restore) => {
     const res = await fetch(`netmap/${id}.json`);
     state.data = await res.json();
+    if (state.data.geo && !state.japan) state.japan = await (await fetch("netmap/japan.json")).json();
     root.querySelector("[data-lead]").textContent = state.data.lead;
     document.title = `ネットワーク全体図｜${state.data.title}`;
     clearSel();

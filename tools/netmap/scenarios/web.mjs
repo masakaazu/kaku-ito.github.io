@@ -25,13 +25,37 @@ export default {
   id: "web",
   title: "ブラウザで HTTPS の Web ページを開く",
   lead: "PC を LAN につないでから、https://www.example.jp/ のページが画面に出るまで。",
+  /* 区間。place は日本地図の上のどこに置くか、line はその場所の中で何行目に並べるか */
   zones: [
-    { id: "home", label: "自宅LAN", line: 0 },
-    { id: "isp", label: "プロバイダ（ISP）", line: 0 },
-    { id: "net", label: "インターネット", line: 0 },
-    { id: "dmz", label: "データセンターの DMZ", line: 1 },
-    { id: "inner", label: "データセンターの内部LAN", line: 1 },
+    { id: "home", label: "自宅LAN", place: "okinawa", line: 0 },
+    { id: "isp", label: "プロバイダ（ISP）", place: "okinawa", line: 0 },
+    { id: "net", label: "インターネット（IX と DNS）", place: "tokyo", line: 0 },
+    { id: "dmz", label: "データセンターの DMZ", place: "tokyo", line: 1 },
+    { id: "inner", label: "データセンターの内部LAN", place: "tokyo", line: 1 },
   ],
+  /* 段1の日本地図。場所は仮の例（クライアントは那覇、IX とデータセンターは東京・大手町あたり）。
+     dx・dy は、機器のまとまりを地図の点からどちらへずらして置くか（画面の大きさの目安で、地図の幅が 1000） */
+  geo: {
+    places: [
+      { id: "okinawa", label: "沖縄・那覇", sub: "自宅とプロバイダ", lon: 127.68, lat: 26.21, dx: 40, dy: -10, anchor: "left", lab: "below" },
+      { id: "tokyo", label: "東京・大手町", sub: "IX とデータセンター", lon: 139.77, lat: 35.69, dx: -20, dy: 70, anchor: "top", lab: "left" },
+    ],
+    // 沖縄と本土を結ぶ海底ケーブル（東ルートを主に描き、西ルートは点線で添える）
+    cables: [
+      { l: "海底ケーブル 東ルート（八重瀬町〜宮崎）", pts: [[127.72, 26.13], [129.4, 28.6], [131.42, 31.91]], main: true },
+      { l: "西ルート（名護〜日置）", pts: [[127.98, 26.59], [129.0, 29.3], [130.4, 31.63]] },
+    ],
+    // 本土の基幹回線（宮崎→大阪→東京）。プロバイダの回線が東京の IX まで行く道の例
+    backbone: { l: "国内の基幹回線", pts: [[131.42, 31.91], [133.0, 33.6], [135.5, 34.69], [137.0, 35.1], [139.77, 35.69]] },
+    // 機器のつながりのうち、沖縄と東京をまたぐもの（この道を通って描く）
+    via: [["isprt", "core"]],
+    sources: [
+      { label: "週刊アスキー「沖縄と九州を東シナ海経由で結ぶ新たな海底ケーブル」（2019年、既設の宮崎〜八重瀬町ルート2本）", href: "https://weekly.ascii.jp/elem/000/001/821/1821585/" },
+      { label: "BUSINESS NETWORK「沖縄セルラー 沖縄〜九州海底ケーブル」運用開始（名護〜日置、2020年4月）", href: "https://businessnetwork.jp/?p=7938" },
+      { label: "インターネットマルチフィード「JPNAP 東京の接続拠点」（大手町）", href: "https://www.mfeed.ad.jp/ja/2018/2018-10-01/20181001.pdf" },
+      { label: "地図：Natural Earth（パブリックドメイン）", href: "https://www.naturalearthdata.com/" },
+    ],
+  },
   sources: [
     RFC(2131, "DHCP"), RFC(826, "ARP"), RFC(4861, "IPv6 の近隣探索"), RFC(4862, "SLAAC"),
     RFC(1034, "DNS の考え方"), RFC(1035, "DNS の仕組み"), RFC(3022, "NAPT"), RFC(9293, "TCP"),

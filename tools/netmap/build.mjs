@@ -124,7 +124,7 @@ const build = async (id) => {
   }
 
   const json = {
-    id: src.id, title: src.title, lead: src.lead, zones: src.zones, sources: src.sources,
+    id: src.id, title: src.title, lead: src.lead, zones: src.zones, geo: src.geo, sources: src.sources,
     devices, links: src.links, steps: src.steps, headers: src.headers, icons,
   };
   fs.mkdirSync(OUT, { recursive: true });
