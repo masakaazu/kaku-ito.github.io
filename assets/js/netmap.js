@@ -47,6 +47,7 @@
   };
 
   const kOf = (lv) => Math.pow(R, lv - 1);
+  const ramp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
   const unit = (lv) => 1 / kOf(lv);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const el = (name, attrs = {}, parent) => {
@@ -263,8 +264,14 @@
   /* 場所をまたぐつながりは、海底ケーブル → 基幹回線 の順に通る */
   const geoPathPts = (fromPlace, toPlace) => {
     const g = state.data.geo;
-    const main = g.cables.find((c) => c.main) || g.cables[0];
-    let mid = [...main.pts, ...g.backbone.pts.slice(1)].map(([lon, lat]) => geoXY(lon, lat));
+    // routes に場所の組ごとの道があればそれを使う（from→to の向きに書いた経度・緯度の並び）
+    const r = (g.routes || []).find((x) => (x.from === fromPlace && x.to === toPlace) || (x.from === toPlace && x.to === fromPlace));
+    if (r) {
+      const pts = r.pts.map(([lon, lat]) => geoXY(lon, lat));
+      return r.from === fromPlace ? pts : pts.reverse();
+    }
+    const main = (g.cables || []).find((c) => c.main) || (g.cables || [])[0];
+    let mid = [...(main ? main.pts : []), ...(g.backbone ? g.backbone.pts.slice(1) : [])].map(([lon, lat]) => geoXY(lon, lat));
     // 地図の点の並びは沖縄→東京。逆向きなら裏返す（どちらの場所が先かは places の順で決める）
     const order = g.places.map((p) => p.id);
     if (order.indexOf(fromPlace) > order.indexOf(toPlace)) mid = mid.reverse();
@@ -290,16 +297,26 @@
       t.textContent = text;
       return t;
     };
-    geo.cables.forEach((c) => {
+    (geo.cables || []).forEach((c) => {
       line(c.pts, c.main ? "nm-cable is-main" : "nm-cable");
       // 主のケーブルは真ん中の右に、もう1本は九州側の端の左に名前を置く（線と文字が重ならないように）
       const m = c.main ? c.pts[Math.floor((c.pts.length - 1) / 2)] : c.pts[c.pts.length - 1];
       const p = geoXY(m[0], m[1]);
       label({ x: p.x, y: p.y }, c.l, "nm-geo-note", 11.5, c.main ? "start" : "end").dataset.off = c.main ? "10,4" : "-10,10";
     });
-    line(geo.backbone.pts, "nm-backbone");
-    const bm = geo.backbone.pts[1];
-    label(geoXY(bm[0], bm[1]), geo.backbone.l, "nm-geo-note", 11.5, "start").dataset.off = "10,14";
+    if (geo.backbone) {
+      line(geo.backbone.pts, "nm-backbone");
+      const bm = geo.backbone.pts[1];
+      label(geoXY(bm[0], bm[1]), geo.backbone.l, "nm-geo-note", 11.5, "start").dataset.off = "10,14";
+    }
+    // そのほかの線（kind: "backbone"・"cable"・"radio"）。名前は線の真ん中の点の右に置く
+    (geo.lines || []).forEach((ln) => {
+      line(ln.pts, ln.kind === "backbone" ? "nm-backbone" : ln.kind === "radio" ? "nm-radio" : "nm-cable is-main");
+      if (ln.l) {
+        const m = ln.pts[Math.floor((ln.pts.length - 1) / 2)];
+        label(geoXY(m[0], m[1]), ln.l, "nm-geo-note", 11.5, "start").dataset.off = "10,4";
+      }
+    });
     state.places.forEach((pl) => {
       el("circle", { cx: pl.pin.x, cy: pl.pin.y, r: 6, class: "nm-pin", "data-r": 6 }, g);
       // 名前は点の左（lab: "left"）か下（lab: "below"）に置く
@@ -462,6 +479,14 @@
     // 地図の文字と点は画面の上で同じ大きさ。引いているときは機器を隠し、場所の名前で見せる
     svgEl.classList.toggle("has-geo", state.places.length > 0);
     svgEl.classList.toggle("is-far", state.places.length > 0 && k < FAR_K);
+    // 日本全体の眺めと機器の眺めは、倍率に合わせて混ぜ合わせる（いきなり切り替えない）
+    const near = state.places.length ? ramp(k, FAR_K * 0.4, FAR_K) : 1;
+    svgEl.querySelectorAll(".nm-nodes, .nm-frames, .nm-rels").forEach((g) => {
+      g.style.opacity = near;
+      g.style.display = near > 0 ? "" : "none";
+    });
+    svgEl.querySelectorAll(".nm-zone-label").forEach((t) => { t.style.opacity = near; });
+    svgEl.querySelectorAll(".nm-place, .nm-place-sub, .nm-pin").forEach((t) => { t.style.opacity = 1 - near; t.style.display = near < 1 ? "" : "none"; });
     svgEl.querySelectorAll("text[data-gpx]").forEach((t) => {
       t.setAttribute("font-size", Number(t.dataset.gpx) / k);
       const [ox, oy] = (t.dataset.off || "0,0").split(",").map(Number);
@@ -478,10 +503,17 @@
     });
     state.nodes.forEach((n) => {
       const lv = n.lv;
-      const visible = lv <= level;
+      // 段の切り替えはなめらかに：その段の倍率の 6 割から少しずつ現れ、深く寄るほど少しずつ薄くなる
+      const appear = lv === 1 ? 1 : ramp(k / kOf(lv), 0.6, 1);
+      const depth = Math.max(0, Math.log(k / kOf(lv)) / Math.log(R));
+      const visible = appear > 0;
       n.el.style.display = visible ? "" : "none";
-      n.el.style.opacity = lv < level - 1 ? 0.45 : lv < level ? 0.7 : 1;
-      if (n.frameEl) n.frameEl.style.display = lv < level ? "" : "none";
+      n.el.style.opacity = appear * Math.max(0.45, 1 - 0.28 * depth);
+      if (n.frameEl) {
+        const fa = ramp(k / kOf(lv + 1), 0.6, 1);
+        n.frameEl.style.display = fa > 0 ? "" : "none";
+        n.frameEl.style.opacity = fa;
+      }
       if (visible && n.pillEl) {
         // 札（文字の下地）は、文字と同じく画面の上で同じ大きさにする
         const s = Math.max(k, kOf(lv));

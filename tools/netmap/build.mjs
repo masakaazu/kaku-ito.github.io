@@ -131,11 +131,13 @@ const build = async (id) => {
   fs.writeFileSync(path.join(OUT, `${id}.json`), JSON.stringify(json));
   console.log(`${id}: ${words}語（ヘッダー図 ${Object.keys(src.headers).length}）・手順 ${src.steps.length}`);
   if (missing.length) console.log(`  用語集に意味がなく、d もない語: ${missing.join("、")}`);
-  return { id: src.id, title: src.title, lead: src.lead };
+  return { id: src.id, title: src.title, lead: src.lead, order: src.order };
 };
 
 const only = process.argv[2];
 const all = fs.readdirSync(path.join(ROOT, "tools/netmap/scenarios")).filter((f) => f.endsWith(".mjs")).map((f) => f.replace(/\.mjs$/, ""));
 const list = [];
 for (const id of only ? [only] : all) list.push(await build(id));
-if (!only) fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify({ scenarios: list }, null, 1));
+// 一覧はシナリオの order の順（ないものは後ろ）
+list.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+if (!only) fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify({ scenarios: list.map(({ order, ...s }) => s) }, null, 1));

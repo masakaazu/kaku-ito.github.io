@@ -23,6 +23,7 @@ const RFC = (n, title) => ({ label: `RFC ${n}（${title}）`, href: `https://www
 
 export default {
   id: "web",
+  order: 1,
   title: "ブラウザで HTTPS の Web ページを開く",
   lead: "PC を LAN につないでから、https://www.example.jp/ のページが画面に出るまで。",
   /* 区間。place は日本地図の上のどこに置くか、line はその場所の中で何行目に並べるか */
