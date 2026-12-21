@@ -22,9 +22,9 @@ const jp = feature(topo, topo.objects.countries).features.find((f) => f.properti
 const W = 1000, H = 800;
 const proj = geoMercator().fitExtent([[20, 20], [W - 20, H - 20]], { type: "MultiPoint", coordinates: [[126.9, 24.9], [142.2, 37.6]] });
 const area = geoPath(proj);
-// 画面でほとんど見えない小さな島は落とす（面積 4 未満）
-const polys = jp.geometry.coordinates.filter((p) => area.area({ type: "Polygon", coordinates: p }) > 4);
-const d = geoPath(proj).digits(1)({ type: "MultiPolygon", coordinates: polys });
+// 画面でほとんど見えない小さな島は落とす（面積 0.02 未満）
+const polys = jp.geometry.coordinates.filter((p) => area.area({ type: "Polygon", coordinates: p }) > 0.02);
+const d = geoPath(proj).digits(2)({ type: "MultiPolygon", coordinates: polys });
 
 const out = {
   source: "Natural Earth 1:10m（パブリックドメイン）／world-atlas 2.0.2",

@@ -34,11 +34,11 @@ export default {
     { id: "inner", label: "データセンターの内部LAN", place: "tokyo", line: 1 },
   ],
   /* 段1の日本地図。場所は仮の例（クライアントは那覇、IX とデータセンターは東京・大手町あたり）。
-     dx・dy は、機器のまとまりを地図の点からどちらへずらして置くか（画面の大きさの目安で、地図の幅が 1000） */
+     機器のまとまりは点の真上に置く。lab は場所の名前を点の左（left）か下（below）に出すか */
   geo: {
     places: [
-      { id: "okinawa", label: "沖縄・那覇", sub: "自宅とプロバイダ", lon: 127.68, lat: 26.21, dx: 40, dy: -10, anchor: "left", lab: "below" },
-      { id: "tokyo", label: "東京・大手町", sub: "IX とデータセンター", lon: 139.77, lat: 35.69, dx: -20, dy: 70, anchor: "top", lab: "left" },
+      { id: "okinawa", label: "沖縄・那覇", sub: "自宅とプロバイダ", lon: 127.68, lat: 26.21, lab: "below" },
+      { id: "tokyo", label: "東京・大手町", sub: "IX とデータセンター", lon: 139.77, lat: 35.69, lab: "left" },
     ],
     // 沖縄と本土を結ぶ海底ケーブル（東ルートを主に描き、西ルートは点線で添える）
     cables: [

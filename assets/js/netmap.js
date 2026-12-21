@@ -172,7 +172,7 @@
   /* 区間（ゾーン）は左から右へ並べ、line が 1 の区間は次の段（下の行）に続ける。
      機器は区間の中で col（列）と row（0＝上の脇道、1＝本筋）に置く。
      日本地図があるシナリオは、場所（place）ごとにこのまとまりを作り、地図の上の点のそばに置く */
-  const GEO_M = 8; // 地図の1目盛り（幅 1000 の地図）を全体図の何単位にするか
+  const GEO_M = 60; // 地図の1目盛り（幅 1000 の地図）を全体図の何単位にするか。機器のまとまりが那覇や東京の街の大きさになる
   const ZPAD = 36, ZHEAD = 56, DGAP = 44, LGAP = 70;
 
   const layoutBlock = (zonesAll, ox, oy, outZones, outBreaks) => {
@@ -236,17 +236,19 @@
       const zones = d.zones.filter((z) => z.place === pl.id);
       const size = layoutBlock(zones, 0, 0, [], []); // 大きさだけ先に測る
       const pin = geoXY(pl.lon, pl.lat);
-      const bx = pl.anchor === "top" ? pin.x + pl.dx * GEO_M - size.w / 2 : pin.x + pl.dx * GEO_M;
-      const by = pl.anchor === "top" ? pin.y + pl.dy * GEO_M : pin.y + pl.dy * GEO_M - size.h / 2;
+      // まとまりは地図の点の真上に置く（dx・dy は地図の目盛りでのずれ）
+      const bx = pin.x + (pl.dx || 0) * GEO_M - size.w / 2;
+      const by = pin.y + (pl.dy || 0) * GEO_M - size.h / 2;
       layoutBlock(zones, bx, by, state.zones, state.lineBreaks);
       // 点からまとまりの縁へ引く線の端
-      const edge = pl.anchor === "top" ? { x: bx + size.w / 2, y: by } : { x: bx, y: by + size.h / 2 };
+      const edge = { x: pin.x, y: pin.y };
       state.places.push({ ...pl, pin, box: { x: bx, y: by, w: size.w, h: size.h }, edge });
       grow(pin.x, pin.y); grow(bx, by); grow(bx + size.w, by + size.h);
     });
     // 地図の文字（左の西ルート、下の那覇の名前）が切れないよう、左と下を広めにあける
-    const pad = { l: 1300, r: 300, t: 300, b: 700 };
-    state.world = { x: x0 - pad.l, y: y0 - pad.t, w: x1 - x0 + pad.l + pad.r, h: y1 - y0 + pad.t + pad.b };
+    const bw = x1 - x0, bh = y1 - y0;
+    const pad = { l: bw * 0.2, r: bw * 0.06, t: bh * 0.06, b: bh * 0.1 };
+    state.world = { x: x0 - pad.l, y: y0 - pad.t, w: bw + pad.l + pad.r, h: bh + pad.t + pad.b };
   };
 
   /* 機器と機器をつなぐ道（線と封筒が通る折れ線）。行が変わるときは行の間のすき間を通る */
@@ -258,23 +260,23 @@
     return [p, { x: p.x, y: my }, { x: q.x, y: my }, q];
   };
 
-  /* 場所をまたぐつながりは、地図の上の点 → 海底ケーブル → 基幹回線 → 点 の順に通る */
+  /* 場所をまたぐつながりは、海底ケーブル → 基幹回線 の順に通る */
   const geoPathPts = (fromPlace, toPlace) => {
     const g = state.data.geo;
-    const pa = state.places.find((p) => p.id === fromPlace), pb = state.places.find((p) => p.id === toPlace);
     const main = g.cables.find((c) => c.main) || g.cables[0];
     let mid = [...main.pts, ...g.backbone.pts.slice(1)].map(([lon, lat]) => geoXY(lon, lat));
     // 地図の点の並びは沖縄→東京。逆向きなら裏返す（どちらの場所が先かは places の順で決める）
     const order = g.places.map((p) => p.id);
     if (order.indexOf(fromPlace) > order.indexOf(toPlace)) mid = mid.reverse();
-    return [pa.edge, pa.pin, ...mid, pb.pin, pb.edge];
+    return mid;
   };
 
   const routeDev = (a, b) => {
     const p = anchor(a), q = anchor(b);
     if (!state.places.length || !a.place || a.place === b.place) return route(p, q);
     const g = geoPathPts(a.place, b.place);
-    return [p, { x: p.x, y: g[0].y }, ...g, { x: q.x, y: g[g.length - 1].y }, q].filter((pt, i, arr) => i === 0 || Math.hypot(pt.x - arr[i - 1].x, pt.y - arr[i - 1].y) > 0.5);
+    // 機器から海底ケーブルの陸揚げ地へまっすぐ行き、基幹回線の終わりから相手の機器へまっすぐ入る
+    return [p, ...g, q].filter((pt, i, arr) => i === 0 || Math.hypot(pt.x - arr[i - 1].x, pt.y - arr[i - 1].y) > 0.5);
   };
 
   /* ---------- 描く ---------- */
@@ -299,7 +301,6 @@
     const bm = geo.backbone.pts[1];
     label(geoXY(bm[0], bm[1]), geo.backbone.l, "nm-geo-note", 11.5, "start").dataset.off = "10,14";
     state.places.forEach((pl) => {
-      el("path", { d: `M${pl.pin.x} ${pl.pin.y}L${pl.edge.x} ${pl.edge.y}`, class: "nm-leader" }, g);
       el("circle", { cx: pl.pin.x, cy: pl.pin.y, r: 6, class: "nm-pin", "data-r": 6 }, g);
       // 名前は点の左（lab: "left"）か下（lab: "below"）に置く
       const below = pl.lab === "below";
@@ -459,6 +460,7 @@
       t.setAttribute("font-size", Number(t.dataset.px) / Math.max(k, lv === 1 ? Math.min(k * 1.6, 0.75) || 0.75 : kOf(lv)));
     });
     // 地図の文字と点は画面の上で同じ大きさ。引いているときは機器を隠し、場所の名前で見せる
+    svgEl.classList.toggle("has-geo", state.places.length > 0);
     svgEl.classList.toggle("is-far", state.places.length > 0 && k < FAR_K);
     svgEl.querySelectorAll("text[data-gpx]").forEach((t) => {
       t.setAttribute("font-size", Number(t.dataset.gpx) / k);
@@ -511,7 +513,7 @@
 
   const setupZoom = () => {
     zoom = d3.zoom()
-      .scaleExtent([0.04, kOf(LEVELS) * 3])
+      .scaleExtent([0.004, kOf(LEVELS) * 3])
       .on("zoom", (e) => onZoom(e.transform));
     svg.call(zoom).on("dblclick.zoom", null);
     svg.on("click", () => clearSel());
@@ -786,7 +788,7 @@
         // 端の機器が画面の縁に掛からないよう、通り道の大きさの2割と少しの余白をとる
         const pk = Math.min(w / ((Math.max(...px) - Math.min(...px)) * 1.2 + 200), h / ((Math.max(...py) - Math.min(...py)) * 1.25 + 200));
         if (pk < k) {
-          zoomTo(Math.max(pk, 0.1), (Math.min(...px) + Math.max(...px)) / 2, (Math.min(...py) + Math.max(...py)) / 2, 700);
+          zoomTo(Math.max(pk, 0.004), (Math.min(...px) + Math.max(...px)) / 2, (Math.min(...py) + Math.max(...py)) / 2, 700);
           setTimeout(() => runPacket(s.path), 720);
           return;
         }
