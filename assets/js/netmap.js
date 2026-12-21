@@ -248,7 +248,7 @@
     });
     // 地図の文字（左の西ルート、下の那覇の名前）が切れないよう、左と下を広めにあける
     const bw = x1 - x0, bh = y1 - y0;
-    const pad = { l: bw * 0.2, r: bw * 0.06, t: bh * 0.06, b: bh * 0.1 };
+    const pad = { l: bw * 0.2, r: bw * 0.06, t: bh * 0.06, b: bh * 0.18 };
     state.world = { x: x0 - pad.l, y: y0 - pad.t, w: bw + pad.l + pad.r, h: bh + pad.t + pad.b };
   };
 
