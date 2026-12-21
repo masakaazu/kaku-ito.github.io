@@ -1,0 +1,909 @@
+/*
+  ネットワーク全体図（common/netmap.html）の動き
+
+  ■ しくみ
+    ・語は木になっている（機器＝段1 → 役割・手順＝段2 → 層とヘッダー＝段3 → 細部＝段4 → ヘッダー図＝段5）。
+    ・子の語は、親の箱の中に 1/R の大きさで並べる。だから R 倍に寄るたびに次の段の語がちょうど読める大きさになる。
+    ・文字は、その段に入ったあとは画面の上で同じ大きさのまま（拡大しても字だけは大きくならない）。
+    ・いまの段より細かい語は隠し、粗い語は薄い見出しとして残す。
+  ■ データ
+    common/netmap/index.json（シナリオの一覧）と common/netmap/<id>.json。作り方は tools/netmap/build.mjs。
+  ■ 端末に覚えること
+    最後に見ていたシナリオ・IP の版・倍率・位置だけ（localStorage の netmap:view）。
+*/
+(() => {
+  const R = 2.6;                       // 1段ぶんの倍率
+  const LEVELS = 5;
+  const FAR_K = 0.3; // これより引くと、機器を隠して日本地図の眺めにする
+  const LEVEL_NAMES = ["", "日本地図と機器", "機器と手順", "層とヘッダー", "細部", "ヘッダー図"];
+  const PX = [0, 15, 13.5, 13, 12.5, 11.5]; // 段ごとの文字の大きさ（画面の px）
+  const STORE = "netmap:view";
+  const NS = "http://www.w3.org/2000/svg";
+
+  const root = document.querySelector(".netmap");
+  if (!root) return;
+  const svgEl = root.querySelector(".nm-svg");
+  const canvasBox = root.querySelector(".nm-canvas");
+  const panel = root.querySelector(".nm-panel");
+  const nowEl = root.querySelector(".nm-now");
+  const stepText = root.querySelector(".nm-steps-text");
+  const stepCount = root.querySelector(".nm-steps-count");
+  const autoBox = root.querySelector("#nm-auto");
+  const scenarioSel = root.querySelector("#nm-scenario");
+
+  const saved = (() => {
+    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; }
+  })();
+
+  const state = {
+    data: null,
+    ip: saved.ip === 6 ? 6 : 4,
+    level: 1,
+    k: 1,
+    sel: null,
+    step: -1,
+    byId: new Map(),
+    nodes: [],
+  };
+
+  const kOf = (lv) => Math.pow(R, lv - 1);
+  const ramp = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+  const unit = (lv) => 1 / kOf(lv);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const el = (name, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, name);
+    for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) e.setAttribute(k, v);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+
+  /* ---------- 文字の幅を測る ---------- */
+  const ctx = document.createElement("canvas").getContext("2d");
+  const fontSans = getComputedStyle(document.documentElement).getPropertyValue("--theme-font-sans") || "sans-serif";
+  const fontMono = getComputedStyle(document.documentElement).getPropertyValue("--theme-font-mono") || "monospace";
+  const textW = (text, px, mono, bold) => {
+    ctx.font = `${bold ? 600 : 400} ${px}px ${mono ? fontMono : fontSans}`;
+    return ctx.measureText(text).width;
+  };
+
+  const valueOf = (n) => n.v ?? (state.ip === 4 ? n.v4 : n.v6);
+  const shown = (n) => !n.ip || n.ip === state.ip;
+
+  /* ---------- 並べ方 ---------- */
+  const HDR_BIT = 13;   // ヘッダー図の1ビットの幅（段5に入ったときの画面の px）
+  const HDR_ROW = 30;
+
+  const headerRows = (hdr) => {
+    // フィールドを 32 ビットの行に流し込む。長さ 0（可変）は1行まるごと使う
+    const segs = [];
+    let row = 0, bit = 0;
+    hdr.fields.forEach((f, fi) => {
+      let len = f[1];
+      if (!len) {
+        if (bit) { row += 1; bit = 0; }
+        segs.push({ fi, row, bit: 0, len: 32, first: true, variable: true });
+        row += 1;
+        return;
+      }
+      let first = true;
+      while (len > 0) {
+        const take = Math.min(len, 32 - bit);
+        segs.push({ fi, row, bit, len: take, first });
+        first = false;
+        len -= take;
+        bit += take;
+        if (bit === 32) { row += 1; bit = 0; }
+      }
+    });
+    return { segs, rows: row + (bit ? 1 : 0) };
+  };
+
+  const measure = (n) => {
+    const lv = n.lv;
+    const u = unit(lv);
+    if (n.hdr) {
+      const hdr = state.data.headers[n.hdr];
+      n.hdrLayout = headerRows(hdr);
+      n.headW = 32 * HDR_BIT + 2;
+      n.headH = 0;
+      n.w = (32 * HDR_BIT + 16) * u;
+      n.h = (28 + n.hdrLayout.rows * HDR_ROW + 22) * u;
+      n.kids = [];
+      return;
+    }
+    const px = PX[lv];
+    const label = n.l;
+    const val = valueOf(n);
+    const lw = textW(label, px, false, true);
+    const vw = val ? textW(val, px - 1.5, true) : 0;
+    if (lv === 1) {
+      n.headW = Math.max(52, lw + 12, vw + 12);
+      n.headH = 52 + px * 1.35 + (val ? (px - 1.5) * 1.35 : 0);
+    } else {
+      n.headW = Math.max(lw, vw) + 26;
+      n.headH = px * 1.35 + (val ? (px - 1.5) * 1.35 : 0) + 10;
+    }
+    n.kids = (n.c || []).filter(shown);
+    n.kids.forEach(measure);
+    let w = n.headW * u;
+    let h = n.headH * u;
+    if (n.kids.length) {
+      const cu = unit(lv + 1);
+      const gap = 12 * cu;
+      const pad = 10 * cu;
+      const count = n.kids.length;
+      const ncol = count <= 2 ? count : Math.ceil(Math.sqrt(count * 1.4));
+      const colW = Array(ncol).fill(0);
+      const rowH = [];
+      n.kids.forEach((c, i) => {
+        const col = i % ncol, row = Math.floor(i / ncol);
+        colW[col] = Math.max(colW[col], c.w);
+        rowH[row] = Math.max(rowH[row] || 0, c.h);
+      });
+      const gridW = colW.reduce((a, b) => a + b, 0) + gap * (ncol - 1);
+      const gridH = rowH.reduce((a, b) => a + b, 0) + gap * (rowH.length - 1);
+      n.grid = { ncol, colW, rowH, gap, pad, gridW };
+      w = Math.max(w, gridW + pad * 2);
+      h = h + gap + gridH + pad;
+    }
+    n.w = w;
+    n.h = h;
+  };
+
+  const place = (n, x, y) => {
+    n.x = x;
+    n.y = y;
+    if (!n.kids || !n.kids.length) return;
+    const g = n.grid;
+    const startX = x + (n.w - g.gridW) / 2;
+    let yy = y + n.headH * unit(n.lv) + g.gap;
+    let ri = 0;
+    for (let i = 0; i < n.kids.length; i += g.ncol) {
+      let xx = startX;
+      for (let j = 0; j < g.ncol && i + j < n.kids.length; j += 1) {
+        const c = n.kids[i + j];
+        place(c, xx + (g.colW[j] - c.w) / 2, yy);
+        xx += g.colW[j] + g.gap;
+      }
+      yy += g.rowH[ri] + g.gap;
+      ri += 1;
+    }
+  };
+
+  /* 区間（ゾーン）は左から右へ並べ、line が 1 の区間は次の段（下の行）に続ける。
+     機器は区間の中で col（列）と row（0＝上の脇道、1＝本筋）に置く。
+     日本地図があるシナリオは、場所（place）ごとにこのまとまりを作り、地図の上の点のそばに置く */
+  const GEO_M = 60; // 地図の1目盛り（幅 1000 の地図）を全体図の何単位にするか。機器のまとまりが那覇や東京の街の大きさになる
+  const ZPAD = 36, ZHEAD = 56, DGAP = 44, LGAP = 70;
+
+  const layoutBlock = (zonesAll, ox, oy, outZones, outBreaks) => {
+    const d = state.data;
+    const lines = [...new Set(zonesAll.map((z) => z.line || 0))].sort();
+    let y = oy, maxW = 0;
+    lines.forEach((line, li) => {
+      const zones = zonesAll.filter((z) => (z.line || 0) === line);
+      const devsIn = d.devices.filter((v) => zones.some((z) => z.id === v.zone));
+      const rowH = [0, 1].map((r) => Math.max(0, ...devsIn.filter((v) => (v.row ?? 1) === r).map((v) => v.h)));
+      let x = ox;
+      const lineZones = [];
+      zones.forEach((z) => {
+        const devs = d.devices.filter((v) => v.zone === z.id);
+        const ncol = Math.max(...devs.map((v) => v.col)) + 1;
+        const colW = Array(ncol).fill(0);
+        devs.forEach((v) => { colW[v.col] = Math.max(colW[v.col], v.w); });
+        const labelW = textW(z.label, 18, false, true) + 40;
+        const inner = colW.reduce((a, b) => a + b, 0) + DGAP * (ncol - 1);
+        const width = Math.max(inner + ZPAD * 2, labelW);
+        const left = x + (width - inner) / 2;
+        devs.forEach((v) => {
+          const cx = left + colW.slice(0, v.col).reduce((a, b) => a + b, 0) + DGAP * v.col + colW[v.col] / 2;
+          const yTop = y + ZHEAD + ((v.row ?? 1) === 1 && rowH[0] ? rowH[0] + DGAP : 0);
+          place(v, cx - v.w / 2, yTop);
+          v.place = z.place;
+        });
+        lineZones.push({ ...z, x, y, w: width });
+        x += width;
+      });
+      const h = ZHEAD + (rowH[0] ? rowH[0] + DGAP : 0) + rowH[1] + ZPAD;
+      lineZones.forEach((z) => { z.h = h; outZones.push(z); });
+      maxW = Math.max(maxW, x - ox);
+      y += h;
+      if (li < lines.length - 1) { outBreaks.push(y + LGAP / 2); y += LGAP; }
+    });
+    return { w: maxW, h: y - oy };
+  };
+
+  const geoXY = (lon, lat) => {
+    const [x, y] = state.proj([lon, lat]);
+    return { x: x * GEO_M, y: y * GEO_M };
+  };
+
+  const layout = () => {
+    const d = state.data;
+    d.devices.forEach(measure);
+    state.zones = [];
+    state.lineBreaks = [];
+    state.places = [];
+    if (!d.geo || !state.japan) {
+      const size = layoutBlock(d.zones, 0, 0, state.zones, state.lineBreaks);
+      state.world = { x: 0, y: 0, w: size.w, h: size.h };
+      return;
+    }
+    const J = state.japan;
+    state.proj = d3.geoMercator().scale(J.scale).translate(J.translate);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const grow = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
+    d.geo.places.forEach((pl) => {
+      const zones = d.zones.filter((z) => z.place === pl.id);
+      const size = layoutBlock(zones, 0, 0, [], []); // 大きさだけ先に測る
+      const pin = geoXY(pl.lon, pl.lat);
+      // まとまりは地図の点の真上に置く（dx・dy は地図の目盛りでのずれ）
+      const bx = pin.x + (pl.dx || 0) * GEO_M - size.w / 2;
+      const by = pin.y + (pl.dy || 0) * GEO_M - size.h / 2;
+      layoutBlock(zones, bx, by, state.zones, state.lineBreaks);
+      // 点からまとまりの縁へ引く線の端
+      const edge = { x: pin.x, y: pin.y };
+      state.places.push({ ...pl, pin, box: { x: bx, y: by, w: size.w, h: size.h }, edge });
+      grow(pin.x, pin.y); grow(bx, by); grow(bx + size.w, by + size.h);
+    });
+    // 地図の文字（左の西ルート、下の那覇の名前）が切れないよう、左と下を広めにあける
+    const bw = x1 - x0, bh = y1 - y0;
+    const pad = { l: bw * 0.2, r: bw * 0.06, t: bh * 0.06, b: bh * 0.18 };
+    state.world = { x: x0 - pad.l, y: y0 - pad.t, w: bw + pad.l + pad.r, h: bh + pad.t + pad.b };
+  };
+
+  /* 機器と機器をつなぐ道（線と封筒が通る折れ線）。行が変わるときは行の間のすき間を通る */
+  const route = (p, q) => {
+    if (Math.abs(p.y - q.y) < 1) return [p, q];
+    const lo = Math.min(p.y, q.y), hi = Math.max(p.y, q.y);
+    const gapY = (state.lineBreaks || []).find((b) => b > lo && b < hi);
+    const my = gapY ?? (p.y + q.y) / 2;
+    return [p, { x: p.x, y: my }, { x: q.x, y: my }, q];
+  };
+
+  /* 場所をまたぐつながりは、海底ケーブル → 基幹回線 の順に通る */
+  const geoPathPts = (fromPlace, toPlace) => {
+    const g = state.data.geo;
+    // routes に場所の組ごとの道があればそれを使う（from→to の向きに書いた経度・緯度の並び）
+    const r = (g.routes || []).find((x) => (x.from === fromPlace && x.to === toPlace) || (x.from === toPlace && x.to === fromPlace));
+    if (r) {
+      const pts = r.pts.map(([lon, lat]) => geoXY(lon, lat));
+      return r.from === fromPlace ? pts : pts.reverse();
+    }
+    const main = (g.cables || []).find((c) => c.main) || (g.cables || [])[0];
+    let mid = [...(main ? main.pts : []), ...(g.backbone ? g.backbone.pts.slice(1) : [])].map(([lon, lat]) => geoXY(lon, lat));
+    // 地図の点の並びは沖縄→東京。逆向きなら裏返す（どちらの場所が先かは places の順で決める）
+    const order = g.places.map((p) => p.id);
+    if (order.indexOf(fromPlace) > order.indexOf(toPlace)) mid = mid.reverse();
+    return mid;
+  };
+
+  const routeDev = (a, b) => {
+    const p = anchor(a), q = anchor(b);
+    if (!state.places.length || !a.place || a.place === b.place) return route(p, q);
+    const g = geoPathPts(a.place, b.place);
+    // 機器から海底ケーブルの陸揚げ地へまっすぐ行き、基幹回線の終わりから相手の機器へまっすぐ入る
+    return [p, ...g, q].filter((pt, i, arr) => i === 0 || Math.hypot(pt.x - arr[i - 1].x, pt.y - arr[i - 1].y) > 0.5);
+  };
+
+  /* ---------- 描く ---------- */
+  // 日本地図・海底ケーブル・基幹回線・場所の点。文字と点は画面の上で同じ大きさ（refresh で合わせる）
+  const drawGeo = (g) => {
+    const J = state.japan, geo = state.data.geo;
+    el("path", { d: J.d, class: "nm-land", transform: `scale(${GEO_M})` }, g);
+    const line = (pts, cls) => el("path", { d: pts.map(([lon, lat], i) => { const p = geoXY(lon, lat); return `${i ? "L" : "M"}${p.x} ${p.y}`; }).join(""), class: cls }, g);
+    const label = (p, text, cls, px, anchorX = "start") => {
+      const t = el("text", { x: p.x, y: p.y, class: cls, "data-gpx": px, "text-anchor": anchorX }, g);
+      t.textContent = text;
+      return t;
+    };
+    (geo.cables || []).forEach((c) => {
+      line(c.pts, c.main ? "nm-cable is-main" : "nm-cable");
+      // 主のケーブルは真ん中の右に、もう1本は九州側の端の左に名前を置く（線と文字が重ならないように）
+      const m = c.main ? c.pts[Math.floor((c.pts.length - 1) / 2)] : c.pts[c.pts.length - 1];
+      const p = geoXY(m[0], m[1]);
+      label({ x: p.x, y: p.y }, c.l, "nm-geo-note", 11.5, c.main ? "start" : "end").dataset.off = c.main ? "10,4" : "-10,10";
+    });
+    if (geo.backbone) {
+      line(geo.backbone.pts, "nm-backbone");
+      const bm = geo.backbone.pts[1];
+      label(geoXY(bm[0], bm[1]), geo.backbone.l, "nm-geo-note", 11.5, "start").dataset.off = "10,14";
+    }
+    // そのほかの線（kind: "backbone"・"cable"・"radio"）。名前は線の真ん中の点の右に置く
+    (geo.lines || []).forEach((ln) => {
+      line(ln.pts, ln.kind === "backbone" ? "nm-backbone" : ln.kind === "radio" ? "nm-radio" : "nm-cable is-main");
+      if (ln.l) {
+        const m = ln.pts[Math.floor((ln.pts.length - 1) / 2)];
+        label(geoXY(m[0], m[1]), ln.l, "nm-geo-note", 11.5, "start").dataset.off = "10,4";
+      }
+    });
+    state.places.forEach((pl) => {
+      el("circle", { cx: pl.pin.x, cy: pl.pin.y, r: 6, class: "nm-pin", "data-r": 6 }, g);
+      // 名前は点の左（lab: "left"）か下（lab: "below"）に置く
+      const below = pl.lab === "below";
+      const t = label(pl.pin, pl.label, "nm-place", 15, below ? "middle" : "end");
+      t.dataset.off = below ? "0,26" : "-12,-4";
+      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, below ? "middle" : "end");
+      sub.dataset.off = below ? "0,44" : "-12,14";
+    });
+  };
+
+  let gWorld, gLinks, gRel, gPacket;
+  const icon = (name, parent, x, y, size, cls = "nm-icon") => {
+    const g = el("g", { class: cls, transform: `translate(${x} ${y}) scale(${size / 24})` }, parent);
+    el("use", { href: `#nm-ic-${name}`, width: 24, height: 24 }, g);
+    return g;
+  };
+
+  const anchor = (n) => (n.lv === 1 ? { x: n.x + n.w / 2, y: n.y + 26 } : { x: n.x + (n.headW * unit(n.lv)) / 2, y: n.y + (n.headH * unit(n.lv)) / 2 });
+
+  const draw = () => {
+    const d = state.data;
+    svgEl.innerHTML = "";
+    const defs = el("defs", {}, svgEl);
+    for (const [name, inner] of Object.entries(d.icons)) {
+      const sym = el("symbol", { id: `nm-ic-${name}`, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, defs);
+      sym.innerHTML = inner;
+    }
+    gWorld = el("g", { class: "nm-world" }, svgEl);
+    if (state.places.length) drawGeo(el("g", { class: "nm-geo" }, gWorld));
+    const gZones = el("g", {}, gWorld);
+    state.zones.forEach((z) => {
+      const g = el("g", { class: "nm-zone" }, gZones);
+      el("rect", { x: z.x, y: z.y, width: z.w, height: z.h }, g);
+      const t = el("text", { x: z.x + 18, y: z.y + 16, class: "nm-zone-label", "data-room": z.w - 30 }, g);
+      t.textContent = z.label;
+    });
+    gLinks = el("g", { class: "nm-links" }, gWorld);
+    const devs = new Map(d.devices.map((v) => [v.id, v]));
+    state.linkEls = d.links.map(([a, b]) => {
+      const pts = routeDev(devs.get(a), devs.get(b));
+      const path = pts.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join("");
+      const e = el("path", { d: path, class: "nm-link", "data-a": a, "data-b": b }, gLinks);
+      return { a, b, e };
+    });
+    const gFrames = el("g", { class: "nm-frames" }, gWorld);
+    const gNodes = el("g", { class: "nm-nodes" }, gWorld);
+    gRel = el("g", { class: "nm-rels" }, gWorld);
+    state.byId.clear();
+    state.nodes = [];
+    const visit = (n, parent) => {
+      n.parent = parent;
+      state.byId.set(n.id, n);
+      state.nodes.push(n);
+      drawNode(n, gFrames, gNodes);
+      (n.kids || []).forEach((c) => visit(c, n));
+    };
+    d.devices.forEach((v) => visit(v, null));
+    gPacket = el("g", { class: "nm-packet", visibility: "hidden" }, gWorld);
+    el("circle", { r: 15 }, gPacket);
+    icon("mail", gPacket, -9, -9, 18);
+  };
+
+  const drawNode = (n, gFrames, gNodes) => {
+    const lv = n.lv;
+    const u = unit(lv);
+    if (n.kids && n.kids.length && !n.hdr) {
+      n.frameEl = el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10 * u, class: "nm-frame", "data-lv": lv }, gFrames);
+    }
+    const g = el("g", { class: "nm-node", "data-id": n.id, "data-lv": lv }, gNodes);
+    n.el = g;
+    if (n.hdr) return drawHeader(n, g);
+    const head = el("g", { class: "nm-head", tabindex: 0, role: "button", "aria-label": n.full || n.l }, g);
+    n.headEl = head;
+    const val = valueOf(n);
+    if (lv === 1) {
+      const cx = n.x + n.w / 2;
+      n.bgEl = el("rect", { x: cx - 26, y: n.y, width: 52, height: 52, rx: 14, class: "nm-icon-bg" }, head);
+      icon(n.icon, head, cx - 17, n.y + 9, 34);
+      const t = el("text", { x: cx, y: n.y + 58, "text-anchor": "middle", class: "nm-lbl", "data-px": PX[1] }, head);
+      t.textContent = n.l;
+      if (val) {
+        const tv = el("tspan", { x: cx, dy: "1.35em", class: "nm-val" }, t);
+        tv.textContent = val;
+      }
+      n.textEl = t;
+    } else {
+      n.pillEl = el("rect", { x: n.x, y: n.y, rx: 6 * u, class: "nm-pill" }, head);
+      if (n.ly) n.dotEl = el("circle", { cx: n.x + 9 * u, cy: n.y + n.headH * u / 2, r: 4 * u, class: "nm-dot", "data-ly": n.ly }, head);
+      const t = el("text", { x: n.x + 18 * u, y: n.y + 5 * u, class: "nm-lbl", "data-px": PX[lv] }, head);
+      t.textContent = n.l;
+      if (val) {
+        const tv = el("tspan", { x: n.x + 18 * u, dy: "1.35em", class: "nm-val" }, t);
+        tv.textContent = val;
+      }
+      n.textEl = t;
+    }
+    head.addEventListener("click", (e) => { e.stopPropagation(); select(n.id); });
+    head.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n.id); } });
+  };
+
+  const drawHeader = (n, g) => {
+    const hdr = state.data.headers[n.hdr];
+    const u = unit(5);
+    const x0 = n.x + 8 * u, y0 = n.y;
+    const title = el("text", { x: x0, y: y0, class: "nm-hdr-title", "data-px": 13 }, g);
+    title.textContent = hdr.title;
+    // ビットの目盛り
+    [0, 8, 16, 24, 31].forEach((b) => {
+      const t = el("text", { x: x0 + (b + 0.5) * HDR_BIT * u, y: y0 + 18 * u, class: "nm-hdr-bits", "text-anchor": "middle", "data-px": 9.5 }, g);
+      t.textContent = b;
+    });
+    const top = y0 + 30 * u;
+    n.cells = [];
+    n.hdrLayout.segs.forEach((s) => {
+      const f = hdr.fields[s.fi];
+      const x = x0 + s.bit * HDR_BIT * u, y = top + s.row * HDR_ROW * u;
+      const w = s.len * HDR_BIT * u, h = HDR_ROW * u;
+      const r = el("rect", { x, y, width: w, height: h, class: `nm-hdr-cell${s.variable ? " is-var" : ""}`, "data-fi": s.fi, tabindex: 0, role: "button", "aria-label": f[0] }, g);
+      r.addEventListener("click", (e) => { e.stopPropagation(); selectField(n, s.fi); });
+      r.addEventListener("keydown", (e) => { if (e.key === "Enter") selectField(n, s.fi); });
+      n.cells.push(r);
+      if (s.first || s.len >= 12) {
+        const name = s.first ? f[0] : `${f[0]}（続き）`;
+        const label = s.first && f[1] ? `${name}` : name;
+        const t = el("text", { x: x + w / 2, y: y + 8 * u, class: "nm-hdr-label", "data-px": s.len >= 6 ? 10.5 : 9 }, g);
+        t.textContent = label;
+        if (s.first && s.len >= 6) {
+          const tb = el("tspan", { x: x + w / 2, dy: "1.3em", class: "nm-hdr-bits" }, t);
+          tb.textContent = f[1] ? `${f[1]}ビット` : "可変";
+        }
+      }
+    });
+  };
+
+  /* ---------- 倍率に合わせる ---------- */
+  const levelOf = (k) => Math.max(1, Math.min(LEVELS, 1 + Math.floor(Math.log(k * 1.0001) / Math.log(R))));
+
+  let raf = 0;
+  const onZoom = (t) => {
+    if (!gWorld) return;
+    gWorld.setAttribute("transform", t.toString());
+    state.k = t.k;
+    state.t = t;
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); });
+  };
+
+  const refresh = () => {
+    const k = state.k;
+    const level = levelOf(k);
+    const changed = level !== state.level;
+    state.level = level;
+    svgEl.dataset.level = level;
+    // 文字は「その段に入った倍率」より大きくは描かない（画面の上で同じ大きさ）
+    svgEl.querySelectorAll("text[data-px]").forEach((t) => {
+      const lv = Number(t.closest("[data-lv]")?.dataset.lv || 1);
+      // 段1の名前は、引いた全体の眺めでも読めるよう少し大きめに保つ
+      t.setAttribute("font-size", Number(t.dataset.px) / Math.max(k, lv === 1 ? Math.min(k * 1.6, 0.75) || 0.75 : kOf(lv)));
+    });
+    // 地図の文字と点は画面の上で同じ大きさ。引いているときは機器を隠し、場所の名前で見せる
+    svgEl.classList.toggle("has-geo", state.places.length > 0);
+    svgEl.classList.toggle("is-far", state.places.length > 0 && k < FAR_K);
+    // 日本全体の眺めと機器の眺めは、倍率に合わせて混ぜ合わせる（いきなり切り替えない）
+    const near = state.places.length ? ramp(k, FAR_K * 0.4, FAR_K) : 1;
+    svgEl.querySelectorAll(".nm-nodes, .nm-frames, .nm-rels").forEach((g) => {
+      g.style.opacity = near;
+      g.style.display = near > 0 ? "" : "none";
+    });
+    svgEl.querySelectorAll(".nm-zone-label").forEach((t) => { t.style.opacity = near; });
+    svgEl.querySelectorAll(".nm-place, .nm-place-sub, .nm-pin").forEach((t) => { t.style.opacity = 1 - near; t.style.display = near < 1 ? "" : "none"; });
+    svgEl.querySelectorAll("text[data-gpx]").forEach((t) => {
+      t.setAttribute("font-size", Number(t.dataset.gpx) / k);
+      const [ox, oy] = (t.dataset.off || "0,0").split(",").map(Number);
+      t.setAttribute("transform", `translate(${ox / k} ${oy / k})`);
+    });
+    svgEl.querySelectorAll("circle[data-r]").forEach((c) => c.setAttribute("r", Number(c.dataset.r) / k));
+    // 区間の名前は画面上で一定の大きさ。ただし帯の幅からはみ出すときは縮める
+    svgEl.querySelectorAll(".nm-zone-label").forEach((t) => {
+      const want = 18 / Math.min(Math.max(k, 0.35), 1.6);
+      t.setAttribute("font-size", want);
+      const room = Number(t.dataset.room) || Infinity;
+      const len = t.getComputedTextLength();
+      if (len > room) t.setAttribute("font-size", want * room / len);
+    });
+    state.nodes.forEach((n) => {
+      const lv = n.lv;
+      // 段の切り替えはなめらかに：その段の倍率の 6 割から少しずつ現れ、深く寄るほど少しずつ薄くなる
+      const appear = lv === 1 ? 1 : ramp(k / kOf(lv), 0.6, 1);
+      const depth = Math.max(0, Math.log(k / kOf(lv)) / Math.log(R));
+      const visible = appear > 0;
+      n.el.style.display = visible ? "" : "none";
+      n.el.style.opacity = appear * Math.max(0.45, 1 - 0.28 * depth);
+      if (n.frameEl) {
+        const fa = ramp(k / kOf(lv + 1), 0.6, 1);
+        n.frameEl.style.display = fa > 0 ? "" : "none";
+        n.frameEl.style.opacity = fa;
+      }
+      if (visible && n.pillEl) {
+        // 札（文字の下地）は、文字と同じく画面の上で同じ大きさにする
+        const s = Math.max(k, kOf(lv));
+        n.pillEl.setAttribute("width", n.headW / s);
+        n.pillEl.setAttribute("height", n.headH / s);
+        n.pillEl.setAttribute("rx", 6 / s);
+        if (n.dotEl) {
+          n.dotEl.setAttribute("cx", n.x + 9 / s);
+          n.dotEl.setAttribute("cy", n.y + n.headH / s / 2);
+          n.dotEl.setAttribute("r", 4 / s);
+        }
+        n.textEl.setAttribute("x", n.x + 18 / s);
+        n.textEl.setAttribute("y", n.y + 5 / s);
+        n.textEl.querySelectorAll("tspan").forEach((ts) => ts.setAttribute("x", n.x + 18 / s));
+      }
+    });
+    gPacket.setAttribute("data-k", k);
+    if (packetPos) placePacket(packetPos);
+    root.querySelectorAll("[data-level]").forEach((b) => b.setAttribute("aria-current", Number(b.dataset.level) === level ? "true" : "false"));
+    nowEl.textContent = `段${level}／${LEVELS}　${LEVEL_NAMES[level]}`;
+    if (changed) drawRel();
+    save();
+  };
+
+  /* ---------- 拡大縮小 ---------- */
+  let zoom;
+  const svg = d3.select(svgEl);
+  const viewSize = () => ({ w: canvasBox.clientWidth, h: canvasBox.clientHeight });
+
+  const setupZoom = () => {
+    zoom = d3.zoom()
+      .scaleExtent([0.004, kOf(LEVELS) * 3])
+      .on("zoom", (e) => onZoom(e.transform));
+    svg.call(zoom).on("dblclick.zoom", null);
+    svg.on("click", () => clearSel());
+  };
+
+  const fitTransform = () => {
+    const { w, h } = viewSize();
+    const { x: X, y: Y, w: W, h: H } = state.world;
+    const k = Math.min(w / W, h / H) * 0.96;
+    return d3.zoomIdentity.translate((w - W * k) / 2 - X * k, (h - H * k) / 2 - Y * k).scale(k);
+  };
+
+  const zoomTo = (k, cx, cy, ms = 600) => {
+    const { w, h } = viewSize();
+    const t = d3.zoomIdentity.translate(w / 2 - cx * k, h / 2 - cy * k).scale(k);
+    svg.transition().duration(ms).call(zoom.transform, t);
+  };
+
+  const center = () => {
+    const { w, h } = viewSize();
+    const t = state.t || d3.zoomIdentity;
+    return { x: (w / 2 - t.x) / t.k, y: (h / 2 - t.y) / t.k };
+  };
+
+  const zoomToNode = (n, lv) => {
+    const target = Math.max(lv || n.lv, n.lv);
+    const p = anchor(n);
+    const { w, h } = viewSize();
+    // その語の段が読める倍率にし、箱ごと入るならもう少し寄る
+    let k = kOf(target) * 1.25;
+    const box = n.parent && target === n.lv ? n.parent : n;
+    const fitK = Math.min(w / box.w, h / box.h) * 0.85;
+    if (fitK > k && fitK < kOf(target + 1) * 0.95) k = fitK;
+    zoomTo(Math.min(k, kOf(LEVELS) * 2.5), p.x, p.y + (h * 0.1) / k);
+  };
+
+  root.querySelectorAll("[data-level]").forEach((b) => b.addEventListener("click", () => {
+    // 選んだ語があればそこへ、なければ画面の真ん中にいちばん近いその段の語へ寄る
+    const lv = Number(b.dataset.level);
+    if (lv === 1 && state.places.length) { svg.transition().duration(600).call(zoom.transform, fitTransform()); return; }
+    const c = center();
+    let n = state.sel && state.byId.get(state.sel);
+    if (n && lv === LEVELS) n = n.hdr ? n : (n.kids || []).find((m) => m.hdr);
+    if (!n || n.lv > lv) {
+      let best = Infinity;
+      state.nodes.filter((m) => (lv === LEVELS ? m.hdr : m.lv === lv)).forEach((m) => {
+        const p = anchor(m);
+        const dd = (p.x - c.x) ** 2 + (p.y - c.y) ** 2;
+        if (dd < best) { best = dd; n = m; }
+      });
+    }
+    const p = !n ? c : n.hdr ? { x: n.x + n.w / 2, y: n.y + n.h / 2 } : anchor(n);
+    let k = kOf(lv) * 1.3;
+    if (n && n.hdr) { const { w, h } = viewSize(); k = Math.max(kOf(lv) * 1.05, Math.min((w - 120) / n.w, h / n.h) * 0.9); }
+    zoomTo(k, p.x, p.y);
+  }));
+  root.querySelector('[data-zoom="in"]').addEventListener("click", () => svg.transition().duration(300).call(zoom.scaleBy, 1.6));
+  root.querySelector('[data-zoom="out"]').addEventListener("click", () => svg.transition().duration(300).call(zoom.scaleBy, 1 / 1.6));
+  root.querySelector('[data-zoom="fit"]').addEventListener("click", () => svg.transition().duration(500).call(zoom.transform, fitTransform()));
+
+  /* ---------- 選ぶ・用語パネル ---------- */
+  const isPhone = () => matchMedia("(max-width: 820px)").matches;
+
+  const clearMarks = (cls) => svgEl.querySelectorAll(`.${cls}`).forEach((e) => e.classList.remove(cls));
+
+  const clearSel = () => {
+    state.sel = null;
+    clearMarks("is-sel");
+    clearMarks("is-rel");
+    if (gRel) gRel.innerHTML = "";
+  };
+
+  const drawRel = () => {
+    gRel.innerHTML = "";
+    const n = state.sel && state.byId.get(state.sel);
+    if (!n || n.hdr) return;
+    const p = anchor(n);
+    (n.rel || []).map((id) => state.byId.get(id)).filter(Boolean).forEach((m) => {
+      if (m.lv > state.level) return;
+      const q = anchor(m);
+      const mx = (p.x + q.x) / 2, my = Math.min(p.y, q.y) - Math.abs(p.x - q.x) * 0.15;
+      el("path", { d: `M${p.x} ${p.y}Q${mx} ${my} ${q.x} ${q.y}`, class: "nm-rel-line" }, gRel);
+    });
+  };
+
+  const lyName = { L2: "L2 データリンク層", L3: "L3 ネットワーク層", L4: "L4 トランスポート層", TLS: "TLS（L4 と L7 の間）", L7: "L7 アプリケーション層" };
+
+  const chip = (m) => `<button type="button" data-go="${esc(m.id)}">${esc(m.l)}</button>`;
+
+  const openPanel = () => {
+    if (isPhone()) {
+      panel.classList.add("is-open");
+      panel.focus({ preventScroll: true });
+    } else {
+      panel.scrollTop = 0;
+    }
+  };
+
+  const select = (id, opts = {}) => {
+    const n = state.byId.get(id);
+    if (!n) return;
+    clearSel();
+    state.sel = id;
+    n.el.classList.add("is-sel");
+    (n.rel || []).forEach((r) => state.byId.get(r)?.el.classList.add("is-rel"));
+    drawRel();
+    renderPanel(n);
+    if (opts.zoom) zoomToNode(n);
+    openPanel();
+  };
+
+  const renderPanel = (n) => {
+    const info = n.info;
+    const val = valueOf(n);
+    const rel = (n.rel || []).map((r) => state.byId.get(r)).filter(Boolean);
+    const kids = (n.kids || []).filter((c) => !c.hdr);
+    const hdrKid = (n.kids || []).find((c) => c.hdr);
+    const path = [];
+    for (let p = n.parent; p; p = p.parent) path.unshift(p);
+    const meaning = info ? info.meaning : n.own ? n.own.d : "";
+    const sources = [];
+    if (info) sources.push(`<a href="${esc(info.href)}">${esc(info.from)}「${esc(info.name)}」</a>`);
+    if (!info && n.own) n.own.s.forEach((s) => sources.push(`<a href="${esc(s.href)}" target="_blank" rel="noopener">${esc(s.label)}</a>`));
+    panel.innerHTML = `
+      <button type="button" class="nm-close" data-close>閉じる</button>
+      ${path.length ? `<p class="nm-kana">${path.map((p) => `<a href="#" data-go="${esc(p.id)}">${esc(p.l)}</a>`).join(" › ")}</p>` : ""}
+      <h2>${esc(n.full || n.l)}</h2>
+      ${info && (info.kana || info.en) ? `<p class="nm-kana">${esc([info.kana, info.en].filter(Boolean).join(" / "))}</p>` : ""}
+      ${n.ly ? `<p class="nm-meta"><i style="background: var(--nm-${n.ly})"></i>${esc(lyName[n.ly])}・段${n.lv}</p>` : `<p class="nm-meta">段${n.lv}</p>`}
+      ${n.marks ? `<div class="nm-marks" aria-label="この語が載っている用語集">${n.marks.map((m) => `<a class="nm-mark" href="${esc(m.href)}" title="${esc(m.field)}">${esc(m.label)}</a>`).join("")}</div>` : ""}
+      ${n.r ? `<h3>この通信では</h3><p class="nm-role">${esc(n.r)}</p>` : ""}
+      ${val ? `<h3>例の値（IPv${state.ip}）</h3><p class="nm-value">${esc(val)}</p>` : ""}
+      ${meaning ? `<h3>意味</h3><p>${esc(meaning)}</p>` : ""}
+      ${info && info.point ? `<h3>ポイント</h3><p>${esc(info.point)}</p>` : ""}
+      ${rel.length ? `<h3>関係する語</h3><div class="nm-chips">${rel.map(chip).join("")}</div>` : ""}
+      ${kids.length ? `<h3>もっと細かい語（段${n.lv + 1}）</h3><div class="nm-chips">${kids.map(chip).join("")}</div>` : ""}
+      ${hdrKid ? `<h3>ヘッダー図（段5）</h3><div class="nm-chips"><button type="button" data-go="${esc(hdrKid.id)}">${esc(state.data.headers[hdrKid.hdr].title)}を見る</button></div>` : ""}
+      ${sources.length ? `<h3>出典</h3><p class="nm-src">${sources.join("<br>")}</p>` : ""}
+    `;
+  };
+
+  const selectField = (n, fi) => {
+    const hdr = state.data.headers[n.hdr];
+    const f = hdr.fields[fi];
+    clearSel();
+    n.cells.forEach((c) => c.classList.toggle("is-sel", Number(c.dataset.fi) === fi));
+    const parent = n.parent;
+    panel.innerHTML = `
+      <button type="button" class="nm-close" data-close>閉じる</button>
+      <p class="nm-kana"><a href="#" data-go="${esc(parent.id)}">${esc(parent.l)}</a> › ${esc(hdr.title)}</p>
+      <h2>${esc(f[0])}</h2>
+      <p class="nm-meta">${f[1] ? `${f[1]}ビット` : "長さは決まっていない"}・段5</p>
+      <h3>この欄に入るもの</h3><p class="nm-role">${esc(f[2])}</p>
+      <h3>同じヘッダーの欄</h3>
+      <div class="nm-chips">${hdr.fields.map((g, i) => `<button type="button" data-field="${i}">${esc(g[0])}</button>`).join("")}</div>
+      <h3>出典</h3><p class="nm-src">${hdr.src.map((s) => `<a href="${esc(s.href)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join("<br>")}</p>
+    `;
+    panel.dataset.hdr = n.id;
+    openPanel();
+  };
+
+  panel.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) {
+      e.preventDefault();
+      const n = state.byId.get(go.dataset.go);
+      if (!n) return;
+      if (n.hdr) {
+        selectField(n, 0);
+        if (!isPhone()) zoomToNode(n, 5);
+        else { panel.classList.remove("is-open"); zoomToNode(n, 5); }
+        return;
+      }
+      select(n.id, { zoom: !isPhone() });
+      return;
+    }
+    const field = e.target.closest("[data-field]");
+    if (field) {
+      const n = state.byId.get(panel.dataset.hdr);
+      if (n) selectField(n, Number(field.dataset.field));
+      return;
+    }
+    if (e.target.closest("[data-close]")) {
+      panel.classList.remove("is-open");
+      const n = state.sel && state.byId.get(state.sel);
+      if (n && isPhone()) zoomToNode(n);
+    }
+  });
+
+  /* ---------- 手順の再生 ---------- */
+  const steps = () => state.data.steps.filter((s) => !s.ip || s.ip === state.ip);
+  let packetPos = null;
+  let packetAnim = 0;
+
+  const placePacket = (p) => {
+    packetPos = p;
+    const s = 1 / state.k;
+    gPacket.setAttribute("transform", `translate(${p.x} ${p.y}) scale(${s})`);
+  };
+
+  const runPacket = (path) => {
+    cancelAnimationFrame(packetAnim);
+    const devs = path.map((id) => state.byId.get(id)).filter(Boolean);
+    if (devs.length < 2) {
+      gPacket.setAttribute("visibility", devs.length ? "visible" : "hidden");
+      if (devs.length) placePacket(anchor(devs[0]));
+      return;
+    }
+    // 機器の間は、線と同じ折れ線で動く
+    const pts = [anchor(devs[0])];
+    for (let i = 1; i < devs.length; i += 1) pts.push(...routeDev(devs[i - 1], devs[i]).slice(1));
+    const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
+    const total = lens.reduce((a, b) => a + b, 0) || 1;
+    const ms = Math.min(4200, 700 + (devs.length - 1) * 420);
+    const t0 = performance.now();
+    gPacket.setAttribute("visibility", "visible");
+    const tick = (now) => {
+      const f = Math.min(1, (now - t0) / ms);
+      const e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+      let dist = e * total, i = 0;
+      while (i < lens.length - 1 && dist > lens[i]) { dist -= lens[i]; i += 1; }
+      const a = pts[i], b = pts[i + 1], r = lens[i] ? dist / lens[i] : 1;
+      placePacket({ x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r });
+      if (f < 1) packetAnim = requestAnimationFrame(tick);
+    };
+    packetAnim = requestAnimationFrame(tick);
+  };
+
+  const showStep = (i) => {
+    const list = steps();
+    state.step = Math.max(-1, Math.min(list.length - 1, i));
+    clearMarks("is-on");
+    state.linkEls.forEach((l) => l.e.classList.remove("is-path"));
+    root.querySelector('[data-step="prev"]').disabled = state.step <= 0;
+    root.querySelector('[data-step="next"]').disabled = state.step >= list.length - 1;
+    if (state.step < 0) {
+      stepCount.textContent = `0／${list.length}`;
+      stepText.textContent = "「次へ」で、通信の手順を1つずつ進めます。";
+      gPacket.setAttribute("visibility", "hidden");
+      packetPos = null;
+      return;
+    }
+    const s = list[state.step];
+    stepCount.textContent = `${state.step + 1}／${list.length}`;
+    stepText.textContent = s.t;
+    const on = s.on.map((id) => state.byId.get(id)).filter(Boolean);
+    on.forEach((n) => n.el.classList.add("is-on"));
+    s.path.forEach((id) => state.byId.get(id)?.el.classList.add("is-on"));
+    for (let j = 1; j < s.path.length; j += 1) {
+      const a = s.path[j - 1], b = s.path[j];
+      state.linkEls.forEach((l) => { if ((l.a === a && l.b === b) || (l.a === b && l.b === a)) l.e.classList.add("is-path"); });
+    }
+    if (autoBox.checked && on.length) {
+      // 光る語がいちばん多い段まで寄り、光る語のまとまりの真ん中を見る
+      const count = {};
+      on.forEach((n) => { count[n.lv] = (count[n.lv] || 0) + 1; });
+      const lv = Number(Object.entries(count).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]);
+      const pick = on.filter((n) => n.lv === lv);
+      const xs = pick.map((n) => anchor(n).x), ys = pick.map((n) => anchor(n).y);
+      let cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const { w, h } = viewSize();
+      const spanX = Math.max(...xs) - Math.min(...xs), spanY = Math.max(...ys) - Math.min(...ys);
+      let k = kOf(lv) * 1.2;
+      const fit = Math.min(w / (spanX + 1e-6), h / (spanY + 1e-6)) * 0.7;
+      if (fit < k) k = Math.max(fit, kOf(lv) * 1.02);
+      // その段の倍率で全部が入らないときは、最初に光る語を真ん中にする（間の何もない所を見せない）
+      if (fit < kOf(lv) * 1.02) { cx = xs[0]; cy = ys[0]; }
+      if (s.path.length > 2 && lv <= 2) {
+        // 機器をまたいで動く手順は、通り道が見える倍率まで引く
+        const ps = s.path.map((id) => anchor(state.byId.get(id)));
+        const px = ps.map((p) => p.x), py = ps.map((p) => p.y);
+        // 端の機器が画面の縁に掛からないよう、通り道の大きさの2割と少しの余白をとる
+        const pk = Math.min(w / ((Math.max(...px) - Math.min(...px)) * 1.2 + 200), h / ((Math.max(...py) - Math.min(...py)) * 1.25 + 200));
+        if (pk < k) {
+          zoomTo(Math.max(pk, 0.004), (Math.min(...px) + Math.max(...px)) / 2, (Math.min(...py) + Math.max(...py)) / 2, 700);
+          setTimeout(() => runPacket(s.path), 720);
+          return;
+        }
+      }
+      zoomTo(k, cx, cy, 700);
+      setTimeout(() => runPacket(s.path), 720);
+    } else {
+      runPacket(s.path);
+    }
+  };
+
+  root.querySelector('[data-step="next"]').addEventListener("click", () => showStep(state.step + 1));
+  root.querySelector('[data-step="prev"]').addEventListener("click", () => showStep(state.step - 1));
+
+  /* ---------- 覚えておく ---------- */
+  let saveTimer = 0;
+  const save = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const t = state.t;
+      if (!t || !state.data) return;
+      try {
+        localStorage.setItem(STORE, JSON.stringify({ s: state.data.id, ip: state.ip, x: t.x, y: t.y, k: t.k, vw: canvasBox.clientWidth }));
+      } catch { /* 保存できなくても動きは変わらない */ }
+    }, 400);
+  };
+
+  /* ---------- 読み込み ---------- */
+  const build = (keepView) => {
+    const t = state.t;
+    layout();
+    draw();
+    if (keepView && t) svg.call(zoom.transform, t);
+    else svg.call(zoom.transform, fitTransform());
+    refresh();
+    showStep(-1);
+  };
+
+  const loadScenario = async (id, restore) => {
+    const res = await fetch(`netmap/${id}.json`);
+    state.data = await res.json();
+    if (state.data.geo && !state.japan) state.japan = await (await fetch("netmap/japan.json")).json();
+    root.querySelector("[data-lead]").textContent = state.data.lead;
+    document.title = `ネットワーク全体図｜${state.data.title}`;
+    clearSel();
+    layout();
+    draw();
+    if (restore && saved.s === id && saved.k && Math.abs((saved.vw || 0) - canvasBox.clientWidth) < 200) {
+      svg.call(zoom.transform, d3.zoomIdentity.translate(saved.x, saved.y).scale(saved.k));
+    } else {
+      svg.call(zoom.transform, fitTransform());
+    }
+    refresh();
+    showStep(-1);
+  };
+
+  root.querySelectorAll("[data-ip]").forEach((b) => b.addEventListener("click", () => {
+    const ip = Number(b.dataset.ip);
+    if (ip === state.ip) return;
+    state.ip = ip;
+    root.querySelectorAll("[data-ip]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.ip) === ip)));
+    clearSel();
+    build(true);
+  }));
+
+  scenarioSel.addEventListener("change", () => loadScenario(scenarioSel.value, false));
+
+  window.addEventListener("resize", () => { if (state.data) refresh(); });
+
+  const start = async () => {
+    setupZoom();
+    root.querySelectorAll("[data-ip]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.ip) === state.ip)));
+    try {
+      const index = await (await fetch("netmap/index.json")).json();
+      scenarioSel.innerHTML = index.scenarios.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join("");
+      const first = index.scenarios.some((s) => s.id === saved.s) ? saved.s : index.scenarios[0].id;
+      scenarioSel.value = first;
+      await loadScenario(first, true);
+    } catch (error) {
+      console.error("[netmap]", error);
+      panel.innerHTML = `<p>全体図のデータを読み込めませんでした。通信の状態を確かめて、もう一度開いてください。</p>`;
+    }
+  };
+
+  start();
+})();
