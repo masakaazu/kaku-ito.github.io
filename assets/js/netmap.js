@@ -903,6 +903,60 @@
 
   /* 封筒の吹き出し：今の手順の最初の一文を、封筒の少し上に出す（画面の外にはみ出さないよう寄せる） */
   const bubble = root.querySelector(".nm-bubble");
+  /* 手順の文の中で、この手順で光る語（s.on）に当たる所を押せる語にする。見出しの「（…）」の外と中、空白の有無の違いは同じと見る。
+     文の中に見つからない語は、文の下に札として並べる */
+  const linkTerms = (s) => {
+    const text = s.t || "";
+    // 空白を除いた文と、元の位置との対応
+    const idx = [], flat = [];
+    [...text].forEach((c, i) => { if (!/\s/.test(c)) { flat.push(c); idx.push(i); } });
+    const F = flat.join("").toLowerCase();
+    const chars = [...text];
+    const taken = new Array(chars.length).fill(false);
+    const hits = [], miss = [];
+    const terms = s.on.map((id) => state.byId.get(id)).filter((n) => n && n.l);
+    const cands = (l) => {
+      const out = new Set([l]);
+      const m = l.match(/^(.+?)[（(](.+?)[)）]$/);
+      if (m) { out.add(m[1]); out.add(m[2]); }
+      return [...out].map((x) => x.replace(/\s/g, "").toLowerCase()).filter((x) => [...x].length >= 2).sort((a, b) => b.length - a.length);
+    };
+    terms.forEach((n) => {
+      let done = false;
+      for (const c of cands(n.l)) {
+        let from = 0;
+        while (!done) {
+          const at = F.indexOf(c, from);
+          if (at < 0) break;
+          const a = idx[at], b = idx[at + [...c].length - 1];
+          let free = true;
+          for (let k = a; k <= b; k++) if (taken[k]) { free = false; break; }
+          if (free) { for (let k = a; k <= b; k++) taken[k] = true; hits.push({ a, b, id: n.id }); done = true; }
+          from = at + 1;
+        }
+        if (done) break;
+      }
+      if (!done) miss.push(n);
+    });
+    hits.sort((x, y) => x.a - y.a);
+    let h = "", p = 0;
+    hits.forEach(({ a, b, id }) => {
+      h += esc(chars.slice(p, a).join(""));
+      h += `<button type="button" class="nm-bub-term" data-term="${esc(id)}">${esc(chars.slice(a, b + 1).join(""))}</button>`;
+      p = b + 1;
+    });
+    h += esc(chars.slice(p).join(""));
+    const ms = stepText.querySelector(".nm-ms");
+    if (ms) h += ` ${ms.outerHTML}`;
+    if (miss.length) h += `<span class="nm-bub-terms">${miss.map((n) => `<button type="button" class="nm-bub-term is-chip" data-term="${esc(n.id)}">${esc(n.l)}</button>`).join("")}</span>`;
+    return h;
+  };
+  if (bubble) bubble.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-term]");
+    if (!b) return;
+    stopPlay();
+    select(b.dataset.term);
+  });
   // 手順の文は下の欄に出さず、全部この吹き出しに出す（下の欄は手順を始める前の案内だけ）
   const setBubble = (s) => {
     if (!bubble) return;
@@ -910,7 +964,7 @@
     // 封筒の中身は開け閉めできる（スマホでは図が隠れるので最初は閉じる。開けたかどうかは覚える）
     const pref = localStorage.getItem("nm-bub-pk-open");
     const open = pref ? pref === "1" : !isPhone();
-    bubble.innerHTML = stepText.innerHTML + (state.bubPk ? `<details class="nm-bub-det"${open ? " open" : ""}><summary>封筒の中身</summary><div class="nm-bub-pk">${state.bubPk(0)}</div></details>` : "");
+    bubble.innerHTML = linkTerms(s) + (state.bubPk ? `<details class="nm-bub-det"${open ? " open" : ""}><summary>封筒の中身</summary><div class="nm-bub-pk">${state.bubPk(0)}</div></details>` : "");
     const det = bubble.querySelector(".nm-bub-det");
     if (det) det.addEventListener("toggle", () => { localStorage.setItem("nm-bub-pk-open", det.open ? "1" : "0"); moveBubble(); });
     bubble.classList.toggle("is-bad", !!s.bad);
