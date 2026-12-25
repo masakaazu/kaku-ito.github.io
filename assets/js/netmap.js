@@ -951,8 +951,8 @@
     if (time) {
       const all = list.map((s) => time.step(s));
       const ms = all.reduce((a, t) => a + t.ms, 0), far = all.reduce((a, t) => a + t.far, 0);
-      sumText = `<p class="nm-ld-total">伝わる時間の目安：全体で約 <b>${L.fmtMs(ms)} ms</b>。遠い地点の間を <b>${far}</b> 回わたります。</p>
-        <p class="nm-src">光ファイバーの中を光が進む時間だけの見積もりです（1 km あたり 5 マイクロ秒、道のりは2地点の直線距離の1.5倍）。機器の処理や混雑、サーバーの計算の時間は入れていないので、実際はもっとかかります。右の数字は、その手順で増える時間と、ここまでの合計です。</p>`;
+      sumText = `<details class="nm-ld-total"><summary>伝わる時間の目安：全体で約 <b>${L.fmtMs(ms)} ms</b>。遠い地点の間を <b>${far}</b> 回わたります。</summary>
+        <p class="nm-src">光ファイバーの中を光が進む時間だけの見積もりです（1 km あたり 5 マイクロ秒、道のりは2地点の直線距離の1.5倍）。機器の処理や混雑、サーバーの計算の時間は入れていないので、実際はもっとかかります。左の数字は、その手順で増える時間と、ここまでの合計です。</p></details>`;
     }
     panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
       <p class="nm-kana">はしご図・${esc(state.data.title)}${f ? `・障害「${esc(f.l)}」` : ""}</p>
@@ -1025,33 +1025,21 @@
       const a = s.path[j - 1], b = s.path[j];
       state.linkEls.forEach((l) => { if ((l.a === a && l.b === b) || (l.a === b && l.b === a)) l.e.classList.add("is-path"); });
     }
-    if (autoBox.checked && on.length) {
-      // 光る語がいちばん多い段まで寄り、光る語のまとまりの真ん中を見る
-      const count = {};
-      on.forEach((n) => { count[n.lv] = (count[n.lv] || 0) + 1; });
-      const lv = Number(Object.entries(count).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0]);
-      const pick = on.filter((n) => n.lv === lv);
-      const xs = pick.map((n) => anchor(n).x), ys = pick.map((n) => anchor(n).y);
-      let cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    if (autoBox.checked && (s.path.length || on.length)) {
+      // 通信目線で寄る：封筒の通り道（機器）が全部入る引きの画面にする。機器の中の細かい段へは自動では寄らない
+      // （いちばん寄っても段2「機器と手順」の入口まで）。今の画面にもう通り道が程よく入っていれば動かさない
+      const devs = (s.path.length ? s.path.map((id) => state.byId.get(id)) : on.map(deviceOf)).filter(Boolean);
+      const ps = devs.map((n) => anchor(n));
+      const px = ps.map((p) => p.x), py = ps.map((p) => p.y);
       const { w, h } = viewSize();
-      const spanX = Math.max(...xs) - Math.min(...xs), spanY = Math.max(...ys) - Math.min(...ys);
-      let k = kOf(lv) * 1.2;
-      const fit = Math.min(w / (spanX + 1e-6), h / (spanY + 1e-6)) * 0.7;
-      if (fit < k) k = Math.max(fit, kOf(lv) * 1.02);
-      // その段の倍率で全部が入らないときは、最初に光る語を真ん中にする（間の何もない所を見せない）
-      if (fit < kOf(lv) * 1.02) { cx = xs[0]; cy = ys[0]; }
-      if (s.path.length > 2 && lv <= 2) {
-        // 機器をまたいで動く手順は、通り道が見える倍率まで引く
-        const ps = s.path.map((id) => anchor(state.byId.get(id)));
-        const px = ps.map((p) => p.x), py = ps.map((p) => p.y);
-        // 端の機器が画面の縁に掛からないよう、通り道の大きさの2割と少しの余白をとる
-        const pk = Math.min(w / ((Math.max(...px) - Math.min(...px)) * 1.2 + 200), h / ((Math.max(...py) - Math.min(...py)) * 1.25 + 200));
-        if (pk < k) {
-          zoomTo(Math.max(pk, 0.004), (Math.min(...px) + Math.max(...px)) / 2, (Math.min(...py) + Math.max(...py)) / 2, 700);
-          setTimeout(() => runPacket(s.path, onHop), 720);
-          return;
-        }
-      }
+      const minX = Math.min(...px), maxX = Math.max(...px), minY = Math.min(...py), maxY = Math.max(...py);
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      const MAX_K = kOf(2) * 0.9;
+      const fit = Math.min(w / ((maxX - minX) * 1.25 + 260), h / ((maxY - minY) * 1.3 + 220));
+      const k = Math.max(Math.min(fit, MAX_K), 0.004);
+      const t = state.t || d3.zoomIdentity;
+      const inView = ps.every((p) => { const x = t.applyX(p.x), y = t.applyY(p.y); return x > 40 && x < w - 40 && y > 40 && y < h - 40; });
+      if (inView && t.k <= MAX_K * 1.05 && t.k >= k * 0.55) { runPacket(s.path, onHop); return; }
       zoomTo(k, cx, cy, 700);
       setTimeout(() => runPacket(s.path, onHop), 720);
     } else {
@@ -1070,6 +1058,7 @@
   const stopPlay = () => {
     clearTimeout(playTimer); playTimer = 0;
     playBtn.setAttribute("aria-pressed", "false"); playBtn.textContent = "自動再生";
+    root.classList.remove("is-playing");
   };
   const playTick = () => {
     const list = steps();
@@ -1082,6 +1071,7 @@
   playBtn.addEventListener("click", () => {
     if (playTimer) { stopPlay(); return; }
     playBtn.setAttribute("aria-pressed", "true"); playBtn.textContent = "一時停止";
+    root.classList.add("is-playing");
     if (state.step >= steps().length - 1) showStep(-1);
     playTimer = setTimeout(playTick, 50);
   });
@@ -1194,6 +1184,7 @@
       <h3>症状</h3><p class="nm-role">${esc(last ? last.t : "")}</p>
       <h3>調べた機器（あと${left}台）</h3>
       ${mystery.looked.length ? `<ul class="nm-clues">${mystery.looked.map((c) => `<li><b>${esc(c.l)}</b>${esc(c.t)}</li>`).join("")}</ul>` : `<p class="nm-src">地図を拡大して、図の機器を押してください（どの段の語を押しても、その機器を調べます）。3台まで調べられます。</p>`}
+      ${left > 0 ? `<p class="nm-phone-only"><button type="button" class="nm-quiz-btn" data-mystery-map>地図で調べる</button></p>` : ""}
       ${msg ? `<p class="nm-src">${esc(msg)}</p>` : ""}
       <h3>原因はどれ？</h3>
       <ol class="nm-quiz-opts">${mystery.opts.map((o, j) => `<li><button type="button" data-myans="${j}">${esc(o.l)}</button></li>`).join("")}</ol>
@@ -1237,6 +1228,7 @@
   panel.addEventListener("click", (e) => {
     if (e.target.closest("[data-mystery-end]")) { endMystery(); return; }
     if (e.target.closest("[data-mystery-again]")) { startMystery(); return; }
+    if (e.target.closest("[data-mystery-map]")) { panel.classList.remove("is-open"); return; }
     const b = e.target.closest("[data-myans]");
     if (!b || b.disabled || !mystery.f) return;
     const pickF = mystery.opts[Number(b.dataset.myans)], right = pickF === mystery.f;

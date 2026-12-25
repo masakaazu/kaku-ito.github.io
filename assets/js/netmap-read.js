@@ -68,6 +68,21 @@
       tot.hidden = false;
       tot.innerHTML = `伝わる時間の目安：全体で約 <b>${L.fmtMs(all.reduce((a, t) => a + t.ms, 0))} ms</b>、遠い地点の間を <b>${all.reduce((a, t) => a + t.far, 0)}</b> 回わたる（光ファイバーの中を進む時間だけ。1 km あたり 5 マイクロ秒、道のりは直線距離の1.5倍。処理や混雑の時間は入れていない）。右の数字は、その手順で増える時間とここまでの合計（ms）。`;
     } else tot.hidden = true;
+    // IPv4 と IPv6 で違う手順：共通の手順のあいだに入る、版ごとの手順のまとまりを左右に並べる
+    const diff = [];
+    let cur = null, prevCommon = null;
+    const no = { 4: 0, 6: 0 };
+    d.steps.forEach((s) => {
+      if (!s.ip) { no[4]++; no[6]++; prevCommon = s; cur = null; return; }
+      no[s.ip]++;
+      if (!cur) { cur = { after: prevCommon, 4: [], 6: [] }; diff.push(cur); }
+      cur[s.ip].push({ s, n: no[s.ip] });
+    });
+    const side = (xs, v) => xs.length ? `<ol class="nm-read-steps">${xs.map(({ s, n }) => `<li value="${n}"><p>${esc(s.t)}</p><p class="nm-read-path">${s.path.map((id) => esc(name(id))).join(" → ")}</p></li>`).join("")}</ol>` : `<p class="nm-read-path">（IPv${v} では、この所に手順はない）</p>`;
+    root.querySelector("[data-diff-sec]").hidden = !diff.length;
+    root.querySelector("[data-diff]").innerHTML = diff.map((g) => `<div class="nm-diff">
+      <p class="nm-diff-after">${g.after ? `「${esc(g.after.t.length > 40 ? g.after.t.slice(0, 40) + "…" : g.after.t)}」のあと` : "最初"}</p>
+      <div class="nm-diff-cols"><div><h3>IPv4</h3>${side(g[4], 4)}</div><div><h3>IPv6</h3>${side(g[6], 6)}</div></div></div>`).join("");
     const fs = d.faults || [];
     root.querySelector("[data-faults-sec]").hidden = !fs.length;
     root.querySelector("[data-faults]").innerHTML = fs.map((f) => {
