@@ -115,41 +115,95 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
 </style>
+<style>
+/* #21 で追加（#17・#19 と同じ） */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cols.w37 { grid-template-columns: 0.75fr 1.25fr; }
+.cols.g20 { gap: 20px; }
+code { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 0.92em; }
+.mx td.l, .mx th.l { text-align: left; }
+.mx.tight td, .mx.tight th { padding: 4px 4px; }
+.mx.f12 td, .mx.f12 th { font-size: 12px; line-height: 1.35; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　5.0 セキュリティの基礎　#21</div>
   <h1>VPN</h1>
-  <p>出題範囲 5.5 ― インターネットの上に暗号化したトンネルを作る。拠点どうしをつなぐサイト間 VPN と、1台の端末をつなぐリモートアクセス VPN、それを支える IPsec</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料・RFCを書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 5.5 ― インターネットの上に暗号化したトンネルを作る。サイト間 VPN とリモートアクセス VPN、それを支える IPsec（ESP・AH・IKE）、GRE・DMVPN・SSL/TLS VPN まで</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>5.5 Describe IPsec remote access and site-to-site VPNs</small></h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">1 VPN の基本<span>サイト間とリモートアクセス、トンネル、トポロジー、スプリットトンネル</span></div>
-      <div class="box b2">2 IPsec のしくみ<span>4つの働き、ESP（50）と AH（51）、SA、IKE（UDP 500／4500）、トンネルモードとトランスポートモード</span></div>
-      <div class="box b3">3 ルーターでの組み方<span>クリプトマップ、VTI、GRE over IPsec、DMVPN</span></div>
-      <div class="box b4">4 リモートアクセス VPN<span>SSL/TLS VPN（クライアントあり・クライアントレス）と IPsec IKEv2、ポスチャ、認証</span></div>
+    <div class="stack" style="gap:4px">
+      <div class="box b1">1 VPN の基本<span>サイト間とリモートアクセス、トンネル、トポロジー、方式の地図</span></div>
+      <div class="box b2">2 IPsec が守るもの<span>4つの働き、SPD・SAD、アルゴリズム、SA と SPI、リプレイ防止</span></div>
+      <div class="box b2">3 ESP と AH のパケット<span>ビット位置、トンネル／トランスポートモード、オーバーヘッド・MTU・MSS</span></div>
+      <div class="box b3">4 IKE と鍵<span>IKEv2 の交換、Diffie-Hellman の計算、DH グループ、寿命、IKEv1 との比較</span></div>
+      <div class="box b3">5 IOS の設定と確認<span>クリプトマップ・VTI、show crypto isakmp sa／ipsec sa</span></div>
+      <div class="box b4">6 NAT-T・GRE・DMVPN<span>UDP 4500、GRE over IPsec、DMVPN のフェーズ</span></div>
+      <div class="box b4">7〜9 リモートアクセス・トラブル・発展<span>SSL/TLS VPN、スプリットトンネル、FlexVPN、WireGuard、ZTNA、量子耐性暗号</span></div>
     </div>
     <div>
       <div class="cap">CCNAでの問われ方</div>
       <table>
         <tr><td style="width:26%">Describe</td><td>設定の暗記より<b>違いと役割</b>。「サイト間とリモートアクセスの違い」「暗号化するのは ESP か AH か」「IKE の役目」「GRE と IPsec を組み合わせる理由」</td></tr>
+        <tr><td>実務</td><td>トンネルが上がらない・通信が流れない・大きなパケットだけ通らない、を <code>show</code> で切り分ける</td></tr>
       </table>
       <div class="point"><b>芯：</b>VPN＝<b>包んで（トンネル）、暗号化して</b>インターネットを通す。拠点の機器どうしならサイト間、端末からならリモートアクセス。IPsec では <b>IKE が鍵を決め、ESP がデータを守る</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（5.5）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
   <h1>VPN の基本</h1>
-  <p>ネットワークどうしか、端末とネットワークか。</p>
+  <p>ネットワークどうしか、端末とネットワークか。トンネルの考え方と、拠点のつなぎ方。</p>
   <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>VPN とは：インターネットの上に作る「自分たちだけの通り道」</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="230" viewBox="0 0 420 230">
+        <g font-size="11.5" text-anchor="middle">
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">専用線（WAN）</text>
+          <rect x="10" y="26" width="70" height="34" rx="6" fill="#1f3a68"/><text x="45" y="47" fill="#fff">本社</text>
+          <rect x="340" y="26" width="70" height="34" rx="6" fill="#1f3a68"/><text x="375" y="47" fill="#fff">支社</text>
+          <line x1="80" y1="43" x2="340" y2="43" stroke="#5b80bf" stroke-width="6"/>
+          <text x="210" y="76" fill="#1f3a68" font-size="11">回線を借り切る：他人は通らないが高い</text>
+          <text x="10" y="116" text-anchor="start" fill="#1f3a68" font-weight="700">インターネット VPN</text>
+          <rect x="10" y="128" width="70" height="34" rx="6" fill="#1f3a68"/><text x="45" y="149" fill="#fff">本社</text>
+          <rect x="340" y="128" width="70" height="34" rx="6" fill="#1f3a68"/><text x="375" y="149" fill="#fff">支社</text>
+          <ellipse cx="210" cy="145" rx="120" ry="34" fill="#eef2f8" stroke="#5b80bf" stroke-dasharray="4 3"/>
+          <text x="210" y="122" fill="#5b80bf" font-size="10.5">インターネット（だれでも通る）</text>
+          <rect x="80" y="139" width="260" height="13" rx="6" fill="#b25000"/><text x="210" y="149" fill="#fff" font-size="10">暗号化したトンネル</text>
+          <text x="210" y="200" fill="#1f3a68" font-size="11">安い広帯域の回線を使い、中身は暗号で守る</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">VPN を作る3つの要素</div>
+      <table class="mx">
+        <tr><th style="width:26%">要素</th><th class="l">意味</th></tr>
+        <tr><td class="t">トンネル</td><td class="l">元のパケットを<b>別のヘッダーで包んで</b>運ぶ。途中の機器には外側しか見えない</td></tr>
+        <tr><td class="t">暗号化</td><td class="l">包んだ中身を読めなくする。<b>盗み見</b>を防ぐ</td></tr>
+        <tr><td class="t">認証</td><td class="l">相手が本物か、中身が<b>書き換えられていない</b>かを確かめる</td></tr>
+      </table>
+      <div class="point"><b>Cisco の定義：</b>VPN は「インターネットの上の、機器からネットワークへの<b>暗号化された接続</b>」。盗み見を防ぎ、離れた場所から仕事ができる。高い専用の WAN の代わりに、広帯域のインターネットを使える。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -163,15 +217,15 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
           <rect x="110" y="48" width="50" height="30" rx="6" fill="#1f3a68"/><text x="135" y="68" fill="#fff">R2</text>
           <rect x="260" y="48" width="50" height="30" rx="6" fill="#1f3a68"/><text x="285" y="68" fill="#fff">R1</text>
           <rect x="320" y="28" width="90" height="70" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="365" y="66" fill="#1f3a68">本社 LAN</text>
-          <ellipse cx="210" cy="63" rx="45" ry="26" fill="#fff" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="210" y="98" fill="#5b80bf" font-size="10">インターネット</text>
+          <ellipse cx="210" cy="63" rx="45" ry="26" fill="#fff" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="210" y="102" fill="#5b80bf" font-size="10">インターネット</text>
           <rect x="160" y="57" width="100" height="12" rx="6" fill="#b25000"/><text x="210" y="67" fill="#fff" font-size="9.5">IPsec トンネル</text>
           <text x="10" y="146" text-anchor="start" fill="#1f3a68" font-weight="700">リモートアクセス：端末 ⇔ ネットワーク</text>
           <rect x="10" y="168" width="100" height="60" rx="8" fill="#5b80bf"/><text x="60" y="192" fill="#fff">ノート PC</text><text x="60" y="210" fill="#fff" font-size="10">VPN クライアント</text>
-          <rect x="250" y="180" width="60" height="36" rx="6" fill="#1f3a68"/><text x="280" y="202" fill="#fff" font-size="10.5">VPN 機器</text>
+          <rect x="250" y="180" width="60" height="36" rx="6" fill="#1f3a68"/><text x="280" y="196" fill="#fff" font-size="10">VPN</text><text x="280" y="209" fill="#fff" font-size="10">ヘッドエンド</text>
           <rect x="320" y="163" width="90" height="70" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="365" y="202" fill="#1f3a68">本社 LAN</text>
           <ellipse cx="180" cy="198" rx="45" ry="26" fill="#fff" stroke="#5b80bf" stroke-dasharray="4 3"/>
           <rect x="110" y="192" width="140" height="12" rx="6" fill="#b25000"/><text x="180" y="202" fill="#fff" font-size="9.5">SSL/TLS か IPsec</text>
-          <text x="180" y="245" fill="#1f3a68" font-size="10.5">利用者がそのつど接続する</text>
+          <text x="180" y="248" fill="#1f3a68" font-size="10.5">利用者がそのつど接続する</text>
         </g>
       </svg>
     </div>
@@ -183,348 +237,1984 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
         <tr><td class="t">PC の操作</td><td>要らない</td><td>接続する</td></tr>
         <tr><td class="t">方式</td><td><b>IPsec</b>（IKEv1／v2）</td><td><b>SSL/TLS</b> か IPsec（IKEv2）</td></tr>
       </table>
-      <div class="point">Cisco の言い方：サイト間は「<b>network to network</b>」、リモートアクセスは「<b>computer to network</b>」。</div>
+      <div class="point">Cisco の言い方：サイト間は「<b>network to network</b>」、リモートアクセスは「<b>computer to network</b>」。サイト間では「専用の機器」が接続を作って保つ。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en_uk/products/security/vpn-endpoint-security-clients/what-is-vpn.html">Cisco「What Is a VPN?」</a>（Think of remote access as computer to network／Dedicated equipment is used … Think of site-to-site access as network to network）／<a class="src" href="https://cisco.com/c/en/us/td/docs/security/cdo/cloud-delivered-firewall-management-center-in-cdo/managing-firewall-threat-defense-services-with-cisco-defense-orchestrator/vpn-overview.html">Cisco Security Cloud Control「Secure Connections Overview」</a>（Remote Access VPNs over SSL or IPsec IKEv2／Site-to-site … IPsec … IKEv1 or IKEv2）。図はClaudeが作った例</div>
 </section>
 
 <section class="slide">
-  <h1>トンネル・トポロジー・スプリットトンネル</h1>
-  <div class="cols">
+  <h1>比べて覚える：サイト間とリモートアクセスの違い 8 項目</h1>
+  <table class="mx">
+    <tr><th style="width:20%">項目</th><th class="l">サイト間 VPN</th><th class="l">リモートアクセス VPN</th></tr>
+    <tr><td class="t">つなぐ単位</td><td class="l">本社 LAN と支社 LAN（網と網）</td><td class="l">ノート PC・スマホ 1 台と本社の網</td></tr>
+    <tr><td class="t">トンネルの端</td><td class="l">ルーター・ファイアウォール（<b>VPN ゲートウェイ</b>）どうし</td><td class="l">端末の <b>VPN クライアント</b>と、会社側の VPN ヘッドエンド（ASA・Secure Firewall・ルーター）</td></tr>
+    <tr><td class="t">端末側の準備</td><td class="l">何もしない。PC は VPN を知らない</td><td class="l">クライアントを入れる（または<b>ブラウザーだけ</b>のクライアントレス）</td></tr>
+    <tr><td class="t">つながる時間</td><td class="l">ふだんから張りっぱなし（通信が来たら自動で張る）</td><td class="l">利用者がそのつど接続・切断する</td></tr>
+    <tr><td class="t">認証するもの</td><td class="l">相手の<b>機器</b>（事前共有鍵・証明書）</td><td class="l">機器に加えて<b>利用者</b>（ID とパスワード、二要素認証、証明書）</td></tr>
+    <tr><td class="t">主なプロトコル</td><td class="l">IPsec（IKEv1／IKEv2）、GRE over IPsec、DMVPN</td><td class="l">SSL/TLS（＋DTLS）、IPsec IKEv2</td></tr>
+    <tr><td class="t">端末のアドレス</td><td class="l">各拠点の LAN のアドレスのまま</td><td class="l">会社側が<b>プールから配る</b>（AAA・DHCP・アドレスプール）</td></tr>
+    <tr><td class="t">気をつけること</td><td class="l">両側の設定（ACL・アルゴリズム）をそろえる</td><td class="l">端末の状態（<b>ポスチャ</b>）、スプリットトンネル</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>トンネル：包んで運ぶと、途中からは外側しか見えない</h1>
+  <div class="cols wide-l">
     <div>
-      <div class="cap">トンネル＝包んで運ぶ</div>
-      <svg width="420" height="110" viewBox="0 0 420 110">
+      <svg width="480" height="270" viewBox="0 0 480 270">
         <g font-size="11" text-anchor="middle">
-          <rect x="10" y="10" width="400" height="44" rx="4" fill="#eef2f8" stroke="#1f3a68"/>
-          <rect x="16" y="18" width="110" height="28" fill="#1f3a68"/><text x="71" y="36" fill="#fff">外側 IP（R2→R1）</text>
-          <rect x="132" y="18" width="272" height="28" fill="#b25000"/><text x="268" y="36" fill="#fff">元のパケット（10.2.0.5→10.1.0.9）＋データ　暗号化</text>
-          <text x="210" y="78" fill="#1f3a68">インターネットから見えるのは<tspan font-weight="700">外側のアドレスだけ</tspan></text>
-          <text x="210" y="98" fill="#1f3a68" font-size="10">（IPsec のトンネルモードの例。アドレスは Claude が作った例）</text>
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">① 支社の PC が出す元のパケット</text>
+          <rect x="10" y="24" width="150" height="26" fill="#5b80bf"/><text x="85" y="41" fill="#fff">IP 10.2.0.5→10.1.0.9</text>
+          <rect x="160" y="24" width="160" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="41" fill="#1f3a68">TCP＋データ</text>
+          <text x="10" y="80" text-anchor="start" fill="#1f3a68" font-weight="700">② 支社ルーター R2 が暗号化して包む</text>
+          <rect x="10" y="88" width="130" height="26" fill="#1f3a68"/><text x="75" y="105" fill="#fff">外側 IP R2→R1</text>
+          <rect x="140" y="88" width="40" height="26" fill="#888"/><text x="160" y="105" fill="#fff">ESP</text>
+          <rect x="180" y="88" width="250" height="26" fill="#b25000"/><text x="305" y="105" fill="#fff">元のパケット全体（暗号化）</text>
+          <text x="10" y="144" text-anchor="start" fill="#1f3a68" font-weight="700">③ インターネットのルーターが見るもの</text>
+          <rect x="10" y="152" width="130" height="26" fill="#1f3a68"/><text x="75" y="169" fill="#fff">203.0.113.2→198.51.100.1</text>
+          <rect x="140" y="152" width="290" height="26" fill="#eee" stroke="#aaa"/><text x="285" y="169" fill="#6e6e73">中身は読めない（宛先 10.1.0.9 も隠れる）</text>
+          <text x="10" y="208" text-anchor="start" fill="#1f3a68" font-weight="700">④ 本社ルーター R1 がほどいて、元のパケットを LAN へ</text>
+          <rect x="10" y="216" width="150" height="26" fill="#5b80bf"/><text x="85" y="233" fill="#fff">IP 10.2.0.5→10.1.0.9</text>
+          <rect x="160" y="216" width="160" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="233" fill="#1f3a68">TCP＋データ</text>
         </g>
       </svg>
-      <div class="cap" style="margin-top:6px">スプリットトンネル（リモートアクセス）</div>
-      <table class="mini">
-        <tr><td style="width:30%"><b>スプリット</b></td><td>会社あてだけトンネル、ほかは直接インターネットへ。回線は楽だが、トンネルの外から端末をねらわれると会社へ入られるおそれ</td></tr>
-        <tr><td><b>フル</b></td><td>全部をトンネルに入れる</td></tr>
-      </table>
     </div>
     <div>
-      <div class="cap">トポロジー（拠点のつなぎ方）</div>
-      <svg width="420" height="150" viewBox="0 0 420 150">
-        <g font-size="11" text-anchor="middle">
-          <text x="100" y="14" fill="#1f3a68" font-weight="700">ハブアンドスポーク</text>
-          <circle cx="100" cy="75" r="16" fill="#1f3a68"/><text x="100" y="79" fill="#fff" font-size="9.5">ハブ</text>
-          <g fill="#5b80bf"><circle cx="40" cy="35" r="11"/><circle cx="160" cy="35" r="11"/><circle cx="40" cy="120" r="11"/><circle cx="160" cy="120" r="11"/></g>
-          <g stroke="#b25000" stroke-width="2"><line x1="50" y1="42" x2="88" y2="66"/><line x1="150" y1="42" x2="112" y2="66"/><line x1="50" y1="113" x2="88" y2="85"/><line x1="150" y1="113" x2="112" y2="85"/></g>
-          <text x="100" y="145" fill="#1f3a68" font-size="10">支社どうしもハブを通る</text>
-          <text x="320" y="14" fill="#1f3a68" font-weight="700">フルメッシュ</text>
-          <g stroke="#b25000" stroke-width="2"><line x1="260" y1="35" x2="380" y2="35"/><line x1="260" y1="120" x2="380" y2="120"/><line x1="260" y1="35" x2="260" y2="120"/><line x1="380" y1="35" x2="380" y2="120"/><line x1="260" y1="35" x2="380" y2="120"/><line x1="380" y1="35" x2="260" y2="120"/></g>
-          <g fill="#5b80bf"><circle cx="260" cy="35" r="11"/><circle cx="380" cy="35" r="11"/><circle cx="260" cy="120" r="11"/><circle cx="380" cy="120" r="11"/></g>
-          <text x="320" y="145" fill="#1f3a68" font-size="10">n 拠点で n(n−1)/2 本</text>
-        </g>
-      </svg>
-      <div class="point">ハブアンドスポークは設定が少ない。フルメッシュは直接通れるがトンネルが多い。両方のよさを取るのが DMVPN（第3章）。</div>
+      <div class="cap">トンネルで何ができるか</div>
+      <table class="mini">
+        <tr><td style="width:34%"><b>プライベートアドレス</b></td><td>10.x のような、インターネットでは通らない宛先も運べる（外側は公開アドレス）</td></tr>
+        <tr><td><b>中身を隠す</b></td><td>暗号化と組み合わせると、だれがだれと話しているかも隠れる</td></tr>
+        <tr><td><b>別のプロトコル</b></td><td>GRE なら IPv6 やマルチキャストも包める</td></tr>
+      </table>
+      <div class="point">Cisco は「トンネル」を「VPN が張る<b>暗号化された接続</b>」と説明する。包むこと（カプセル化）と暗号化は別の働きで、GRE は包むだけ、IPsec は包んで暗号化する。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/how-does-a-vpn-work.html">Cisco「How Does a VPN Work?」</a>（A "tunnel" is the encrypted connection … Split tunneling … can allow attackers on the shared network to compromise the remote computer／Types of VPN topologies：hub-and-spoke・point-to-point・full mesh）。図と本数の式はClaudeが作った</div>
+</section>
+
+<section class="slide">
+  <h1>トポロジー：拠点をどうつなぐか</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <g font-size="11" text-anchor="middle">
+          <text x="70" y="14" fill="#1f3a68" font-weight="700">ポイントツーポイント</text>
+          <g fill="#5b80bf"><circle cx="30" cy="75" r="13"/><circle cx="110" cy="75" r="13"/></g>
+          <line x1="43" y1="75" x2="97" y2="75" stroke="#b25000" stroke-width="2.5"/>
+          <text x="70" y="115" fill="#1f3a68" font-size="10">2 拠点を直接</text>
+          <text x="210" y="14" fill="#1f3a68" font-weight="700">ハブアンドスポーク</text>
+          <circle cx="210" cy="75" r="16" fill="#1f3a68"/><text x="210" y="79" fill="#fff" font-size="9.5">ハブ</text>
+          <g fill="#5b80bf"><circle cx="165" cy="35" r="10"/><circle cx="255" cy="35" r="10"/><circle cx="165" cy="118" r="10"/><circle cx="255" cy="118" r="10"/></g>
+          <g stroke="#b25000" stroke-width="2"><line x1="173" y1="42" x2="198" y2="65"/><line x1="247" y1="42" x2="222" y2="65"/><line x1="173" y1="111" x2="198" y2="86"/><line x1="247" y1="111" x2="222" y2="86"/></g>
+          <text x="210" y="150" fill="#1f3a68" font-size="10">スポークどうしもハブ経由</text>
+          <text x="350" y="14" fill="#1f3a68" font-weight="700">フルメッシュ</text>
+          <g stroke="#b25000" stroke-width="2"><line x1="305" y1="35" x2="395" y2="35"/><line x1="305" y1="118" x2="395" y2="118"/><line x1="305" y1="35" x2="305" y2="118"/><line x1="395" y1="35" x2="395" y2="118"/><line x1="305" y1="35" x2="395" y2="118"/><line x1="395" y1="35" x2="305" y2="118"/></g>
+          <g fill="#5b80bf"><circle cx="305" cy="35" r="10"/><circle cx="395" cy="35" r="10"/><circle cx="305" cy="118" r="10"/><circle cx="395" cy="118" r="10"/></g>
+          <text x="350" y="150" fill="#1f3a68" font-size="10">全部の組に 1 本ずつ</text>
+        </g>
+      </svg>
+      <div class="point">Cisco の説明：ハブアンドスポークは<b>多くのスポークが中心のハブと</b>話す。フルメッシュは<b>どの機器もほかの全部と</b>、それぞれ専用の IPsec トンネルで話す。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>ハブアンドスポーク</th><th>フルメッシュ</th></tr>
+        <tr><td class="t">トンネルの数</td><td><b>n−1</b> 本</td><td><b>n(n−1)/2</b> 本</td></tr>
+        <tr><td class="t">支社→支社</td><td>ハブを通る（遠回り・ハブが混む）</td><td>直接（速い）</td></tr>
+        <tr><td class="t">設定</td><td>少ない。拠点を足してもハブだけ</td><td>拠点を足すと全部の拠点に設定が要る</td></tr>
+        <tr><td class="t">ハブが止まる</td><td>全部止まる</td><td>ほかは影響なし</td></tr>
+      </table>
+      <div class="point">両方のよさを取るのが <b>DMVPN</b>（第6章）。ふだんはハブアンドスポークで、支社どうしの通信が来たときだけ<b>直接のトンネル</b>を作る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：拠点が増えるとトンネルは何本になるか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>本社 1 か所と支社 9 か所、合わせて 10 拠点を IPsec でつなぐ。(1) ハブアンドスポーク（本社がハブ）と (2) フルメッシュで、それぞれトンネルは何本か。さらに 1 拠点増えたら、何本増えるか。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>ハブアンドスポーク：ハブ以外の拠点がハブと 1 本ずつ。<b>n−1</b></li>
+        <li>フルメッシュ：n 拠点から 2 つ選ぶ組の数。<b>n(n−1)/2</b>（各拠点が n−1 本、1 本を両端で 2 回数えるので 2 で割る）</li>
+        <li>n＝10 を入れる。11 拠点でも計算して差を見る</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>拠点数 n</th><th>ハブアンドスポーク</th><th>フルメッシュ</th></tr>
+        <tr><td>4</td><td>3</td><td>6</td></tr>
+        <tr><td class="t">10</td><td class="t">9</td><td class="t">45</td></tr>
+        <tr><td>11</td><td>10（＋1）</td><td>55（＋10）</td></tr>
+        <tr><td>50</td><td>49</td><td>1225</td></tr>
+      </table>
+      <div class="formula" style="margin-top:10px">答え：(1) 9 本　(2) 45 本　→ 1 拠点増で 1 本／10 本増</div>
+      <div class="point">IPsec SA は<b>片方向</b>なので、トンネル 1 本に IPsec SA は 2 つ。フルメッシュ 45 本なら IPsec SA は 90 個になる。手で作るのは無理なので、DMVPN のような<b>必要なときに作る</b>しくみが要る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>VPN の方式の地図：どの層で、何が包んで、何が守るか</h1>
+  <table class="mx">
+    <tr><th style="width:17%">方式</th><th style="width:13%">層</th><th style="width:20%">包む／運ぶ</th><th style="width:16%">暗号化</th><th class="l">主な使いどころ</th></tr>
+    <tr><td class="t">IPsec（ESP）</td><td>L3（IP）</td><td>IP プロトコル 50</td><td><b>する</b></td><td class="l">サイト間 VPN の標準。リモートアクセス（IKEv2）</td></tr>
+    <tr><td class="t">GRE</td><td>L3（IP）</td><td>IP プロトコル 47</td><td>しない</td><td class="l">マルチキャスト・ルーティングプロトコルを通すトンネル</td></tr>
+    <tr><td class="t">GRE over IPsec</td><td>L3</td><td>GRE を ESP で包む</td><td><b>する</b></td><td class="l">OSPF・EIGRP を暗号化トンネルで動かす</td></tr>
+    <tr><td class="t">DMVPN</td><td>L3</td><td>mGRE＋NHRP＋IPsec</td><td><b>する</b></td><td class="l">多拠点。支社どうしを必要なときに直結</td></tr>
+    <tr><td class="t">FlexVPN</td><td>L3</td><td>IKEv2＋VTI</td><td><b>する</b></td><td class="l">Cisco の IKEv2 の設定の枠組み。サイト間もリモートも</td></tr>
+    <tr><td class="t">SSL/TLS VPN</td><td>L4〜L7</td><td>TLS（TCP 443）＋DTLS（UDP）</td><td><b>する</b></td><td class="l">リモートアクセス（Cisco Secure Client、ブラウザー）</td></tr>
+    <tr><td class="t">WireGuard</td><td>L3</td><td>UDP</td><td><b>する</b></td><td class="l">新しい軽い VPN（発展）</td></tr>
+  </table>
+  <div class="point"><b>見分け方：</b>「包むだけ」は GRE。「暗号化」が要るなら IPsec か TLS。CCNA の 5.5 の中心は <b>IPsec のサイト間とリモートアクセス</b>。</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>IPsec のしくみ</h1>
-  <p>IKE が相手を確かめて鍵を決め、ESP がデータを守る。</p>
+  <h1>IPsec が守るもの</h1>
+  <p>盗み見・書き換え・なりすまし・送り直しを防ぐ。守り方を決めたものが SA で、番号が SPI。</p>
   <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
 </section>
 
 <section class="slide">
-  <h1>IPsec の4つの働きと部品</h1>
-  <div class="cols">
-    <div>
-      <div class="cap">4つの働き</div>
-      <table class="mx">
-        <tr><th style="width:30%">働き</th><th>意味</th></tr>
-        <tr><td class="t">機密性</td><td style="text-align:left">送る前に<b>暗号化</b>する</td></tr>
-        <tr><td class="t">完全性</td><td style="text-align:left">途中で<b>書き換えられていない</b>か確かめる</td></tr>
-        <tr><td class="t">送信元の認証</td><td style="text-align:left">本当に<b>その相手</b>から来たか確かめる</td></tr>
-        <tr><td class="t">リプレイ防止</td><td style="text-align:left">記録して<b>送り直された</b>パケットを捨てる</td></tr>
-      </table>
-      <div class="point">IPsec は1つのプロトコルではなく、<b>開かれた標準の集まり</b>。IP の層で守るので、アプリは変えなくてよい。</div>
-    </div>
-    <div>
-      <div class="cap">部品</div>
-      <table class="mx">
-        <tr><th style="width:26%">部品</th><th>役目</th></tr>
-        <tr><td class="t">IKE</td><td style="text-align:left">相手を<b>認証</b>し、アルゴリズムを話し合い、<b>鍵</b>を作って SA を作る（UDP 500）</td></tr>
-        <tr><td class="t">ESP</td><td style="text-align:left">データを<b>暗号化</b>＋完全性・認証・リプレイ防止（プロトコル 50）</td></tr>
-        <tr><td class="t">AH</td><td style="text-align:left">完全性・認証・リプレイ防止。<b>暗号化しない</b>（プロトコル 51）</td></tr>
-        <tr><td class="t">SA</td><td style="text-align:left">どのプロトコル・アルゴリズム・鍵で守るかの取り決め。<b>片方向</b></td></tr>
-        <tr><td class="t">トランスフォームセット</td><td style="text-align:left">ESP＋AES＋SHA などの組み合わせ。両側で同じものを選ぶ</td></tr>
-      </table>
-      <div class="ex" style="margin-top:6px"><span class="lbl">Cisco の勧め</span>DES・3DES・MD5・DH グループ 1／2／5 はやめ、AES・SHA・DH グループ 14 以上</div>
-    </div>
+  <h1>IPsec の4つの働き：どんな攻撃を、どの部品で防ぐか</h1>
+  <table class="mx">
+    <tr><th style="width:15%">働き</th><th class="l" style="width:24%">防ぐ攻撃</th><th class="l" style="width:30%">しくみ</th><th class="l">使う部品・値</th></tr>
+    <tr><td class="t">機密性</td><td class="l">途中での<b>盗み見</b>（盗聴）</td><td class="l">送る前に中身を<b>暗号化</b>する</td><td class="l">ESP の暗号化（AES-CBC、AES-GCM）</td></tr>
+    <tr><td class="t">完全性</td><td class="l">途中での<b>書き換え</b>（改ざん）</td><td class="l">鍵つきハッシュ（<b>HMAC</b>）の値 ICV を付け、受け手が計算し直して比べる</td><td class="l">ESP・AH の ICV（HMAC-SHA-256 など）</td></tr>
+    <tr><td class="t">送信元の認証</td><td class="l">ほかの機器の<b>なりすまし</b></td><td class="l">鍵を知っている相手しか正しい ICV を作れない。最初に IKE で相手を認証する</td><td class="l">IKE の認証（事前共有鍵・証明書）、ICV</td></tr>
+    <tr><td class="t">リプレイ防止</td><td class="l">記録したパケットの<b>送り直し</b></td><td class="l">パケットごとに増える<b>シーケンス番号</b>。一度受けた番号・古すぎる番号は捨てる</td><td class="l">ESP・AH のシーケンス番号とウィンドウ</td></tr>
+  </table>
+  <div class="cols" style="margin-top:6px">
+    <div class="point"><b>IPsec は1つのプロトコルではなく、開かれた標準の枠組み。</b>IP の層で守るので、上の TCP・UDP・アプリは変えなくてよい（どのアプリの通信もまとめて守れる）。</div>
+    <div class="point warn"><b>AH には機密性がない：</b>4つのうち暗号化だけは <b>ESP にしかない</b>。AH は完全性・送信元の認証・リプレイ防止だけ。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-cfg-vpn-ipsec.html">Security for VPNs with IPsec CG（IOS XE）「Configuring Security for VPNs with IPsec」</a>（IPsec is a framework of open standards／Data confidentiality・Data integrity・Data origin authentication・Anti-replay／IKE provides authentication of IPsec peers, negotiates IPsec security associations, and establishes IPsec keys／SAs are unidirectional／A transform set represents a certain combination of security protocols and algorithms／Cisco no longer recommends using DES, 3DES, MD5 … and DH groups 1, 2 and 5）</div>
 </section>
 
 <section class="slide">
-  <h1>ESP と AH・トンネルモードとトランスポートモード</h1>
-  <svg width="856" height="190" viewBox="0 0 856 190">
-    <g font-size="11.5" text-anchor="middle">
-      <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">元のパケット</text>
-      <rect x="130" y="4" width="110" height="20" fill="#5b80bf"/><text x="185" y="18" fill="#fff">IP ヘッダー</text>
-      <rect x="240" y="4" width="200" height="20" fill="#eef2f8" stroke="#5b80bf"/><text x="340" y="18" fill="#1f3a68">TCP／UDP＋データ</text>
-      <text x="10" y="58" text-anchor="start" fill="#1f3a68" font-weight="700">ESP トンネルモード</text>
-      <rect x="130" y="44" width="110" height="22" fill="#1f3a68"/><text x="185" y="59" fill="#fff">新しい IP</text>
-      <rect x="240" y="44" width="60" height="22" fill="#888"/><text x="270" y="59" fill="#fff">ESP</text>
-      <rect x="300" y="44" width="110" height="22" fill="#b25000"/><text x="355" y="59" fill="#fff">元の IP</text>
-      <rect x="410" y="44" width="200" height="22" fill="#b25000"/><text x="510" y="59" fill="#fff">TCP／UDP＋データ</text>
-      <rect x="610" y="44" width="60" height="22" fill="#888"/><text x="640" y="59" fill="#fff">認証</text>
-      <path d="M300 72 v6 h310 v-6" fill="none" stroke="#b25000" stroke-width="2"/><text x="455" y="92" fill="#b25000">暗号化（元のヘッダーごと隠す）</text>
-      <text x="760" y="59" fill="#1f3a68" font-size="11">VPN 機器どうし</text>
-      <text x="10" y="128" text-anchor="start" fill="#1f3a68" font-weight="700">ESP トランスポートモード</text>
-      <rect x="130" y="114" width="110" height="22" fill="#5b80bf"/><text x="185" y="129" fill="#fff">元の IP</text>
-      <rect x="240" y="114" width="60" height="22" fill="#888"/><text x="270" y="129" fill="#fff">ESP</text>
-      <rect x="300" y="114" width="200" height="22" fill="#b25000"/><text x="400" y="129" fill="#fff">TCP／UDP＋データ</text>
-      <rect x="500" y="114" width="60" height="22" fill="#888"/><text x="530" y="129" fill="#fff">認証</text>
-      <path d="M300 142 v6 h200 v-6" fill="none" stroke="#b25000" stroke-width="2"/><text x="400" y="162" fill="#b25000">中身だけ暗号化</text>
-      <text x="760" y="129" fill="#1f3a68" font-size="11">ホストどうし・GRE を守る</text>
-    </g>
-  </svg>
-  <div class="cols">
-    <table class="mx">
-      <tr><th style="width:30%"></th><th>ESP</th><th>AH</th></tr>
-      <tr><td class="t">プロトコル番号</td><td>50</td><td>51</td></tr>
-      <tr><td class="t">暗号化</td><td><b>する</b></td><td><b>しない</b></td></tr>
-      <tr><td class="t">NAT</td><td>NAT-T（UDP 4500）で通る</td><td>通らない</td></tr>
-    </table>
-    <div class="point warn"><b>AH と NAT：</b>AH は送信元・宛先の IP アドレスも検査に入れる。NAT がアドレスを書き換えると検査が合わない。ESP はアドレスを入れないのでこの問題はない。RFC 4301 も「たいていは ESP だけで足りる」。</div>
-  </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4301">RFC 4301</a> 3.2・4.1（most security requirements can be met through the use of ESP by itself／transport mode … between a pair of hosts／whenever either end … is a security gateway, the SA MUST be tunnel mode）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4303">RFC 4303</a> 2.（50）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4302">RFC 4302</a> 2.（51）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3715">RFC 3715</a> 2.1（AH and NAT）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3948">RFC 3948</a>。図はClaudeが作った（ESP の後ろの部分は簡単にした）</div>
-</section>
-
-<section class="slide">
-  <h1>IKE の流れ：鍵を決めてから ESP で送る</h1>
-  <div class="cols">
+  <h1>部品の役割分担：IKE が決め、ESP／AH が運ぶ。表は SPD と SAD</h1>
+  <div class="cols wide-l">
     <div>
-      <svg width="420" height="260" viewBox="0 0 420 260">
-        <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="b2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+      <svg width="480" height="270" viewBox="0 0 480 270">
+        <defs><marker id="c2a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
         <g font-size="11" text-anchor="middle">
-          <rect x="20" y="5" width="70" height="26" rx="5" fill="#1f3a68"/><text x="55" y="22" fill="#fff">R2（支社）</text>
-          <rect x="330" y="5" width="70" height="26" rx="5" fill="#1f3a68"/><text x="365" y="22" fill="#fff">R1（本社）</text>
-          <line x1="55" y1="31" x2="55" y2="250" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="365" y1="31" x2="365" y2="250" stroke="#1f3a68" stroke-dasharray="3 3"/>
-          <line x1="55" y1="55" x2="363" y2="55" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#b1)"/><line x1="365" y1="75" x2="57" y2="75" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#b1)"/>
-          <text x="210" y="49" fill="#1f3a68" font-weight="700">IKE_SA_INIT</text><text x="210" y="90" fill="#1f3a68" font-size="10">アルゴリズムの話し合い＋Diffie-Hellman</text>
-          <line x1="55" y1="115" x2="363" y2="115" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#b1)"/><line x1="365" y1="135" x2="57" y2="135" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#b1)"/>
-          <text x="210" y="109" fill="#1f3a68" font-weight="700">IKE_AUTH（暗号化済み）</text><text x="210" y="150" fill="#1f3a68" font-size="10">相手の認証（事前共有鍵・証明書）＋最初の IPsec SA</text>
-          <rect x="20" y="162" width="380" height="16" fill="#eef2f8"/><text x="210" y="174" fill="#1f3a68" font-size="10">ここまでが IKEv1 の「フェーズ1」にあたる（UDP 500）</text>
-          <line x1="55" y1="200" x2="363" y2="200" stroke="#b25000" stroke-width="3" marker-end="url(#b2)"/><line x1="365" y1="225" x2="57" y2="225" stroke="#b25000" stroke-width="3" marker-end="url(#b2)"/>
-          <text x="210" y="194" fill="#b25000" font-weight="700">ESP（データ）SA 1：R2→R1</text><text x="210" y="243" fill="#b25000" font-weight="700">ESP（データ）SA 2：R1→R2</text>
+          <rect x="10" y="10" width="460" height="74" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="20" y="28" text-anchor="start" fill="#1f3a68" font-weight="700">制御（鍵と取り決め）</text>
+          <rect x="30" y="38" width="120" height="36" rx="6" fill="#1f3a68"/><text x="90" y="54" fill="#fff" font-weight="700">IKE</text><text x="90" y="68" fill="#fff" font-size="9.5">UDP 500／4500</text>
+          <rect x="190" y="38" width="110" height="36" rx="6" fill="#5b80bf"/><text x="245" y="54" fill="#fff">PAD</text><text x="245" y="68" fill="#fff" font-size="9.5">だれと・どう認証</text>
+          <line x1="150" y1="56" x2="188" y2="56" stroke="#1f3a68" marker-end="url(#c2a)"/>
+          <text x="390" y="52" fill="#1f3a68" font-size="10.5">相手を認証し</text><text x="390" y="67" fill="#1f3a68" font-size="10.5">SA を作って SAD へ</text>
+          <rect x="10" y="100" width="460" height="160" rx="8" fill="#fff" stroke="#5b80bf"/>
+          <text x="20" y="118" text-anchor="start" fill="#1f3a68" font-weight="700">データ（1 パケットずつ）</text>
+          <rect x="30" y="130" width="90" height="30" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="75" y="149" fill="#1f3a68">パケット</text>
+          <rect x="150" y="128" width="130" height="36" rx="6" fill="#1f3a68"/><text x="215" y="144" fill="#fff" font-weight="700">SPD を引く</text><text x="215" y="158" fill="#fff" font-size="9.5">守る？通す？捨てる？</text>
+          <line x1="120" y1="145" x2="148" y2="145" stroke="#1f3a68" marker-end="url(#c2a)"/>
+          <rect x="310" y="128" width="140" height="36" rx="6" fill="#1f3a68"/><text x="380" y="144" fill="#fff" font-weight="700">SAD を引く</text><text x="380" y="158" fill="#fff" font-size="9.5">どの SA（鍵・SPI）で</text>
+          <line x1="280" y1="145" x2="308" y2="145" stroke="#1f3a68" marker-end="url(#c2a)"/>
+          <rect x="310" y="196" width="140" height="40" rx="6" fill="#b25000"/><text x="380" y="213" fill="#fff" font-weight="700">ESP（50）／AH（51）</text><text x="380" y="228" fill="#fff" font-size="9.5">暗号化・ICV を付けて送る</text>
+          <line x1="380" y1="164" x2="380" y2="194" stroke="#1f3a68" marker-end="url(#c2a)"/>
+          <text x="160" y="212" fill="#6e6e73" font-size="10.5">SA がまだない → IKE に作らせる</text>
+          <line x1="300" y1="210" x2="215" y2="90" stroke="#6e6e73" stroke-dasharray="4 3"/>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">表</th><th class="l">中身</th></tr>
+        <tr><td class="t">SPD</td><td class="l">Security Policy Database。<b>どの通信をどう扱うか</b>の決まり（送信元・宛先・プロトコルで選ぶ）。IOS では<b>クリプト ACL</b> がこれにあたる</td></tr>
+        <tr><td class="t">SAD</td><td class="l">Security Association Database。今ある SA の一覧（SPI・鍵・アルゴリズム・シーケンス番号・寿命・モード）</td></tr>
+        <tr><td class="t">PAD</td><td class="l">Peer Authorization Database。<b>認証してよい相手</b>と、その認証方法・データ。SPD と IKE をつなぐ</td></tr>
+      </table>
+      <div class="point">CCNA では SPD・SAD の名前は出にくいが、「<b>まず決まりで選び、次に SA で守る</b>」の順番はトラブルのときに効く（ACL が合わないと SA ができない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SPD の3つの扱い：PROTECT・BYPASS・DISCARD</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">扱い</th><th class="l">意味</th><th class="l" style="width:34%">例</th></tr>
+        <tr><td class="t">PROTECT</td><td class="l">IPsec で<b>守って</b>通す</td><td class="l">本社 10.1.0.0/16 ⇔ 支社 10.2.0.0/16</td></tr>
+        <tr><td class="t">BYPASS</td><td class="l">IPsec を<b>使わずに</b>そのまま通す</td><td class="l">支社からインターネットの Web へ。IKE 自体（UDP 500）</td></tr>
+        <tr><td class="t">DISCARD</td><td class="l">通さずに<b>捨てる</b></td><td class="l">守られていないはずのない通信が平文で来た</td></tr>
+      </table>
+      <div class="point">RFC 4301：どの通信にも、送るときも受けるときも、<b>3つのどれか</b>を決める。PROTECT のときは、どのプロトコル・アルゴリズムで守るかも決める。</div>
+    </div>
+    <div>
+      <div class="cap">IOS のクリプトマップでは</div>
+<pre class="cli small">access-list 120 permit ip 10.1.0.0 0.0.255.255 10.2.0.0 0.0.255.255
+crypto map VPN 10 ipsec-isakmp
+ set peer 203.0.113.2
+ set transform-set TS
+ <b>match address 120</b>     <i>! permit に合う＝守る対象</i></pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:36%"><b>ACL に合う</b></td><td>守る（PROTECT）。SA がなければ IKE を始める</td></tr>
+        <tr><td><b>ACL に合わない</b></td><td>暗号化せずにふつうに転送（BYPASS にあたる）</td></tr>
+      </table>
+      <div class="point warn"><b>つまずき：</b>NAT の ACL でこの通信を先に変換すると、クリプト ACL に合わなくなる。VPN の通信は <b>NAT の対象から外す</b>のが定番。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>アルゴリズムの選び方：使ってよいもの・やめるもの</h1>
+  <table class="mx">
+    <tr><th style="width:15%">働き</th><th class="l" style="width:32%">勧める（RFC で MUST・SHOULD）</th><th class="l" style="width:30%">やめる（MUST NOT・SHOULD NOT）</th><th class="l">IOS の書き方の例</th></tr>
+    <tr><td class="t">暗号化</td><td class="l"><b>AES-CBC</b>（128・256）、<b>AES-GCM</b>（暗号化と完全性を一度に）、ChaCha20-Poly1305</td><td class="l"><b>DES</b>（MUST NOT）、<b>3DES</b>（SHOULD NOT）</td><td class="l"><code>esp-aes 256</code>・<code>esp-gcm 256</code></td></tr>
+    <tr><td class="t">完全性</td><td class="l"><b>HMAC-SHA2-256</b>（MUST）、HMAC-SHA2-512</td><td class="l"><b>HMAC-MD5</b>（MUST NOT）。HMAC-SHA1 は MUST−（いずれ下げる）</td><td class="l"><code>esp-sha-hmac</code>（SHA-1）。IKE の表示では「Secure Hash Standard 2 (256-bit)」</td></tr>
+    <tr><td class="t">鍵交換（DH）</td><td class="l"><b>グループ 14</b>（2048 ビット MODP、MUST）、<b>19</b>（256 ビット ECP）、20</td><td class="l">グループ <b>1</b>（MUST NOT）、<b>2・5</b>（SHOULD NOT）</td><td class="l"><code>group 14</code>・<code>group 19</code></td></tr>
+    <tr><td class="t">相手の認証</td><td class="l">証明書（RSA・ECDSA の署名）、事前共有鍵（長く推測しにくいもの）</td><td class="l">短い・使い回しの事前共有鍵</td><td class="l"><code>authentication pre-share</code>・<code>rsa-sig</code></td></tr>
+  </table>
+  <div class="cols" style="margin-top:6px">
+    <div class="ex"><span class="lbl">Cisco の勧め</span>DES・3DES・MD5、DH グループ 1・2・5 はもう勧めない。AES・SHA-2・DH グループ 14 以上（または楕円曲線）へ。</div>
+    <div class="point warn"><b>既定値の罠：</b>古い IOS の IKE ポリシーの既定は <b>DES・SHA-1・RSA 署名・DH グループ 1</b>。<code>crypto isakmp policy</code> では必ず全部を書く。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SA と SPI：片方向の取り決めと、それを指す 32 ビットの番号</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <defs><marker id="c2b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="10" width="80" height="34" rx="6" fill="#1f3a68"/><text x="50" y="31" fill="#fff">R2（支社）</text>
+          <rect x="330" y="10" width="80" height="34" rx="6" fill="#1f3a68"/><text x="370" y="31" fill="#fff">R1（本社）</text>
+          <line x1="50" y1="44" x2="50" y2="190" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="370" y1="44" x2="370" y2="190" stroke="#1f3a68" stroke-dasharray="3 3"/>
+          <line x1="52" y1="80" x2="366" y2="80" stroke="#b25000" stroke-width="3" marker-end="url(#c2b)"/>
+          <text x="210" y="72" fill="#b25000" font-weight="700">SA ①　SPI 0x9B592959</text><text x="210" y="98" fill="#1f3a68" font-size="10">R1 が選んだ番号。R1 はこれで「どの鍵で開くか」を引く</text>
+          <line x1="368" y1="140" x2="54" y2="140" stroke="#b25000" stroke-width="3" marker-end="url(#c2b)"/>
+          <text x="210" y="132" fill="#b25000" font-weight="700">SA ②　SPI 0x136A010F</text><text x="210" y="158" fill="#1f3a68" font-size="10">R2 が選んだ番号</text>
+          <text x="210" y="186" fill="#1f3a68" font-size="10.5">1 本のトンネル＝IPsec SA が<tspan font-weight="700">行きと帰りで 2 つ</tspan></text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">SA が持つもの</th><th class="l">中身</th></tr>
+        <tr><td class="t">SPI</td><td class="l">32 ビット。<b>受け取る側</b>が選び、ESP・AH のヘッダーに入れて送る</td></tr>
+        <tr><td class="t">プロトコル</td><td class="l">ESP か AH（1 つの SA でどちらか<b>片方だけ</b>）</td></tr>
+        <tr><td class="t">アルゴリズムと鍵</td><td class="l">AES-256・SHA-256 など、トランスフォームセットで決めたもの</td></tr>
+        <tr><td class="t">シーケンス番号</td><td class="l">送った数のカウンター、リプレイ防止のウィンドウ</td></tr>
+        <tr><td class="t">寿命・モード</td><td class="l">秒と KB の寿命、トンネル／トランスポート、パス MTU</td></tr>
+      </table>
+      <div class="point"><b>なぜ受け手が選ぶか：</b>受け手は届いた ESP の SPI だけを見て、自分の SAD から SA（鍵）を一発で引ける。ユニキャストなら <b>SPI だけで SA が決まる</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：SA はいくつできるか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>本社ルーター（ハブ）が 3 つの支社と、それぞれ IKEv2 と IPsec（<b>ESP だけ</b>）のトンネルを 1 本ずつ張った。(1) 本社ルーターにある IKE SA と IPsec SA の数は？ (2) 支社の 1 つだけ、ESP に加えて AH も重ねて使うと、その支社との IPsec SA はいくつ？</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>IKE SA は相手ごとに 1 つ（制御用。両方向で使う）→ 3 つ</li>
+        <li>IPsec SA は<b>片方向</b>。1 本のトンネルで行き・帰りの 2 つ → 3 本で 6 つ</li>
+        <li>1 つの SA は ESP か AH の<b>どちらか</b>。両方使うなら、プロトコルごとに SA を作る → 2 × 2</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>相手</th><th>IKE SA</th><th>IPsec SA（ESP）</th><th>IPsec SA（AH）</th></tr>
+        <tr><td>支社 A</td><td>1</td><td>2</td><td>−</td></tr>
+        <tr><td>支社 B</td><td>1</td><td>2</td><td>−</td></tr>
+        <tr><td class="t">支社 C（AH も）</td><td class="t">1</td><td class="t">2</td><td class="t">2</td></tr>
+      </table>
+      <div class="formula" style="margin-top:10px;font-size:17px">答え：(1) IKE SA 3・IPsec SA 6　(2) 4 つ</div>
+      <div class="point"><code>show crypto ipsec sa</code> では、相手ごとに <b>inbound esp sas</b> と <b>outbound esp sas</b> の 2 つの SPI が見える。片方しかなければ、トンネルは半分しかできていない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リプレイ防止：シーケンス番号とスライドするウィンドウ</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="200" viewBox="0 0 480 200">
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">受け手のウィンドウ（幅 64）。いちばん大きい正しい番号＝右端 200</text>
+          <rect x="20" y="30" width="80" height="34" fill="#eee" stroke="#aaa"/><text x="60" y="51" fill="#6e6e73">〜136</text>
+          <rect x="100" y="30" width="280" height="34" fill="#eef2f8" stroke="#1f3a68" stroke-width="2"/><text x="240" y="51" fill="#1f3a68">137 〜 200（受けた番号を記録）</text>
+          <rect x="380" y="30" width="80" height="34" fill="#fff" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="420" y="51" fill="#1f3a68">201〜</text>
+          <text x="60" y="84" fill="#b25000" font-size="10.5">左より古い→捨てる</text>
+          <text x="240" y="84" fill="#1f3a68" font-size="10.5">中：初めてなら受ける・2回目は捨てる</text>
+          <text x="420" y="84" fill="#1f3a68" font-size="10.5">右：受けて窓を進める</text>
+          <g font-size="11" text-anchor="start">
+            <text x="20" y="118" fill="#1f3a68">番号 205 が届く → ICV が正しければ受ける。右端が 205 に（窓は 142〜205）</text>
+            <text x="20" y="140" fill="#1f3a68">番号 150 が届く（初めて）→ 受ける</text>
+            <text x="20" y="162" fill="#b25000">番号 150 がもう一度届く → 重複なので捨てる（送り直し攻撃）</text>
+            <text x="20" y="184" fill="#b25000">番号 100 が届く → 窓の左より古いので捨てる</text>
+          </g>
         </g>
       </svg>
     </div>
     <div>
       <table class="mini">
-        <tr><td style="width:36%"><b>Diffie-Hellman</b></td><td>鍵そのものを送らずに、2者で同じ秘密を作る</td></tr>
-        <tr><td><b>事前共有鍵</b></td><td>両側に同じ文字列を設定して認証。簡単</td></tr>
-        <tr><td><b>証明書</b></td><td>電子署名で認証。拠点が多いとき向き</td></tr>
-        <tr><td><b>CREATE_CHILD_SA</b></td><td>SA の追加や鍵の作り直し。IKEv1 のフェーズ2にあたる</td></tr>
+        <tr><td style="width:36%"><b>最初の番号</b></td><td>SA を作ったときカウンターは 0。最初のパケットは <b>1</b></td></tr>
+        <tr><td><b>一周させない</b></td><td>32 ビットを使い切る前に、<b>新しい SA</b>（鍵の作り直し）にする</td></tr>
+        <tr><td><b>ウィンドウ</b></td><td>最小 32 パケット、<b>既定に 64 を勧める</b>。速い回線では大きくする</td></tr>
+        <tr><td><b>ESN</b></td><td>64 ビットの拡張シーケンス番号。送るのは下位 32 ビットだけ</td></tr>
+        <tr><td><b>窓を進める時</b></td><td>ICV の検査に通ったときだけ（偽の番号で窓を動かされない）</td></tr>
       </table>
-      <div class="cap" style="margin-top:8px">番号のまとめ</div>
-      <table class="mx">
-        <tr><th>もの</th><th>番号</th></tr>
-        <tr><td class="t">IKE</td><td>UDP 500</td></tr>
-        <tr><td class="t">NAT を越えるとき（NAT-T）</td><td>UDP 4500（ESP もここに包む）</td></tr>
-        <tr><td class="t">ESP／AH</td><td>IP プロトコル 50／51</td></tr>
-      </table>
+      <div class="point warn"><b>手で鍵を配った SA：</b>再起動でカウンターが 0 に戻ると番号が重なるので、RFC は手動の鍵ではリプレイ防止を<b>使わない</b>よう勧める（IKE で鍵を作るのがふつう）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc7296">RFC 7296</a> 1.2（IKE_SA_INIT and IKE_AUTH exchanges (known in IKEv1 as Phase 1) … negotiate cryptographic algorithms, exchange nonces, and do a Diffie-Hellman exchange … authenticate … establish the first Child SA）・1.3（Phase 2 exchange in IKEv1）・2.（UDP port 500 … 4500）／RFC 3948／Cisco「Configuring Security for VPNs with IPsec」（Diffie-Hellman … establish a shared secret over an unsecure communications channel）。図はClaudeが作った</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第3章</div>
-  <h1>ルーターでの組み方</h1>
-  <p>ACL で選ぶクリプトマップ、インタフェースで送る VTI と GRE、多拠点向けの DMVPN。</p>
+  <h1>ESP と AH のパケット</h1>
+  <p>ヘッダーのビット位置、どこを暗号化しどこを検査するか、包み方の2つのモード、そして増えるバイト数。</p>
   <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
 </section>
 
 <section class="slide">
-  <h1>クリプトマップと VTI</h1>
-  <div class="cols">
+  <h1>ヘッダーで見る：ESP の形式（RFC 4303）</h1>
+  <div class="cols wide-l">
     <div>
-      <div class="cap">クリプトマップ（ACL で選んだ通信を守る）</div>
-<pre class="cli small">crypto isakmp policy 10
- encryption aes 256
- authentication pre-share
- group 14
-crypto isakmp key MyKey123 address 203.0.113.2
-crypto ipsec transform-set TS esp-aes 256 esp-sha-hmac
-access-list 120 permit ip 10.1.0.0 0.0.255.255 10.2.0.0 0.0.255.255
-crypto map VPN 10 ipsec-isakmp
- set peer 203.0.113.2
- set transform-set TS
- <b>match address 120</b>       <i>! 守る通信</i>
-interface g0/0
- <b>crypto map VPN</b>          <i>! 物理 IF に付ける</i></pre>
-      <div class="anno">相手側は送信元と宛先を入れかえた鏡写しの ACL にする</div>
+      <svg width="490" height="290" viewBox="0 0 490 290">
+        <g font-size="11.5" text-anchor="middle">
+          <g fill="#6e6e73" font-size="10"><text x="22" y="14">0</text><text x="122" y="14">8</text><text x="222" y="14">16</text><text x="322" y="14">24</text><text x="414" y="14">31</text></g>
+          <rect x="20" y="20" width="400" height="30" fill="#1f3a68"/><text x="220" y="40" fill="#fff" font-weight="700">SPI（32 ビット）</text>
+          <rect x="20" y="50" width="400" height="30" fill="#2f5596"/><text x="220" y="70" fill="#fff" font-weight="700">シーケンス番号（32 ビット）</text>
+          <rect x="20" y="80" width="400" height="26" fill="#c9daf2" stroke="#5b80bf"/><text x="220" y="98" fill="#1f3a68">IV（AES-CBC なら 16 バイト。暗号化はしない）</text>
+          <rect x="20" y="106" width="400" height="50" fill="#b25000"/><text x="220" y="128" fill="#fff" font-weight="700">ペイロードデータ（可変長）</text><text x="220" y="145" fill="#fff" font-size="10.5">トンネル：元の IP パケット全体／トランスポート：TCP・UDP と中身</text>
+          <rect x="20" y="156" width="200" height="26" fill="#e08a2c"/><rect x="220" y="156" width="200" height="26" fill="#e08a2c"/><text x="220" y="174" fill="#fff">パディング（0〜255 バイト）</text>
+          <rect x="20" y="182" width="200" height="26" fill="#e08a2c"/><rect x="220" y="182" width="100" height="26" fill="#d0731a"/><text x="270" y="200" fill="#fff" font-size="10.5">Pad Length</text>
+          <rect x="320" y="182" width="100" height="26" fill="#d0731a"/><text x="370" y="200" fill="#fff" font-size="10.5">Next Header</text>
+          <rect x="20" y="208" width="400" height="30" fill="#888"/><text x="220" y="228" fill="#fff" font-weight="700">ICV（完全性の値・可変長）</text>
+          <path d="M428 108 h10 v100 h-10" fill="none" stroke="#b25000" stroke-width="2"/><text x="462" y="152" fill="#b25000" font-weight="700">暗号化</text>
+          <path d="M448 22 h14 v186 h-14" fill="none" stroke="#1f3a68" stroke-width="2"/><text x="474" y="62" fill="#1f3a68" font-weight="700" writing-mode="tb">完全性</text>
+          <text x="220" y="260" fill="#1f3a68" font-size="11">ヘッダー 8 バイト ＋ 中身 ＋ トレーラー（Padding・Pad Length・Next Header）＋ ICV</text>
+          <text x="220" y="280" fill="#6e6e73" font-size="10.5">前の IP ヘッダーの Protocol＝50</text>
+        </g>
+      </svg>
     </div>
     <div>
-      <div class="cap">VTI（トンネルがインタフェースになる）</div>
-<pre class="cli small">crypto ipsec profile P1
- set transform-set TS
-interface Tunnel1
- ip address 172.16.0.1 255.255.255.252
- tunnel source g0/0
- tunnel destination 203.0.113.2
- <b>tunnel mode ipsec ipv4</b>
- <b>tunnel protection ipsec profile P1</b>
-ip route 10.2.0.0 255.255.0.0 Tunnel1</pre>
+      <div class="cap">2つの範囲を区別する</div>
       <table class="mx">
-        <tr><th style="width:30%"></th><th>クリプトマップ</th><th>VTI</th></tr>
-        <tr><td class="t">何を守る</td><td>ACL に合う通信</td><td>トンネルへ<b>ルーティング</b>した通信</td></tr>
-        <tr><td class="t">マルチキャスト</td><td>通らない</td><td><b>通る</b>（OSPF など）</td></tr>
+        <tr><th style="width:30%">範囲</th><th class="l">中身</th></tr>
+        <tr><td class="t">暗号化される</td><td class="l">ペイロードデータ ＋ ESP トレーラー</td></tr>
+        <tr><td class="t">完全性で守る</td><td class="l">SPI ＋ シーケンス番号 ＋ ペイロード ＋ トレーラー</td></tr>
+        <tr><td class="t">守らない</td><td class="l"><b>前の（外側の）IP ヘッダー</b></td></tr>
+      </table>
+      <div class="point"><b>SPI と番号は平文：</b>受け手は復号する前に SPI で SA を引き、番号でリプレイを先に調べる（重い暗号の計算を省ける）。</div>
+      <div class="point warn"><b>ESP が NAT に強い理由：</b>外側の IP ヘッダーは完全性の範囲に<b>入らない</b>。だから NAT がアドレスを書き換えても ICV は壊れない（ただしポートがないので PAT は別の問題、第6章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ESP の各フィールド：長さと役目</h1>
+  <table class="mx">
+    <tr><th style="width:17%">フィールド</th><th style="width:15%">長さ</th><th class="l">役目・値</th></tr>
+    <tr><td class="t">SPI</td><td>4 バイト</td><td class="l">受け手が選んだ SA の番号。<b>0 は使わない</b>（NAT-T の目印と区別するため）</td></tr>
+    <tr><td class="t">シーケンス番号</td><td>4 バイト</td><td class="l">1 から 1 つずつ増える。リプレイ防止（ESN のときは上位 32 ビットを送らずに計算に入れる）</td></tr>
+    <tr><td class="t">IV</td><td>CBC 16・GCM 8</td><td class="l">初期化ベクトル。同じ中身でも毎回違う暗号文にする。Cisco の出力では「IV size: 16 bytes」</td></tr>
+    <tr><td class="t">ペイロード</td><td>可変</td><td class="l">守る中身。トンネルモードなら<b>元の IP ヘッダーごと</b></td></tr>
+    <tr><td class="t">パディング</td><td>0〜255</td><td class="l">暗号のブロック（AES は 16 バイト）の倍数にそろえる。4 バイト境界にもそろえる</td></tr>
+    <tr><td class="t">Pad Length</td><td>1 バイト</td><td class="l">パディングのバイト数（0〜255）。受け手はこれで取り除く</td></tr>
+    <tr><td class="t">Next Header</td><td>1 バイト</td><td class="l">中身の種類。<b>4＝IPv4</b>（トンネルモード）、<b>41＝IPv6</b>、<b>6＝TCP</b>（トランスポートモード）、59＝ダミー</td></tr>
+    <tr><td class="t">ICV</td><td>可変</td><td class="l">完全性の値。HMAC-SHA1-96 は <b>12</b> バイト、HMAC-SHA2-256-128・AES-GCM は <b>16</b> バイト</td></tr>
+  </table>
+  <div class="point"><b>覚え方：</b>前に 8 バイト（SPI・番号）、後ろに 2 バイト＋パディング＋ICV。この「前と後ろ」がオーバーヘッドの計算の素になる。</div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：AH の形式（RFC 4302）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="210" viewBox="0 0 480 210">
+        <g font-size="11.5" text-anchor="middle">
+          <g fill="#6e6e73" font-size="10"><text x="22" y="14">0</text><text x="122" y="14">8</text><text x="222" y="14">16</text><text x="322" y="14">24</text><text x="414" y="14">31</text></g>
+          <rect x="20" y="20" width="100" height="32" fill="#5b80bf"/><text x="70" y="41" fill="#fff">Next Header</text>
+          <rect x="120" y="20" width="100" height="32" fill="#5b80bf"/><text x="170" y="41" fill="#fff">Payload Len</text>
+          <rect x="220" y="20" width="200" height="32" fill="#c9daf2" stroke="#5b80bf"/><text x="320" y="41" fill="#1f3a68">予約（0）</text>
+          <rect x="20" y="52" width="400" height="32" fill="#1f3a68"/><text x="220" y="73" fill="#fff" font-weight="700">SPI（32 ビット）</text>
+          <rect x="20" y="84" width="400" height="32" fill="#2f5596"/><text x="220" y="105" fill="#fff" font-weight="700">シーケンス番号（32 ビット）</text>
+          <rect x="20" y="116" width="400" height="44" fill="#888"/><text x="220" y="143" fill="#fff" font-weight="700">ICV（可変長）</text>
+          <text x="220" y="184" fill="#1f3a68">全部が平文。<tspan font-weight="700" fill="#b25000">暗号化の欄がない</tspan>。前の IP ヘッダーの Protocol＝51</text>
+          <text x="220" y="202" fill="#6e6e73" font-size="10.5">ESP と違い、トレーラー（後ろの部分）もない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>ICV が 96 ビットのとき、Payload Len の値は？</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>Payload Len は「AH の長さを <b>32 ビット（4 バイト）単位</b>で数えて <b>2 を引いた</b>値」</li>
+        <li>固定部分 3 ワード（1 行目・SPI・番号）＋ ICV 96÷32＝3 ワード＝6 ワード</li>
+        <li>6 − 2 ＝ <b>4</b>（AH 全体は 24 バイト）</li>
+      </ol>
+      <div class="point">RFC 4302 の例そのもの。IPv6 では AH の長さを 8 バイトの倍数にする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>AH はどこまで検査するか：IP ヘッダーも入るので NAT と合わない</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IPv4 ヘッダーの各欄の扱い（AH の ICV の計算）</div>
+      <table class="mx">
+        <tr><th style="width:36%">扱い</th><th class="l">欄</th></tr>
+        <tr><td class="t">検査に入れる（変わらない）</td><td class="l">Version・IHL・Total Length・Identification・Protocol・<b>送信元アドレス・宛先アドレス</b></td></tr>
+        <tr><td class="x">0 にして計算（途中で変わる）</td><td class="l">DSCP・ECN・Flags・Fragment Offset・<b>TTL</b>・Header Checksum</td></tr>
+      </table>
+      <div class="point">TTL はルーターを通るたびに減り、DSCP は QoS で書き直されることがある。送り手が着いたときの値を予想できないので、0 として計算する。</div>
+    </div>
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="10" width="110" height="34" rx="6" fill="#1f3a68"/><text x="65" y="31" fill="#fff">送り手 10.0.0.5</text>
+          <rect x="155" y="10" width="110" height="34" rx="6" fill="#b25000"/><text x="210" y="31" fill="#fff">NAT 機器</text>
+          <rect x="300" y="10" width="110" height="34" rx="6" fill="#1f3a68"/><text x="355" y="31" fill="#fff">受け手</text>
+          <line x1="120" y1="27" x2="155" y2="27" stroke="#1f3a68" stroke-width="2"/><line x1="265" y1="27" x2="300" y2="27" stroke="#1f3a68" stroke-width="2"/>
+          <text x="65" y="66" fill="#1f3a68">送信元 10.0.0.5 で</text><text x="65" y="82" fill="#1f3a68">ICV を計算</text>
+          <text x="210" y="66" fill="#b25000">送信元を</text><text x="210" y="82" fill="#b25000">203.0.113.9 に書き換え</text>
+          <text x="355" y="66" fill="#1f3a68">203.0.113.9 で</text><text x="355" y="82" fill="#1f3a68">計算し直す</text>
+          <rect x="60" y="104" width="300" height="34" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="210" y="126" fill="#b25000" font-weight="700">ICV が合わない → 捨てる（AH は NAT を越えられない）</text>
+          <text x="210" y="160" fill="#1f3a68" font-size="10.5">NAT は鍵を知らないので、ICV を直すこともできない</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>試験の言い方：</b>「AH は NAT と互換がない」「NAT 越えで使うのは ESP（NAT-T）」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ESP のトンネルモードとトランスポートモード：包み方の違い</h1>
+  <svg width="856" height="250" viewBox="0 0 856 250">
+    <g font-size="11.5" text-anchor="middle">
+      <text x="10" y="18" text-anchor="start" fill="#1f3a68" font-weight="700">元のパケット</text>
+      <rect x="170" y="4" width="110" height="22" fill="#5b80bf"/><text x="225" y="19" fill="#fff">IP（20）</text>
+      <rect x="280" y="4" width="70" height="22" fill="#eef2f8" stroke="#5b80bf"/><text x="315" y="19" fill="#1f3a68">TCP</text>
+      <rect x="350" y="4" width="160" height="22" fill="#eef2f8" stroke="#5b80bf"/><text x="430" y="19" fill="#1f3a68">データ</text>
+      <text x="10" y="66" text-anchor="start" fill="#1f3a68" font-weight="700">トランスポートモード</text>
+      <text x="10" y="82" text-anchor="start" fill="#6e6e73" font-size="10">元のヘッダーの後ろに挿む</text>
+      <rect x="170" y="54" width="110" height="24" fill="#5b80bf"/><text x="225" y="70" fill="#fff">元の IP</text>
+      <rect x="280" y="54" width="60" height="24" fill="#1f3a68"/><text x="310" y="70" fill="#fff">ESP</text>
+      <rect x="340" y="54" width="70" height="24" fill="#b25000"/><text x="375" y="70" fill="#fff">TCP</text>
+      <rect x="410" y="54" width="160" height="24" fill="#b25000"/><text x="490" y="70" fill="#fff">データ</text>
+      <rect x="570" y="54" width="70" height="24" fill="#d0731a"/><text x="605" y="70" fill="#fff">トレーラー</text>
+      <rect x="640" y="54" width="50" height="24" fill="#888"/><text x="665" y="70" fill="#fff">ICV</text>
+      <path d="M340 84 v6 h300 v-6" fill="none" stroke="#b25000" stroke-width="2"/><text x="490" y="104" fill="#b25000">暗号化</text>
+      <path d="M280 110 v6 h360 v-6" fill="none" stroke="#1f3a68" stroke-width="2"/><text x="460" y="130" fill="#1f3a68">完全性</text>
+      <text x="770" y="70" fill="#1f3a68" font-size="11">宛先は元のまま</text>
+      <text x="10" y="168" text-anchor="start" fill="#1f3a68" font-weight="700">トンネルモード</text>
+      <text x="10" y="184" text-anchor="start" fill="#6e6e73" font-size="10">新しい IP で全体を包む</text>
+      <rect x="170" y="156" width="100" height="24" fill="#1f3a68"/><text x="220" y="172" fill="#fff">新しい IP</text>
+      <rect x="270" y="156" width="50" height="24" fill="#2f5596"/><text x="295" y="172" fill="#fff">ESP</text>
+      <rect x="320" y="156" width="100" height="24" fill="#b25000"/><text x="370" y="172" fill="#fff">元の IP</text>
+      <rect x="420" y="156" width="60" height="24" fill="#b25000"/><text x="450" y="172" fill="#fff">TCP</text>
+      <rect x="480" y="156" width="130" height="24" fill="#b25000"/><text x="545" y="172" fill="#fff">データ</text>
+      <rect x="610" y="156" width="70" height="24" fill="#d0731a"/><text x="645" y="172" fill="#fff">トレーラー</text>
+      <rect x="680" y="156" width="50" height="24" fill="#888"/><text x="705" y="172" fill="#fff">ICV</text>
+      <path d="M320 186 v6 h360 v-6" fill="none" stroke="#b25000" stroke-width="2"/><text x="500" y="206" fill="#b25000">暗号化（元のアドレスも隠れる）</text>
+      <path d="M270 212 v6 h410 v-6" fill="none" stroke="#1f3a68" stroke-width="2"/><text x="475" y="236" fill="#1f3a68">完全性（新しい IP は入らない）</text>
+      <text x="790" y="172" fill="#1f3a68" font-size="11">宛先＝相手の VPN 機器</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>トランスポート：</b>ESP を元の IP ヘッダーと TCP の<b>間</b>に入れる。「transport」でも TCP・UDP だけに限らない。</div>
+    <div class="point"><b>トンネル：</b>内側の IP が本当の送信元・宛先、外側の IP が <b>IPsec の相手</b>（ゲートウェイ）。IPv6 を IPv4 で包むこともできる。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>AH の 2 つのモードと、ESP との比べ方</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="170" viewBox="0 0 480 170">
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">AH トランスポートモード</text>
+          <rect x="10" y="24" width="90" height="24" fill="#5b80bf"/><text x="55" y="40" fill="#fff">元の IP</text>
+          <rect x="100" y="24" width="50" height="24" fill="#888"/><text x="125" y="40" fill="#fff">AH</text>
+          <rect x="150" y="24" width="60" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="180" y="40" fill="#1f3a68">TCP</text>
+          <rect x="210" y="24" width="160" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="290" y="40" fill="#1f3a68">データ（平文）</text>
+          <path d="M10 54 v6 h360 v-6" fill="none" stroke="#1f3a68" stroke-width="2"/><text x="190" y="74" fill="#1f3a68">完全性：IP ヘッダーの変わらない欄も含む全体</text>
+          <text x="10" y="102" text-anchor="start" fill="#1f3a68" font-weight="700">AH トンネルモード</text>
+          <rect x="10" y="110" width="80" height="24" fill="#1f3a68"/><text x="50" y="126" fill="#fff">新しい IP</text>
+          <rect x="90" y="110" width="44" height="24" fill="#888"/><text x="112" y="126" fill="#fff">AH</text>
+          <rect x="134" y="110" width="80" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="174" y="126" fill="#1f3a68">元の IP</text>
+          <rect x="214" y="110" width="50" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="239" y="126" fill="#1f3a68">TCP</text>
+          <rect x="264" y="110" width="120" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="324" y="126" fill="#1f3a68">データ（平文）</text>
+          <path d="M10 140 v6 h374 v-6" fill="none" stroke="#1f3a68" stroke-width="2"/><text x="197" y="162" fill="#1f3a68">完全性：新しい IP の変わらない欄も含む</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th>ESP</th><th>AH</th></tr>
+        <tr><td class="t">IP の番号</td><td><b>50</b></td><td><b>51</b></td></tr>
+        <tr><td class="t">暗号化</td><td><b>する</b></td><td><b>しない</b></td></tr>
+        <tr><td class="t">完全性・送信元の認証</td><td>する</td><td>する</td></tr>
+        <tr><td class="t">リプレイ防止</td><td>する</td><td>する</td></tr>
+        <tr><td class="t">外側 IP の検査</td><td>しない</td><td><b>する</b></td></tr>
+        <tr><td class="t">NAT</td><td>NAT-T で通る</td><td><b>通らない</b></td></tr>
+        <tr><td class="t">トレーラー</td><td>ある</td><td>ない</td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：Cisco「Configuring Security for VPNs with IPsec」（Creating Crypto Access Lists：Specifies conditions to determine which IP packets are protected … "mirror image" crypto access lists／Example: Configuring AES-Based Static Crypto Map）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-ipsec-virt-tunnl.html">「IPsec Virtual Tunnel Interfaces」</a>（routable interface type … support multicast … managed by the IP routing table／tunnel mode ipsec ipv4・tunnel protection）。設定はCiscoの例の書式でClaudeが作った例</div>
+  <div class="point">RFC 4301：<b>たいていのセキュリティの要件は ESP だけで満たせる</b>。実務の VPN はほぼ ESP。AH を見るのは「IP ヘッダーまで改ざんされていないことを示したい」特別な場合。</div>
+</section>
+
+<section class="slide">
+  <h1>どこでどちらのモードを使うか</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">場面</th><th>モード</th><th class="l">理由</th></tr>
+        <tr><td class="t">サイト間（ゲートウェイどうし）</td><td><b>トンネル</b></td><td class="l">片方でもゲートウェイなら SA は<b>トンネルモード必須</b>（RFC 4301。ゲートウェイ自身あての通信は例外）</td></tr>
+        <tr><td class="t">ホストどうし（サーバー間）</td><td>トランスポート</td><td class="l">送信元・宛先がそのまま IPsec の端。ヘッダーが 1 つ少なくて済む</td></tr>
+        <tr><td class="t">GRE over IPsec</td><td>トランスポートでよい</td><td class="l">GRE の外側の IP はルーター自身が送る通信（自分あて・自分発）なので、トランスポートで守れる。トンネルだと IP ヘッダーが 1 つ増え 20 バイト多い</td></tr>
+        <tr><td class="t">リモートアクセス</td><td>トンネル</td><td class="l">端末の通信を会社の網へ運ぶ</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">IOS では</div>
+<pre class="cli small">crypto ipsec transform-set ESP-AES256-SHA esp-aes 256 esp-sha-hmac
+ <b>mode tunnel</b>        <i>! クリプトマップ・VTI ではこちら</i>
+<i>! GRE over IPsec でヘッダーを減らすなら</i>
+ <b>mode transport</b></pre>
+      <div class="point"><code>show crypto ipsec sa</code> の <b>in use settings ={Tunnel, }</b> で、実際に使っているモードがわかる（Cisco の例は inbound・outbound の両方とも Tunnel）。</div>
+      <div class="point warn"><b>ひっかけ：</b>「トランスポートモードは TCP 専用」は誤り。名前は TCP/UDP の層の上に挿むという意味。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>オーバーヘッド：ESP のトンネルモードで何バイト増えるか</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="150" viewBox="0 0 480 150">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="20" width="60" height="40" fill="#1f3a68"/><text x="40" y="38" fill="#fff">新 IP</text><text x="40" y="53" fill="#fff" font-size="10">20</text>
+          <rect x="70" y="20" width="44" height="40" fill="#2f5596"/><text x="92" y="38" fill="#fff">ESP</text><text x="92" y="53" fill="#fff" font-size="10">8</text>
+          <rect x="114" y="20" width="44" height="40" fill="#5b80bf"/><text x="136" y="38" fill="#fff">IV</text><text x="136" y="53" fill="#fff" font-size="10">16</text>
+          <rect x="158" y="20" width="160" height="40" fill="#b25000"/><text x="238" y="38" fill="#fff">元のパケット</text><text x="238" y="53" fill="#fff" font-size="10">P バイト</text>
+          <rect x="318" y="20" width="56" height="40" fill="#e08a2c"/><text x="346" y="38" fill="#fff">Pad</text><text x="346" y="53" fill="#fff" font-size="10">0〜15</text>
+          <rect x="374" y="20" width="40" height="40" fill="#d0731a"/><text x="394" y="38" fill="#fff" font-size="10">PL+NH</text><text x="394" y="53" fill="#fff" font-size="10">2</text>
+          <rect x="414" y="20" width="50" height="40" fill="#888"/><text x="439" y="38" fill="#fff">ICV</text><text x="439" y="53" fill="#fff" font-size="10">12</text>
+          <path d="M158 66 v6 h256 v-6" fill="none" stroke="#b25000" stroke-width="2"/><text x="286" y="88" fill="#b25000">ここが AES のブロック 16 バイトの倍数になるようにパディング</text>
+          <text x="240" y="120" fill="#1f3a68" font-weight="700">AES-CBC-256 ＋ HMAC-SHA1-96 のとき：20＋8＋16＋2＋12 ＝ 58 バイト ＋ パディング</text>
+          <text x="240" y="140" fill="#6e6e73" font-size="10.5">（Cisco の資料も ESP と ESP 認証で「約 58 バイトを超えない」と書く）</text>
+        </g>
+      </svg>
+      <table class="mx" style="margin-top:4px">
+        <tr><th>組み合わせ</th><th>固定の増分</th><th>パディング</th></tr>
+        <tr><td class="l">ESP トンネル AES-CBC ＋ SHA1-96</td><td>20＋8＋16＋2＋12＝<b>58</b></td><td>0〜15</td></tr>
+        <tr><td class="l">ESP トンネル AES-GCM（ICV 16・IV 8）</td><td>20＋8＋8＋2＋16＝<b>54</b></td><td>0〜3</td></tr>
+        <tr><td class="l">上の 2 つでトランスポート</td><td>新 IP の 20 がない</td><td>同じ</td></tr>
+        <tr><td class="l">GRE（外側 IP ＋ GRE）</td><td>20＋4＝<b>24</b></td><td>なし</td></tr>
+        <tr><td class="l">NAT-T（UDP ヘッダー）</td><td>＋<b>8</b></td><td>−</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">なぜ気にするか</div>
+      <table class="mini">
+        <tr><td style="width:34%"><b>MTU</b></td><td>回線が 1 度に運べる IP パケットの最大。イーサネットは 1500</td></tr>
+        <tr><td><b>あふれる</b></td><td>1500 の元のパケットに 58 を足すと 1558。そのままでは出られず、<b>フラグメント</b>（分割）か破棄になる</td></tr>
+        <tr><td><b>遅くなる</b></td><td>分割と組み立ては重い。暗号化機器では特に避けたい</td></tr>
+      </table>
+      <div class="point"><b>GCM はパディングが小さい：</b>ブロック暗号として使わないので、4 バイト境界にそろえるだけ。完全性も一度に計算するので速い。</div>
+      <div class="point warn">数字の暗記より、<b>「新 IP・ESP・IV・トレーラー・ICV」を順に足す</b>やり方を覚える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：show の「plaintext mtu 1438」を計算で出す</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>出口の MTU は 1500。ESP トンネルモードで <code>esp-aes 256 esp-sha-hmac</code>（AES-CBC、IV 16 バイト、ICV 12 バイト）を使う。暗号化する前の元のパケットは、最大何バイトまで分割なしで送れるか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>決まった部分を引く：1500 − 20（新 IP）− 8（ESP）− 16（IV）− 12（ICV）＝ <b>1444</b>。ここに「暗号化する部分」が入る</li>
+        <li>暗号化する部分＝元のパケット P ＋ パディング ＋ 2（Pad Length・Next Header）。これは <b>16 の倍数</b></li>
+        <li>1444 以下で最大の 16 の倍数は 16×90 ＝ <b>1440</b></li>
+        <li>P ＋ 2 ≦ 1440 → P ≦ <b>1438</b>（パディング 0 のとき）</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">Cisco の出力例と合う</div>
+<pre class="cli small">R2# show crypto ipsec sa
+ ...
+  local crypto endpt.: 172.17.1.1, remote crypto endpt.: 172.16.1.1
+  <span class="hl">plaintext mtu 1438</span>, path mtu 1500, ip mtu 1500
+  ...
+  inbound esp sas:
+   transform: esp-256-aes esp-sha-hmac ,
+   IV size: 16 bytes</pre>
+      <div class="formula" style="margin-top:8px;font-size:17px">答え：1438 バイト（増分 62）</div>
+      <div class="point"><b>path mtu</b>＝外側の道の MTU、<b>plaintext mtu</b>＝暗号化前に入る最大。1438 を超える元のパケットは、暗号化の前に分割される（DF が立っていれば ICMP で知らせる）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：GRE over IPsec のトンネルの MTU と TCP の MSS</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>GRE over IPsec のトンネルを作る。物理の MTU は 1500。(1) GRE だけで何バイト増えるか。(2) Cisco が勧めるトンネルの <code>ip mtu</code> は？ (3) そのとき TCP の MSS はいくつにすればよいか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>GRE は外側の IPv4 ヘッダー 20 ＋ GRE ヘッダー 4 ＝ <b>24</b> バイト</li>
+        <li>そこに ESP（第 3 章の計算で 50〜60 バイト程度）が加わる。よくある組み合わせを全部入れられる値として、Cisco は <b>1400</b> を勧める</li>
+        <li>MSS は TCP のデータの大きさ。IP 20 ＋ TCP 20 を引くので <b>MTU − 40</b></li>
+        <li>1400 − 40 ＝ <b>1360</b></li>
+      </ol>
+    </div>
+    <div>
+<pre class="cli small">interface Tunnel100
+ ip address 172.16.100.1 255.255.255.252
+ <b>ip mtu 1400</b>
+ <b>ip tcp adjust-mss 1360</b>
+ tunnel source GigabitEthernet0/0
+ tunnel destination 203.0.113.2
+ tunnel protection ipsec profile ipsec_prof</pre>
+      <div class="formula" style="margin-top:8px;font-size:16px">答え：(1) 24 バイト　(2) 1400　(3) 1360</div>
+      <div class="point"><b>adjust-mss の効き目：</b>ルーターが TCP の SYN の MSS を書き換え、端末に「最初から小さく送って」と伝える。分割も ICMP も要らない、いちばん確実な対策。</div>
+      <div class="point warn">MSS が効くのは <b>TCP だけ</b>。UDP の大きなパケットは PMTUD か分割に頼る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フラグメントと PMTUD：大きなパケットだけ通らないとき</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="230" viewBox="0 0 480 230">
+        <defs><marker id="c3a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="c3b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="10" width="80" height="30" rx="5" fill="#5b80bf"/><text x="50" y="30" fill="#fff">PC</text>
+          <rect x="200" y="10" width="90" height="30" rx="5" fill="#1f3a68"/><text x="245" y="30" fill="#fff">VPN ルーター</text>
+          <rect x="390" y="10" width="80" height="30" rx="5" fill="#5b80bf"/><text x="430" y="30" fill="#fff">サーバー</text>
+          <line x1="50" y1="40" x2="50" y2="225" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="245" y1="40" x2="245" y2="225" stroke="#1f3a68" stroke-dasharray="3 3"/>
+          <line x1="52" y1="64" x2="241" y2="64" stroke="#1f3a68" stroke-width="2" marker-end="url(#c3a)"/><text x="148" y="58" fill="#1f3a68">① 1500 バイト・DF＝1</text>
+          <text x="345" y="80" fill="#b25000">② 暗号化すると入らない</text><text x="345" y="95" fill="#b25000">DF があるので分割できない</text>
+          <line x1="243" y1="116" x2="54" y2="116" stroke="#b25000" stroke-width="2" marker-end="url(#c3b)"/><text x="148" y="110" fill="#b25000">③ ICMP タイプ 3 コード 4</text><text x="148" y="132" fill="#b25000" font-size="10">「分割が要るのに DF」＋ 次の MTU</text>
+          <line x1="52" y1="164" x2="241" y2="164" stroke="#1f3a68" stroke-width="2" marker-end="url(#c3a)"/><text x="148" y="158" fill="#1f3a68">④ 小さくして送り直す</text>
+          <line x1="247" y1="190" x2="426" y2="190" stroke="#1f3a68" stroke-width="2" marker-end="url(#c3a)"/><text x="336" y="184" fill="#1f3a68">⑤ 暗号化して届く</text>
+          <text x="240" y="218" fill="#6e6e73" font-size="10.5">③の ICMP がファイアウォールで捨てられると、大きな通信だけ止まる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:32%"><b>PMTUD</b></td><td>DF を立てて送り、ICMP（タイプ 3 コード 4）を受けたら小さくする。対応するのは TCP と UDP</td></tr>
+        <tr><td><b>IPsec の順番</b></td><td>IPsec はふつう<b>暗号化してから分割</b>しようとする。分割した ESP は受け手で組み立ててから復号するので重い</td></tr>
+        <tr><td><b>勧め</b></td><td>ハードウェアで暗号化するときは、<b>包んだ後の分割を避ける</b>。トンネルの <code>ip mtu</code> と <code>ip tcp adjust-mss</code> で先に小さくする</td></tr>
+      </table>
+      <div class="point warn"><b>症状：</b>ping は通る、Web の一部やファイル転送だけ止まる。→ MTU を疑い、<code>ping … size 1500 df-bit</code> で大きさを変えて試す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>IKE と鍵</h1>
+  <p>IKEv2 の 4 つのメッセージで相手を確かめ、Diffie-Hellman で鍵を作る。鍵には寿命があり、作り直す。</p>
+  <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>IKEv2 の交換の流れ：4 つのメッセージで IKE SA と最初の Child SA</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="490" height="330" viewBox="0 0 490 330">
+        <defs><marker id="k1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="k2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="4" width="110" height="26" rx="5" fill="#1f3a68"/><text x="65" y="21" fill="#fff">イニシエーター R2</text>
+          <rect x="370" y="4" width="110" height="26" rx="5" fill="#1f3a68"/><text x="425" y="21" fill="#fff">レスポンダー R1</text>
+          <line x1="65" y1="30" x2="65" y2="325" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="425" y1="30" x2="425" y2="325" stroke="#1f3a68" stroke-dasharray="3 3"/>
+          <rect x="70" y="36" width="350" height="18" fill="#eef2f8"/><text x="245" y="49" fill="#1f3a68" font-weight="700">IKE_SA_INIT（平文・UDP 500）</text>
+          <line x1="67" y1="72" x2="421" y2="72" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#k1)"/><text x="245" y="67" fill="#1f3a68">① HDR, SAi1, KEi, Ni</text>
+          <text x="245" y="86" fill="#6e6e73" font-size="10">使えるアルゴリズムの候補・DH の公開値・乱数（ナンス）</text>
+          <line x1="423" y1="108" x2="69" y2="108" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#k1)"/><text x="245" y="103" fill="#1f3a68">② HDR, SAr1, KEr, Nr, [CERTREQ]</text>
+          <text x="245" y="122" fill="#6e6e73" font-size="10">候補から 1 つ選ぶ・DH の公開値・乱数</text>
+          <rect x="70" y="132" width="350" height="22" rx="4" fill="#fdf3ea" stroke="#b25000"/><text x="245" y="147" fill="#b25000" font-weight="700">③ 両方が SKEYSEED を計算 → 以降の鍵（SK_e・SK_a・SK_d）</text>
+          <rect x="70" y="162" width="350" height="18" fill="#eef2f8"/><text x="245" y="175" fill="#1f3a68" font-weight="700">IKE_AUTH（SK { } ＝暗号化＋完全性）</text>
+          <line x1="67" y1="200" x2="421" y2="200" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#k1)"/><text x="245" y="195" fill="#1f3a68">④ HDR, SK {IDi, [CERT,] AUTH, SAi2, TSi, TSr}</text>
+          <line x1="423" y1="236" x2="69" y2="236" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#k1)"/><text x="245" y="231" fill="#1f3a68">⑤ HDR, SK {IDr, [CERT,] AUTH, SAr2, TSi, TSr}</text>
+          <text x="245" y="252" fill="#6e6e73" font-size="10">名乗る（ID）・証明する（AUTH）・Child SA の条件と守る範囲（TS）</text>
+          <line x1="67" y1="284" x2="421" y2="284" stroke="#b25000" stroke-width="3" marker-end="url(#k2)"/>
+          <line x1="423" y1="308" x2="69" y2="308" stroke="#b25000" stroke-width="3" marker-end="url(#k2)"/>
+          <text x="245" y="278" fill="#b25000" font-weight="700">⑥ ESP（Child SA）でデータ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">ペイロード</th><th class="l">中身</th></tr>
+        <tr><td class="t">SA</td><td class="l">暗号・完全性・PRF・DH グループの<b>候補（プロポーザル）</b></td></tr>
+        <tr><td class="t">KE</td><td class="l">Diffie-Hellman の<b>公開値</b></td></tr>
+        <tr><td class="t">Ni・Nr</td><td class="l">ナンス（毎回違う乱数）</td></tr>
+        <tr><td class="t">ID・AUTH</td><td class="l">名前と、それを証明する値（事前共有鍵か署名）</td></tr>
+        <tr><td class="t">TSi・TSr</td><td class="l"><b>トラフィックセレクター</b>。守る送信元・宛先の範囲（クリプト ACL にあたる）</td></tr>
+      </table>
+      <div class="point"><b>2 往復で終わる：</b>①②で鍵の素を作り、④⑤はもう暗号化されているので <b>ID は盗み見されない</b>。④⑤で最初の Child SA（＝IPsec SA）も一緒にできる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IKE の 4 つの交換と IKE ヘッダー</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">交換（番号）</th><th class="l">いつ・何をする</th></tr>
+        <tr><td class="t">IKE_SA_INIT（34）</td><td class="l">最初。アルゴリズムを決め、DH をする（平文）</td></tr>
+        <tr><td class="t">IKE_AUTH（35）</td><td class="l">次。相手を認証し、最初の Child SA を作る</td></tr>
+        <tr><td class="t">CREATE_CHILD_SA（36）</td><td class="l">Child SA を<b>足す</b>、IKE SA・Child SA の<b>鍵を作り直す</b>。IKEv1 のフェーズ 2 の一部にあたる</td></tr>
+        <tr><td class="t">INFORMATIONAL（37）</td><td class="l">エラーの通知、SA の<b>削除</b>（Delete）、相手が生きているかの確認</td></tr>
+      </table>
+      <div class="point">どの交換も<b>要求と応答の 1 組</b>。応答が来なければ送り直す（IKEv2 は確実に届ける作り）。</div>
+    </div>
+    <div>
+      <div class="cap">IKE ヘッダー（28 バイト）</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="11" text-anchor="middle">
+          <g fill="#6e6e73" font-size="10"><text x="12" y="12">0</text><text x="102" y="12">8</text><text x="192" y="12">16</text><text x="282" y="12">24</text><text x="372" y="12">31</text></g>
+          <rect x="10" y="16" width="360" height="30" fill="#1f3a68"/><text x="190" y="36" fill="#fff">イニシエーターの SPI（8 バイト）</text>
+          <rect x="10" y="46" width="360" height="30" fill="#2f5596"/><text x="190" y="66" fill="#fff">レスポンダーの SPI（8 バイト）</text>
+          <rect x="10" y="76" width="90" height="24" fill="#5b80bf"/><text x="55" y="92" fill="#fff" font-size="10">Next Payload</text>
+          <rect x="100" y="76" width="90" height="24" fill="#5b80bf"/><text x="145" y="92" fill="#fff" font-size="10">版 2.0</text>
+          <rect x="190" y="76" width="90" height="24" fill="#5b80bf"/><text x="235" y="92" fill="#fff" font-size="10">Exchange Type</text>
+          <rect x="280" y="76" width="90" height="24" fill="#5b80bf"/><text x="325" y="92" fill="#fff" font-size="10">Flags</text>
+          <rect x="10" y="100" width="360" height="24" fill="#c9daf2" stroke="#5b80bf"/><text x="190" y="116" fill="#1f3a68">Message ID（要求と応答の対応・送り直しの見分け）</text>
+          <rect x="10" y="124" width="360" height="24" fill="#c9daf2" stroke="#5b80bf"/><text x="190" y="140" fill="#1f3a68">Length（メッセージ全体の長さ）</text>
+          <text x="190" y="164" fill="#1f3a68" font-size="10.5">IKE SA の SPI は 8 バイト×2（ESP の SPI は 4 バイト）</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>番号を混ぜない：</b>IKE は <b>UDP 500</b>（NAT があれば 4500）の上のメッセージ。ESP（50）・AH（51）は IP の上に直接のる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Diffie-Hellman：鍵を送らずに、2 人で同じ秘密を作る</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="290" viewBox="0 0 480 290">
+        <defs><marker id="k3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="140" y="4" width="200" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="19" fill="#1f3a68">公開：素数 p と生成元 g</text><text x="240" y="33" fill="#1f3a68" font-size="10">（DH グループで決まる）</text>
+          <rect x="10" y="50" width="150" height="40" rx="6" fill="#1f3a68"/><text x="85" y="67" fill="#fff">R2 の秘密 a</text><text x="85" y="82" fill="#fff" font-size="10">だれにも見せない</text>
+          <rect x="320" y="50" width="150" height="40" rx="6" fill="#1f3a68"/><text x="395" y="67" fill="#fff">R1 の秘密 b</text><text x="395" y="82" fill="#fff" font-size="10">だれにも見せない</text>
+          <text x="85" y="112" fill="#1f3a68">① A ＝ g<tspan baseline-shift="super" font-size="8">a</tspan> mod p</text>
+          <text x="395" y="112" fill="#1f3a68">① B ＝ g<tspan baseline-shift="super" font-size="8">b</tspan> mod p</text>
+          <line x1="140" y1="134" x2="338" y2="160" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#k3)"/>
+          <line x1="340" y1="134" x2="142" y2="160" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#k3)"/>
+          <text x="240" y="132" fill="#1f3a68">② A と B を交換（KE ペイロード）</text>
+          <text x="85" y="186" fill="#1f3a68">③ B<tspan baseline-shift="super" font-size="8">a</tspan> mod p</text>
+          <text x="395" y="186" fill="#1f3a68">③ A<tspan baseline-shift="super" font-size="8">b</tspan> mod p</text>
+          <rect x="90" y="200" width="300" height="34" rx="6" fill="#b25000"/><text x="240" y="222" fill="#fff" font-weight="700">同じ値 g^(ab) mod p ＝ 共有の秘密</text>
+          <text x="240" y="256" fill="#b25000" font-size="10.5">盗み見る人は p・g・A・B しか知らない</text>
+          <text x="240" y="274" fill="#b25000" font-size="10.5">→ a や b を逆算するのが（大きな p では）非常に難しい</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:32%"><b>何を作るか</b></td><td>共有の秘密（RFC 2631 の ZZ）。IKE はここから SKEYSEED、さらに各鍵を作る</td></tr>
+        <tr><td><b>何を防ぐか</b></td><td><b>盗み見</b>。安全でない回線の上でも同じ秘密を作れる</td></tr>
+        <tr><td><b>防げないもの</b></td><td><b>なりすまし</b>（中間者）。DH だけでは相手がだれか分からない → IKE_AUTH で認証する</td></tr>
+        <tr><td><b>重さ</b></td><td>べき乗の計算は重い。p が大きいほど安全で、遅い</td></tr>
+      </table>
+      <div class="point"><b>Cisco の説明：</b>DH は「安全でない通信路の上で共有の秘密を作る」ための公開鍵暗号のプロトコル。IKE が鍵を作るのに使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：小さな数で Diffie-Hellman を計算する</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>p＝23、g＝5 とする。R2 の秘密は a＝6、R1 の秘密は b＝15。(1) R2 が送る A、(2) R1 が送る B、(3) 2 人が作る共有の秘密 を求めよ。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>A ＝ 5<sup>6</sup> mod 23 ＝ 15625 mod 23。23×679＝15617 なので余り <b>8</b></li>
+        <li>B ＝ 5<sup>15</sup> mod 23。少しずつ余りを取る：5<sup>2</sup>＝25→2、5<sup>4</sup>→2<sup>2</sup>＝4、5<sup>8</sup>→16、5<sup>15</sup>＝5<sup>8</sup>·5<sup>4</sup>·5<sup>2</sup>·5 → 16·4·2·5＝640 → 640 mod 23 ＝ <b>19</b></li>
+        <li>R2：B<sup>a</sup> ＝ 19<sup>6</sup> mod 23。19≡−4 → (−4)<sup>6</sup>＝4096 → 4096 mod 23 ＝ <b>2</b></li>
+        <li>R1：A<sup>b</sup> ＝ 8<sup>15</sup> mod 23。8<sup>2</sup>＝64→18、8<sup>4</sup>→18<sup>2</sup>＝324→2、8<sup>8</sup>→4、8<sup>15</sup>＝8<sup>8</sup>·8<sup>4</sup>·8<sup>2</sup>·8 → 4·2·18·8＝1152 → <b>2</b></li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>値</th><th>見えるか</th><th>例題の値</th></tr>
+        <tr><td class="t">p・g</td><td>公開</td><td>23・5</td></tr>
+        <tr><td class="t">A・B</td><td>回線を流れる</td><td>8・19</td></tr>
+        <tr><td class="t">a・b</td><td><b>流れない</b></td><td>6・15</td></tr>
+        <tr><td class="t">共有の秘密</td><td><b>流れない</b></td><td>2</td></tr>
+      </table>
+      <div class="formula" style="margin-top:10px;font-size:17px">答え：(1) 8　(2) 19　(3) 2</div>
+      <div class="point">本物の DH グループ 14 は p が <b>2048 ビット</b>（g＝2）。この例の p＝23 は 5 ビットなので、a を総当たりで簡単に見つけられてしまう。安全さは p の大きさで決まる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DH グループと PFS：どの大きさで、何回 DH をするか</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th>グループ</th><th class="l">種類・大きさ</th><th>IKEv2 での扱い</th></tr>
+        <tr><td class="x">1</td><td class="l">MODP 768 ビット</td><td>MUST NOT</td></tr>
+        <tr><td class="x">2</td><td class="l">MODP 1024 ビット</td><td>SHOULD NOT</td></tr>
+        <tr><td class="x">5</td><td class="l">MODP 1536 ビット</td><td>SHOULD NOT</td></tr>
+        <tr><td class="t">14</td><td class="l">MODP <b>2048 ビット</b></td><td><b>MUST</b></td></tr>
+        <tr><td class="t">19</td><td class="l">楕円曲線（ECP）256 ビット</td><td>SHOULD</td></tr>
+        <tr><td class="t">20・21</td><td class="l">楕円曲線 384・521 ビット</td><td>MAY</td></tr>
+      </table>
+      <div class="point">楕円曲線は短い鍵で同じくらい強く、計算も軽い。Cisco の IKEv2 の既定のプロポーザルは <b>グループ 19・14・21・5</b> の順に並ぶ。</div>
+    </div>
+    <div>
+      <div class="cap">PFS（Perfect Forward Secrecy）</div>
+      <table class="mini">
+        <tr><td style="width:30%"><b>意味</b></td><td>1 つの鍵がもれても、<b>前とあとの鍵はもれない</b></td></tr>
+        <tr><td><b>しくみ</b></td><td>Child SA を作るたびに（CREATE_CHILD_SA に KE を入れて）<b>新しく DH をする</b>。使い終わった秘密は捨てる</td></tr>
+        <tr><td><b>なしだと</b></td><td>Child SA の鍵は IKE SA の SK_d とナンスから作る。SK_d がもれると全部の Child SA が危ない</td></tr>
+        <tr><td><b>代わりに</b></td><td>DH の分だけ重くなる</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px">crypto map VPN 10 ipsec-isakmp
+ <b>set pfs group14</b>     <i>! IPsec SA を作るたびに DH</i></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>鍵の寿命と作り直し（リキー）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">SA</th><th class="l">IOS の既定の寿命</th><th class="l">確かめる場所</th></tr>
+        <tr><td class="t">IKE SA</td><td class="l"><b>86,400 秒</b>（24 時間）。60〜86,400 で設定</td><td class="l"><code>show crypto ikev2 sa detail</code> の Life/Active Time: 86400/21 sec</td></tr>
+        <tr><td class="t">IPsec SA</td><td class="l"><b>3,600 秒</b>（1 時間）か <b>4,608,000 KB</b> の早いほう</td><td class="l"><code>show crypto ipsec sa</code> の remaining key lifetime (k/sec)</td></tr>
+      </table>
+      <ol class="steps" style="margin-top:8px">
+        <li>寿命が近づくと CREATE_CHILD_SA で<b>新しい SA を先に作る</b></li>
+        <li>通信を新しい SA（新しい SPI）に移す</li>
+        <li>古い SA を INFORMATIONAL の Delete で消す。切れ目なく続く</li>
+      </ol>
+      <div class="point">寿命を切るのは、同じ鍵で暗号化する量を<b>少なくする</b>ため。寿命が切れた SA は使ってはいけない（MUST NOT）。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>100 Mbps で流し続けると、IPsec SA は秒と KB のどちらで先に作り直されるか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>100 Mbps ＝ 12.5 MB／秒</li>
+        <li>4,608,000 KB ≒ 4.6〜4.7 GB → 約 370 秒（<b>約 6 分</b>）</li>
+        <li>3,600 秒より早い → <b>KB のほう</b>が先</li>
+      </ol>
+<pre class="cli small" style="margin-top:6px">    sa timing: remaining key lifetime (k/sec): <span class="hl">(4607857/3385)</span></pre>
+      <div class="anno">左が残りの KB、右が残りの秒。どちらかが 0 になる前にリキーする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>相手の認証：事前共有鍵・証明書・EAP</h1>
+  <table class="mx">
+    <tr><th style="width:15%">方式</th><th class="l" style="width:28%">しくみ</th><th class="l">よいところ</th><th class="l">気をつけること</th><th class="l" style="width:18%">IOS の書き方</th></tr>
+    <tr><td class="t">事前共有鍵（PSK）</td><td class="l">両側に<b>同じ文字列</b>を設定。AUTH はその鍵とメッセージから作る値</td><td class="l">設定が簡単。少ない拠点向き</td><td class="l">拠点が増えると鍵の管理が大変。<b>短い鍵は辞書攻撃</b>で破られる。食い違うと IKE_AUTH で失敗</td><td class="l"><code>authentication pre-share</code>（IKEv1）<br><code>pre-shared-key</code>（keyring）</td></tr>
+    <tr><td class="t">証明書（RSA・ECDSA の署名）</td><td class="l">CA が発行した証明書と<b>秘密鍵の署名</b>で証明</td><td class="l">拠点が多くても、CA を信頼すればよい。鍵を配らない</td><td class="l">PKI（CA・失効の確認・時刻）の運用が要る。<b>時計のずれ</b>で証明書が無効に</td><td class="l"><code>rsa-sig</code>・<code>ecdsa-sig</code></td></tr>
+    <tr><td class="t">EAP（IKEv2）</td><td class="l">利用者を ID とパスワードなどで認証。RADIUS へ中継</td><td class="l">リモートアクセスで<b>人</b>を認証できる</td><td class="l">サーバー側は証明書で自分を証明する</td><td class="l"><code>authentication remote eap</code></td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>IKEv2 の書き方：</b>IKEv2 プロファイルでは <code>authentication local …</code> と <code>authentication remote …</code> を<b>別々に</b>書く（自分の証明方法と、相手に求める方法）。</div>
+    <div class="point warn"><b>試験の言い方：</b>「DH で鍵を作る」「事前共有鍵・証明書で<b>相手を認証</b>する」。DH は認証ではない。</div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>IOS の設定と確認</h1>
+  <p>ACL で選ぶクリプトマップと、ルーティングで送る VTI。show crypto isakmp sa／ipsec sa の読み方。</p>
+  <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>クリプトマップの設定（IKEv1）：6 つの部品を順に作る</h1>
+  <div class="cols" style="grid-template-columns:1.05fr 0.95fr;gap:20px">
+    <div>
+<pre class="cli small"><b>crypto isakmp policy 10</b>          <i>! ① フェーズ 1 の条件</i>
+ encryption aes 256
+ hash sha
+ authentication pre-share
+ group 14
+<b>crypto isakmp key</b> Str0ng-Key! <b>address 172.16.1.1</b>  <i>! ②</i>
+<b>crypto ipsec transform-set ESP-AES256-SHA</b> esp-aes 256 esp-sha-hmac
+ mode tunnel                                   <i>! ③ ESP の条件</i>
+<b>access-list 110</b> permit ip 10.20.10.0 0.0.0.255 10.10.10.0 0.0.0.255 <i>!④</i>
+<b>crypto map outside_map 10 ipsec-isakmp</b>  <i>! ⑤ まとめる</i>
+ set peer 172.16.1.1
+ set transform-set ESP-AES256-SHA
+ match address 110
+<b>interface GigabitEthernet0/0</b>
+ <b>crypto map outside_map</b>                        <i>! ⑥ 出口の IF に付ける</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">#</th><th class="l">部品</th><th class="l">決めること</th></tr>
+        <tr><td class="t">①</td><td class="l">ISAKMP ポリシー</td><td class="l">IKE SA の暗号・ハッシュ・認証・DH（番号が小さいほど先に使う）</td></tr>
+        <tr><td class="t">②</td><td class="l">事前共有鍵</td><td class="l">相手のアドレスごとの鍵</td></tr>
+        <tr><td class="t">③</td><td class="l">トランスフォームセット</td><td class="l">IPsec SA の ESP／AH とアルゴリズム、モード</td></tr>
+        <tr><td class="t">④</td><td class="l">クリプト ACL</td><td class="l"><b>permit ＝ 守る通信</b></td></tr>
+        <tr><td class="t">⑤</td><td class="l">クリプトマップ</td><td class="l">相手・③・④ を 1 つにまとめる</td></tr>
+        <tr><td class="t">⑥</td><td class="l">インタフェース</td><td class="l">IPsec の通信が出入りする IF に付ける</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>両側をそろえる：鏡写しの ACL と、NAT から外す設定</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">そろえるもの</th><th class="l">R2（支社）</th><th class="l">R1（本社）</th></tr>
+        <tr><td class="t">ISAKMP ポリシー</td><td class="l" colspan="2">暗号・ハッシュ・認証・DH が<b>同じ</b>ものが 1 つは要る</td></tr>
+        <tr><td class="t">事前共有鍵</td><td class="l" colspan="2">同じ文字列（address は<b>相手</b>のアドレス）</td></tr>
+        <tr><td class="t">トランスフォームセット</td><td class="l" colspan="2">同じ ESP のアルゴリズム・モード</td></tr>
+        <tr><td class="t">クリプト ACL</td><td class="l">10.20.10.0 → 10.10.10.0</td><td class="l"><b>10.10.10.0 → 10.20.10.0</b></td></tr>
+        <tr><td class="t">set peer</td><td class="l">172.16.1.1（R1）</td><td class="l">172.17.1.1（R2）</td></tr>
+      </table>
+      <div class="point">Cisco は ACL を<b>鏡写し（mirror image）</b>にし、<b>any を避ける</b>よう勧める。ポリシーの照合は「暗号・ハッシュ・認証・DH が同じなら一致」。</div>
+    </div>
+    <div>
+      <div class="cap">VPN の通信を PAT から外す（Cisco の例）</div>
+<pre class="cli small">access-list 111 <b>deny</b>   ip 10.20.10.0 0.0.0.255 10.10.10.0 0.0.0.255
+access-list 111 permit ip 10.20.10.0 0.0.0.255 any
+route-map nonat permit 10
+ match ip address 111
+ip nat inside source <b>route-map nonat</b> interface GigabitEthernet0/0 overload</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:34%"><b>なぜ要るか</b></td><td>NAT は暗号化より前に効く。送信元が公開アドレスに変わると、クリプト ACL（10.20.10.0）に<b>合わなくなり</b>暗号化されない</td></tr>
+        <tr><td><b>deny の意味</b></td><td>NAT の ACL の deny ＝「変換しない」。VPN 宛てだけ元のアドレスのまま</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IKEv2 で同じことをする：プロポーザル・ポリシー・キーリング・プロファイル</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><b>crypto ikev2 proposal prop-1</b>     <i>! IKE SA の候補</i>
+ encryption aes-cbc-256
+ integrity sha256
+ group 14
+<b>crypto ikev2 policy pol-1</b>        <i>! どの候補を使うか</i>
+ proposal prop-1
+<b>crypto ikev2 keyring v2-kr1</b>      <i>! 相手ごとの鍵</i>
+ peer R1
+  address 172.16.1.1
+  pre-shared-key Str0ng-Key!
+<b>crypto ikev2 profile prof</b>        <i>! 相手の見分けと認証</i>
+ match identity remote address 172.16.1.1 255.255.255.255
+ authentication remote pre-share
+ authentication local pre-share
+ keyring local v2-kr1
+crypto map cmap 1 ipsec-isakmp
+ set peer 172.16.1.1
+ set transform-set ESP-AES256-SHA
+ <b>set ikev2-profile prof</b>
+ match address 110</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">IKEv2 の部品</th><th class="l">IKEv1 でいうと</th></tr>
+        <tr><td class="t">proposal</td><td class="l">isakmp policy の暗号・ハッシュ・DH</td></tr>
+        <tr><td class="t">policy</td><td class="l">（どのプロポーザルを使うかの選択）</td></tr>
+        <tr><td class="t">keyring</td><td class="l">crypto isakmp key</td></tr>
+        <tr><td class="t">profile</td><td class="l">isakmp policy の authentication。local と remote を<b>別々に</b>決められる</td></tr>
+      </table>
+      <div class="point"><b>スマートデフォルト：</b>IOS XE には既定のプロポーザル・ポリシー・IPsec プロファイルが入っていて、FlexVPN の設定を短くできる（発展の章）。</div>
+      <div class="point warn">Cisco はクリプトマップを<b>レガシー</b>と呼び、仮想インタフェース（VTI）の tunnel protection への移行を勧める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>VTI の設定：トンネルをインタフェースにして、ルーティングで送る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">crypto ipsec profile <b>P1</b>
+ set transform-set ESP-AES256-SHA
+interface Tunnel0
+ ip address 10.0.51.203 255.255.255.0
+ tunnel source 10.0.149.203
+ <b>tunnel mode ipsec ipv4</b>
+ tunnel destination 10.0.149.217
+ <b>tunnel protection ipsec profile P1</b>
+<i>! 守る通信はルーティングで選ぶ</i>
+ip route 10.10.10.0 255.255.255.0 Tunnel0
+<i>! または router ospf … network 10.0.51.0 0.0.0.255 area 0</i></pre>
+<pre class="cli small" style="margin-top:6px">R2# show interfaces tunnel 0
+  ...
+  Tunnel protocol/transport <span class="hl">ipsec/ip</span>, key disabled, sequencing disabled
+  ...
+  <span class="hl">Tunnel protection via IPsec (profile "P1")</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th class="l">クリプトマップ</th><th class="l">VTI</th></tr>
+        <tr><td class="t">守る通信の選び方</td><td class="l">クリプト ACL</td><td class="l">トンネルへの<b>ルート</b>（セレクターは IP any any）</td></tr>
+        <tr><td class="t">付ける場所</td><td class="l">物理の出口 IF</td><td class="l">Tunnel IF（論理）</td></tr>
+        <tr><td class="t">マルチキャスト・OSPF</td><td class="l">通らない</td><td class="l"><b>通る</b></td></tr>
+        <tr><td class="t">IF ごとの機能</td><td class="l">物理 IF と共用</td><td class="l">トンネルに QoS・ACL・NAT を別に付けられる</td></tr>
+        <tr><td class="t">種類</td><td class="l">静的・動的クリプトマップ</td><td class="l"><b>静的 VTI（SVTI）・動的 VTI（DVTI）</b></td></tr>
+      </table>
+      <div class="point">SVTI は 1 つの IPsec SA だけを持ち、セレクターは常に「IP any any」。トンネルに入れたものは全部暗号化される。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show crypto isakmp sa／show crypto ikev2 sa の読み方</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">R2# <b>show crypto isakmp sa</b>
+dst             src             state          conn-id status
+172.16.1.1      172.17.1.1      <span class="hl">QM_IDLE</span>           2003 <b>ACTIVE</b></pre>
+<pre class="cli small" style="margin-top:6px">R1# <b>show crypto ikev2 sa detail</b>
+ Tunnel-id Local                 Remote                fvrf/ivrf     Status
+1          209.165.200.228/500   209.165.200.231/500   (none)/(none) <span class="hl">READY</span>
+      Encr: AES-CBC, Keysize: 128, Hash: SHA96, DH Grp:14,
+      Auth sign: PSK, Auth verify: PSK
+      Life/Active Time: 86400/21 sec
+  ...</pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:30%"><b>Local／Remote</b></td><td>アドレス/ポート。<b>/4500</b> なら NAT-T を使っている</td></tr>
+        <tr><td><b>Auth sign／verify</b></td><td>自分の証明方法／相手を確かめた方法</td></tr>
+      </table>
+      <div class="point warn">何も出ない → IKE が始まっていない。<b>守る通信が流れていない</b>か ACL に合っていない。</div>
+    </div>
+    <div>
+      <div class="cap">IKEv1 の state（Cisco の説明）</div>
+      <table class="mx">
+        <tr><th style="width:38%">state</th><th class="l">意味・疑うこと</th></tr>
+        <tr><td class="t">QM_IDLE</td><td class="l"><b>正常</b>。IKE SA ができて待機中（ASA では MM_ACTIVE と出る）</td></tr>
+        <tr><td class="x">MM_NO_STATE</td><td class="l">メインモードが失敗。<b>フェーズ 1 のポリシーが合わない</b>、相手に届かない</td></tr>
+        <tr><td class="x">MM_KEY_EXCH</td><td class="l">鍵交換の後で止まった。<b>事前共有鍵の食い違い</b>、相手のアドレスの食い違い</td></tr>
+      </table>
+      <div class="point"><b>IKEv2：</b>Status <b>READY</b> ＝ IKE SA はできた。Child SA は別なので次に <code>show crypto ipsec sa</code>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show crypto ipsec sa の読み方：守る範囲・数・SPI・状態</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">R2# <b>show crypto ipsec sa</b>
+interface: GigabitEthernet0/0
+    Crypto map tag: outside_map, local addr 172.17.1.1
+   <span class="hl">local  ident</span> (addr/mask/prot/port): (10.20.10.0/255.255.255.0/0/0)
+   <span class="hl">remote ident</span> (addr/mask/prot/port): (10.10.10.0/255.255.255.0/0/0)
+   current_peer 172.16.1.1 port 500
+    <span class="hl">#pkts encaps: 989</span>, #pkts encrypt: 989, #pkts digest: 989
+    <span class="hl">#pkts decaps: 989</span>, #pkts decrypt: 989, #pkts verify: 989
+    ...
+     plaintext mtu 1438, path mtu 1500, ip mtu 1500
+     <span class="hl">current outbound spi: 0x9B592959</span>(2606311769)
+     inbound esp sas:
+      spi: 0x5397114D(1402409293)
+        transform: esp-256-aes esp-sha-hmac ,
+        in use settings ={Tunnel, }
+        sa timing: remaining key lifetime (k/sec): (4607857/3385)
+        Status: ACTIVE(ACTIVE)
+     outbound esp sas:
+      spi: 0x9B592959(2606311769)
+  ...</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">行</th><th class="l">読み方</th></tr>
+        <tr><td class="t">local／remote ident</td><td class="l">守る範囲（クリプト ACL・TS）。<b>相手と逆向き</b>で一致しているか</td></tr>
+        <tr><td class="t">#pkts encaps</td><td class="l">暗号化して<b>送った</b>数</td></tr>
+        <tr><td class="t">#pkts decaps</td><td class="l">受けて<b>復号した</b>数</td></tr>
+        <tr><td class="t">inbound／outbound spi</td><td class="l">両方あれば SA が<b>行き帰りとも</b>できている</td></tr>
+        <tr><td class="t">in use settings</td><td class="l">Tunnel か Transport か</td></tr>
+        <tr><td class="t">Status</td><td class="l">ACTIVE なら使用中</td></tr>
+      </table>
+      <div class="point warn"><b>数で切り分け：</b>encaps は増えるのに decaps が 0 → こちらは送っているが<b>戻りが来ない</b>。相手側の ACL・ルート・NAT、途中の ESP の遮断を疑う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>NAT-T・GRE・DMVPN</h1>
+  <p>NAT を越えるための UDP 4500、マルチキャストを通すための GRE、多拠点を少ない設定でつなぐ DMVPN。</p>
+  <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>なぜ IPsec は NAT でつまずくか</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="220" viewBox="0 0 420 220">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="20" width="80" height="30" rx="5" fill="#5b80bf"/><text x="50" y="40" fill="#fff">PC1 10.0.0.5</text>
+          <rect x="10" y="90" width="80" height="30" rx="5" fill="#5b80bf"/><text x="50" y="110" fill="#fff">PC2 10.0.0.6</text>
+          <rect x="160" y="50" width="90" height="40" rx="6" fill="#b25000"/><text x="205" y="67" fill="#fff">PAT</text><text x="205" y="82" fill="#fff" font-size="10">203.0.113.9</text>
+          <rect x="320" y="50" width="90" height="40" rx="6" fill="#1f3a68"/><text x="365" y="75" fill="#fff">VPN 機器</text>
+          <line x1="90" y1="35" x2="160" y2="62" stroke="#1f3a68"/><line x1="90" y1="105" x2="160" y2="80" stroke="#1f3a68"/><line x1="250" y1="70" x2="320" y2="70" stroke="#1f3a68"/>
+          <text x="210" y="140" fill="#1f3a68" text-anchor="middle">ESP（IP 50）には<tspan font-weight="700">ポート番号がない</tspan></text>
+          <text x="210" y="160" fill="#1f3a68">→ 戻りの ESP を PC1・PC2 のどちらへ返すか</text>
+          <text x="210" y="178" fill="#1f3a68">　 PAT が決められない</text>
+          <text x="210" y="206" fill="#b25000" font-size="10.5">ファイアウォールが UDP は通すが ESP は通さないこともある</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">組み合わせ</th><th class="l">何が起きるか</th></tr>
+        <tr><td class="x">AH ＋ NAT</td><td class="l">アドレスが ICV の計算に入るので、書き換えると<b>必ず失敗</b></td></tr>
+        <tr><td class="x">ESP トランスポート ＋ NAT</td><td class="l">TCP・UDP のチェックサムが合わなくなる。暗号化されているので NAT は直せない</td></tr>
+        <tr><td class="x">ESP トンネル ＋ PAT</td><td class="l">ポートがないので多対 1 の変換ができない</td></tr>
+        <tr><td class="t">ESP を UDP で包む</td><td class="l"><b>NAT-T</b>。PAT がポートで見分けられる</td></tr>
+      </table>
+      <div class="point">RFC 7296：NAT は IPv4 アドレスの不足から生まれ、ポートでも変換する。だから IKEv2 は <b>IKE と ESP を UDP で包む</b>。少し効率は落ちるが NAT が扱いやすい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>NAT-T の流れ：見つけて、4500 に移って、穴を保つ</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="490" height="300" viewBox="0 0 490 300">
+        <defs><marker id="n1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="n2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="4" width="90" height="26" rx="5" fill="#5b80bf"/><text x="55" y="21" fill="#fff">PC（クライアント）</text>
+          <rect x="200" y="4" width="90" height="26" rx="5" fill="#b25000"/><text x="245" y="21" fill="#fff">NAT</text>
+          <rect x="390" y="4" width="90" height="26" rx="5" fill="#1f3a68"/><text x="435" y="21" fill="#fff">VPN 機器</text>
+          <line x1="55" y1="30" x2="55" y2="295" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="245" y1="30" x2="245" y2="295" stroke="#b25000" stroke-dasharray="3 3"/><line x1="435" y1="30" x2="435" y2="295" stroke="#1f3a68" stroke-dasharray="3 3"/>
+          <line x1="57" y1="56" x2="431" y2="56" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#n1)"/><text x="150" y="50" fill="#1f3a68">① IKE_SA_INIT（UDP 500）</text>
+          <text x="245" y="72" fill="#6e6e73" font-size="10">NAT_DETECTION_SOURCE_IP／DESTINATION_IP ＝ SPI・アドレス・ポートの SHA-1</text>
+          <line x1="433" y1="96" x2="59" y2="96" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#n1)"/><text x="340" y="90" fill="#1f3a68">② 応答にも同じハッシュ</text>
+          <rect x="60" y="106" width="370" height="36" rx="5" fill="#fdf3ea" stroke="#b25000"/><text x="245" y="121" fill="#b25000" font-weight="700">③ 見えたアドレスで計算し直すと合わない → NAT がある</text><text x="245" y="136" fill="#b25000" font-size="10">どちら側が NAT の内側かも分かる</text>
+          <line x1="57" y1="166" x2="431" y2="166" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#n1)"/><text x="150" y="160" fill="#1f3a68">④ IKE_AUTH から UDP 4500 へ</text>
+          <line x1="57" y1="206" x2="431" y2="206" stroke="#b25000" stroke-width="3" marker-end="url(#n2)"/><text x="245" y="198" fill="#b25000" font-weight="700">⑤ ESP も UDP 4500 に包んで送る</text>
+          <line x1="57" y1="246" x2="241" y2="246" stroke="#5b80bf" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#n1)"/><text x="150" y="240" fill="#2f5596">⑥ NAT キープアライブ（0xFF）</text>
+          <text x="150" y="266" fill="#6e6e73" font-size="10">送る通信がないとき既定 20 秒ごと</text>
+          <text x="245" y="290" fill="#1f3a68" font-size="10.5">NAT の変換表が消えないように保つ（相手の生死確認には使わない）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:30%"><b>NAT の検出</b></td><td>IKE_SA_INIT に 2 つのハッシュを入れる。NAT が書き換えると合わない</td></tr>
+        <tr><td><b>4500 へ移る</b></td><td>NAT を見つけたら、以後の IKE と ESP は<b>全部 UDP 4500</b>。最初から 4500 を使ってもよい</td></tr>
+        <tr><td><b>ポートを問わず受ける</b></td><td>NAT がポートを変えるので、どのポートから来ても受け、来たポートへ返す</td></tr>
+        <tr><td><b>キープアライブ</b></td><td>RFC 3948 の既定は 20 秒。NAT の内側の側が送る</td></tr>
+      </table>
+      <div class="point"><code>show crypto ipsec sa</code> の <b>current_peer … port 4500</b>、<code>show crypto ikev2 sa</code> の <b>/4500</b> で NAT-T 中と分かる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：UDP に包んだ ESP と IKE（RFC 3948）</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="290" viewBox="0 0 420 290">
+        <g font-size="11" text-anchor="middle">
+          <g fill="#6e6e73" font-size="10"><text x="12" y="12">0</text><text x="202" y="12">16</text><text x="392" y="12">31</text></g>
+          <text x="10" y="28" text-anchor="start" fill="#1f3a68" font-weight="700">ESP（UDP 4500）</text>
+          <rect x="10" y="34" width="190" height="24" fill="#2f5596"/><text x="105" y="50" fill="#fff">送信元ポート 4500</text>
+          <rect x="200" y="34" width="190" height="24" fill="#2f5596"/><text x="295" y="50" fill="#fff">宛先ポート 4500</text>
+          <rect x="10" y="58" width="190" height="24" fill="#5b80bf"/><text x="105" y="74" fill="#fff">Length</text>
+          <rect x="200" y="58" width="190" height="24" fill="#5b80bf"/><text x="295" y="74" fill="#fff">Checksum（IPv4 は 0）</text>
+          <rect x="10" y="82" width="380" height="24" fill="#1f3a68"/><text x="200" y="98" fill="#fff" font-weight="700">ESP の SPI（0 ではない）</text>
+          <rect x="10" y="106" width="380" height="20" fill="#c9daf2" stroke="#5b80bf"/><text x="200" y="120" fill="#1f3a68">番号・中身・ICV …（ふつうの ESP）</text>
+          <text x="10" y="150" text-anchor="start" fill="#1f3a68" font-weight="700">IKE（UDP 4500）</text>
+          <rect x="10" y="156" width="380" height="24" fill="#5b80bf"/><text x="200" y="172" fill="#fff">UDP ヘッダー（8 バイト）</text>
+          <rect x="10" y="180" width="380" height="24" fill="#b25000"/><text x="200" y="196" fill="#fff" font-weight="700">Non-ESP Marker（4 バイトの 0）</text>
+          <rect x="10" y="204" width="380" height="20" fill="#c9daf2" stroke="#5b80bf"/><text x="200" y="218" fill="#1f3a68">IKE ヘッダー …</text>
+          <text x="10" y="248" text-anchor="start" fill="#1f3a68" font-weight="700">NAT キープアライブ</text>
+          <rect x="10" y="254" width="190" height="24" fill="#5b80bf"/><text x="105" y="270" fill="#fff">UDP ヘッダー</text>
+          <rect x="200" y="254" width="60" height="24" fill="#888"/><text x="230" y="270" fill="#fff">0xFF</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">同じポート 4500 で 3 種類を見分ける</div>
+      <table class="mx">
+        <tr><th style="width:36%">UDP の後ろの 4 バイト</th><th class="l">中身</th></tr>
+        <tr><td class="t">0 以外</td><td class="l">ESP（SPI）</td></tr>
+        <tr><td class="t">0（Non-ESP Marker）</td><td class="l">IKE</td></tr>
+        <tr><td class="t">1 バイトだけで 0xFF</td><td class="l">キープアライブ</td></tr>
+      </table>
+      <div class="point"><b>SPI に 0 を使わない理由</b>がここ。0 は「IKE です」の目印にとってある。</div>
+      <div class="point warn"><b>オーバーヘッド：</b>NAT-T は UDP ヘッダーの <b>8 バイト</b>が増える。第 3 章の 58 バイトに足すと 66 バイト＋パディング。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：GRE（RFC 2784・2890）</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="250" viewBox="0 0 480 250">
+        <g font-size="11" text-anchor="middle">
+          <g fill="#6e6e73" font-size="10"><text x="12" y="12">0</text><text x="32" y="12">1</text><text x="52" y="12">2</text><text x="72" y="12">3</text><text x="242" y="12">13</text><text x="292" y="12">16</text><text x="452" y="12">31</text></g>
+          <rect x="10" y="18" width="20" height="30" fill="#b25000"/><text x="20" y="38" fill="#fff">C</text>
+          <rect x="30" y="18" width="20" height="30" fill="#5b80bf"/><text x="40" y="38" fill="#fff" font-size="9">R</text>
+          <rect x="50" y="18" width="20" height="30" fill="#e08a2c"/><text x="60" y="38" fill="#fff">K</text>
+          <rect x="70" y="18" width="20" height="30" fill="#e08a2c"/><text x="80" y="38" fill="#fff">S</text>
+          <rect x="90" y="18" width="150" height="30" fill="#c9daf2" stroke="#5b80bf"/><text x="165" y="38" fill="#1f3a68">予約（0）</text>
+          <rect x="240" y="18" width="50" height="30" fill="#5b80bf"/><text x="265" y="38" fill="#fff">Ver 0</text>
+          <rect x="290" y="18" width="180" height="30" fill="#1f3a68"/><text x="380" y="31" fill="#fff" font-weight="700">Protocol Type</text><text x="380" y="43" fill="#fff" font-size="10">IPv4＝0x0800</text>
+          <rect x="10" y="48" width="230" height="26" fill="#eef2f8" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="125" y="65" fill="#1f3a68">Checksum（C＝1 のとき）</text>
+          <rect x="240" y="48" width="230" height="26" fill="#eef2f8" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="355" y="65" fill="#1f3a68">Reserved1（C＝1 のとき）</text>
+          <rect x="10" y="74" width="460" height="26" fill="#fdf3ea" stroke="#e08a2c" stroke-dasharray="4 3"/><text x="240" y="91" fill="#b25000">Key（K＝1 のとき・4 バイト）</text>
+          <rect x="10" y="100" width="460" height="26" fill="#fdf3ea" stroke="#e08a2c" stroke-dasharray="4 3"/><text x="240" y="117" fill="#b25000">Sequence Number（S＝1 のとき・4 バイト）</text>
+          <text x="240" y="150" fill="#1f3a68" font-weight="700">ふつうは最初の 4 バイトだけ → 外側 IPv4 20 ＋ GRE 4 ＝ 24 バイト</text>
+          <rect x="10" y="168" width="90" height="28" fill="#1f3a68"/><text x="55" y="186" fill="#fff">外側 IP（47）</text>
+          <rect x="100" y="168" width="50" height="28" fill="#5b80bf"/><text x="125" y="186" fill="#fff">GRE</text>
+          <rect x="150" y="168" width="110" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="205" y="186" fill="#1f3a68">中の IP（v4・v6）</text>
+          <rect x="260" y="168" width="140" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="330" y="186" fill="#1f3a68">中身（OSPF なども）</text>
+          <text x="240" y="226" fill="#6e6e73" font-size="10.5">暗号化・認証の欄はない（Key は合言葉ではなく、流れを見分ける番号）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><td style="width:34%"><b>Protocol Type</b></td><td>中身の種類（EtherType と同じ番号）。IPv4 は <b>0x0800</b></td></tr>
+        <tr><td><b>外側の IP</b></td><td>Protocol ＝ <b>47</b></td></tr>
+        <tr><td><b>Key</b></td><td>トンネルの中の<b>流れを見分ける</b> 4 バイトの番号。IOS の <code>tunnel key</code>（DMVPN で使う）</td></tr>
+        <tr><td><b>Version</b></td><td>必ず 0</td></tr>
+      </table>
+      <div class="point warn"><b>GRE は守らない：</b>Key は秘密の鍵ではない。中身は平文のまま。守るなら IPsec と組み合わせる。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>GRE over IPsec：包むのは GRE、守るのは IPsec</h1>
   <div class="cols">
     <div>
-      <svg width="420" height="170" viewBox="0 0 420 170">
+      <svg width="420" height="200" viewBox="0 0 420 200">
         <g font-size="11" text-anchor="middle">
-          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">① GRE で包む（マルチキャストも包める）</text>
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">① GRE で包む（マルチキャストもユニキャストになる）</text>
           <rect x="10" y="24" width="80" height="24" fill="#1f3a68"/><text x="50" y="40" fill="#fff">外側 IP</text>
           <rect x="90" y="24" width="50" height="24" fill="#5b80bf"/><text x="115" y="40" fill="#fff">GRE</text>
           <rect x="140" y="24" width="200" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="240" y="40" fill="#1f3a68">OSPF Hello（224.0.0.5）など</text>
-          <text x="10" y="80" text-anchor="start" fill="#1f3a68" font-weight="700">② それを IPsec で暗号化（ユニキャストになったので守れる）</text>
+          <text x="10" y="80" text-anchor="start" fill="#1f3a68" font-weight="700">② ルーター自身が送る GRE を IPsec で暗号化</text>
           <rect x="10" y="88" width="80" height="24" fill="#1f3a68"/><text x="50" y="104" fill="#fff">外側 IP</text>
           <rect x="90" y="88" width="50" height="24" fill="#888"/><text x="115" y="104" fill="#fff">ESP</text>
           <rect x="140" y="88" width="250" height="24" fill="#b25000"/><text x="265" y="104" fill="#fff">GRE＋中身（暗号化）</text>
-          <text x="210" y="140" fill="#1f3a68">GRE＝IP プロトコル 47。それ自体に暗号化・認証はない</text>
-          <text x="210" y="160" fill="#1f3a68" font-size="10">（図は Claude が簡単にしたもの）</text>
+          <text x="210" y="136" fill="#1f3a68">トランスポートモード：IP 20＋ESP＋GRE 4＋中身</text>
+          <text x="210" y="156" fill="#1f3a68">トンネルモード：さらに IP が 1 つ（＋20 バイト）</text>
+          <text x="210" y="186" fill="#b25000" font-size="10.5">守る対象は「トンネルの両端どうしの GRE」だけ（1 本の SA）</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
         <tr><th style="width:26%"></th><th>GRE</th><th>IPsec</th></tr>
-        <tr><td class="t">包めるもの</td><td>ユニキャスト・<b>マルチキャスト</b>・ブロードキャスト</td><td><b>IP パケットだけ</b></td></tr>
+        <tr><td class="t">包めるもの</td><td>ユニキャスト・<b>マルチキャスト</b>・ブロードキャスト</td><td><b>IP ユニキャスト</b>のみ（クリプトマップ）</td></tr>
         <tr><td class="t">暗号化・認証</td><td><b>なし</b></td><td><b>あり</b></td></tr>
       </table>
-<pre class="cli small">interface Tunnel100
+<pre class="cli small" style="margin-top:6px">interface Tunnel100
  ip address 128.1.1.1 255.255.255.0
  tunnel source 120.1.1.1
  tunnel destination 120.1.1.2
- <b>tunnel protection ipsec profile ipsec_prof</b></pre>
-      <div class="point">組み合わせると「ルーティングプロトコルも動く、暗号化されたトンネル」になる。</div>
+ <b>tunnel protection ipsec profile ipsec_prof</b>
+<i>! tunnel mode は既定の gre ip のまま</i></pre>
+      <div class="point">組み合わせると「<b>ルーティングプロトコルも動く、暗号化されたトンネル</b>」。VTI（tunnel mode ipsec ipv4）との違いは GRE ヘッダーの 4 バイトと、IP 以外も運べるところ。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/lyr3-fwd/gre/gre-configuration-guide/m-gre-over-ipsec.html">GRE Configuration Guide IOS XE 17「GRE over IPsec」</a>（encapsulates … unicast, multicast, broadcast … GRE does not itself provide data confidentiality or authentication … IPsec … can only secure IP packets／設定例 Tunnel100）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc2784">RFC 2784</a> 4.（IPv4 protocol 47）</div>
 </section>
 
 <section class="slide">
-  <h1>DMVPN：多くの拠点を少ない設定で</h1>
+  <h1>DMVPN の部品：mGRE・NHRP・IPsec</h1>
   <div class="cols">
     <div>
       <svg width="420" height="250" viewBox="0 0 420 250">
-        <defs><marker id="b3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
         <g font-size="11" text-anchor="middle">
-          <rect x="160" y="10" width="100" height="44" rx="8" fill="#1f3a68"/><text x="210" y="30" fill="#fff" font-weight="700">ハブ（本社）</text><text x="210" y="46" fill="#fff" font-size="10">NHRP サーバー</text>
+          <rect x="160" y="10" width="100" height="44" rx="8" fill="#1f3a68"/><text x="210" y="30" fill="#fff" font-weight="700">ハブ（本社）</text><text x="210" y="46" fill="#fff" font-size="10">NHRP サーバー（NHS）</text>
           <rect x="20" y="180" width="100" height="44" rx="8" fill="#5b80bf"/><text x="70" y="200" fill="#fff" font-weight="700">スポーク A</text><text x="70" y="216" fill="#fff" font-size="10">アドレスが変わってよい</text>
           <rect x="300" y="180" width="100" height="44" rx="8" fill="#5b80bf"/><text x="350" y="206" fill="#fff" font-weight="700">スポーク B</text>
           <line x1="80" y1="178" x2="175" y2="56" stroke="#1f3a68" stroke-width="2"/><line x1="340" y1="178" x2="245" y2="56" stroke="#1f3a68" stroke-width="2"/>
-          <text x="58" y="110" fill="#1f3a68" font-size="10.5">① 各スポークが起動時に</text><text x="58" y="124" fill="#1f3a68" font-size="10.5">自分のアドレスを登録</text>
+          <text x="58" y="110" fill="#1f3a68" font-size="10.5">① 起動時に自分の</text><text x="58" y="124" fill="#1f3a68" font-size="10.5">本当のアドレスを登録</text>
           <text x="362" y="110" fill="#1f3a68" font-size="10.5">② A が B の本当の</text><text x="362" y="124" fill="#1f3a68" font-size="10.5">アドレスを問い合わせ</text>
           <line x1="122" y1="202" x2="298" y2="202" stroke="#b25000" stroke-width="3.5" stroke-dasharray="7 4"/>
-          <text x="210" y="194" fill="#b25000" font-weight="700">③ 直接の IPsec トンネル</text><text x="210" y="242" fill="#b25000" font-size="10.5">（必要なときに作る）</text>
+          <text x="210" y="194" fill="#b25000" font-weight="700">③ 直接の IPsec トンネル</text><text x="210" y="242" fill="#b25000" font-size="10.5">（通信があるときだけ作る）</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:24%">部品</th><th>役目</th></tr>
-        <tr><td class="t">mGRE</td><td style="text-align:left">1つのトンネルインタフェースで<b>多くの相手</b>。設定が増えない</td></tr>
-        <tr><td class="t">NHRP</td><td style="text-align:left">ハブがサーバー。スポークの<b>本当のアドレス</b>を覚えて答える</td></tr>
-        <tr><td class="t">IPsec</td><td style="text-align:left">トンネルを暗号化する</td></tr>
+        <tr><th style="width:24%">部品</th><th class="l">役目</th></tr>
+        <tr><td class="t">mGRE</td><td class="l">1 つのトンネルインタフェースで<b>多くの相手</b>（tunnel destination を書かない）</td></tr>
+        <tr><td class="t">NHRP</td><td class="l">トンネルのアドレス ⇔ <b>本当の（NBMA）アドレス</b>の対応表。ハブがサーバー</td></tr>
+        <tr><td class="t">IPsec</td><td class="l">トンネルを暗号化。IPsec プロファイルを tunnel protection で付ける</td></tr>
+        <tr><td class="t">ルーティング</td><td class="l">EIGRP・OSPF・BGP をトンネルの上で動かす</td></tr>
       </table>
-      <div class="point"><b>よさ：</b>スポークを足してもハブの設定は変わらない。支社どうしはハブに聞いて<b>直接</b>つながる（ハブアンドスポークとフルメッシュのよいところ）。</div>
+      <div class="point"><b>よさ：</b>スポークを足しても<b>ハブの設定の大きさは変わらない</b>。スポークのアドレスは DHCP で変わってよい（ケーブル・DSL）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_dmvpn/configuration/xe-16/sec-conn-dmvpn-xe-16-book/sec-conn-dmvpn-dmvpn.html">Dynamic Multipoint VPN Configuration Guide（IOS XE）</a>（combining GRE tunnels, IPsec encryption, and NHRP／the size of the configuration on the hub router remains constant even if spoke routers are added／dynamic physical interface IP addresses／NHRP … the hub is the server … queries the NHRP database for real addresses of the destination spokes to build direct tunnels／mGRE tunnel interface）。図はClaudeが作った</div>
+</section>
+
+<section class="slide">
+  <h1>DMVPN のフェーズ 1・2・3：支社どうしの通信がどう流れるか</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">フェーズ 1</div>
+      <svg width="270" height="110" viewBox="0 0 270 110"><g font-size="10.5" text-anchor="middle">
+        <circle cx="135" cy="20" r="15" fill="#1f3a68"/><text x="135" y="24" fill="#fff">ハブ</text>
+        <circle cx="45" cy="90" r="13" fill="#5b80bf"/><circle cx="225" cy="90" r="13" fill="#5b80bf"/><text x="45" y="94" fill="#fff">A</text><text x="225" y="94" fill="#fff">B</text>
+        <line x1="55" y1="80" x2="122" y2="30" stroke="#b25000" stroke-width="2.5"/><line x1="215" y1="80" x2="148" y2="30" stroke="#b25000" stroke-width="2.5"/>
+        <text x="135" y="100" fill="#1f3a68">A→B もハブ経由</text></g></svg>
+    </div>
+    <div>
+      <div class="cap">フェーズ 2</div>
+      <svg width="270" height="110" viewBox="0 0 270 110"><g font-size="10.5" text-anchor="middle">
+        <circle cx="135" cy="20" r="15" fill="#1f3a68"/><text x="135" y="24" fill="#fff">ハブ</text>
+        <circle cx="45" cy="90" r="13" fill="#5b80bf"/><circle cx="225" cy="90" r="13" fill="#5b80bf"/><text x="45" y="94" fill="#fff">A</text><text x="225" y="94" fill="#fff">B</text>
+        <line x1="55" y1="80" x2="122" y2="30" stroke="#1f3a68" stroke-width="1.5"/><line x1="215" y1="80" x2="148" y2="30" stroke="#1f3a68" stroke-width="1.5"/>
+        <line x1="58" y1="90" x2="212" y2="90" stroke="#b25000" stroke-width="2.5" stroke-dasharray="6 3"/>
+        <text x="135" y="82" fill="#b25000">直接（ルートの次ホップ＝B）</text></g></svg>
+    </div>
+    <div>
+      <div class="cap">フェーズ 3</div>
+      <svg width="270" height="110" viewBox="0 0 270 110"><g font-size="10.5" text-anchor="middle">
+        <circle cx="135" cy="20" r="15" fill="#1f3a68"/><text x="135" y="24" fill="#fff">ハブ</text>
+        <circle cx="45" cy="90" r="13" fill="#5b80bf"/><circle cx="225" cy="90" r="13" fill="#5b80bf"/><text x="45" y="94" fill="#fff">A</text><text x="225" y="94" fill="#fff">B</text>
+        <line x1="55" y1="80" x2="122" y2="30" stroke="#1f3a68" stroke-width="1.5"/><line x1="215" y1="80" x2="148" y2="30" stroke="#1f3a68" stroke-width="1.5"/>
+        <line x1="58" y1="90" x2="212" y2="90" stroke="#b25000" stroke-width="2.5" stroke-dasharray="6 3"/>
+        <text x="135" y="82" fill="#b25000">ハブの redirect で直接</text></g></svg>
+    </div>
+  </div>
+  <table class="mx" style="margin-top:4px">
+    <tr><th style="width:16%"></th><th class="l">フェーズ 1</th><th class="l">フェーズ 2</th><th class="l">フェーズ 3</th></tr>
+    <tr><td class="t">スポークの IF</td><td class="l">ふつうの GRE（ハブだけ mGRE）</td><td class="l">全部 <b>mGRE</b></td><td class="l">全部 mGRE</td></tr>
+    <tr><td class="t">支社どうし</td><td class="l">いつも<b>ハブ経由</b></td><td class="l">必要なときに<b>直接</b></td><td class="l">直接（ハブが「もっとよい道がある」と知らせる）</td></tr>
+    <tr><td class="t">ハブのルート</td><td class="l">集約してよい</td><td class="l">各スポークの経路をそのまま配る（集約できない）</td><td class="l"><b>集約できる</b>。大規模向き</td></tr>
+    <tr><td class="t">鍵のコマンド</td><td class="l">−</td><td class="l">−</td><td class="l">ハブ <code>ip nhrp redirect</code>・スポーク <code>ip nhrp shortcut</code></td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>DMVPN の設定と show dmvpn</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ハブ</div>
+<pre class="cli small">interface Tunnel0
+ ip address 10.0.0.1 255.255.255.0
+ ip nhrp authentication donttell
+ <b>ip nhrp map multicast dynamic</b>   <i>! ハブだけ</i>
+ ip nhrp network-id 99
+ tunnel source GigabitEthernet0/0/0
+ <b>tunnel mode gre multipoint</b>
+ tunnel key 100000
+ <b>tunnel protection ipsec profile vpnprof</b></pre>
+      <div class="cap" style="margin-top:6px">スポーク（ハブの部分）</div>
+<pre class="cli small"> ip nhrp map 10.0.0.1 172.17.0.1   <i>! ハブのトンネル⇔本当のアドレス</i>
+ ip nhrp map multicast 172.17.0.1
+ <b>ip nhrp nhs 10.0.0.1</b>             <i>! NHRP サーバー</i></pre>
+    </div>
+    <div>
+<pre class="cli small">Spoke# show dmvpn
+...
+ # Ent  Peer NBMA Addr  Peer Tunnel Add  State  UpDn Tm  Attrb
+ -----  --------------  ---------------  -----  -------  -----
+     1  172.16.1.1      10.10.10.1          UP  01:32:09     <span class="hl">S</span>
+     1  172.16.3.3      10.10.10.3          UP  00:19:34     <span class="hl">D</span></pre>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:34%">欄</th><th class="l">読み方</th></tr>
+        <tr><td class="t">Peer NBMA Addr</td><td class="l">相手の<b>本当の</b>（公開側の）アドレス</td></tr>
+        <tr><td class="t">Peer Tunnel Add</td><td class="l">相手のトンネルのアドレス</td></tr>
+        <tr><td class="t">Attrb S／D</td><td class="l"><b>S＝静的</b>（設定したハブ）、<b>D＝動的</b>（NHRP で作った支社どうし）、I＝未完成</td></tr>
+      </table>
+      <div class="point">スポークに <b>D</b> の行が出たら、支社どうしの直接トンネルができている。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第4章</div>
+  <div class="k">第7章</div>
   <h1>リモートアクセス VPN</h1>
-  <p>SSL/TLS か IPsec（IKEv2）。端末の状態と、つなぐ人の認証が大事。</p>
+  <p>端末から会社の網へ。TLS（＋DTLS）か IPsec IKEv2。人の認証、端末の状態、どの通信をトンネルに入れるか。</p>
   <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
 </section>
 
 <section class="slide">
-  <h1>SSL/TLS VPN と IPsec のリモートアクセス</h1>
-  <div class="cols wide-r">
+  <h1>リモートアクセス VPN がつながるまで</h1>
+  <div class="cols wide-l">
     <div>
-      <table class="mx">
-        <tr><th style="width:28%">方式</th><th>端末に要るもの</th><th>特徴</th></tr>
-        <tr><td class="t">SSL/TLS VPN（クライアント）</td><td>VPN クライアント（AnyConnect など）</td><td style="text-align:left">ネットワーク全体へ</td></tr>
-        <tr><td class="t">クライアントレス SSL VPN</td><td><b>ブラウザーだけ</b></td><td style="text-align:left">「web VPN」。Web 画面から届くものだけ</td></tr>
-        <tr><td class="t">IPsec（IKEv2）</td><td>IKEv2 対応のクライアント</td><td style="text-align:left">IPsec で守る</td></tr>
-      </table>
-      <div class="ex" style="margin-top:8px"><span class="lbl">Cisco の機器</span>Secure Firewall はリモートアクセスに SSL か IPsec IKEv2。AnyConnect は SSL と IPsec（IKEv2）の両方に対応</div>
+      <svg width="490" height="300" viewBox="0 0 490 300">
+        <defs><marker id="r1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="r2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="4" width="120" height="26" rx="5" fill="#5b80bf"/><text x="70" y="21" fill="#fff">Secure Client</text>
+          <rect x="185" y="4" width="120" height="26" rx="5" fill="#1f3a68"/><text x="245" y="21" fill="#fff">VPN ヘッドエンド</text>
+          <rect x="360" y="4" width="120" height="26" rx="5" fill="#2f5596"/><text x="420" y="21" fill="#fff">AAA（RADIUS）</text>
+          <line x1="70" y1="30" x2="70" y2="295" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="245" y1="30" x2="245" y2="295" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="420" y1="30" x2="420" y2="295" stroke="#1f3a68" stroke-dasharray="3 3"/>
+          <line x1="72" y1="56" x2="241" y2="56" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#r1)"/><text x="157" y="50" fill="#1f3a68">① TLS（TCP 443）</text>
+          <text x="157" y="70" fill="#6e6e73" font-size="10">サーバー証明書を確かめる</text>
+          <line x1="72" y1="96" x2="241" y2="96" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#r1)"/><text x="157" y="90" fill="#1f3a68">② ID・パスワード＋MFA</text>
+          <line x1="247" y1="96" x2="416" y2="96" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#r1)"/><text x="332" y="90" fill="#1f3a68">認証・認可を問い合わせ</text>
+          <line x1="72" y1="136" x2="241" y2="136" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#r1)"/><text x="157" y="130" fill="#1f3a68">③ ポスチャ（OS・対策ソフト）</text>
+          <line x1="243" y1="176" x2="74" y2="176" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#r1)"/><text x="157" y="170" fill="#1f3a68">④ アドレス・DNS・スプリット</text>
+          <text x="157" y="190" fill="#6e6e73" font-size="10">AAA → DHCP → プールの順に配る</text>
+          <line x1="72" y1="226" x2="241" y2="226" stroke="#b25000" stroke-width="3" marker-end="url(#r2)"/><text x="157" y="218" fill="#b25000" font-weight="700">⑤ DTLS（UDP 443）でデータ</text>
+          <text x="157" y="246" fill="#6e6e73" font-size="10">DTLS が使えなければ TLS のまま</text>
+          <line x1="247" y1="270" x2="470" y2="270" stroke="#b25000" stroke-width="3" marker-end="url(#r2)"/><text x="360" y="262" fill="#b25000">⑥ 会社の網へ</text>
+        </g>
+      </svg>
     </div>
     <div>
-      <div class="cap">気をつけること</div>
       <table class="mini">
-        <tr><td style="width:30%"><b>認証</b></td><td>VPN の強さは端末側の認証の強さで決まる。<b>二要素認証が最低限</b>（Cisco）</td></tr>
-        <tr><td><b>ポスチャ</b></td><td>ウイルス対策が古い端末は感染を持ち込む。つなぐ前に状態を確かめる</td></tr>
-        <tr><td><b>スプリットトンネル</b></td><td>トンネルの外から端末がねらわれるおそれ</td></tr>
+        <tr><td style="width:32%"><b>端末の名前</b></td><td>Cisco Secure Client（旧 AnyConnect）。SSL（既定）か IPsec（IKEv2）を選べる</td></tr>
+        <tr><td><b>人の認証</b></td><td>ID とパスワードだけ・証明書だけ・両方。Cisco は<b>二要素認証を最低限</b>とする</td></tr>
+        <tr><td><b>ポスチャ</b></td><td>古い・感染した端末が持ち込む危険を、つなぐ前に調べる</td></tr>
+        <tr><td><b>アドレス</b></td><td>端末にトンネルの中のアドレスを<b>配る</b>（サイト間との違い）</td></tr>
       </table>
-      <div class="point">サイト間 VPN では PC にクライアントは要らない。<b>クライアントが要るのはリモートアクセス</b>。</div>
+      <div class="point">サイト間は機器どうしが<b>機器を</b>認証する。リモートアクセスは<b>人と端末</b>も確かめる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/how-does-a-vpn-work.html">Cisco「How Does a VPN Work?」</a>（SSL VPN, IPsec, or both to deploy a remote-access VPN／"clientless VPN" or "web VPN"／Two-factor authentication is a minimum requirement／posture／Split tunneling）／Cisco Security Cloud Control「Secure Connections Overview」／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/720/management-center-device-config-72/secure-connections-remote-access.html">Secure Firewall Management Center Device CG 7.2「Remote Access VPN」</a>（AnyConnect … SSL or IPSec (IKEv2) connections）</div>
+</section>
+
+<section class="slide">
+  <h1>TLS 1.3 のハンドシェイク：1 往復で鍵を決めて、あとは暗号化</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="490" height="290" viewBox="0 0 490 290">
+        <defs><marker id="t1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker><marker id="t2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="4" width="110" height="26" rx="5" fill="#5b80bf"/><text x="65" y="21" fill="#fff">クライアント</text>
+          <rect x="370" y="4" width="110" height="26" rx="5" fill="#1f3a68"/><text x="425" y="21" fill="#fff">サーバー（VPN）</text>
+          <line x1="65" y1="30" x2="65" y2="285" stroke="#1f3a68" stroke-dasharray="3 3"/><line x1="425" y1="30" x2="425" y2="285" stroke="#1f3a68" stroke-dasharray="3 3"/>
+          <line x1="67" y1="62" x2="421" y2="62" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#t1)"/><text x="245" y="56" fill="#1f3a68">① ClientHello ＋ key_share（DH の公開値）</text>
+          <line x1="423" y1="98" x2="69" y2="98" stroke="#1f3a68" stroke-width="1.8" marker-end="url(#t1)"/><text x="245" y="92" fill="#1f3a68">② ServerHello ＋ key_share</text>
+          <rect x="80" y="106" width="330" height="62" rx="5" fill="#fdf3ea" stroke="#b25000"/>
+          <text x="245" y="122" fill="#b25000">ここから暗号化 { }</text>
+          <text x="245" y="138" fill="#b25000">{EncryptedExtensions} {Certificate}</text>
+          <text x="245" y="154" fill="#b25000">{CertificateVerify} {Finished}</text>
+          <line x1="423" y1="176" x2="69" y2="176" stroke="#b25000" stroke-width="1.8" marker-end="url(#t2)"/>
+          <line x1="67" y1="212" x2="421" y2="212" stroke="#b25000" stroke-width="1.8" marker-end="url(#t2)"/><text x="245" y="206" fill="#b25000">③ {Finished}（クライアント証明書は任意）</text>
+          <line x1="67" y1="250" x2="421" y2="250" stroke="#b25000" stroke-width="3" marker-end="url(#t2)"/><line x1="423" y1="266" x2="69" y2="266" stroke="#b25000" stroke-width="3" marker-end="url(#t2)"/>
+          <text x="245" y="242" fill="#b25000" font-weight="700">④ アプリのデータ（VPN の中身）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">TLS 1.3 の特徴</th><th class="l">意味</th></tr>
+        <tr><td class="t">認証</td><td class="l"><b>サーバーは必ず</b>、クライアントは任意</td></tr>
+        <tr><td class="t">鍵交換</td><td class="l">静的 RSA と静的 DH を<b>削除</b>。どれも前方秘匿（PFS）になる</td></tr>
+        <tr><td class="t">暗号化の範囲</td><td class="l">ServerHello の後の<b>ハンドシェイクも全部</b>暗号化</td></tr>
+        <tr><td class="t">下の層</td><td class="l">信頼できて順番どおりの流れ（TCP）が要る</td></tr>
+      </table>
+      <div class="point"><b>IKEv2 と同じ形：</b>DH の公開値と乱数を交換 → 鍵を作る → 暗号化して証明書・署名で認証。違いは<b>ポート 443</b>で、Web と同じように通りやすいこと。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>TLS と DTLS：なぜ UDP も使うのか</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%"></th><th class="l">TLS トンネル</th><th class="l">DTLS トンネル</th></tr>
+        <tr><td class="t">下の層</td><td class="l">TCP <b>443</b></td><td class="l">UDP <b>443</b></td></tr>
+        <tr><td class="t">役目</td><td class="l">最初に必ず張る。設定の受け渡し・予備</td><td class="l">データ用（任意だが強く勧める）</td></tr>
+        <tr><td class="t">向くもの</td><td class="l">どこでも通る（Web と同じ）</td><td class="l">音声・映像など<b>遅れに弱い</b>通信</td></tr>
+      </table>
+      <div class="point"><b>TCP の上の TCP：</b>中のアプリの TCP と外の TLS の TCP が両方で送り直すと、損失のときに遅れが大きくなる。Cisco は「DTLS で SSL だけの接続の<b>遅延と帯域の問題を避ける</b>」と書く。</div>
+      <div class="point warn"><b>落ちたとき：</b>DTLS から TLS に戻る（フォールバック）には <b>DPD を有効</b>にしておく。無効だと接続が切れる。</div>
+    </div>
+    <div>
+<pre class="cli small">asa# show vpn-sessiondb detail anyconnect
+...
+Username     : cisco
+Assigned IP  : 10.10.11.1             Public IP    : 172.16.21.1
+Protocol     : <b>AnyConnect-Parent SSL-Tunnel DTLS-Tunnel</b>
+...
+SSL-Tunnel:
+  ...
+  TCP Dst Port : <span class="hl">443</span>
+DTLS-Tunnel:
+  ...
+  UDP Dst Port : <span class="hl">443</span></pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:32%"><b>Assigned IP</b></td><td>トンネルの中で端末が使うアドレス（プールから）</td></tr>
+        <tr><td><b>Public IP</b></td><td>端末の外側（自宅など）のアドレス</td></tr>
+        <tr><td><b>Protocol</b></td><td>親セッション＋TLS＋DTLS の 3 つが見える</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>スプリットトンネル：どの通信をトンネルに入れるか</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="16" text-anchor="start" fill="#1f3a68" font-weight="700">全部トンネル（Tunnel All Networks・既定）</text>
+          <rect x="10" y="26" width="70" height="30" rx="5" fill="#5b80bf"/><text x="45" y="45" fill="#fff">PC</text>
+          <rect x="190" y="26" width="80" height="30" rx="5" fill="#1f3a68"/><text x="230" y="45" fill="#fff">会社</text>
+          <rect x="330" y="26" width="80" height="30" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="370" y="45" fill="#1f3a68">Web</text>
+          <line x1="80" y1="41" x2="190" y2="41" stroke="#b25000" stroke-width="4"/><line x1="270" y1="41" x2="330" y2="41" stroke="#1f3a68" stroke-width="1.5"/>
+          <text x="210" y="74" fill="#1f3a68" font-size="10">Web も会社を通る（会社の検査が効く・会社の回線が混む）</text>
+          <text x="10" y="110" text-anchor="start" fill="#1f3a68" font-weight="700">スプリット（Tunnel Network List Below）</text>
+          <rect x="10" y="120" width="70" height="30" rx="5" fill="#5b80bf"/><text x="45" y="139" fill="#fff">PC</text>
+          <rect x="190" y="120" width="110" height="30" rx="5" fill="#1f3a68"/><text x="245" y="139" fill="#fff">会社 10.0.0.0/8</text>
+          <rect x="330" y="160" width="80" height="30" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="370" y="179" fill="#1f3a68">Web</text>
+          <line x1="80" y1="135" x2="190" y2="135" stroke="#b25000" stroke-width="4"/>
+          <path d="M80 145 Q200 190 330 175" fill="none" stroke="#1f3a68" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text x="180" y="196" fill="#1f3a68" font-size="10">そのほかは自宅の回線から直接（VPN の暗号化なし）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">ポリシー（ASA・Secure Client）</th><th class="l">動き</th></tr>
+        <tr><td class="t">Tunnel All Networks</td><td class="l">全部トンネル。<b>既定</b></td></tr>
+        <tr><td class="t">Tunnel Network List Below</td><td class="l">リストの網<b>だけ</b>トンネル（split include）</td></tr>
+        <tr><td class="t">Exclude Network List Below</td><td class="l">リストの網だけ<b>平文で外へ</b>（split exclude）</td></tr>
+        <tr><td class="t">ダイナミック</td><td class="l">DNS のドメイン名で、つないだ後に足し引き</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px">group-policy GP internal
+group-policy GP attributes
+ <b>split-tunnel-policy tunnelspecified</b>
+ <b>split-tunnel-network-list value Split-ACL</b></pre>
+      <div class="point warn">Cisco：スプリットトンネルは<b>通信の量を整える機能で、セキュリティの機能ではない</b>。いちばん安全にするなら使わない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：この通信はトンネルに入るか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>在宅の PC（自宅 LAN 192.168.1.0/24）が Secure Client で会社につないだ。グループポリシーは <b>Tunnel Network List Below</b>、リストは 10.0.0.0/8 と 172.16.0.0/12。次の (1)〜(4) は、トンネルに入るか。<br>(1) 社内ファイルサーバー 10.20.1.5　(2) 社内 Web 172.20.3.8<br>(3) 動画サイト 203.0.113.80　(4) 自宅のプリンター 192.168.1.20</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>split include ＝ <b>リストに合う宛先だけ</b>トンネル。ほかは自宅の回線へ</li>
+        <li>10.20.1.5 は 10.0.0.0/8 に入る。172.20.3.8 は 172.16.0.0/12（172.16〜172.31）に入る</li>
+        <li>203.0.113.80 と 192.168.1.20 はどちらにも入らない</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>宛先</th><th>リストに合う？</th><th>通り道</th></tr>
+        <tr><td>(1) 10.20.1.5</td><td>10.0.0.0/8</td><td class="t">トンネル</td></tr>
+        <tr><td>(2) 172.20.3.8</td><td>172.16.0.0/12</td><td class="t">トンネル</td></tr>
+        <tr><td>(3) 203.0.113.80</td><td>合わない</td><td>自宅から直接</td></tr>
+        <tr><td>(4) 192.168.1.20</td><td>合わない</td><td>自宅 LAN</td></tr>
+      </table>
+      <div class="formula" style="margin-top:10px;font-size:17px">答え：(1)(2) はトンネル、(3)(4) は入らない</div>
+      <div class="point">ポリシーが <b>Tunnel All Networks</b> なら (3) も会社経由になる。(4) のような自宅の LAN を使わせるかは別の設定（ローカル LAN アクセス）で決める。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リモートアクセスの 3 つの方式と Secure Client の機能</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">方式</th><th class="l">端末に要るもの</th><th class="l">届く範囲</th></tr>
+        <tr><td class="t">SSL/TLS VPN（クライアント）</td><td class="l">Secure Client</td><td class="l">網全体（IP の通信は何でも）</td></tr>
+        <tr><td class="t">クライアントレス</td><td class="l"><b>ブラウザーだけ</b>（web VPN）</td><td class="l">ポータルから届く Web などに限る</td></tr>
+        <tr><td class="t">IPsec IKEv2</td><td class="l">Secure Client か OS の IKEv2 クライアント</td><td class="l">網全体（UDP 500／4500・ESP）</td></tr>
+      </table>
+      <div class="point">Cisco Secure Firewall のリモートアクセスは <b>SSL か IPsec IKEv2</b>。IKEv1 はサイト間で使う。</div>
+    </div>
+    <div>
+      <div class="cap">Secure Client の主な機能</div>
+      <table class="mini">
+        <tr><td style="width:34%"><b>Always-On</b></td><td>信頼できる網にいないとき、VPN なしでインターネットに出させない</td></tr>
+        <tr><td><b>Trusted Network Detection</b></td><td>社内にいると分かったら VPN を自動で切る</td></tr>
+        <tr><td><b>Start Before Logon</b></td><td>Windows にログオンする<b>前に</b> VPN をつなぐ</td></tr>
+        <tr><td><b>ダイナミックスプリット</b></td><td>ドメイン名でトンネルの外・中を決める</td></tr>
+        <tr><td><b>ポスチャ</b></td><td>端末の状態を調べ、足りなければ制限</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>トラブルシューティング</h1>
+  <p>トンネルが上がらない・片方向しか流れない・大きなパケットだけ通らない。show で順に切り分ける。</p>
+  <div class="foot"><span>CCNA #21 VPN</span><span>5.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>切り分けの順番：下から 1 段ずつ確かめる</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="300" viewBox="0 0 480 300">
+        <defs><marker id="f1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="6" width="250" height="40" rx="6" fill="#1f3a68"/><text x="135" y="23" fill="#fff" font-weight="700">① 相手の公開アドレスに届くか</text><text x="135" y="38" fill="#fff" font-size="10">ping・ルート・UDP 500／4500・ESP が通るか</text>
+          <line x1="135" y1="46" x2="135" y2="64" stroke="#1f3a68" marker-end="url(#f1)"/>
+          <rect x="10" y="66" width="250" height="40" rx="6" fill="#2f5596"/><text x="135" y="83" fill="#fff" font-weight="700">② 守る通信が流れているか</text><text x="135" y="98" fill="#fff" font-size="10">LAN 側から ping。クリプト ACL・ルートに合うか</text>
+          <line x1="135" y1="106" x2="135" y2="124" stroke="#1f3a68" marker-end="url(#f1)"/>
+          <rect x="10" y="126" width="250" height="40" rx="6" fill="#2f5596"/><text x="135" y="143" fill="#fff" font-weight="700">③ IKE SA はできたか</text><text x="135" y="158" fill="#fff" font-size="10">show crypto isakmp sa／ikev2 sa</text>
+          <line x1="135" y1="166" x2="135" y2="184" stroke="#1f3a68" marker-end="url(#f1)"/>
+          <rect x="10" y="186" width="250" height="40" rx="6" fill="#5b80bf"/><text x="135" y="203" fill="#fff" font-weight="700">④ IPsec SA と数は</text><text x="135" y="218" fill="#fff" font-size="10">show crypto ipsec sa（encaps／decaps）</text>
+          <line x1="135" y1="226" x2="135" y2="244" stroke="#1f3a68" marker-end="url(#f1)"/>
+          <rect x="10" y="246" width="250" height="40" rx="6" fill="#b25000"/><text x="135" y="263" fill="#fff" font-weight="700">⑤ 大きなパケットは</text><text x="135" y="278" fill="#fff" font-size="10">ping size 1500 df-bit・MTU・MSS</text>
+          <g font-size="10.5" text-anchor="start" fill="#b25000">
+            <text x="272" y="31">NG → ISP・FW・途中の ACL</text>
+            <text x="272" y="91">NG → ACL・NAT 除外・ルート</text>
+            <text x="272" y="151">NG → ポリシー・鍵・相手の</text><text x="272" y="165">　　　アドレス</text>
+            <text x="272" y="211">NG → トランスフォームセット・</text><text x="272" y="225">　　　ACL の鏡写し</text>
+            <text x="272" y="271">NG → ip mtu・adjust-mss</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">詳しく見るとき（debug）</div>
+<pre class="cli small">debug crypto isakmp      <i>! IKEv1 の交渉</i>
+debug crypto ikev2       <i>! IKEv2 の交渉</i>
+debug crypto ipsec       <i>! IPsec SA の作成</i></pre>
+      <table class="mini" style="margin-top:6px">
+        <tr><td style="width:44%"><b>フェーズ 1 が合わない</b></td><td>MM_NO_STATE のまま。ポリシーを照合し、合わなければ既定（優先度 65535）にも当たって失敗</td></tr>
+        <tr><td><b>All IPSec SA Proposals Found Unacceptable</b></td><td>フェーズ 2（トランスフォームセット・ACL）が合わない</td></tr>
+        <tr><td><b>鍵が違う</b></td><td>MM_KEY_EXCH で止まる</td></tr>
+      </table>
+      <div class="point warn">debug は CPU を使う。本番の機器では範囲をしぼり、終わったら <code>undebug all</code>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：症状 → 見る show → 原因 → 直し方</h1>
+  <table class="mx tight f12">
+    <tr><th style="width:19%" class="l">症状</th><th class="l" style="width:22%">見るもの</th><th class="l" style="width:28%">原因</th><th class="l">直し方</th></tr>
+    <tr><td class="l">isakmp sa に何も出ない</td><td class="l"><code>show crypto isakmp sa</code> が空</td><td class="l">守る通信が来ない／ACL に合わない／マップを IF に付けていない</td><td class="l">LAN 側から ping。<code>match address</code>・<code>crypto map</code> の付け先</td></tr>
+    <tr><td class="l">MM_NO_STATE のまま</td><td class="l">state 欄</td><td class="l">ISAKMP ポリシーが合わない、UDP 500 が途中で止まる</td><td class="l">暗号・ハッシュ・認証・DH を両側で同じに</td></tr>
+    <tr><td class="l">MM_KEY_EXCH で止まる</td><td class="l">state 欄・debug</td><td class="l">事前共有鍵が違う、key の address が違う</td><td class="l">鍵を両側で打ち直す</td></tr>
+    <tr><td class="l">IKE は QM_IDLE だが IPsec SA がない</td><td class="l"><code>show crypto ipsec sa</code></td><td class="l">トランスフォームセット・クリプト ACL が<b>鏡写しでない</b></td><td class="l">ACL を逆向きでそろえ、any を避ける</td></tr>
+    <tr><td class="l">encaps は増えるが decaps が 0</td><td class="l">#pkts encaps／decaps</td><td class="l">相手が戻りを暗号化しない（相手の ACL・ルート・NAT）、途中で ESP が止まる</td><td class="l">相手側を同じ順で確かめる。NAT-T（4500）を使う</td></tr>
+    <tr><td class="l">VPN の通信がインターネットへ出る</td><td class="l"><code>show ip nat translations</code></td><td class="l">NAT が先に変換してクリプト ACL に合わない</td><td class="l">NAT の ACL で VPN 宛てを <b>deny</b>（NAT 除外）</td></tr>
+    <tr><td class="l">ping は通るが大きなファイルが止まる</td><td class="l"><code>ping … size 1500 df-bit</code>、plaintext mtu</td><td class="l">MTU 超え、ICMP（タイプ 3 コード 4）が捨てられて PMTUD が働かない</td><td class="l"><code>ip mtu 1400</code>・<code>ip tcp adjust-mss 1360</code></td></tr>
+        <tr><td class="l">OSPF の隣接ができない</td><td class="l"><code>show ip ospf neighbor</code></td><td class="l">クリプトマップはマルチキャストを通さない</td><td class="l">GRE over IPsec か VTI に</td></tr>
+    <tr><td class="l">ときどき捨てられる</td><td class="l">debug の replay の表示</td><td class="l">経路が分かれて順番が入れかわる（replay check failed）</td><td class="l">経路をそろえる</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第9章</div>
+  <h1>発展：これからの VPN</h1>
+  <p>IKEv1 から IKEv2 へ、FlexVPN、WireGuard、ゼロトラスト（ZTNA）、そして量子コンピューターに備える鍵交換。</p>
+  <div class="foot"><span>CCNA #21 VPN</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：IKEv1 と IKEv2 を比べる</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="14" text-anchor="start" fill="#1f3a68" font-weight="700">IKEv1：フェーズ 1 ＋ フェーズ 2</text>
+          <rect x="10" y="22" width="180" height="26" fill="#2f5596"/><text x="100" y="39" fill="#fff">メインモード 6 メッセージ</text>
+          <rect x="190" y="22" width="100" height="26" fill="#5b80bf"/><text x="240" y="39" fill="#fff">クイック 3</text>
+          <text x="350" y="39" fill="#1f3a68">＝ 9</text>
+          <rect x="10" y="54" width="90" height="26" fill="#b25000"/><text x="55" y="71" fill="#fff">アグレッシブ 3</text>
+          <rect x="100" y="54" width="100" height="26" fill="#5b80bf"/><text x="150" y="71" fill="#fff">クイック 3</text>
+          <text x="260" y="71" fill="#b25000" font-size="10">ID が平文で見える</text>
+          <text x="10" y="112" text-anchor="start" fill="#1f3a68" font-weight="700">IKEv2：IKE_SA_INIT ＋ IKE_AUTH</text>
+          <rect x="10" y="120" width="120" height="26" fill="#1f3a68"/><text x="70" y="137" fill="#fff">4 メッセージ</text>
+          <text x="250" y="137" fill="#1f3a68">最初の Child SA もできる</text>
+          <text x="210" y="164" fill="#6e6e73" font-size="10.5">Child SA の追加・リキーは 3 → 2 メッセージ</text>
+        </g>
+      </svg>
+      <div class="point">IKEv1 は RFC 2407・2408・2409 の 3 つに分かれていた。IKEv2（RFC 7296）は<b>1 つの文書</b>にまとめ、NAT 越え・EAP・アドレスの配布も最初から入れた。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th class="l">IKEv1</th><th class="l">IKEv2</th></tr>
+        <tr><td class="t">最初の交換</td><td class="l">8 種類の組み合わせ</td><td class="l"><b>1 種類・4 メッセージ</b></td></tr>
+        <tr><td class="t">確実さ</td><td class="l">届いたか分からないことがある</td><td class="l">全部に応答（送り直し）</td></tr>
+        <tr><td class="t">NAT-T</td><td class="l">追加の RFC（3947）</td><td class="l">本体に入っている</td></tr>
+        <tr><td class="t">人の認証</td><td class="l">本体の RFC にはない</td><td class="l"><b>EAP</b></td></tr>
+        <tr><td class="t">守る範囲</td><td class="l">ID ペイロードに詰める</td><td class="l">トラフィックセレクター（TS）</td></tr>
+        <tr><td class="t">IOS の show</td><td class="l"><code>show crypto isakmp sa</code></td><td class="l"><code>show crypto ikev2 sa</code></td></tr>
+      </table>
+      <div class="point warn">互換性はない。両側の<b>版をそろえる</b>（ASA の例：サイト間は IKEv1 か IKEv2、リモートアクセスは IKEv2）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：FlexVPN ― IKEv2 で何でも同じ書き方に</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">特徴</th><th class="l">中身</th></tr>
+        <tr><td class="t">何か</td><td class="l">Cisco の <b>IKEv2 の実装</b>。サイト間・リモートアクセス・ハブアンドスポーク・スポーク間直結を<b>1 つの CLI</b>で</td></tr>
+        <tr><td class="t">形</td><td class="l"><b>トンネルインタフェース</b>（静的 VTI・動的 VTI の virtual-template）が中心。クリプトマップとも共存できる</td></tr>
+        <tr><td class="t">スマートデフォルト</td><td class="l">既定のプロポーザル・ポリシー・IPsec プロファイル・トランスフォームセットが最初から入っている</td></tr>
+        <tr><td class="t">リモートアクセス</td><td class="l">FlexVPN サーバーが EAP で利用者を認証し、IKEv2 の設定モードでアドレス・ルートを配る</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">R1# show crypto ikev2 proposal default
+ IKEv2 proposal: default
+     Encryption : AES-CBC-256
+     Integrity  : SHA512 SHA384
+     PRF        : SHA512 SHA384
+     DH Group   : DH_GROUP_256_ECP/Group 19 DH_GROUP_2048_MODP/Group 14
+                  DH_GROUP_521_ECP/Group 21 DH_GROUP_1536_MODP/Group 5
+R1# show crypto ipsec profile default
+ ...
+  Security association lifetime: 4608000 kilobytes/3600 seconds
+  PFS (Y/N): N
+  ...
+        default:  { esp-aes esp-sha-hmac  }</pre>
+      <div class="point">既定を使うにも、トンネルに <code>tunnel protection ipsec profile default</code> を<b>自分で付ける</b>。鍵（keyring）と IKEv2 プロファイルは自分で書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：WireGuard ― 公開鍵と許すアドレスだけの小さな VPN</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">[Interface]
+PrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=
+ListenPort = 51820
+
+[Peer]
+PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=
+<b>AllowedIPs = 10.192.122.3/32, 10.192.124.1/24</b></pre>
+      <div class="point"><b>Cryptokey Routing：</b>公開鍵と「トンネルの中で許すアドレス」を結びつける。送るときは宛先から相手（公開鍵）を選び、受けたときは送信元がその相手の AllowedIPs に入るかを確かめる。</div>
+      <div class="point">IP の移動（ローミング）にも強い。鍵は SSH の公開鍵のように配る。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th class="l">IPsec（IKEv2）</th><th class="l">WireGuard</th></tr>
+        <tr><td class="t">運ぶ</td><td class="l">ESP（IP 50）か UDP 4500</td><td class="l"><b>UDP</b> だけ</td></tr>
+        <tr><td class="t">鍵交換</td><td class="l">IKE（DH グループを交渉）</td><td class="l">Noise_IK（<b>Curve25519</b>）</td></tr>
+        <tr><td class="t">暗号</td><td class="l">AES・SHA-2 などを<b>交渉で選ぶ</b></td><td class="l"><b>ChaCha20-Poly1305</b> に固定。BLAKE2s・HKDF</td></tr>
+        <tr><td class="t">認証</td><td class="l">PSK・証明書・EAP</td><td class="l">公開鍵だけ</td></tr>
+        <tr><td class="t">ねらい</td><td class="l">柔軟・標準・多くの機器</td><td class="l"><b>少ないコード</b>で監査しやすい</td></tr>
+      </table>
+      <div class="point warn">CCNA の範囲外。Cisco の IOS の VPN は IPsec・SSL が中心。交渉しないので、暗号を変えるときは版ごと変える考え方。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ZTNA と VPN ― 「網の中なら信頼」をやめる</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <g font-size="11" text-anchor="middle">
+          <text x="10" y="14" text-anchor="start" fill="#1f3a68" font-weight="700">従来のリモートアクセス VPN</text>
+          <rect x="10" y="22" width="60" height="28" rx="5" fill="#5b80bf"/><text x="40" y="40" fill="#fff">PC</text>
+          <rect x="120" y="20" width="290" height="44" rx="8" fill="#eef2f8" stroke="#1f3a68"/><text x="265" y="34" fill="#1f3a68">社内網（入れば広く届く）</text>
+          <rect x="150" y="40" width="60" height="18" fill="#1f3a68"/><text x="180" y="53" fill="#fff" font-size="10">業務 A</text>
+          <rect x="230" y="40" width="60" height="18" fill="#1f3a68"/><text x="260" y="53" fill="#fff" font-size="10">業務 B</text>
+          <rect x="310" y="40" width="60" height="18" fill="#1f3a68"/><text x="340" y="53" fill="#fff" font-size="10">業務 C</text>
+          <line x1="70" y1="40" x2="120" y2="40" stroke="#b25000" stroke-width="4"/>
+          <text x="10" y="102" text-anchor="start" fill="#1f3a68" font-weight="700">ZTNA（ゼロトラスト）</text>
+          <rect x="10" y="112" width="60" height="28" rx="5" fill="#5b80bf"/><text x="40" y="130" fill="#fff">PC</text>
+          <rect x="110" y="108" width="80" height="36" rx="6" fill="#b25000"/><text x="150" y="124" fill="#fff">PEP</text><text x="150" y="137" fill="#fff" font-size="9.5">ポリシーで判断</text>
+          <rect x="250" y="104" width="60" height="18" fill="#1f3a68"/><text x="280" y="117" fill="#fff" font-size="10">業務 A</text>
+          <rect x="250" y="130" width="60" height="18" fill="#ccc"/><text x="280" y="143" fill="#6e6e73" font-size="10">業務 B</text>
+          <line x1="70" y1="126" x2="110" y2="126" stroke="#1f3a68" stroke-width="2"/><line x1="190" y1="120" x2="250" y2="113" stroke="#b25000" stroke-width="3"/>
+          <text x="210" y="176" fill="#1f3a68" font-size="10.5">アプリごと・セッションごとに、人と端末を確かめてから通す</text>
+          <text x="210" y="194" fill="#6e6e73" font-size="10">PEP＝Policy Enforcement Point</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th class="l">VPN</th><th class="l">ZTNA</th></tr>
+        <tr><td class="t">信頼の単位</td><td class="l">つながれば<b>網の内側</b>として扱いがち</td><td class="l"><b>場所では信頼しない</b>。リソースごとに判断</td></tr>
+        <tr><td class="t">認証・認可</td><td class="l">つなぐときに 1 回</td><td class="l">セッションを張る<b>前に毎回</b>（人と端末）</td></tr>
+        <tr><td class="t">届く範囲</td><td class="l">網（サブネット）単位</td><td class="l">アプリ単位</td></tr>
+        <tr><td class="t">クラウド</td><td class="l">会社に戻ってから出る</td><td class="l">直接クラウドへ。PEP がポリシーを守らせる</td></tr>
+      </table>
+      <div class="point">NIST SP 800-207：ゼロトラストは、<b>物理的・ネットワーク上の場所</b>（LAN かインターネットか）だけでは信頼しない。NIST は、VPN で端末を社内網へ入れる代わりに、クライアントが直接サービスを求め、PEP がポリシーを守らせる形を挙げる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：量子耐性暗号と IKEv2 ― 「今ためて、あとで解く」に備える</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">問題</th><th class="l">中身</th></tr>
+        <tr><td class="t">harvest-and-decrypt</td><td class="l">今の通信を<b>録っておき</b>、将来の量子コンピューターで DH を解いて読む攻撃</td></tr>
+        <tr><td class="t">危ないところ</td><td class="l">DH・楕円曲線 DH の<b>鍵交換</b>。新しい方式は歴史が浅いので、今の DH と<b>組み合わせて</b>使う</td></tr>
+        <tr><td class="t">新しい鍵交換</td><td class="l">NIST FIPS 203 の <b>ML-KEM</b>（格子暗号の KEM）。ML-KEM-512・768・1024</td></tr>
+      </table>
+      <div class="point warn">RFC 9370 も、認証（署名）はまだ古い方式のまま。量子コンピューターを使う<b>能動的な攻撃</b>は全部は防げない、と書く。</div>
+    </div>
+    <div>
+      <div class="cap">IKEv2 の対応（ハイブリッド）</div>
+      <ol class="steps">
+        <li>IKE_SA_INIT：ふつうの DH（例：グループ 19）</li>
+        <li><b>IKE_INTERMEDIATE</b>（RFC 9242）：追加の鍵交換（例：ML-KEM）。大きな値も IKE のフラグメントで送れる</li>
+        <li>全部の鍵交換の結果を<b>混ぜて</b>鍵を作る（RFC 9370）。どれか 1 つが破られなければ安全</li>
+        <li>IKE_AUTH：いつもどおり認証</li>
+      </ol>
+      <div class="point">RFC 9370 は「Diffie-Hellman Group」の名前を「<b>Key Exchange Method</b>」に変えた。DH 以外の鍵交換も同じ枠で選べるようにするため。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：似たものを並べる</h1>
+  <table class="mx">
+    <tr><th style="width:17%">比べるもの</th><th class="l">A</th><th class="l">B</th><th class="l" style="width:25%">見分け方</th></tr>
+    <tr><td class="t">サイト間とリモートアクセス</td><td class="l">網と網。拠点の機器がトンネルを張る。PC は何もしない</td><td class="l">端末と網。クライアント（かブラウザー）が要る</td><td class="l">クライアントが要るのはリモートアクセス</td></tr>
+    <tr><td class="t">ESP と AH</td><td class="l">ESP（50）：暗号化＋完全性＋リプレイ防止</td><td class="l">AH（51）：暗号化なし。外側 IP も検査 → NAT 不可</td><td class="l">暗号化できるのは ESP だけ</td></tr>
+    <tr><td class="t">トンネルとトランスポート</td><td class="l">新しい IP で全体を包む。ゲートウェイどうし</td><td class="l">元の IP の後ろに挿む。ホストどうし・GRE over IPsec</td><td class="l">ゲートウェイが端ならトンネル</td></tr>
+    <tr><td class="t">IKE と ESP</td><td class="l">IKE（UDP 500／4500）：鍵と SA を決める</td><td class="l">ESP：データを運んで守る</td><td class="l">IKE はデータを運ばない</td></tr>
+    <tr><td class="t">IKE SA と IPsec SA</td><td class="l">相手ごとに 1 つ。制御用。86,400 秒</td><td class="l">片方向。行き帰りで 2 つ。3,600 秒／4,608,000 KB</td><td class="l">SPI が 2 つ見えれば IPsec SA は両方向</td></tr>
+    <tr><td class="t">クリプトマップと VTI</td><td class="l">ACL で選ぶ。物理 IF に付ける。マルチキャスト不可</td><td class="l">ルートで選ぶ。Tunnel IF。OSPF も通る</td><td class="l">ルーティングプロトコルを通すなら VTI か GRE</td></tr>
+    <tr><td class="t">GRE と IPsec</td><td class="l">GRE（47）：包むだけ。マルチキャストも</td><td class="l">IPsec：暗号化。IP ユニキャスト</td><td class="l">両方の長所 ＝ GRE over IPsec</td></tr>
+    <tr><td class="t">TLS と DTLS</td><td class="l">TCP 443。必ず張る</td><td class="l">UDP 443。データ用・遅れに強い</td><td class="l">落ちたら TLS へ（DPD が要る）</td></tr>
+    <tr><td class="t">全部トンネルとスプリット</td><td class="l">全部会社経由（既定）</td><td class="l">リストの網だけトンネル</td><td class="l">スプリットは安全の機能ではない</td></tr>
+  </table>
 </section>
 
 <section class="slide">
   <h1>よくあるひっかけ</h1>
   <table class="mx">
-    <tr><th style="width:42%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">サイト間 VPN では PC ごとにクライアントが要る</td><td style="text-align:left">要らない。<b>拠点の機器</b>がトンネルを作る</td></tr>
-    <tr><td class="t">AH で暗号化する</td><td style="text-align:left">AH は<b>暗号化しない</b>。暗号化は <b>ESP</b></td></tr>
-    <tr><td class="t">ESP は 51、AH は 50</td><td style="text-align:left"><b>ESP 50・AH 51</b>。GRE は 47</td></tr>
-    <tr><td class="t">IKE がデータを暗号化して運ぶ</td><td style="text-align:left">IKE は<b>鍵と SA を決める</b>（UDP 500）。データは ESP</td></tr>
-    <tr><td class="t">SA は両方向で1つ</td><td style="text-align:left"><b>片方向</b>。行きと帰りで別</td></tr>
-    <tr><td class="t">GRE で暗号化できる</td><td style="text-align:left">GRE は<b>包むだけ</b>。守るなら IPsec と組み合わせる</td></tr>
-    <tr><td class="t">クリプトマップで OSPF もそのまま通る</td><td style="text-align:left">マルチキャストは通らない。<b>GRE over IPsec か VTI</b></td></tr>
-    <tr><td class="t">AH は NAT を通れる</td><td style="text-align:left">アドレスを検査に入れるので<b>通れない</b>。ESP は NAT-T（UDP 4500）</td></tr>
-    <tr><td class="t">クライアントレス VPN は専用ソフトが要る</td><td style="text-align:left"><b>ブラウザーだけ</b>でよい</td></tr>
+    <tr><th style="width:40%">よくある思い込み</th><th class="l">正しくは</th></tr>
+    <tr><td class="t">サイト間 VPN では PC ごとにクライアントが要る</td><td class="l">要らない。<b>拠点の機器</b>がトンネルを作る</td></tr>
+    <tr><td class="t">AH で暗号化する／ESP は 51・AH は 50</td><td class="l">AH は<b>暗号化しない</b>。<b>ESP 50・AH 51</b>、GRE 47</td></tr>
+    <tr><td class="t">IKE がデータを暗号化して運ぶ</td><td class="l">IKE は<b>鍵と SA を決める</b>（UDP 500）。データは ESP</td></tr>
+    <tr><td class="t">SA は両方向で 1 つ／SPI は送り手が選ぶ</td><td class="l">IPsec SA は<b>片方向</b>。SPI は<b>受け手</b>が選ぶ</td></tr>
+    <tr><td class="t">Diffie-Hellman で相手を認証する</td><td class="l">DH は<b>鍵を作るだけ</b>。認証は事前共有鍵・証明書（IKE_AUTH）</td></tr>
+    <tr><td class="t">トランスポートモードは TCP 専用</td><td class="l">名前は「上の層の前に挿む」の意味。UDP などにも使える</td></tr>
+    <tr><td class="t">GRE で暗号化できる／GRE の Key は暗号の鍵</td><td class="l">GRE は<b>包むだけ</b>。Key は流れを見分ける番号</td></tr>
+    <tr><td class="t">クリプトマップで OSPF もそのまま通る</td><td class="l">マルチキャストは通らない。<b>GRE over IPsec か VTI</b></td></tr>
+    <tr><td class="t">AH は NAT-T で NAT を越えられる</td><td class="l">AH は外側の IP も検査するので<b>越えられない</b>。NAT-T は ESP を UDP 4500 に包む</td></tr>
+    <tr><td class="t">スプリットトンネルで安全になる</td><td class="l">Cisco：<b>セキュリティの機能ではない</b>。トンネルの外の通信は会社の検査を通らない</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <div class="cols">
+    <ol class="steps">
+      <li><b>サイト間＝網と網</b>（機器どうし・PC は何もしない）、<b>リモートアクセス＝端末と網</b>（クライアントかブラウザー）</li>
+      <li>IPsec の働き：<b>機密性・完全性・送信元の認証・リプレイ防止</b></li>
+      <li><b>ESP（50）</b>は暗号化する、<b>AH（51）</b>はしない。AH は NAT を越えられない</li>
+      <li><b>トンネルモード</b>は新しい IP で全体を包む（サイト間）。トランスポートは元の IP のまま</li>
+      <li><b>IKE（UDP 500）</b>が DH で鍵を作り、相手を認証し、SA を決める。NAT があれば <b>UDP 4500</b>（NAT-T）</li>
+    </ol>
+    <ol class="steps" start="6" style="counter-reset: st 5">
+      <li>IPsec SA は<b>片方向</b>で、<b>SPI（32 ビット）</b>で見分ける。1 本のトンネルに 2 つ</li>
+      <li>IKEv2 は <b>4 メッセージ</b>（IKE_SA_INIT・IKE_AUTH）。IKEv1 はフェーズ 1（メイン 6／アグレッシブ 3）＋フェーズ 2（クイック 3）</li>
+      <li><b>GRE（47）</b>は包むだけ・マルチキャスト可。暗号化と組むと <b>GRE over IPsec</b>（OSPF が通る）</li>
+      <li><b>DMVPN ＝ mGRE ＋ NHRP ＋ IPsec</b>。支社どうしは必要なときに直接</li>
+      <li>確認：<code>show crypto isakmp sa</code>（<b>QM_IDLE</b>）、<code>show crypto ipsec sa</code>（<b>encaps／decaps</b>・SPI）</li>
+    </ol>
+  </div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">VPN の基本<span>サイト間＝網と網（機器がトンネル）、リモートアクセス＝端末と網（クライアント）。スプリットトンネル・トポロジー</span></div>
-      <div class="box b2">IPsec<span>機密性・完全性・送信元の認証・リプレイ防止。IKE（UDP 500／4500）が鍵と SA、ESP（50）が暗号化、AH（51）は暗号化なし。SA は片方向</span></div>
-      <div class="box b3">ルーターでの組み方<span>クリプトマップ（ACL）・VTI（ルーティング）・GRE over IPsec（マルチキャスト）・DMVPN（mGRE＋NHRP＋IPsec）</span></div>
-      <div class="box b4">リモートアクセス<span>SSL/TLS（クライアント・クライアントレス）と IPsec IKEv2。二要素認証・ポスチャ</span></div>
+    <div>
+      <div class="cap">流れで覚える</div>
+      <table class="mini">
+        <tr><td style="width:22%">基本</td><td>サイト間（網と網）・リモートアクセス（端末と網）。トンネル＝包む。ハブアンドスポーク n−1、フルメッシュ n(n−1)/2</td></tr>
+        <tr><td>IPsec</td><td>4 つの働き。SPD（PROTECT・BYPASS・DISCARD）と SAD。SA は片方向、SPI は受け手が選ぶ。リプレイ窓 64</td></tr>
+        <tr><td>パケット</td><td>ESP 50（SPI・番号・IV・中身・トレーラー・ICV）、AH 51。トンネル／トランスポート。増分 58＋α、plaintext mtu 1438</td></tr>
+        <tr><td>IKE</td><td>IKEv2 は 4 メッセージ。DH（g^ab mod p）、グループ 14・19 以上。PFS。IKE SA 86,400 秒・IPsec SA 3,600 秒</td></tr>
+        <tr><td>IOS</td><td>クリプトマップ（ACL・鏡写し・NAT 除外）と VTI（ルート）。QM_IDLE・READY・encaps／decaps</td></tr>
+        <tr><td>NAT-T 他</td><td>UDP 4500・キープアライブ 20 秒。GRE 47（24 バイト）。DMVPN フェーズ 1・2・3</td></tr>
+        <tr><td>リモート</td><td>TLS（TCP 443）＋DTLS（UDP 443）か IKEv2。MFA・ポスチャ・スプリットトンネル</td></tr>
+        <tr><td>発展</td><td>IKEv2・FlexVPN・WireGuard・ZTNA・量子耐性（RFC 9370・ML-KEM）</td></tr>
+      </table>
     </div>
     <div>
       <div class="cap">確かめるコマンド（IOS）</div>
-<pre class="cli small">show crypto isakmp sa     <i>! IKE（IKEv1）の SA</i>
-show crypto ipsec sa      <i>! IPsec の SA と数</i>
-show crypto map
-show interfaces tunnel 1</pre>
+<pre class="cli small">show crypto isakmp sa        <i>! IKEv1 の SA（QM_IDLE）</i>
+show crypto ikev2 sa         <i>! IKEv2 の SA（READY）</i>
+show crypto ipsec sa         <i>! IPsec SA・数・SPI・MTU</i>
+show crypto map              <i>! クリプトマップの中身</i>
+show interfaces tunnel 0     <i>! VTI・GRE のトンネル</i>
+show dmvpn                   <i>! DMVPN の相手（S／D）</i>
+debug crypto isakmp          <i>! 交渉の失敗を見る</i></pre>
+      <div class="point"><b>大きなパケットだけ通らない</b>ときは MTU：<code>ip mtu 1400</code>・<code>ip tcp adjust-mss 1360</code>。</div>
       <div class="point"><b>次の分野：</b>#22 ACL で、標準・拡張 ACL の書き方と置き場所を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #21 VPN</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/3）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en_uk/products/security/vpn-endpoint-security-clients/what-is-vpn.html">Cisco「What Is a VPN? - Virtual Private Network」</a><span class="pg" data-pages="4,5">p.4・5</span></li>
+    <li><a class="src" href="https://www.cisco.com/site/us/en/learn/topics/small-business/how-does-a-vpn-work.html">Cisco「How Does a VPN Work?」</a><span class="pg" data-pages="4,6,7,8,9,56,61">p.4・6・7・8・9・56・61</span></li>
+    <li><a class="src" href="https://cisco.com/c/en/us/td/docs/security/cdo/cloud-delivered-firewall-management-center-in-cdo/managing-firewall-threat-defense-services-with-cisco-defense-orchestrator/vpn-overview.html">Cisco Security Cloud Control「Secure Connections Overview」</a><span class="pg" data-pages="5,61,66">p.5・61・66</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/secure-firewall/management-center/device-config/720/management-center-device-config-72/secure-connections-remote-access.html">Secure Firewall Management Center Device CG 7.2「Remote Access VPN」</a><span class="pg" data-pages="6,56">p.6・56</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4303">RFC 4303「IP Encapsulating Security Payload (ESP)」</a><span class="pg" data-pages="7,10,12,18,20,21,24,27,30">p.7・10・12・18・20・21・24・27・30</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4301">RFC 4301「Security Architecture for the Internet Protocol」</a><span class="pg" data-pages="9,13,14,16,17,25,26,51">p.9・13・14・16・17・25・26・51</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2784">RFC 2784「Generic Routing Encapsulation (GRE)」</a><span class="pg" data-pages="10,29,50,51">p.10・29・50・51</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/lyr3-fwd/gre/gre-configuration-guide/m-gre-over-ipsec.html">GRE Configuration Guide IOS XE 17「GRE over IPsec」</a><span class="pg" data-pages="10,51">p.10・51</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_dmvpn/configuration/xe-16/sec-conn-dmvpn-xe-16-book/sec-conn-dmvpn-dmvpn.html">Dynamic Multipoint VPN Configuration Guide（IOS XE 16）</a><span class="pg" data-pages="10,52,53,54">p.10・52・53・54</span></li>
+    <li><a class="src" href="https://docs.manage.security.cisco.com/cdfmc/c_about_ra_vpns_anyconnect.html">Cisco Security Cloud Control「Secure Client Components」</a><span class="pg" data-pages="10,56">p.10・56</span></li>
+    <li><a class="src" href="https://www.wireguard.com/">WireGuard「Fast, Modern, Secure VPN Tunnel」</a><span class="pg" data-pages="10,68">p.10・68</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-cfg-vpn-ipsec.html">Security for VPNs with IPsec CG（IOS XE 16）「Configuring Security for VPNs with IPsec」</a><span class="pg" data-pages="12,13,14,15,34,36,40,41">p.12・13・14・15・34・36・40・41</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8221">RFC 8221「Cryptographic Algorithm Implementation Requirements and Usage Guidance for ESP and AH」</a><span class="pg" data-pages="15,21">p.15・21</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8247">RFC 8247「Algorithm Implementation Requirements and Usage Guidance for IKEv2」</a><span class="pg" data-pages="15,36">p.15・36</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/ios-xml/ios/sec_conn_ikevpn/configuration/15-2mt/sec-key-exch-ipsec.html">Internet Key Exchange for IPsec VPNs CG（IOS 15.2M&amp;T）「Configuring Internet Key Exchange for IPsec VPNs」</a><span class="pg" data-pages="15,37,41">p.15・37・41</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ios-nx-os-software/ios/218432-configure-a-site-to-site-ipsec-ikev1-tun.html">Cisco「Configure a Site-to-Site IPsec IKEv1 Tunnel Between an ASA and a Router」</a><span class="pg" data-pages="16,17,26,28,37,40,41,44,45,64">p.16・17・26・28・37・40・41・44・45・64</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/3）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/security-vpn/ipsec-negotiation-ike-protocols/5409-ipsec-debug-00.html">Cisco「IPsec Troubleshooting: Understanding and Using debug Commands」</a><span class="pg" data-pages="16,44,63,64">p.16・44・63・64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7296">RFC 7296「Internet Key Exchange Protocol Version 2 (IKEv2)」</a><span class="pg" data-pages="17,32,33,34,36,37,38,47,48,49,66">p.17・32・33・34・36・37・38・47・48・49・66</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3602">RFC 3602「The AES-CBC Cipher Algorithm and Its Use with IPsec」</a><span class="pg" data-pages="20,27,28">p.20・27・28</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3948">RFC 3948「UDP Encapsulation of IPsec ESP Packets」</a><span class="pg" data-pages="21,48,49">p.21・48・49</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4106">RFC 4106「The Use of Galois/Counter Mode (GCM) in IPsec ESP」</a><span class="pg" data-pages="21,27">p.21・27</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4302">RFC 4302「IP Authentication Header」</a><span class="pg" data-pages="22,23,25">p.22・23・25</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3715">RFC 3715「IPsec-Network Address Translation (NAT) Compatibility Requirements」</a><span class="pg" data-pages="23,47">p.23・47</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html">Cisco「Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec」</a><span class="pg" data-pages="27,29,30,50,63,64">p.27・29・30・50・63・64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2631">RFC 2631「Diffie-Hellman Key Agreement Method」</a><span class="pg" data-pages="34,35">p.34・35</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3526">RFC 3526「More Modular Exponential (MODP) Diffie-Hellman groups for Internet Key Exchange (IKE)」</a><span class="pg" data-pages="35">p.35</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-ikev2-flex.html">Security and VPN CG（IOS XE 17）「Configuring Internet Key Exchange Version 2」</a><span class="pg" data-pages="36,37,38,42,67">p.36・37・38・42・67</span></li>
+    <li><a class="src" href="https://cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_ike2vpn/configuration/xe-17/sec-flex-vpn-xe-17-book/sec-apx-ikev2-legacy.html">FlexVPN and IKEv2 CG（IOS XE 17）「Appendix: IKEv2 and Legacy VPNs」</a><span class="pg" data-pages="37,42,44">p.37・42・44</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/sec-vpn/b-security-vpn/m_sec-cfg-flex-serv-0.html">Security and VPN CG（IOS XE 17）「Configuring the FlexVPN Server」</a><span class="pg" data-pages="38,67">p.38・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_conn_vpnips/configuration/xe-16/sec-sec-for-vpns-w-ipsec-xe-16-book/sec-ipsec-virt-tunnl.html">Security for VPNs with IPsec CG（IOS XE 16）「IPsec Virtual Tunnel Interfaces」</a><span class="pg" data-pages="43">p.43</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2890">RFC 2890「Key and Sequence Number Extensions to GRE」</a><span class="pg" data-pages="50">p.50</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/dynamic-multipoint-vpn-dmvpn/222585-configure-bgp-over-dmvpn-phase-3.html">Cisco「Configure BGP over DMVPN Phase 3」</a><span class="pg" data-pages="53,54">p.53・54</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/vpn_client/anyconnect/Cisco-Secure-Client-5/admin/guide/b-cisco-secure-client-admin-guide-5-1/configure_vpn.html">Cisco Secure Client Administrator Guide 5.1「Connect and Disconnect to a VPN」</a><span class="pg" data-pages="56,59,61">p.56・59・61</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/3）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8446">RFC 8446「The Transport Layer Security (TLS) Protocol Version 1.3」</a><span class="pg" data-pages="57">p.57</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/security/asa/asa920/asdm720/vpn/asdm-720-vpn-config/vpn-asdm-setup.html">ASA Series VPN ASDM CG 7.20「General VPN Setup」</a><span class="pg" data-pages="58,59,60">p.58・59・60</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/anyconnect-secure-mobility-client/119006-configure-anyconnect-00.html">Cisco「Configure Secure Client with Split Tunneling on an ASA」</a><span class="pg" data-pages="58,59,60">p.58・59・60</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2409">RFC 2409「The Internet Key Exchange (IKE)」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/ios-xml/ios/sec_conn_ike2vpn/configuration/15-2mt/sec-intro-ikev2-flex.html">FlexVPN and IKEv2 CG（IOS 15.2M&amp;T）「Introduction to FlexVPN」</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://www.wireguard.com/protocol/">WireGuard「Protocol &amp; Cryptography」</a><span class="pg" data-pages="68">p.68</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207.pdf">NIST SP 800-207「Zero Trust Architecture」</a><span class="pg" data-pages="69">p.69</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9370">RFC 9370「Multiple Key Exchanges in the Internet Key Exchange Protocol Version 2 (IKEv2)」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9242">RFC 9242「Intermediate Exchange in the Internet Key Exchange Protocol Version 2 (IKEv2)」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf">NIST FIPS 203「Module-Lattice-Based Key-Encapsulation Mechanism Standard」</a><span class="pg" data-pages="70">p.70</span></li>
+  </ol>
 </section>
 
 </body>

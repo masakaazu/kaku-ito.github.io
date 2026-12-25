@@ -118,27 +118,45 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 <style>
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
 </style>
+
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+/* #04 用：ビット列の表 */
+.bits td, .bits th { text-align: center; font-family: "DejaVu Sans Mono", monospace; font-size: 12px; padding: 4px 2px; }
+.bits td.n { background: var(--pale); color: var(--navy); font-weight: 700; }
+.bits td.h { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.ans { font-weight: 700; color: var(--navy); }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　1.0 ネットワークの基礎　#04</div>
   <h1>IPv4 アドレスとサブネット</h1>
-  <p>出題範囲 1.6・1.7 ― 2 進数とマスク、ネットワークアドレスとブロードキャストの出し方、サブネットの切り方（VLSM・/31・/32）、プライベートアドレスが要る理由、IOS での設定と確認</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料やRFCを書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 1.6・1.7 ― 2 進数とマスク、マジックナンバー法と 2 進法の計算、VLSM の設計、所属判定、経路集約とワイルドカード、特別用途のアドレス、プライベートアドレス、IPv4 ヘッダーとフラグメント、IOS での設定と確認</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>1.6 は Configure and verify、1.7 は Describe</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 アドレスとマスク（1.6）<span>32 ビット・オクテット・2 進と 10 進、マスクとプレフィックス長、クラスと CIDR</span></div>
-      <div class="box b2">2 サブネットの切り方（1.6）<span>ネットワーク・ブロードキャスト・使える範囲、2^s と 2^h−2、VLSM、/30・/31・/32</span></div>
-      <div class="box b3">3 プライベートアドレス（1.7）<span>10/8・172.16/12・192.168/16、必要な理由、外との通信と経路のフィルター</span></div>
-      <div class="box b4">4 IOS での設定と確認（1.6）<span>ip address・secondary・ip subnet-zero・show ip interface brief</span></div>
+      <div class="box b1">1 アドレスとマスク（1.6）<span>32 ビット・オクテット・2 進と 10 進、マスクとプレフィックス長、AND、クラスと CIDR、同じサブネットかの判定</span></div>
+      <div class="box b2">2 サブネットの計算（1.6）<span>マジックナンバー法と 2 進法、2^s と 2^h−2、要件からマスクを決める、所属判定の例題</span></div>
+      <div class="box b3">3 VLSM の設計（1.6）<span>大きい順に割り当てる、重なりの見つけ方、/30・/31・/32</span></div>
+      <div class="box b2">4 集約とワイルドカード（発展を含む）<span>共通ビットで経路をまとめる、スーパーネット、Null0、ACL のワイルドカード</span></div>
+      <div class="box b3">5 特別なアドレスとプライベート（1.7）<span>RFC 1122 の特別な形、IANA の特別用途表、RFC 1918・6598・5737</span></div>
+      <div class="box b4">6・7 ヘッダー（発展）と IOS（1.6）<span>全フィールド、フラグメント、ip address・show ip interface、トラブル</span></div>
     </div>
     <div>
-      <div class="cap">1 つのアドレスを 2 つに分けて読む（Claude が作成）</div>
+      <div class="cap">1 つのアドレスを 2 つに分けて読む</div>
       <svg width="400" height="190" viewBox="0 0 400 190">
         <g font-size="11" text-anchor="middle">
           <text x="200" y="20" fill="#1f3a68" font-weight="700" font-size="14">192.168.5.37 / 27</text>
@@ -149,13 +167,42 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
           <rect x="20" y="110" width="360" height="66" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
           <text x="200" y="132" fill="#1f3a68">ネットワーク 192.168.5.32　ブロードキャスト .63</text>
           <text x="200" y="152" fill="#1f3a68">使える範囲 .33〜.62（30 台）</text>
-          <text x="200" y="169" fill="#4a5a78" font-size="9.5">この出し方を第 2 章で手順にする</text>
+          <text x="200" y="169" fill="#4a5a78" font-size="9.5">この出し方を第 2 章で 2 通りの手順にする</text>
         </g>
       </svg>
-      <div class="point"><b>芯：</b>マスクの境目がオクテットのどこにあるかを見て、<b>ブロックの大きさ</b>で区切る。</div>
+      <div class="point"><b>芯：</b>マスクの境目がオクテットのどこにあるかを見て、<b>ブロックの大きさ</b>で区切る。迷ったら<b>2 進に戻す</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（1.6 Configure and verify IPv4 addressing and subnetting／1.7 Describe private IPv4 addressing）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788</a>（192.168.5.32 255.255.255.224 host address range 33 to 62）</div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>8 つの章と、計算の練習のしかた</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">章立て</div>
+      <table class="mx">
+        <tr><th style="width:10%">章</th><th>中身</th><th style="width:16%">範囲</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">アドレスとマスク：2 進・AND・CIDR・<b>同じサブネットかの判定</b></td><td>1.6</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">サブネットの計算：<b>マジックナンバー法と 2 進法</b>、例題 6 つ</td><td>1.6</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">VLSM の設計：大きい順、重なり、/31・/32</td><td>1.6</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">集約・スーパーネット・ワイルドカード</td><td>1.6＋発展</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">特別なアドレス・IANA の表・プライベート</td><td>1.7</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left">IPv4 ヘッダーとフラグメント</td><td>発展</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left">IOS での設定・確認・トラブル</td><td>1.6</td></tr>
+        <tr><td class="t">8</td><td style="text-align:left">ひっかけ・比較・ポイント 10・出典</td><td>全部</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">例題ページの読み方</div>
+      <ol class="steps">
+        <li><b>例題</b>の枠だけ見て、紙に自分で解く</li>
+        <li><b>解き方</b>の手順と見比べる。マジックナンバー法（速い）と 2 進法（確実）を両方載せた</li>
+        <li><b>答え</b>と「ひっかけ」を読む。ずれたら 2 進に戻ってやり直す</li>
+      </ol>
+      <div class="point"><b>本番の計算は電卓なし。</b>2 の累乗（2〜2048）とマスクの 9 つの値（0・128・192・224・240・248・252・254・255）を体で覚えると速い。</div>
+      <div class="point warn"><b></b>Cisco は本番の問題を公開していない。数値は各ページの資料の考え方に沿って作った。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
@@ -193,35 +240,117 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point"><b>IPv4 アドレス：</b>32 ビットを 8 ビット（オクテット）ずつ 4 つに分け、10 進で書いて点でつなぐ。1 つは 0〜255。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788「Understand IP Addresses」</a>（The address is made up of 32 binary bits … broken into four octets … The value in each octet ranges from 0 to 255 decimal／128 64 32 16 8 4 2 1／10. 1. 23. 19 (decimal) 00001010.00000001.00010111.00010011 (binary)）</div>
 </section>
 
 <section class="slide">
-  <h1>マスクとプレフィックス長</h1>
+  <h1>例題：10 進 ⇔ 2 進を手で変える</h1>
   <div class="cols">
     <div>
+      <div class="ex"><span class="lbl">例題</span>(a) 172 を 2 進に　(b) 200 を 2 進に　(c) 10110101 を 10 進に　(d) 11101000 は 10 進でいくつか。マスクの値として使えるか。</div>
+      <div class="cap" style="margin-top:10px">10 進 → 2 進：大きい重みから引いていく</div>
+      <ol class="steps">
+        <li>128 から順に「引けるか」を見る。引けたら 1、引けなければ 0</li>
+        <li>残りで次の重み（64・32…）へ進む</li>
+        <li>8 ビットそろったら終わり。残りが 0 なら以降は全部 0</li>
+      </ol>
+      <div class="cap" style="margin-top:8px">2 進 → 10 進：1 の所の重みを足す</div>
+    </div>
+    <div>
       <table class="mx">
-        <tr><th>長さ</th><th>マスク</th><th>ブロック</th><th>使える台数</th></tr>
-        <tr><td class="t">/24</td><td>255.255.255.0</td><td>256</td><td>254</td></tr>
-        <tr><td class="t">/25</td><td>255.255.255.128</td><td>128</td><td>126</td></tr>
-        <tr><td class="t">/26</td><td>255.255.255.192</td><td>64</td><td>62</td></tr>
-        <tr><td class="t">/27</td><td>255.255.255.224</td><td>32</td><td>30</td></tr>
-        <tr><td class="t">/28</td><td>255.255.255.240</td><td>16</td><td>14</td></tr>
-        <tr><td class="t">/29</td><td>255.255.255.248</td><td>8</td><td>6</td></tr>
-        <tr><td class="t">/30</td><td>255.255.255.252</td><td>4</td><td>2</td></tr>
+        <tr><th style="width:14%"></th><th>計算</th><th style="width:28%">答え</th></tr>
+        <tr><td class="t">(a)</td><td style="text-align:left">172−128＝44 → 64 引けず → 44−32＝12 → 16 引けず → 12−8＝4 → 4−4＝0</td><td class="ans">10101100</td></tr>
+        <tr><td class="t">(b)</td><td style="text-align:left">200−128＝72 → 72−64＝8 → 32・16 引けず → 8−8＝0</td><td class="ans">11001000</td></tr>
+        <tr><td class="t">(c)</td><td style="text-align:left">128＋32＋16＋4＋1</td><td class="ans">181</td></tr>
+        <tr><td class="t">(d)</td><td style="text-align:left">128＋64＋32＋8＝232。1 のあとに 0 があり、また 1 がある</td><td class="ans">232・マスクには<b>使えない</b></td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>マスクは「前から 1 が続き、そのあと 0」。232 のように 1 と 0 が混ざる値（10 進で 9 つの値以外）を選択肢に出して、<b>不正なマスク</b>を見抜かせる問題がある。</div>
+      <div class="point"><b>近道：</b>256 − ブロック ＝ マスク値。ブロック 8 なら 248、ブロック 4 なら 252。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>マスクとプレフィックス長の早見表</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th>長さ</th><th>マスク</th><th>アドレス数</th><th>長さ</th><th>マスク</th><th>アドレス数</th></tr>
+        <tr><td class="t">/8</td><td>255.0.0.0</td><td>16M</td><td class="t">/21</td><td>255.255.248.0</td><td>2048</td></tr>
+        <tr><td class="t">/12</td><td>255.240.0.0</td><td>1024K</td><td class="t">/22</td><td>255.255.252.0</td><td>1024</td></tr>
+        <tr><td class="t">/16</td><td>255.255.0.0</td><td>64K</td><td class="t">/23</td><td>255.255.254.0</td><td>512</td></tr>
+        <tr><td class="t">/17</td><td>255.255.128.0</td><td>32K</td><td class="t">/24</td><td>255.255.255.0</td><td>256</td></tr>
+        <tr><td class="t">/18</td><td>255.255.192.0</td><td>16K</td><td class="t">/25</td><td>255.255.255.128</td><td>128</td></tr>
+        <tr><td class="t">/19</td><td>255.255.224.0</td><td>8K</td><td class="t">/26</td><td>255.255.255.192</td><td>64</td></tr>
+        <tr><td class="t">/20</td><td>255.255.240.0</td><td>4K</td><td class="t">/27</td><td>255.255.255.224</td><td>32</td></tr>
+        <tr><td></td><td></td><td></td><td class="t">/28</td><td>255.255.255.240</td><td>16</td></tr>
+        <tr><td></td><td></td><td></td><td class="t">/29</td><td>255.255.255.248</td><td>8</td></tr>
+        <tr><td></td><td></td><td></td><td class="t">/30</td><td>255.255.255.252</td><td>4</td></tr>
+        <tr><td></td><td></td><td></td><td class="t">/31・/32</td><td>.254・.255</td><td>2・1</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">論理積（AND）でネットワークを出す</div>
-<pre class="cli small">172.16.17.30  = 10101100.00010000.00010001.00011110
-255.255.240.0 = 11111111.11111111.11110000.00000000
-AND           = 10101100.00010000.<b>0001</b>0000.00000000
-              = <b>172.16.16.0</b></pre>
-      <div class="point"><b>規則：</b>マスクが 1 の所はアドレスのビットをそのまま、0 の所は 0 にする。結果がネットワークアドレス。</div>
-      <div class="point warn"><b>プレフィックス長 ＝ マスクの 1 の数。</b>255.255.240.0 は 8＋8＋4＝<b>/20</b>。</div>
+      <div class="formula" style="font-size:15px">プレフィックス長 ＝ マスクの 1 の数</div>
+      <div class="formula" style="font-size:15px">アドレス数 ＝ 2^(32 − 長さ)</div>
+      <div class="point"><b>覚え方：</b>/24 から 1 増えるごとに半分（256→128→64…）。/16 から 1 増えるごとに 3 つめのオクテットのブロックが半分（256→128→…→1）。<b>/17 と /25 は同じ 128、/20 と /28 は同じ 240</b>。オクテットが 1 つずれるだけ。</div>
+      <div class="point warn"><b>16 進でも書ける：</b>RFC 1878 の表は 255.255.240.0 を FF.FF.F0.00 とも書く。/31 は「1/128 C」、/32 は「a single host route」。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788</a>（Any address bits which have corresponding mask bits set to 1 represent the network ID／Sample Exercise 1: subnet = … = 172.16.16.0 … equivalent to when you perform a logical AND between the mask and address）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4632#section-3.1">RFC 4632 3.1</a>（followed by the "/" (slash) character, followed by a decimal value between 0 and 32 that describes the number of significant bits）</div>
+</section>
+
+<section class="slide">
+  <h1>論理積（AND）でネットワークを出す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">DeviceA：172.16.17.30/20</div>
+<pre class="cli small">172.16.17.30  = 10101100.00010000.0001<b>0001</b>.00011110
+255.255.240.0 = 11111111.11111111.1111<i>0000</i>.00000000
+AND           = 10101100.00010000.0001<b>0000</b>.00000000
+              = <span class="hl">172.16.16.0</span></pre>
+      <div class="cap" style="margin-top:8px">DeviceB：172.16.28.15/20</div>
+<pre class="cli small">172.16.28.15  = 10101100.00010000.0001<b>1100</b>.00001111
+255.255.240.0 = 11111111.11111111.1111<i>0000</i>.00000000
+AND           = 10101100.00010000.0001<b>0000</b>.00000000
+              = <span class="hl">172.16.16.0</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>A</th><th>B</th><th>A AND B</th></tr>
+        <tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td></tr>
+        <tr><td>1</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td class="t">1</td></tr>
+      </table>
+      <div class="point"><b>規則：</b>マスクが 1 の所はアドレスのビットを<b>そのまま</b>、0 の所は<b>0 にする</b>。結果がネットワークアドレス。</div>
+      <div class="point"><b>2 台の結果が同じ → 同じサブネット。</b>A と B はどちらも 172.16.16.0 なので、ルーターを通さず直接話せる。</div>
+      <div class="point warn"><b>注意：</b>AND が要るのはマスクが 255 でも 0 でもない<b>1 つのオクテットだけ</b>。255 の所はそのまま、0 の所は 0。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ホストは「同じサブネットか」をどう決めるか</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="250" viewBox="0 0 410 250">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="105" y="4" width="200" height="30" rx="6" fill="#1f3a68"/><text x="205" y="23" fill="#fff">① 宛先 IP を自分のマスクで AND</text>
+          <line x1="205" y1="34" x2="205" y2="48" stroke="#5b80bf" stroke-width="2"/>
+          <rect x="105" y="48" width="200" height="30" rx="6" fill="#2f5596"/><text x="205" y="67" fill="#fff">② 自分の IP も同じマスクで AND</text>
+          <line x1="205" y1="78" x2="205" y2="92" stroke="#5b80bf" stroke-width="2"/>
+          <polygon points="205,92 300,120 205,148 110,120" fill="#e8eef8" stroke="#5b80bf"/><text x="205" y="124" fill="#1f3a68">③ 一致する？</text>
+          <line x1="110" y1="120" x2="60" y2="120" stroke="#2f5596" stroke-width="2"/><line x1="60" y1="120" x2="60" y2="170" stroke="#2f5596" stroke-width="2"/>
+          <text x="80" y="112" fill="#1f3a68">はい</text>
+          <rect x="4" y="170" width="140" height="48" rx="6" fill="#c9daf2"/><text x="74" y="190" fill="#1f3a68">④ 宛先へ直接送る</text><text x="74" y="207" fill="#1f3a68" font-size="9.5">（宛先の MAC を ARP）</text>
+          <line x1="300" y1="120" x2="350" y2="120" stroke="#b25000" stroke-width="2"/><line x1="350" y1="120" x2="350" y2="170" stroke="#b25000" stroke-width="2"/>
+          <text x="330" y="112" fill="#7a3a00">いいえ</text>
+          <rect x="266" y="170" width="140" height="48" rx="6" fill="#fde7cf"/><text x="336" y="190" fill="#7a3a00">④ ゲートウェイへ送る</text><text x="336" y="207" fill="#7a3a00" font-size="9.5">（GW の MAC を ARP）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="point"><b>マスクの役目：</b>ホストはマスクで「宛先がつながったネットワークにいるか」を決める。合えば直接、合わなければゲートウェイ（ルーター）へ。</div>
+      <div class="point warn"><b>マスクをまちがえると：</b>PC が 10.1.1.10/16、相手が 10.1.2.20/24 だと、PC からは「同じ」と見えて直接 ARP するが、相手からは「ちがう」と見えてゲートウェイへ返す。<b>行きと帰りで道がずれ</b>、通ったり通らなかったりする。</div>
+      <div class="point"><b>ゲートウェイの条件：</b>デフォルトゲートウェイは<b>自分と同じサブネット</b>にないと ARP で届かない。第 7 章のトラブルで使う。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -229,44 +358,44 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
   <div class="cols">
     <div>
       <table class="mx">
-        <tr><th>クラス</th><th>最初のオクテット</th><th>既定のマスク</th></tr>
-        <tr><td class="t">A</td><td>1〜127</td><td>255.0.0.0（/8）</td></tr>
-        <tr><td class="t">B</td><td>128〜191</td><td>255.255.0.0（/16）</td></tr>
-        <tr><td class="t">C</td><td>192〜223</td><td>255.255.255.0（/24）</td></tr>
-        <tr><td class="t">D・E</td><td>224〜</td><td>特別な用途（予約）</td></tr>
+        <tr><th>クラス</th><th>先頭ビット</th><th>最初のオクテット</th><th>既定のマスク</th></tr>
+        <tr><td class="t">A</td><td>0</td><td>1〜127</td><td>255.0.0.0（/8）</td></tr>
+        <tr><td class="t">B</td><td>10</td><td>128〜191</td><td>255.255.0.0（/16）</td></tr>
+        <tr><td class="t">C</td><td>110</td><td>192〜223</td><td>255.255.255.0（/24）</td></tr>
+        <tr><td class="t">D</td><td>1110</td><td>224〜239</td><td>マルチキャスト</td></tr>
+        <tr><td class="t">E</td><td>1111</td><td>240〜255</td><td>将来用（予約）</td></tr>
       </table>
-      <div class="mini">表は Doc 13788 の範囲から作った。127 はループバック（第 2 章）。</div>
-      <div class="point warn"><b>今は CIDR：</b>クラスという言葉は、CIDR の導入でほとんど使われなくなった（Doc 13788 の注）。マスクはプレフィックス長で自由に決める。</div>
+      <div class="mini">A〜C の範囲とマスクは Doc 13788、D・E の先頭ビットは RFC 1112。127 はループバック（第 5 章）。</div>
+      <div class="point warn"><b>今は CIDR：</b>クラスという言葉は、CIDR の導入でほとんど使われなくなった。RFC 1918 の説明などに名前が残るだけ。</div>
     </div>
     <div>
-      <div class="box b1">CIDR（Classless Inter-Domain Routing）<span>クラスにしばられず、好きな長さのプレフィックスで割り当てる。目的は<b>アドレスの無駄を減らす</b>ことと、<b>インターネットの経路表を小さくする</b>こと。</span></div>
-      <div class="formula" style="font-size:15px">172.16.0.0 255.255.0.0 ＝ 172.16.0.0/16</div>
-      <div class="point">2 の累乗の大きさなら、1 個から 2^32 個まで、どんな大きさのブロックも表せる（RFC 4632）。</div>
+      <div class="box b1">CIDR（Classless Inter-Domain Routing）<span>A/B/C の割り当てをやめ、好きな長さのプレフィックスで割り当てる。目的は<b>経路表の増え方を遅らせる</b>ことと、<b>アドレスの消費を遅らせる</b>こと。</span></div>
+      <div class="formula" style="font-size:15px">クラス B の 172.16.0.0 ＝ 172.16.0.0/16</div>
+      <div class="point">2 の累乗の大きさなら、1 個から 2^32 個まで、どんな大きさのブロックも表せる。クラス時代は 3 つの大きさしかなかった。</div>
+      <div class="point warn"><b>CIDR は枯渇そのものは解かない：</b>RFC 4632 は「長い目の解決ではない」と書く（その先が IPv6、#05）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788</a>（Class A … 1.0.0.x - 127.255.255.x／Class B … 128.0.0.x - 191.255.255.x／Class C … 192.0.0.x - 223.255.255.x／Class A: 255.0.0.0 Class B: 255.255.0.0 Class C: 255.255.255.0／These terms are rarely used in the industry anymore because of the introduction of classless interdomain routing (CIDR)／CIDR was introduced in order to improve both address space utilization and routing scalability）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4632#section-3.1">RFC 4632 3.1</a>（any power of two-sized block of between one and 2^32 end system addresses）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第2章</div>
-  <h1>サブネットの切り方</h1>
-  <p>ブロックの大きさで区切る。</p>
+  <h1>サブネットの計算</h1>
+  <p>速いマジックナンバー法と、確実な 2 進法。両方で同じ答えが出るまで練習する。</p>
   <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>1.6</span></div>
 </section>
 
 <section class="slide">
-  <h1>アドレスから「範囲」を出す手順</h1>
+  <h1>解き方 1：マジックナンバー法（ブロックの大きさ）</h1>
   <div class="cols">
     <div>
       <ol class="steps">
-        <li>マスクが 255 でない<b>最後のオクテット</b>を見る（/27 → 4 つめ、224）</li>
-        <li><b>ブロックの大きさ</b> ＝ 256 − 224 ＝ <b>32</b></li>
-        <li>そのオクテットの値（37）を超えない、32 の倍数 → <b>32</b>＝ネットワーク</li>
-        <li>次のブロック（64）の 1 つ前 → <b>63</b>＝ブロードキャスト</li>
-        <li>その間 → <b>33〜62</b> が使える（30 台）</li>
+        <li>マスクが 255 でも 0 でもない<b>注目オクテット</b>を見つける（/27 → 4 つめ、224）</li>
+        <li><b>ブロックの大きさ</b>（マジックナンバー）＝ 256 − 224 ＝ <b>32</b></li>
+        <li>注目オクテットの値（37）を<b>超えない 32 の倍数</b> → <b>32</b>。これがネットワーク</li>
+        <li>注目オクテットより<b>右は 0</b>（ネットワーク）／<b>255</b>（ブロードキャスト）</li>
+        <li>次のブロック（64）の 1 つ前 → <b>63</b>＝ブロードキャスト。間の <b>33〜62</b> が使える</li>
       </ol>
       <div class="formula" style="font-size:15px">192.168.5.37/27 → .32〜.63（使えるのは .33〜.62）</div>
-      <div class="mini">ブロックの大きさで区切るやり方は、Doc 13788 のサブネットの一覧を早く出すための近道として Claude がまとめた。</div>
     </div>
     <div>
       <svg width="400" height="150" viewBox="0 0 400 150">
@@ -287,9 +416,94 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
         </g>
       </svg>
       <div class="point"><b>使えない 2 つ：</b>ホスト部が全部 0（ネットワークアドレス）と全部 1（ブロードキャスト）。10.255.255.255 あては 10.0.0.0 の全員が受け取る。</div>
+      <div class="mini">資料の用語ではない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788</a>（192.168.5.0 255.255.255.224 host address range 1 to 30 … 192.168.5.32 … 33 to 62 … 192.168.5.224 … 225 to 254）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-ipv4-addr-0.html">IP Addressing CG IOS XE 17.x「Configuring IPv4 Addresses」</a>（The all 0's host address cannot be used because it is the same as the network address／The all 1's address is a broadcast address … addressed to 10.255.255.255 will be accepted by every host on network 10.0.0.0）</div>
+</section>
+
+<section class="slide">
+  <h1>解き方 2：2 進法（ホスト部を 0 と 1 で埋める）</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>注目オクテットだけ 2 進にする（37 → 00100101）</li>
+        <li>マスクの境目（/27 なら 4 つめの 3 ビット目の後ろ）に線を引く</li>
+        <li>線の右（ホスト部）を<b>全部 0</b> → ネットワーク</li>
+        <li>線の右を<b>全部 1</b> → ブロードキャスト</li>
+        <li>ネットワーク＋1 〜 ブロードキャスト−1 が使える範囲</li>
+      </ol>
+      <div class="point"><b>いつ使うか：</b>マスクが変な位置（/19・/22 など）で倍数が出しにくいとき、集約・ワイルドカードの問題、答えを<b>確かめ直す</b>とき。</div>
+    </div>
+    <div>
+      <table class="bits">
+        <tr><th></th><th>128</th><th>64</th><th>32</th><th>|</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th><th>10 進</th></tr>
+        <tr><td>37</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>|</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>37</td></tr>
+        <tr><td>マスク</td><td class="n">1</td><td class="n">1</td><td class="n">1</td><td>|</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>224</td></tr>
+        <tr><td>NW</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>|</td><td class="h">0</td><td class="h">0</td><td class="h">0</td><td class="h">0</td><td class="h">0</td><td><b>32</b></td></tr>
+        <tr><td>BC</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>|</td><td class="h">1</td><td class="h">1</td><td class="h">1</td><td class="h">1</td><td class="h">1</td><td><b>63</b></td></tr>
+        <tr><td>最初</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>|</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>33</td></tr>
+        <tr><td>最後</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td>|</td><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>62</td></tr>
+      </table>
+      <div class="point warn"><b>2 つの方法の関係：</b>ネットワーク部の一番右のビットの重み（ここでは 32）が、そのまま<b>ブロックの大きさ</b>。マジックナンバー法は、この 2 進の計算を 10 進で近道したもの。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 1：境目が 3 つめのオクテットにあるとき</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>172.16.77.200/21 のネットワークアドレス・ブロードキャストアドレス・使える範囲・台数を答えよ。</div>
+      <div class="cap" style="margin-top:10px">マジックナンバー法</div>
+      <ol class="steps">
+        <li>/21 ＝ 255.255.<b>248</b>.0 → 注目オクテットは 3 つめ</li>
+        <li>ブロック ＝ 256 − 248 ＝ <b>8</b></li>
+        <li>77 を超えない 8 の倍数 ＝ <b>72</b>（8×9）。次は 80</li>
+        <li>NW ＝ 172.16.<b>72</b>.<b>0</b>（右は 0）、BC ＝ 172.16.<b>79</b>.<b>255</b>（次の 80 の 1 つ前、右は 255）</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">2 進法で確かめる（3 つめのオクテット）</div>
+<pre class="cli small">77   = 01001<b>|</b>101
+248  = 11111<b>|</b>000
+NW   = 01001<b>|</b><span class="hl">000</span> = 72   → 172.16.72.0
+BC   = 01001<b>|</b><span class="hl">111</span> = 79   → 172.16.79.255</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>項目</th><th>答え</th></tr>
+        <tr><td class="t">ネットワーク</td><td class="ans">172.16.72.0</td></tr>
+        <tr><td class="t">ブロードキャスト</td><td class="ans">172.16.79.255</td></tr>
+        <tr><td class="t">使える範囲</td><td class="ans">172.16.72.1 〜 172.16.79.254</td></tr>
+        <tr><td class="t">台数</td><td class="ans">2^11 − 2 ＝ 2046</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>172.16.73.0 や 172.16.75.255 も<b>ふつうのホスト</b>に使える。末尾 0 や 255 でも、ホスト部全体が全部 0・全部 1 でなければよい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 2：境目が 2 つめのオクテット、まとめて 5 問</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>10.45.130.9/12 のネットワークとブロードキャストは？</div>
+      <ol class="steps">
+        <li>/12 ＝ 255.<b>240</b>.0.0 → 注目オクテットは 2 つめ、ブロック 16</li>
+        <li>45 を超えない 16 の倍数 ＝ <b>32</b>、次は 48</li>
+        <li>NW ＝ 10.32.0.0　BC ＝ 10.47.255.255</li>
+      </ol>
+      <div class="point">右の 3 つ・4 つめは、<b>NW なら 0.0、BC なら 255.255</b>。130 や 9 は答えに関係しない。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>アドレス</th><th>ブロック</th><th>ネットワーク</th><th>ブロードキャスト</th></tr>
+        <tr><td class="t">192.168.10.100/26</td><td>64（4 つめ）</td><td>.10.64</td><td>.10.127</td></tr>
+        <tr><td class="t">172.20.143.15/19</td><td>32（3 つめ）</td><td>172.20.128.0</td><td>172.20.159.255</td></tr>
+        <tr><td class="t">10.0.0.255/23</td><td>2（3 つめ）</td><td>10.0.0.0</td><td>10.0.1.255</td></tr>
+        <tr><td class="t">192.168.1.15/29</td><td>8（4 つめ）</td><td>.1.8</td><td class="ans">.1.15（自分）</td></tr>
+        <tr><td class="t">172.31.255.254/18</td><td>64（3 つめ）</td><td>172.31.192.0</td><td>172.31.255.255</td></tr>
+      </table>
+      <div class="point warn"><b>2 つのわな：</b>① 10.0.0.255/23 は .0.0〜.1.255 の<b>途中</b>なのでホストに使える。② 192.168.1.15/29 は<b>ブロードキャストそのもの</b>なので PC に付けられない。「末尾の数字」だけで判断しない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -304,6 +518,7 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
         <tr><td class="t">/24</td><td>/28</td><td>4</td><td>16</td><td>4</td><td>14</td></tr>
         <tr><td class="t">/16</td><td>/21</td><td>5</td><td>32</td><td>11</td><td>2046</td></tr>
         <tr><td class="t">/16</td><td>/24</td><td>8</td><td>256</td><td>8</td><td>254</td></tr>
+        <tr><td class="t">/8</td><td>/20</td><td>12</td><td>4096</td><td>12</td><td>4094</td></tr>
       </table>
     </div>
     <div>
@@ -313,11 +528,127 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
         <li>ホスト部は 8−3＝5 ビット → 2^5−2＝<b>30 台</b> ≥ 28</li>
         <li>マスクは /27（255.255.255.224）</li>
       </ol>
-      <div class="point warn"><b>トレードオフ：</b>借りるビットを増やすほどサブネットは増え、1 つのサブネットの台数は減る。</div>
-      <div class="mini">サブネットゼロ（借りたビットが全部 0）は、Cisco では ip subnet-zero で使える。</div>
+      <div class="point warn"><b>トレードオフ：</b>借りるビットを増やすほどサブネットは増え、1 つのサブネットの台数は減る。s＋h は一定。</div>
+      <div class="point"><b>2 を引くのはホストだけ。</b>サブネットの数 2^s からは引かない（今はサブネットゼロも全部 1 のサブネットも使う。次の次のページ）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788</a>（With these three bits, it is possible to create eight subnets. With the other five host ID bits … 30 of which can actually be assigned／16 subnets, each of which can have up to 16 host addresses (14 …)／32 subnets (2 5 ) … 2046 of which could be assigned／Sample Exercise 2: you would need to use three bits … Two bits would only allow you four subnets／The more host bits you use for a subnet mask, the more subnets you have available. However … the less host addresses available per subnet／ip subnet-zero）</div>
+</section>
+
+<section class="slide">
+  <h1>例題 3：要件からマスクを決める</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題 A</span>10.10.0.0/16 を、<b>100 個以上</b>のサブネットに同じ大きさで分ける。いちばん台数が多くなるマスクと、1 つの台数は？</div>
+      <ol class="steps">
+        <li>2^s ≥ 100 → 2^6＝64 は不足、<b>2^7＝128</b> → s＝7</li>
+        <li>/16＋7 ＝ <b>/23</b>（255.255.254.0）</li>
+        <li>h ＝ 32−23 ＝ 9 → 2^9−2 ＝ <b>510 台</b></li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題 B</span>192.168.100.0/24 を、<b>1 つ 20 台</b>で、できるだけ多くのサブネットに分ける。マスクと数は？</div>
+      <ol class="steps">
+        <li>2^h−2 ≥ 20 → h＝4 は 14 で不足、<b>h＝5</b>（30）</li>
+        <li>32−5 ＝ <b>/27</b>、s ＝ 27−24 ＝ 3 → <b>8 個</b></li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">どちらから決めるか</div>
+      <table class="mx">
+        <tr><th style="width:34%">問いの形</th><th>決め方</th></tr>
+        <tr><td class="t">「〇個のサブネット」</td><td style="text-align:left">借りるビット s を決める（2^s ≥ 〇）→ 残りが h</td></tr>
+        <tr><td class="t">「1 つに〇台」</td><td style="text-align:left">h を決める（2^h−2 ≥ 〇）→ 残りが s</td></tr>
+        <tr><td class="t">両方あるとき</td><td style="text-align:left">両方を満たすか<b>必ず確かめる</b>。満たさなければ元のブロックが足りない</td></tr>
+        <tr><td class="t">「台数を最大に」</td><td style="text-align:left">s を<b>最小</b>にする</td></tr>
+        <tr><td class="t">「数を最大に」</td><td style="text-align:left">h を<b>最小</b>にする</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「20 台」に /28 を選ぶと 14 台で足りない。「ちょうど」でなく<b>≥</b>。ルーターのインタフェースも 1 台に数える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 4：N 番目のサブネットと、最後のサブネット</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>172.16.0.0/16 を /22 に分けた。サブネットゼロを 1 番目として、<b>10 番目</b>のサブネットの範囲と、<b>最後</b>のサブネットを答えよ。</div>
+      <ol class="steps">
+        <li>/22 ＝ 255.255.<b>252</b>.0 → 3 つめでブロック <b>4</b></li>
+        <li>並び：1 番目 .0、2 番目 .4、3 番目 .8 … → N 番目は 4×(N−1)</li>
+        <li>10 番目 ＝ 4×9 ＝ <b>36</b> → 172.16.36.0/22</li>
+        <li>BC は次（40）の 1 つ前 → 172.16.39.255</li>
+        <li>最後は 256−4 ＝ <b>252</b> → 172.16.252.0/22（マスクの値と同じ数）</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>番目</th><th>ネットワーク</th><th>使える範囲</th><th>BC</th></tr>
+        <tr><td class="t">1</td><td>172.16.0.0</td><td>.0.1〜.3.254</td><td>.3.255</td></tr>
+        <tr><td class="t">2</td><td>172.16.4.0</td><td>.4.1〜.7.254</td><td>.7.255</td></tr>
+        <tr><td class="t">…</td><td>…</td><td>…</td><td>…</td></tr>
+        <tr><td class="t">10</td><td class="ans">172.16.36.0</td><td class="ans">.36.1〜.39.254</td><td class="ans">.39.255</td></tr>
+        <tr><td class="t">…</td><td>…</td><td>…</td><td>…</td></tr>
+        <tr><td class="t">64</td><td>172.16.252.0</td><td>.252.1〜.255.254</td><td>.255.255</td></tr>
+      </table>
+      <div class="point"><b>数は 2^6 ＝ 64 個、1 つ 1022 台。</b>最後のサブネットのネットワークアドレスは、いつも<b>注目オクテットのマスク値</b>（ここでは 252）。</div>
+      <div class="point warn"><b>ひっかけ：</b>「サブネットゼロを使わない」と書いてあれば、1 番目が .4 になり 1 つずれる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 5：同じサブネットか、ホストに使えるか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>PC1 は 192.168.1.100/25、ゲートウェイは 192.168.1.129。(a) ゲートウェイは同じサブネットか。(b) 10.1.1.70/26 と同じサブネットのアドレスは 10.1.1.60・10.1.1.64・10.1.1.127・10.1.1.130 のどれか。(c) 10.1.1.70/26 の PC に付けられないのは？</div>
+      <div class="cap" style="margin-top:8px">解き方（どれも同じ）</div>
+      <ol class="steps">
+        <li>基準のアドレスの<b>範囲</b>（NW〜BC）を先に出す</li>
+        <li>候補がその範囲に入るか、端（NW・BC）でないかを見る</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:10%"></th><th>範囲を出す</th><th>答え</th></tr>
+        <tr><td class="t">(a)</td><td style="text-align:left">/25 はブロック 128 → PC1 は <b>.0〜.127</b></td><td class="ans">ちがう（.129 は .128〜.255 側）</td></tr>
+        <tr><td class="t">(b)</td><td style="text-align:left">/26 はブロック 64 → 70 は <b>.64〜.127</b></td><td class="ans">10.1.1.64 と .127 は範囲内だが NW と BC</td></tr>
+        <tr><td class="t">(c)</td><td style="text-align:left">同じ範囲 .64〜.127 の両端</td><td class="ans">.64 と .127</td></tr>
+      </table>
+      <div class="point warn"><b>(b) の答え方：</b>「同じサブネットにある」なら .64・.127 も含むが、「同じサブネットの<b>ホスト</b>」なら該当なし。<b>問いの言葉</b>を読み分ける。.60 は .0〜.63、.130 は .128〜.191。</div>
+      <div class="point"><b>(a) の直し方：</b>マスクを /24 にするか、ゲートウェイを .1〜.126 のどれかにする。どちらがよいかは設計しだい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>サブネットゼロと「全部 1 のサブネット」の歴史</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">時期</th><th>考え方</th></tr>
+        <tr><td class="t">RFC 950（1985）</td><td style="text-align:left">サブネット番号が<b>全部 0・全部 1</b>のサブネットは実際のサブネットに割り当てない（6 ビットなら 0 と 63 以外）</td></tr>
+        <tr><td class="t">RFC 1878（1995）</td><td style="text-align:left">全部 0・全部 1 のサブネットも<b>使う</b>のが今の標準のやり方。除く計算は「<b>obsolete</b>（時代遅れ）」</td></tr>
+        <tr><td class="t">Cisco IOS</td><td style="text-align:left"><b>ip subnet-zero</b> でサブネットゼロを使える。サブネットが 1 つ増える</td></tr>
+      </table>
+      <div class="cap" style="margin-top:10px">/24 を分けたときの「使えるサブネット数」</div>
+      <table class="mx">
+        <tr><th>借りるビット</th><th>今（2^s）</th><th>昔（2^s − 2）</th></tr>
+        <tr><td class="t">2（/26）</td><td>4</td><td>2</td></tr>
+        <tr><td class="t">3（/27）</td><td>8</td><td>6</td></tr>
+        <tr><td class="t">4（/28）</td><td>16</td><td>14</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>本番では：</b>特に断りがなければ<b>2^s</b>（サブネットゼロも使う）で答える。「サブネットゼロを使わない」と書いてあるときだけ 2^s − 2。</div>
+      <div class="point warn"><b>ホストの −2 は今も残る。</b>なくなったのは「サブネット番号の全部 0・全部 1 を避ける」ほう。ホスト部の全部 0（NW）と全部 1（BC）は今も使えない（/31 は例外）。</div>
+      <div class="point"><b>なぜ昔は避けたか：</b>全部 0 は「この」、全部 1 は「全部」という意味の特別なアドレスで、サブネットにしたとき区別できなくなる心配があったから（RFC 950 の Special Addresses）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>VLSM の設計</h1>
+  <p>サブネットごとに、ちょうどよい大きさで切る。大きいものから順に。</p>
+  <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>1.6</span></div>
 </section>
 
 <section class="slide">
@@ -348,16 +679,100 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
           <text x="331" y="96" fill="#7a3a00">netC .96/30</text>
           <text x="220" y="128" fill="#1f3a68" font-size="10.5">.100〜.255 が後のために残る</text>
           <text x="220" y="148" fill="#4a5a78">（全部 /27 にすると 5 つで .0〜.159 を使う）</text>
-          <text x="220" y="12" fill="#4a5a78">幅はアドレスの数に合わせた（0〜255）</text>
+          <text x="220" y="12" fill="#4a5a78">幅はアドレス数に合わせた（0〜255）</text>
         </g>
       </svg>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788 VLSM Example</a>（Variable Length Subnet Masks (VLSM) allow you to use different masks for each subnet／netD: requires a /28 … a /29 (255.255.255.248) would only allow 6 usable host addresses／The easiest way to assign the subnets is to assign the largest first／netB: 192.168.5.0/27 … netE: 192.168.5.32/27 … netA: 192.168.5.64/28 … netD: 192.168.5.80/28 … netC: 192.168.5.96/30／VLSM helped save more than half of the address space）</div>
 </section>
 
 <section class="slide">
-  <h1>/30・/31・/32 と特別なアドレス</h1>
+  <h1>VLSM 設計の手順</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>各サブネットの必要台数に<b>ルーターのインタフェース分</b>を足す（ゲートウェイも 1 台）</li>
+        <li>台数ごとに、2^h − 2 ≥ 台数 になる<b>最小の h</b> を決める → 長さ ＝ 32 − h</li>
+        <li><b>大きい順</b>（長さの小さい順）に並べる</li>
+        <li>元のブロックの先頭から順に詰める。次の開始は「前の BC＋1」</li>
+        <li>開始アドレスが<b>自分のブロックの倍数</b>かを確かめる（大きい順なら必ずそうなる）</li>
+        <li>余りの範囲を書き出し、将来用に残す</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">台数 → 長さの早見表</div>
+      <table class="mx">
+        <tr><th>必要台数</th><th>長さ</th><th>使える台数</th></tr>
+        <tr><td class="t">2</td><td>/30（/31）</td><td>2</td></tr>
+        <tr><td class="t">3〜6</td><td>/29</td><td>6</td></tr>
+        <tr><td class="t">7〜14</td><td>/28</td><td>14</td></tr>
+        <tr><td class="t">15〜30</td><td>/27</td><td>30</td></tr>
+        <tr><td class="t">31〜62</td><td>/26</td><td>62</td></tr>
+        <tr><td class="t">63〜126</td><td>/25</td><td>126</td></tr>
+        <tr><td class="t">127〜254</td><td>/24</td><td>254</td></tr>
+        <tr><td class="t">255〜510</td><td>/23</td><td>510</td></tr>
+      </table>
+      <div class="point warn"><b>なぜ大きい順か：</b>小さいものを先に置くと、あとの大きいブロックの開始が<b>倍数の位置に来ず</b>、すき間ができるか重なる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 6：/23 を VLSM で設計する</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>172.16.10.0/23 を使う。LAN-A 200 台、LAN-B 100 台、LAN-C 50 台、LAN-D 25 台（いずれもルーターを含む）、ルーター間 WAN 3 本。重ならないように割り当てよ。</div>
+      <ol class="steps">
+        <li>長さ：A＝/24（254）、B＝/25（126）、C＝/26（62）、D＝/27（30）、WAN＝/30 ×3</li>
+        <li>/23 は 172.16.10.0〜172.16.11.255 の 512 個</li>
+        <li>大きい順に先頭から詰める（右の表）</li>
+      </ol>
+      <div class="point">合計 256＋128＋64＋32＋12 ＝ <b>492</b>。残り 20 個（.11.236〜.11.255）は /30 と /28 で将来用。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>用途</th><th>ネットワーク</th><th>使える範囲</th><th>BC</th></tr>
+        <tr><td class="t">LAN-A</td><td>172.16.10.0/24</td><td>.10.1〜.10.254</td><td>.10.255</td></tr>
+        <tr><td class="t">LAN-B</td><td>172.16.11.0/25</td><td>.11.1〜.11.126</td><td>.11.127</td></tr>
+        <tr><td class="t">LAN-C</td><td>172.16.11.128/26</td><td>.11.129〜.190</td><td>.11.191</td></tr>
+        <tr><td class="t">LAN-D</td><td>172.16.11.192/27</td><td>.11.193〜.222</td><td>.11.223</td></tr>
+        <tr><td class="t">WAN-1</td><td>172.16.11.224/30</td><td>.225・.226</td><td>.227</td></tr>
+        <tr><td class="t">WAN-2</td><td>172.16.11.228/30</td><td>.229・.230</td><td>.231</td></tr>
+        <tr><td class="t">WAN-3</td><td>172.16.11.232/30</td><td>.233・.234</td><td>.235</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>LAN-A に /25（126 台）を選ぶのは不足。「200 台」には /24。また WAN を /31 にすれば 6 個分ずつ節約できる（RFC 3021、相手の機器も対応が要る）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 7：重なり（オーバーラップ）を見つける</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の 4 つのうち、ほかと重なっているのはどれか。<br>A 192.168.1.0/26　B 192.168.1.64/27　C 192.168.1.96/27　D 192.168.1.112/28</div>
+      <ol class="steps">
+        <li>それぞれの<b>範囲</b>（NW〜BC）を書き出す</li>
+        <li>開始の小さい順に並べ、「前の BC ≥ 次の NW」なら重なり</li>
+      </ol>
+      <table class="mx" style="margin-top:6px">
+        <tr><th></th><th>範囲</th><th>判定</th></tr>
+        <tr><td class="t">A</td><td>.0〜.63</td><td>OK</td></tr>
+        <tr><td class="t">B</td><td>.64〜.95</td><td>OK</td></tr>
+        <tr><td class="t">C</td><td>.96〜.127</td><td class="ans">D を含む</td></tr>
+        <tr><td class="t">D</td><td>.112〜.127</td><td class="ans">C の後ろ半分</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>答え：C と D</b>（D は C の中にすっぽり入る）。</div>
+      <div class="point"><b>2 つのプレフィックスの関係は 2 通りだけ：</b>まったく重ならないか、短いほうが長いほうを<b>まるごと含む</b>か。「一部だけ重なる」はない（ブロックが 2 の累乗の境目にそろうから）。</div>
+      <div class="point warn"><b>IOS では：</b>IP ルーティングが有効なルーターで、別のインタフェースに重なるネットワークを付けようとすると拒否される。ルーターがどちらへ送るか決められないから。</div>
+      <div class="point"><b>ルーティングテーブルでは：</b>重なる経路が載っているのはふつうのこと（集約と細かい経路）。そのときは<b>最長一致</b>（#01・#12）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/30・/31・/32 と、その使いどころ</h1>
   <div class="cols">
     <div>
       <table class="mx">
@@ -366,30 +781,329 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
         <tr><td class="t">/31</td><td><b>2（両方使う）</b></td><td>1 対 1 のリンク。ネットワーク・ブロードキャストなし</td></tr>
         <tr><td class="t">/32</td><td>1</td><td><b>ループバック</b>インタフェース。リンクには使えない</td></tr>
       </table>
-<pre class="cli small">R1(config-if)# ip address 192.168.1.0 255.255.255.254
-% Warning: use /31 mask on non point-to-point interface cautiously</pre>
-      <div class="mini">Ethernet はブロードキャスト型なので注意が出る。2 台だけなら使える。</div>
+<pre class="cli small">R1(config)#interface gigabitEthernet 0/1
+R1(config-if)#ip address 192.168.1.0 255.255.255.254
+<span class="hl">% Warning: use /31 mask on non point-to-point interface cautiously</span>
+
+interface Loopback0
+ ip address 192.168.2.1 255.255.255.255</pre>
+      <div class="mini">Doc 13788 の例のまま。Ethernet はブロードキャスト型なので注意が出る。</div>
     </div>
     <div>
-      <table class="mx">
-        <tr><th style="width:38%">アドレス</th><th>名前・意味</th></tr>
-        <tr><td class="t">127.0.0.0/8</td><td>ループバック。機器の外に出ない</td></tr>
-        <tr><td class="t">169.254.0.0/16</td><td>リンクローカル（#03）</td></tr>
-        <tr><td class="t">255.255.255.255</td><td>限定ブロードキャスト。ルーターを越えない</td></tr>
-        <tr><td class="t">192.0.2.0/24 など</td><td>文書用（TEST-NET-1〜3）</td></tr>
-        <tr><td class="t">100.64.0.0/10</td><td>ISP の CGN 用シェアードアドレス</td></tr>
-      </table>
+      <div class="box b1">/31 の 2 つのアドレス（RFC 3021）<span>ホスト部が 1 ビットなので {NW, 0} と {NW, −1} の 2 つだけ。昔なら NW と BC だが、1 対 1 のリンクでは<b>どちらもホストのアドレスとして扱わなければならない</b>（MUST）。</span></div>
+      <div class="point"><b>/32 の意味：</b>アドレスが 1 つのサブネット。リンクには 2 つ以上のアドレスが要るので使えない。管理用などの Loopback0 に付ける。</div>
       <div class="point warn"><b>落とし穴：</b>「interface Loopback0」（ルーターの論理インタフェース）と 127.0.0.1 は別もの。Loopback0 にはふつうのアドレスを /32 で付ける。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Cisco Doc 13788 Special Subnets</a>（A 31-bit subnet mask allows for exactly two host addresses, and eliminates the broadcast and all-zeros addresses／% Warning … The warning is printed because gigabitEthernet is a broadcast segment／The example for Cisco routers is the loopback interface）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3021">RFC 3021</a>／<a class="src" href="https://www.rfc-editor.org/rfc/rfc1122#section-3.2.1.3">RFC 1122 3.2.1.3</a>（Limited broadcast … will not be forwarded outside that network／Internal host loopback address … MUST NOT appear outside a host）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc6890">RFC 6890</a>（Loopback・Link Local・Documentation・Shared Address Space）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5737">RFC 5737</a>／<a class="src" href="https://www.rfc-editor.org/rfc/rfc6598">RFC 6598</a></div>
+</section>
+
+<section class="slide">
+  <h1>発展：/31 と ip unnumbered ― リンクのアドレスを減らす 2 つの道</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>/31（RFC 3021）</th><th>ip unnumbered</th></tr>
+        <tr><td class="t">考え方</td><td style="text-align:left">リンクに 2 個だけのサブネットを付ける</td><td style="text-align:left">リンクにアドレスを付けず、<b>別のインタフェースのアドレスを借りる</b></td></tr>
+        <tr><td class="t">節約</td><td style="text-align:left">/30 の半分</td><td style="text-align:left">リンク用のサブネットが要らない</td></tr>
+        <tr><td class="t">使える所</td><td style="text-align:left">1 対 1 のリンク（Ethernet でも注意つきで設定できる）</td><td style="text-align:left"><b>1 対 1（非マルチアクセス）の WAN</b> インタフェースだけ</td></tr>
+        <tr><td class="t">弱み</td><td style="text-align:left">両端の機器が /31 を分かる必要</td><td style="text-align:left">リンクそのものに ping できず、管理がわかりにくい</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">interface Loopback0
+ ip address 10.255.0.1 255.255.255.255
+!
+interface Serial0/1/0
+ <b>ip unnumbered Loopback0</b></pre>
+      <div class="point"><b>RFC 3021 の比べ方：</b>リンクの両端に<b>ホストアドレス</b>を付ける別のやり方（PPP だけ）も /31 と同じだけ節約できるが、両端がちがうネットワークになり、管理が<b>わかりにくい</b>。/31 は管理しやすさを保って節約する道。</div>
+      <div class="point warn"><b>試験では：</b>/31 の「2 台で両方使える」が中心。unnumbered は CCNP で出る話。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第3章</div>
-  <h1>プライベートアドレス</h1>
-  <p>なぜ、組織の中だけのアドレスが要るのか。</p>
-  <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>1.7</span></div>
+  <div class="k">第4章</div>
+  <h1>集約とワイルドカード</h1>
+  <p>サブネット化の逆向き。いくつものプレフィックスを、共通するビットで 1 つにまとめる。</p>
+  <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>1.6・発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>経路集約：なぜまとめるのか</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="220" viewBox="0 0 410 220">
+        <g font-size="10" text-anchor="middle">
+          <rect x="6" y="14" width="150" height="26" rx="4" fill="#c9daf2"/><text x="81" y="31" fill="#1f3a68">192.168.32.0/24</text>
+          <rect x="6" y="44" width="150" height="26" rx="4" fill="#c9daf2"/><text x="81" y="61" fill="#1f3a68">192.168.33.0/24</text>
+          <text x="81" y="86" fill="#4a5a78">…（全部で 8 つ）…</text>
+          <rect x="6" y="96" width="150" height="26" rx="4" fill="#c9daf2"/><text x="81" y="113" fill="#1f3a68">192.168.39.0/24</text>
+          <rect x="196" y="46" width="70" height="44" rx="8" fill="#1f3a68"/><text x="231" y="66" fill="#fff">境界の</text><text x="231" y="80" fill="#fff">ルーター</text>
+          <line x1="156" y1="27" x2="196" y2="60" stroke="#5b80bf"/><line x1="156" y1="57" x2="196" y2="66" stroke="#5b80bf"/><line x1="156" y1="109" x2="196" y2="78" stroke="#5b80bf"/>
+          <line x1="266" y1="68" x2="300" y2="68" stroke="#b25000" stroke-width="2.5"/>
+          <rect x="300" y="50" width="104" height="36" rx="6" fill="#fde7cf"/><text x="352" y="66" fill="#7a3a00">192.168.32.0/21</text><text x="352" y="80" fill="#7a3a00" font-size="9">これ 1 行だけ広告</text>
+          <rect x="40" y="150" width="330" height="56" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="205" y="170" fill="#1f3a68">① 外の経路表が 8 行 → 1 行（メモリ・CPU が減る）</text>
+          <text x="205" y="186" fill="#1f3a68">② 中の 1 本が落ちても外の経路は変わらない（安定）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="point"><b>集約（サマリー・アグリゲート）：</b>連続するプレフィックスを、<b>短い 1 つのプレフィックス</b>で代表させて広告すること。CIDR の大きな目的の 1 つ。</div>
+      <div class="point"><b>ISP の例（Doc 13788）：</b>172.16.0.0/16 を持つ ISP は、客に 172.16.1.0/24・172.16.2.0/24…を渡しても、他の ISP には <b>172.16.0.0/16 だけ</b>を広告すればよい。</div>
+      <div class="point warn"><b>前提：</b>アドレスを<b>トポロジーに沿って</b>（場所ごとに連続した塊で）割り当てておくこと。ばらばらに配るとまとめられない。設計の段階で決まる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>集約の手順（2 進で共通ビットを数える）</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>まとめたいプレフィックスの<b>最小と最大</b>を選ぶ</li>
+        <li>値がちがうオクテットだけ 2 進にする</li>
+        <li>左から<b>同じビットが続く数</b>を数える → 前のオクテットの数＋それ ＝ 新しい長さ</li>
+        <li>共通ビットのあとを 0 にしたものが、集約のネットワークアドレス</li>
+        <li><b>確かめ：</b>集約の範囲に、自分の持っていないアドレスが<b>入っていないか</b></li>
+      </ol>
+      <div class="point"><b>マジックナンバーで速く：</b>個数が 2^n で、先頭が 2^n の倍数ならそのまま /(24−n)。8 つ（2^3）で先頭 32（8 の倍数）→ /21。</div>
+    </div>
+    <div>
+      <div class="cap">192.168.32.0/24 〜 192.168.39.0/24</div>
+      <table class="bits">
+        <tr><th>3 つめ</th><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>|</th><th>4</th><th>2</th><th>1</th></tr>
+        <tr><td>32</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td>|</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>33</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td>|</td><td>0</td><td>0</td><td>1</td></tr>
+        <tr><td>…</td><td colspan="5">同じ</td><td>|</td><td colspan="3">…</td></tr>
+        <tr><td>39</td><td class="n">0</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td>|</td><td>1</td><td>1</td><td>1</td></tr>
+      </table>
+      <div class="formula" style="font-size:15px">16＋5 ＝ /21 → 192.168.32.0/21（255.255.248.0）</div>
+      <div class="point warn"><b>ひっかけ：</b>「最大の BC まで含む最短」を答えるとき、共通ビットを 1 つ数えまちがえると範囲が 2 倍・半分になる。最後に<b>範囲を 10 進で書き出して</b>確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 8：集約できるか、何を含んでしまうか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題 A</span>172.16.12.0/24・13.0/24・14.0/24・15.0/24 を 1 つにまとめよ。</div>
+<pre class="cli small">12 = 000011<b>|</b>00
+15 = 000011<b>|</b>11     共通 6 ビット → 16＋6 ＝ /22</pre>
+      <div class="ans" style="font-size:13px;margin:4px 0 10px">答え：172.16.12.0/22（.12.0〜.15.255、ぴったり）</div>
+      <div class="ex"><span class="lbl">例題 B</span>10.1.5.0/24・6.0/24・7.0/24・8.0/24 を 1 つにまとめると？</div>
+<pre class="cli small">5 = 0000<b>|</b>0101
+8 = 0000<b>|</b>1000     共通 4 ビット → 16＋4 ＝ /20</pre>
+      <div class="ans" style="font-size:13px;margin-top:4px">1 つなら 10.1.0.0/20（.0.0〜.15.255）。持っていない 12 個の /24 も含む</div>
+    </div>
+    <div>
+      <div class="point warn"><b>B の注意：</b>4 つ（2^2）でも、先頭 5 が 4 の倍数でないので /22 にはならない。ぴったりなら <b>10.1.5.0/24・10.1.6.0/23・10.1.8.0/24 の 3 つ</b>が最少。</div>
+      <div class="point"><b>大きくまとめたときの決まり（RFC 4632）：</b>集約経路を作るルーターは、集約に合うが<b>細かい経路のどれにも合わない</b>パケットを捨てる。集約の次ホップは<b>null（Null0）</b>にする。そうしないと、持っていない部分あてのパケットがデフォルトルートとの間で<b>ループ</b>する。</div>
+      <div class="point"><b>本番でよくある形：</b>「次の 4 つの経路をまとめる最も小さい集約は？」→ 例題 A の手順。「集約に含まれないのは？」→ 範囲を 10 進で出して外れを探す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：集約と Null0 ― ループが起きるしくみ</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="230" viewBox="0 0 410 230">
+        <g font-size="10" text-anchor="middle">
+          <rect x="20" y="70" width="90" height="44" rx="8" fill="#1f3a68"/><text x="65" y="90" fill="#fff">R1（境界）</text><text x="65" y="104" fill="#fff" font-size="9">10.1.0.0/20 を広告</text>
+          <rect x="290" y="70" width="100" height="44" rx="8" fill="#2f5596"/><text x="340" y="90" fill="#fff">ISP</text><text x="340" y="104" fill="#fff" font-size="9">10.1.0.0/20 → R1</text>
+          <line x1="110" y1="84" x2="290" y2="84" stroke="#b25000" stroke-width="2" marker-end="url(#a4)"/>
+          <line x1="290" y1="100" x2="110" y2="100" stroke="#b25000" stroke-width="2" marker-end="url(#a4)"/>
+          <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+          <text x="200" y="76" fill="#7a3a00">① 10.1.12.9 あて（R1 は持っていない）</text>
+          <text x="200" y="118" fill="#7a3a00">② R1 はデフォルト 0/0 で ISP へ返す</text>
+          <text x="200" y="138" fill="#7a3a00">③ ISP は /20 に合うので R1 へ … TTL が 0 まで往復</text>
+          <rect x="20" y="160" width="370" height="58" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="205" y="180" fill="#1f3a68">対策：R1 に「10.1.0.0/20 → Null0」を置く</text>
+          <text x="205" y="196" fill="#1f3a68">細かい経路に合わない分は、最長一致で /20 → Null0 に落ちて捨てられる</text>
+          <text x="65" y="56" fill="#1f3a68" font-size="9">中は 10.1.5/24・6/23・8/24 だけ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli small">R1(config)# ip route 10.1.0.0 255.255.240.0 <b>Null0</b></pre>
+      <div class="mini">静的な集約の例。ルーティングプロトコルでの集約は #14 以降・CCNP の範囲。</div>
+      <div class="point"><b>なぜ捨てるのが正しいか：</b>持っていない宛先はどこにも届かない。捨てれば<b>1 回で終わる</b>。捨てないと TTL が尽きるまでリンクを往復して帯域を食う。</div>
+      <div class="point warn"><b>トレードオフ：</b>集約すると細かい障害が外に見えなくなる。RFC 4632 は、traceroute で「問題が別のネットワークにあるように見える」ことがあると書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：スーパーネットと CIDR の割り当て（RFC 4632 の例）</h1>
+  <div class="cols">
+    <div>
+      <div class="box b1">PA が持つ 10.24.0.0/13<span>2^19 ＝ 524288 個（10.24.0.0〜10.31.255.255）。昔の「クラス C」2048 個分。マスク 255.248.0.0</span></div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>客</th><th>必要</th><th>割り当て</th></tr>
+        <tr><td class="t">C1</td><td>&lt;2048</td><td>10.24.0.0/21</td></tr>
+        <tr><td class="t">C2</td><td>&lt;4096</td><td>10.24.16.0/20</td></tr>
+        <tr><td class="t">C3</td><td>&lt;1024</td><td>10.24.8.0/22</td></tr>
+        <tr><td class="t">C4</td><td>&lt;1024</td><td>10.24.12.0/22</td></tr>
+        <tr><td class="t">C5</td><td>&lt;512</td><td>10.24.32.0/23</td></tr>
+        <tr><td class="t">C6</td><td>&lt;512</td><td>10.24.34.0/23</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>スーパーネット：</b>クラスの大きさ（/8・/16・/24）より<b>短い</b>プレフィックスで、いくつものクラス分をまとめたもの。CIDR 以前の言い方で、RFC 4632 は、NIC が「supernet」ブロックを割り当て始め、BGP4 でそれがまとめられて経路が減った歴史を書く。</div>
+      <div class="point"><b>この例の読みどころ：</b>C2 は /20 なので 16 の倍数（10.24.16）から始まる。C1（/21）のあとに C3・C4（/22）を<b>すき間</b>の 10.24.8〜15 に入れている。ブロックは必ず<b>自分の大きさの倍数</b>から始まる。</div>
+      <div class="point warn"><b>外への広告：</b>PA は 6 つをまとめて <b>10.24.0.0/13</b> の 1 本で出せる。ただし別の ISP にも出す客（マルチホーム）の経路は、最長一致の都合で個別にも出す必要がある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ワイルドカードマスク：0 は「一致」、1 は「気にしない」</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:15px">ワイルドカード ＝ 255.255.255.255 − サブネットマスク</div>
+      <table class="mx">
+        <tr><th>サブネット</th><th>マスク</th><th>ワイルドカード</th></tr>
+        <tr><td class="t">/24</td><td>255.255.255.0</td><td>0.0.0.255</td></tr>
+        <tr><td class="t">/20</td><td>255.255.240.0</td><td>0.0.15.255</td></tr>
+        <tr><td class="t">/26</td><td>255.255.255.192</td><td>0.0.0.63</td></tr>
+        <tr><td class="t">/30</td><td>255.255.255.252</td><td>0.0.0.3</td></tr>
+        <tr><td class="t">1 台</td><td>255.255.255.255</td><td>0.0.0.0 ＝ <b>host</b></td></tr>
+        <tr><td class="t">全部</td><td>0.0.0.0</td><td>255.255.255.255 ＝ <b>any</b></td></tr>
+      </table>
+      <div class="point"><b>どこで使う：</b>ACL（#22）、OSPF の network コマンド（#14）。</div>
+    </div>
+    <div>
+<pre class="cli small">access-list acl_permit permit ip 192.168.32.0 <b>0.0.7.255</b>
+<i>! 255.255.255.255 − 255.255.248.0 ＝ 0.0.7.255</i>
+<i>! 192.168.32.0〜192.168.39.255 に一致</i></pre>
+      <div class="point"><b>ビットの意味：</b>ワイルドカードの <b>0 ＝ そのビットは完全に一致</b>しなければならない、<b>1 ＝ 無視</b>してよい。サブネットマスクと<b>逆</b>なので「逆マスク」とも呼ぶ。</div>
+      <div class="point warn"><b>ひっかけ：</b>ACL にサブネットマスク（例 255.255.255.0）を書くと、意味が逆になり「4 つめだけ一致」になる。ワイルドカードは <b>0 が左</b>、マスクは <b>255 が左</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 9：ワイルドカードの範囲を読む・作る</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>(a) 10.20.48.0 0.0.15.255 に一致する範囲は？ 10.20.64.1 は一致するか。<br>(b) 172.16.4.0/22 だけに一致するワイルドカードは？<br>(c) 192.168.1.0 0.0.0.254 はどんなアドレスに一致するか。</div>
+      <ol class="steps">
+        <li>ワイルドカードの 255 でも 0 でもないオクテット（15）に注目</li>
+        <li>15＋1 ＝ <b>16</b> がブロック。開始（48）から 16 個 → 48〜63</li>
+        <li>逆向き（b）は 255 − マスク値。/22 → 255−252 ＝ 3</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:10%"></th><th>考え方</th><th style="width:36%">答え</th></tr>
+        <tr><td class="t">(a)</td><td style="text-align:left">3 つめ 48〜63、4 つめは全部</td><td class="ans">10.20.48.0〜10.20.63.255。.64.1 は<b>一致しない</b></td></tr>
+        <tr><td class="t">(b)</td><td style="text-align:left">マスク 255.255.252.0 の逆</td><td class="ans">172.16.4.0 0.0.3.255</td></tr>
+        <tr><td class="t">(c)</td><td style="text-align:left">254 ＝ 11111110。最後のビットだけ 0 ＝「一致」→ 最後のビットが 0</td><td class="ans">192.168.1.x の<b>偶数</b>だけ</td></tr>
+      </table>
+      <div class="point warn"><b>(c) は発展：</b>ワイルドカードはサブネットマスクとちがい、0 と 1 が<b>連続しなくてもよい</b>。ビットごとに「一致」「無視」を決めるだけなので、偶数・奇数のような選び方ができる。本番では連続する形がほとんど。</div>
+      <div class="point"><b>(a) のよくある誤り：</b>「48〜48＋15」を 48〜64 と数える。ブロックは 16 個なので <b>63 まで</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>特別なアドレスとプライベートアドレス</h1>
+  <p>機器に付けてはいけないアドレス、外に出てはいけないアドレス、組織の中だけのアドレス。</p>
+  <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>1.6・1.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>RFC 1122 の特別な形：全部 0・全部 1・127</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">形</th><th>意味</th><th style="width:22%">送信元に</th></tr>
+        <tr><td class="t">{0, 0}<br>0.0.0.0</td><td style="text-align:left">このネットワークの<b>この機器</b>。自分のアドレスを知る前だけ</td><td>起動時だけ可</td></tr>
+        <tr><td class="t">{−1, −1}<br>255.255.255.255</td><td style="text-align:left"><b>限定ブロードキャスト</b>。つながった物理ネットワークの全員。外へは転送されない</td><td>不可</td></tr>
+        <tr><td class="t">{NW, −1}</td><td style="text-align:left">指定したネットワークあての<b>指向性ブロードキャスト</b></td><td>不可</td></tr>
+        <tr><td class="t">{NW, サブネット, −1}</td><td style="text-align:left">指定したサブネットあての指向性ブロードキャスト</td><td>不可</td></tr>
+        <tr><td class="t">{127, 何でも}</td><td style="text-align:left">機器の中の<b>ループバック</b>。機器の外に出てはいけない</td><td>—</td></tr>
+      </table>
+      <div class="mini">−1 は「全部のビットが 1」の意味（RFC 1122 の書き方）。</div>
+    </div>
+    <div>
+      <div class="point"><b>送信元の決まり：</b>機器が送るパケットの送信元は、自分のアドレスのどれかで、<b>ブロードキャストやマルチキャストではいけない</b>。</div>
+      <div class="point"><b>受け取る決まり：</b>機器が受け取るのは、自分あて・つながったネットワークで有効なブロードキャストあて・入っているマルチキャストグループあてだけ。ほかは<b>黙って捨てる</b>。</div>
+      <div class="point warn"><b>0.0.0.0 の 2 つの顔：</b>アドレスとしては「この機器」（DHCP の DISCOVER の送信元、#17）。経路の 0.0.0.0/0 は「<b>全部</b>」＝デフォルトルート。同じ数字で意味がちがう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>限定ブロードキャストと指向性ブロードキャスト</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>限定</th><th>指向性（directed）</th></tr>
+        <tr><td class="t">例</td><td>255.255.255.255</td><td>192.168.5.63（/27 の BC）</td></tr>
+        <tr><td class="t">届く範囲</td><td>自分のつながったリンクだけ</td><td>離れた<b>そのサブネット</b>の全員</td></tr>
+        <tr><td class="t">ルーター</td><td><b>越えない</b></td><td>そのサブネットまで運ぶ（今は既定で止める）</td></tr>
+        <tr><td class="t">使う所</td><td>DHCP の DISCOVER のような、リンクの中のブロードキャスト</td><td>使い道はあるが、インターネットでは攻撃ばかり</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">Device# show ip interface gigabitethernet 1/0/1
+GigabitEthernet1/0/1 is up, line protocol is up
+  Internet address is 10.1.1.1/16
+  ...
+  <span class="hl">Directed broadcast forwarding is disabled</span></pre>
+    </div>
+    <div>
+      <div class="box b1">RFC 2644（1999）で既定が変わった<span>RFC 1812 はルーターに指向性ブロードキャストを転送させ、止める設定の既定を「許可」にしていた。インターネットの背骨では<b>攻撃にしか使われていない</b>として、既定を<b>止める</b>に変えた。</span></div>
+      <div class="point warn"><b>どんな攻撃か：</b>送信元を被害者に偽った ping をサブネットの BC あてに送ると、全員が被害者に返事をする（Smurf）。</div>
+      <div class="point"><b>IOS で確かめる：</b>show ip interface の「Directed broadcast forwarding is disabled」＝転送しない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：IANA の特別用途アドレス表（1/2）</h1>
+  <table class="mx mini">
+    <tr><th style="width:17%">ブロック</th><th style="width:22%">名前</th><th style="width:13%">RFC</th><th>送信元</th><th>宛先</th><th>転送</th><th>世界で届く</th><th style="width:24%">ひとこと</th></tr>
+    <tr><td class="t">0.0.0.0/8</td><td>"This network"</td><td>791</td><td>○</td><td>×</td><td>×</td><td>×</td><td style="text-align:left">起動時の送信元だけ</td></tr>
+    <tr><td class="t">10.0.0.0/8</td><td>Private-Use</td><td>1918</td><td>○</td><td>○</td><td>○</td><td>×</td><td style="text-align:left">組織の中で自由に</td></tr>
+    <tr><td class="t">100.64.0.0/10</td><td>Shared Address Space</td><td>6598</td><td>○</td><td>○</td><td>○</td><td>×</td><td style="text-align:left">ISP の CGN 用</td></tr>
+    <tr><td class="t">127.0.0.0/8</td><td>Loopback</td><td>1122</td><td colspan="4">×（機器の外に出ない）</td><td style="text-align:left">自分自身</td></tr>
+    <tr><td class="t">169.254.0.0/16</td><td>Link Local</td><td>3927</td><td>○</td><td>○</td><td>×</td><td>×</td><td style="text-align:left">DHCP がないとき（#03）</td></tr>
+    <tr><td class="t">172.16.0.0/12</td><td>Private-Use</td><td>1918</td><td>○</td><td>○</td><td>○</td><td>×</td><td style="text-align:left">172.16〜172.31</td></tr>
+    <tr><td class="t">192.0.0.0/24</td><td>IETF Protocol Assignments</td><td>6890</td><td>×</td><td>×</td><td>×</td><td>×</td><td style="text-align:left">プロトコル用の予約</td></tr>
+    <tr><td class="t">192.0.2.0/24</td><td>Documentation (TEST-NET-1)</td><td>5737</td><td>×</td><td>×</td><td>×</td><td>×</td><td style="text-align:left">説明・例用</td></tr>
+    <tr><td class="t">192.168.0.0/16</td><td>Private-Use</td><td>1918</td><td>○</td><td>○</td><td>○</td><td>×</td><td style="text-align:left">家庭・小さな LAN</td></tr>
+  </table>
+  <div class="point"><b>列の意味（RFC 6890）：</b>送信元＝送信元に使えるか／宛先＝宛先に使えるか／転送＝ルーターが転送してよいか／世界で届く＝インターネット全体で届くか。○＝True、×＝False。</div>
+</section>
+
+<section class="slide">
+  <h1>発展：IANA の特別用途アドレス表（2/2）</h1>
+  <table class="mx mini">
+    <tr><th style="width:17%">ブロック</th><th style="width:22%">名前</th><th style="width:13%">RFC</th><th>送信元</th><th>宛先</th><th>転送</th><th>世界で届く</th><th style="width:24%">ひとこと</th></tr>
+    <tr><td class="t">198.18.0.0/15</td><td>Benchmarking</td><td>2544</td><td>○</td><td>○</td><td>○</td><td>×</td><td style="text-align:left">機器の性能試験用</td></tr>
+    <tr><td class="t">198.51.100.0/24</td><td>Documentation (TEST-NET-2)</td><td>5737</td><td>×</td><td>×</td><td>×</td><td>×</td><td style="text-align:left">説明・例用</td></tr>
+    <tr><td class="t">203.0.113.0/24</td><td>Documentation (TEST-NET-3)</td><td>5737</td><td>×</td><td>×</td><td>×</td><td>×</td><td style="text-align:left">説明・例用</td></tr>
+    <tr><td class="t">240.0.0.0/4</td><td>Reserved</td><td>1112</td><td>×</td><td>×</td><td>×</td><td>×</td><td style="text-align:left">昔のクラス E</td></tr>
+    <tr><td class="t">255.255.255.255/32</td><td>Limited Broadcast</td><td>8190・919</td><td>×</td><td>○</td><td>×</td><td>×</td><td style="text-align:left">ルーターを越えない</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div>
+      <div class="cap">表にない、もう 1 つの大きな塊：マルチキャスト</div>
+      <table class="mx">
+        <tr><th>範囲</th><th>意味</th></tr>
+        <tr><td class="t">224.0.0.0〜239.255.255.255</td><td>昔のクラス D。グループあて</td></tr>
+        <tr><td class="t">224.0.0.0/24</td><td>Local Network Control Block。リンクの外へ転送しない（OSPF の 224.0.0.5 など）</td></tr>
+        <tr><td class="t">239.0.0.0/8</td><td>Administratively Scoped（組織の中だけ）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>読み方のコツ：</b>「世界で届く」が × のものは、インターネットの経路に<b>出てはいけない</b>。ISP や境界ルーターのフィルター（Bogon フィルター）の候補になる。</div>
+      <div class="point warn"><b>試験の範囲：</b>CCNA で名前と範囲を問われやすいのは 10/8・172.16/12・192.168/16・127/8・169.254/16・255.255.255.255。表の残りは実務の知識。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -402,14 +1116,13 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
         <tr><td class="t">172.16.0.0〜172.31.255.255</td><td>172.16/12</td><td>B が 16 個</td></tr>
         <tr><td class="t">192.168.0.0〜192.168.255.255</td><td>192.168/16</td><td>C が 256 個</td></tr>
       </table>
-      <div class="point warn"><b>いちばん取り違えやすいのは 172：</b>/12 なので 2 つめのオクテットは <b>16〜31</b>。172.15.x.x・172.32.x.x はプライベートではない。169.254 や 100.64 も RFC 1918 ではない。</div>
+      <div class="point warn"><b>いちばん取り違えやすいのは 172：</b>/12 なので 2 つめのオクテットは <b>16〜31</b>（ブロック 16、16 の倍数の 16 から）。172.15.x.x・172.32.x.x はプライベートではない。169.254 や 100.64 も RFC 1918 ではない。</div>
     </div>
     <div>
-      <div class="box b1">なぜ必要か（RFC 1918 2・3）<span>① 世界で一意のアドレスが<b>なくなる</b>心配　② インターネットの<b>経路が増えすぎる</b>心配。外と直接つながらない機器は、一意のアドレスを使わなくてよい。</span></div>
+      <div class="box b1">なぜ必要か（RFC 1918 2・3）<span>① 世界で一意のアドレスが<b>なくなる</b>心配　② インターネットの<b>経路が増えすぎる</b>心配（こちらがより差し迫った問題）。外と直接つながらない機器は、一意のアドレスを使わなくてよい。</span></div>
       <div class="box b2" style="margin-top:8px">使い方<span>IANA や登録機関に頼まずに、<b>どの組織でも使える</b>。そのかわり一意なのは組織の中だけ。外とつなぐためにこの範囲が割り当てられることはない。</span></div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1918">RFC 1918</a> 2（a concern within the community that globally unique address space will be exhausted. A separate and far more pressing concern is that the amount of routing overhead will grow）・3（10.0.0.0 - 10.255.255.255 (10/8 prefix) … 172.16.0.0 - 172.31.255.255 (172.16/12 prefix) … 192.168.0.0 - 192.168.255.255 (192.168/16 prefix)／a single class A network number … a set of 16 contiguous class B … a set of 256 contiguous class C／without any coordination with IANA or an Internet registry／will never be assigned addresses from the blocks defined above）</div>
 </section>
 
 <section class="slide">
@@ -427,15 +1140,14 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
           <ellipse cx="300" cy="80" rx="88" ry="48" fill="#fff4e8" stroke="#b25000"/>
           <text x="300" y="76" fill="#7a3a00" font-weight="700">インターネット</text>
           <text x="300" y="92" fill="#7a3a00" font-size="9.5">グローバルアドレスだけ</text>
-          <line x1="150" y1="126" x2="218" y2="100" stroke="#2e7d32" stroke-width="2"/>
-          <text x="196" y="132" fill="#2e7d32" font-size="9.5">変換して出る</text>
-          <rect x="220" y="150" width="170" height="40" rx="8" fill="#fff" stroke="#c62828"/>
-          <text x="305" y="166" fill="#c62828" font-size="9.5">ISP は 10/8 などの経路を</text>
-          <text x="305" y="180" fill="#c62828" font-size="9.5">捨てる（フィルター）</text>
+          <line x1="150" y1="126" x2="218" y2="100" stroke="#2f5596" stroke-width="2"/>
+          <text x="196" y="132" fill="#2f5596" font-size="9.5">変換して出る</text>
+          <rect x="220" y="150" width="170" height="40" rx="8" fill="#fff" stroke="#b25000"/>
+          <text x="305" y="166" fill="#7a3a00" font-size="9.5">ISP は 10/8 などの経路を</text>
+          <text x="305" y="180" fill="#7a3a00" font-size="9.5">捨てる（フィルター）</text>
           <text x="95" y="196" fill="#4a5a78" font-size="9.5">会社 B も同じ 10/8 を使える</text>
         </g>
       </svg>
-      <div class="mini">図は RFC 1918 の説明をもとに Claude が作成。</div>
     </div>
     <div>
       <table class="mx">
@@ -445,16 +1157,248 @@ AND           = 10101100.00010000.<b>0001</b>0000.00000000
         <tr><td class="t">外と IP で</td><td>直接はつながれない</td><td>つながれる</td></tr>
       </table>
       <div class="point"><b>外のサービスを使うには：</b>中継するゲートウェイを通す（RFC 1918）。今はふつう <b>NAT</b> でグローバルアドレスに変える。</div>
-      <div class="point warn"><b>経路の決まり：</b>プライベートの経路は組織の間に<b>広告しない</b>。送信元・宛先がプライベートのパケットも転送しない。</div>
+      <div class="point warn"><b>経路の決まり：</b>プライベートの経路は組織の間に<b>広告しない</b>。ISP はその経路を捨てるよう設定し、捨てても<b>ルーティングプロトコルのエラーとは扱わない</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1918">RFC 1918</a> 3（Addresses within this private address space will only be unique within the enterprise／Private hosts … cannot have IP connectivity to any host outside of the enterprise … can still have access to external services via mediating gateways／routing information about private networks shall not be propagated on inter-enterprise links … Routers … of Internet service providers, are expected to be configured to reject (filter out) routing information about private networks）</div>
+</section>
+
+<section class="slide">
+  <h1>シェアードアドレス 100.64.0.0/10 と文書用アドレス</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">100.64.0.0/10（RFC 6598）</div>
+      <svg width="400" height="118" viewBox="0 0 400 118">
+        <g font-size="10" text-anchor="middle">
+          <rect x="4" y="30" width="96" height="40" rx="6" fill="#c9daf2"/><text x="52" y="47" fill="#1f3a68">家の LAN</text><text x="52" y="61" fill="#1f3a68" font-size="9">192.168.1.0/24</text>
+          <rect x="120" y="30" width="80" height="40" rx="6" fill="#2f5596"/><text x="160" y="47" fill="#fff">家のルーター</text><text x="160" y="61" fill="#fff" font-size="9">NAT ①</text>
+          <rect x="220" y="30" width="80" height="40" rx="6" fill="#1f3a68"/><text x="260" y="47" fill="#fff">ISP の CGN</text><text x="260" y="61" fill="#fff" font-size="9">NAT ②</text>
+          <rect x="320" y="30" width="76" height="40" rx="6" fill="#fde7cf"/><text x="358" y="54" fill="#7a3a00">インターネット</text>
+          <line x1="100" y1="50" x2="120" y2="50" stroke="#5b80bf" stroke-width="2"/><line x1="200" y1="50" x2="220" y2="50" stroke="#b25000" stroke-width="3"/><line x1="300" y1="50" x2="320" y2="50" stroke="#5b80bf" stroke-width="2"/>
+          <text x="210" y="90" fill="#7a3a00">ここが 100.64.0.0/10</text>
+        </g>
+      </svg>
+      <div class="point"><b>なぜ 1918 を使わないか：</b>家の LAN の 192.168 や 10 とぶつかるかもしれないから。<b>ISP 用に別の塊</b>を取った。/10 は、CGN を地域ごとに置くのに足りる最小の大きさ。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th>シェアード</th><th>プライベート</th></tr>
+        <tr><td class="t">範囲</td><td>100.64.0.0〜100.127.255.255</td><td>10/8 ほか 2 つ</td></tr>
+        <tr><td class="t">使う人</td><td><b>ISP</b>（または同じアドレスを両側で変換できる機器）</td><td>どの組織でも</td></tr>
+        <tr><td class="t">世界で</td><td colspan="2">届かない（どちらもグローバルではない）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">文書用（RFC 5737）</div>
+      <div class="point" style="margin-top:0">192.0.2.0/24（TEST-NET-1）・198.51.100.0/24（-2）・203.0.113.0/24（-3）。説明や例で本物とぶつからないための塊。<b>インターネットに出てはいけない</b>し、<b>組織の中で使うものでもない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 10：このアドレスは何者か</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次のアドレスを「グローバル／プライベート（RFC 1918）／その他の特別用途」に分け、特別用途なら名前を答えよ。<br>(a) 172.31.200.1　(b) 172.32.0.1　(c) 169.254.10.20　(d) 100.100.1.1　(e) 192.168.255.255/16　(f) 127.10.10.10　(g) 198.51.100.7　(h) 224.0.0.5</div>
+      <div class="cap" style="margin-top:8px">解き方</div>
+      <ol class="steps">
+        <li>最初のオクテットで候補をしぼる（10・100・127・169・172・192・198・203・224 以上）</li>
+        <li>2 つめのオクテットで範囲に入るかを確かめる（172 は 16〜31、100 は 64〜127）</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%"></th><th>答え</th></tr>
+        <tr><td class="t">(a)</td><td style="text-align:left"><b>プライベート</b>（172.16〜31 の中）</td></tr>
+        <tr><td class="t">(b)</td><td style="text-align:left"><b>グローバル</b>（32 は外）</td></tr>
+        <tr><td class="t">(c)</td><td style="text-align:left">特別：<b>リンクローカル</b></td></tr>
+        <tr><td class="t">(d)</td><td style="text-align:left">特別：<b>シェアード</b>（100.64〜100.127）</td></tr>
+        <tr><td class="t">(e)</td><td style="text-align:left">プライベートの中の<b>ブロードキャスト</b>（/16 なので）</td></tr>
+        <tr><td class="t">(f)</td><td style="text-align:left">特別：<b>ループバック</b>（127.0.0.1 以外も）</td></tr>
+        <tr><td class="t">(g)</td><td style="text-align:left">特別：<b>文書用</b>（TEST-NET-2）</td></tr>
+        <tr><td class="t">(h)</td><td style="text-align:left">特別：<b>マルチキャスト</b>（224.0.0.0/24）</td></tr>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第4章</div>
+  <div class="k">第6章</div>
+  <h1>発展：IPv4 ヘッダーとフラグメント</h1>
+  <p>アドレスが入る 20 バイトの箱。ルーターが 1 ホップごとに見て、書き換える所。</p>
+  <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>IPv4 ヘッダーの形（RFC 791 Figure 4）</h1>
+  <svg width="856" height="300" viewBox="0 0 856 300">
+    <g font-size="11" text-anchor="middle">
+      <g fill="#4a5a78" font-size="9.5">
+        <text x="40" y="14">0</text><text x="232" y="14">8</text><text x="424" y="14">16</text><text x="496" y="14">19</text><text x="616" y="14">24</text><text x="806" y="14">31（ビット）</text>
+      </g>
+      <text x="14" y="42" fill="#4a5a78" font-size="9.5">0</text><text x="14" y="82" fill="#4a5a78" font-size="9.5">4</text><text x="14" y="122" fill="#4a5a78" font-size="9.5">8</text><text x="14" y="162" fill="#4a5a78" font-size="9.5">12</text><text x="14" y="202" fill="#4a5a78" font-size="9.5">16</text><text x="14" y="242" fill="#4a5a78" font-size="9.5">20</text>
+      <text x="14" y="30" fill="#4a5a78" font-size="8.5">バイト</text>
+      <rect x="40" y="22" width="96" height="36" fill="#c9daf2" stroke="#fff"/><text x="88" y="38" fill="#1f3a68">Version</text><text x="88" y="51" fill="#1f3a68" font-size="9">4 ビット＝4</text>
+      <rect x="136" y="22" width="96" height="36" fill="#c9daf2" stroke="#fff"/><text x="184" y="38" fill="#1f3a68">IHL</text><text x="184" y="51" fill="#1f3a68" font-size="9">4（×4 バイト）</text>
+      <rect x="232" y="22" width="192" height="36" fill="#e8eef8" stroke="#fff"/><text x="328" y="38" fill="#1f3a68">Type of Service → DS（6）＋ECN（2）</text><text x="328" y="51" fill="#1f3a68" font-size="9">8 ビット</text>
+      <rect x="424" y="22" width="384" height="36" fill="#c9daf2" stroke="#fff"/><text x="616" y="38" fill="#1f3a68">Total Length（全体の長さ、バイト）</text><text x="616" y="51" fill="#1f3a68" font-size="9">16 ビット・最大 65,535</text>
+      <rect x="40" y="62" width="384" height="36" fill="#fde7cf" stroke="#fff"/><text x="232" y="78" fill="#7a3a00">Identification</text><text x="232" y="91" fill="#7a3a00" font-size="9">16 ビット（フラグメントをまとめる番号）</text>
+      <rect x="424" y="62" width="72" height="36" fill="#fde7cf" stroke="#fff"/><text x="460" y="78" fill="#7a3a00">Flags</text><text x="460" y="91" fill="#7a3a00" font-size="9">0・DF・MF</text>
+      <rect x="496" y="62" width="312" height="36" fill="#fde7cf" stroke="#fff"/><text x="652" y="78" fill="#7a3a00">Fragment Offset</text><text x="652" y="91" fill="#7a3a00" font-size="9">13 ビット（8 バイト単位）</text>
+      <rect x="40" y="102" width="192" height="36" fill="#1f3a68" stroke="#fff"/><text x="136" y="118" fill="#fff">Time to Live</text><text x="136" y="131" fill="#fff" font-size="9">8 ビット・1 ホップで −1</text>
+      <rect x="232" y="102" width="192" height="36" fill="#2f5596" stroke="#fff"/><text x="328" y="118" fill="#fff">Protocol</text><text x="328" y="131" fill="#fff" font-size="9">8 ビット（1＝ICMP 6＝TCP 17＝UDP）</text>
+      <rect x="424" y="102" width="384" height="36" fill="#2f5596" stroke="#fff"/><text x="616" y="118" fill="#fff">Header Checksum</text><text x="616" y="131" fill="#fff" font-size="9">16 ビット・ヘッダーだけ・毎ホップ計算し直す</text>
+      <rect x="40" y="142" width="768" height="36" fill="#5b80bf" stroke="#fff"/><text x="424" y="164" fill="#fff">Source Address（送信元 IPv4 アドレス・32 ビット）</text>
+      <rect x="40" y="182" width="768" height="36" fill="#5b80bf" stroke="#fff"/><text x="424" y="204" fill="#fff">Destination Address（宛先 IPv4 アドレス・32 ビット）</text>
+      <rect x="40" y="222" width="616" height="32" fill="#f5f5f7" stroke="#d2d2d7"/><text x="348" y="242" fill="#4a5a78">Options（なくてよい・可変長）</text>
+      <rect x="656" y="222" width="152" height="32" fill="#f5f5f7" stroke="#d2d2d7"/><text x="732" y="242" fill="#4a5a78">Padding</text>
+      <text x="424" y="276" fill="#1f3a68">ふつうは 20 バイト（IHL＝5）。最大 60 バイト（IHL＝15）。その後ろに TCP・UDP などのデータが続く</text>
+      <text x="424" y="294" fill="#4a5a78" font-size="9.5">色：水色＝形、橙＝フラグメント、紺＝転送で使う、青＝アドレス</text>
+    </g>
+  </svg>
+</section>
+
+<section class="slide">
+  <h1>全フィールドの意味（1/2）：形とフラグメント</h1>
+  <table class="mx">
+    <tr><th style="width:17%">フィールド</th><th style="width:9%">ビット</th><th>意味</th><th style="width:28%">覚えどころ</th></tr>
+    <tr><td class="t">Version</td><td>4</td><td style="text-align:left">ヘッダーの形の版。IPv4 は 4</td><td style="text-align:left">IPv6 は 6（#05）</td></tr>
+    <tr><td class="t">IHL</td><td>4</td><td style="text-align:left">ヘッダーの長さを <b>32 ビット（4 バイト）単位</b>で。最小 5</td><td style="text-align:left">5×4＝20 バイト、最大 15×4＝60</td></tr>
+    <tr><td class="t">Type of Service</td><td>8</td><td style="text-align:left">元は優先度（Precedence 3 ビット）と D・T・R。今は <b>DS フィールド（DSCP 6 ビット）＋ECN 2 ビット</b></td><td style="text-align:left">QoS のマーキング（#19）</td></tr>
+    <tr><td class="t">Total Length</td><td>16</td><td style="text-align:left">ヘッダー＋データの長さ（バイト）。最大 65,535。全ホストは <b>576</b> バイトまで受け取れなければならない</td><td style="text-align:left">Ethernet の MTU 1500 に入るか</td></tr>
+    <tr><td class="t">Identification</td><td>16</td><td style="text-align:left">送信元が付ける番号。フラグメントを<b>組み立て直す</b>ときの目印</td><td style="text-align:left">送信元・宛先・Protocol と組で使う</td></tr>
+    <tr><td class="t">Flags</td><td>3</td><td style="text-align:left">ビット 0 は予約（0）、<b>DF</b>＝1 で分割禁止、<b>MF</b>＝1 で「まだ続きがある」</td><td style="text-align:left">最後の断片は MF＝0</td></tr>
+    <tr><td class="t">Fragment Offset</td><td>13</td><td style="text-align:left">この断片が元のデータのどこか。<b>8 バイト単位</b>。最初の断片は 0</td><td style="text-align:left">2^13×8＝65,536</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>全フィールドの意味（2/2）：転送とアドレス</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">フィールド</th><th style="width:10%">ビット</th><th>意味</th></tr>
+        <tr><td class="t">Time to Live</td><td>8</td><td style="text-align:left">生きていられる上限。扱うたびに<b>少なくとも 1 減らす</b>。0 になったら捨てる</td></tr>
+        <tr><td class="t">Protocol</td><td>8</td><td style="text-align:left">データ部分の次のプロトコル。番号は IANA が管理</td></tr>
+        <tr><td class="t">Header Checksum</td><td>16</td><td style="text-align:left"><b>ヘッダーだけ</b>の検査。TTL などが変わるので、処理する所ごとに<b>計算し直す</b></td></tr>
+        <tr><td class="t">Source / Destination</td><td>32 ずつ</td><td style="text-align:left">送信元・宛先の IPv4 アドレス。ふつうは途中で変わらない（NAT は例外、#16）</td></tr>
+        <tr><td class="t">Options・Padding</td><td>可変</td><td style="text-align:left">あってもなくてもよい。32 ビットの境目まで 0 で埋める</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">Protocol の主な番号（IANA）</div>
+      <table class="mx">
+        <tr><th>番号</th><th>中身</th><th>番号</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td>ICMP</td><td class="t">47</td><td>GRE</td></tr>
+        <tr><td class="t">2</td><td>IGMP</td><td class="t">50</td><td>ESP</td></tr>
+        <tr><td class="t">6</td><td>TCP</td><td class="t">88</td><td>EIGRP</td></tr>
+        <tr><td class="t">17</td><td>UDP</td><td class="t">89</td><td>OSPF</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>OSPF・EIGRP は TCP・UDP を使わず、<b>IP の上に直接</b>乗る（Protocol 89・88）。「ポート番号は？」と聞かれたら、ない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ルーターは 1 ホップでヘッダーの何を変えるか</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>受け取ったら <b>Header Checksum を確かめる</b>。合わなければ捨てる（確かめをやめる設定を持ってはいけない）</li>
+        <li>宛先アドレスで<b>最長一致</b>の経路を引く（#01・#12）</li>
+        <li><b>TTL を 1 減らす</b>。0 になったら捨て、送信元に ICMP Time Exceeded（Code 0）を返す</li>
+        <li>出口の MTU より大きければ<b>フラグメント</b>（DF＝1 なら捨てて ICMP 「Fragmentation Needed and DF Set」）</li>
+        <li>TTL が変わったので <b>Checksum を計算し直して</b>送り出す</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">フィールド</th><th>1 ホップで</th></tr>
+        <tr><td class="t">TTL</td><td><b>変わる</b>（−1）</td></tr>
+        <tr><td class="t">Header Checksum</td><td><b>変わる</b>（計算し直し）</td></tr>
+        <tr><td class="t">Flags・Offset・Total Length</td><td>フラグメントしたときだけ変わる</td></tr>
+        <tr><td class="t">送信元・宛先 IP</td><td>変わらない（NAT を除く）</td></tr>
+        <tr><td class="t">MAC アドレス</td><td>IP ヘッダーではないが、<b>毎ホップ付け替え</b>（#01）</td></tr>
+      </table>
+      <div class="point"><b>traceroute のしくみ：</b>TTL を 1・2・3…と増やして送り、途中のルーターが返す Time Exceeded で道を調べる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フラグメントのしくみ</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="200" viewBox="0 0 410 200">
+        <g font-size="10" text-anchor="middle">
+          <text x="205" y="14" fill="#1f3a68" font-weight="700">元のデータグラム（ヘッダー 20＋データ 3980 ＝ 4000）</text>
+          <rect x="10" y="22" width="22" height="28" fill="#1f3a68"/><text x="21" y="40" fill="#fff" font-size="8">H</text>
+          <rect x="32" y="22" width="368" height="28" fill="#c9daf2"/><text x="216" y="40" fill="#1f3a68">データ 3980 バイト</text>
+          <text x="205" y="70" fill="#7a3a00">MTU 1500 のリンクへ → 1 つあたりデータは最大 1480（8 の倍数）</text>
+          <rect x="10" y="82" width="22" height="26" fill="#1f3a68"/><rect x="32" y="82" width="137" height="26" fill="#5b80bf"/><text x="100" y="99" fill="#fff">① 1480</text>
+          <rect x="175" y="82" width="22" height="26" fill="#1f3a68"/><rect x="197" y="82" width="137" height="26" fill="#5b80bf"/><text x="265" y="99" fill="#fff">② 1480</text>
+          <rect x="340" y="82" width="12" height="26" fill="#1f3a68"/><rect x="352" y="82" width="50" height="26" fill="#5b80bf"/><text x="377" y="99" fill="#fff">③ 1020</text>
+          <text x="100" y="126" fill="#1f3a68">Offset 0・MF 1</text><text x="265" y="126" fill="#1f3a68">Offset 185・MF 1</text><text x="372" y="126" fill="#1f3a68" font-size="9">370・MF 0</text>
+          <rect x="10" y="144" width="392" height="46" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="205" y="162" fill="#1f3a68">3 つとも Identification は同じ。組み立てるのは<tspan font-weight="700">宛先のホストだけ</tspan></text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="point"><b>だれがどう分ける：</b>次のリンクの MTU より大きいと、ルーター（または送信元）が分ける。各断片にヘッダーを付け、MF・Offset・Total Length・Checksum を直す。</div>
+      <div class="point"><b>組み立て：</b>送信元・宛先・Protocol・Identification が同じものを 1 つのデータグラムの断片とみなし、Offset の順に並べる。</div>
+      <div class="point warn"><b>最小の決まり：</b>どの IP 機器も <b>68 バイト</b>は分けずに転送できなければならない（ヘッダー最大 60＋最小の断片 8）。どの宛先も <b>576 バイト</b>は受け取れなければならない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 11：フラグメントの値を計算する</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>Total Length 4000 バイト（ヘッダー 20、オプションなし）、DF＝0 のパケットが MTU 1500 のリンクに出る。各断片の Total Length・Fragment Offset・MF を答えよ。DF＝1 ならどうなるか。</div>
+      <ol class="steps">
+        <li>1 つに入るデータ ＝ (MTU − ヘッダー) ÷ 8 の整数 × 8 ＝ (1500−20)/8 ＝ <b>185 ブロック ＝ 1480 バイト</b></li>
+        <li>データ 3980 ＝ 1480＋1480＋<b>1020</b></li>
+        <li>Offset は「それより前のデータ ÷ 8」：0、1480/8＝<b>185</b>、2960/8＝<b>370</b></li>
+        <li>Total Length ＝ データ＋20。MF は最後だけ 0</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>断片</th><th>データ</th><th>Total Length</th><th>Offset</th><th>MF</th></tr>
+        <tr><td class="t">①</td><td>1480</td><td class="ans">1500</td><td class="ans">0</td><td class="ans">1</td></tr>
+        <tr><td class="t">②</td><td>1480</td><td class="ans">1500</td><td class="ans">185</td><td class="ans">1</td></tr>
+        <tr><td class="t">③</td><td>1020</td><td class="ans">1040</td><td class="ans">370</td><td class="ans">0</td></tr>
+      </table>
+      <div class="point"><b>DF＝1 なら：</b>ルーターは分けずに<b>捨て</b>、送信元に ICMP 宛先到達不能「Fragmentation Needed and DF Set」（Type 3・Code 4）を返す。</div>
+      <div class="point warn"><b>ひっかけ：</b>Offset はバイトでなく<b>8 バイト単位</b>（1480 ではなく 185）。Total Length にはヘッダーの 20 を<b>含める</b>。合計は 1500＋1500＋1040 ＝ 4040 で、元より 40（ヘッダー 2 つ分）増える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：Path MTU Discovery と「フラグメントは壊れやすい」</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">PMTUD（RFC 1191）の流れ</div>
+      <ol class="steps">
+        <li>送信元は最初のリンクの MTU を道の MTU と仮定し、<b>DF＝1</b> で送る</li>
+        <li>途中に狭いリンクがあると、そのルーターは捨てて「Fragmentation needed and DF set」を返す</li>
+        <li>送信元は仮定の MTU を下げて送り直す（ICMP に次のホップの MTU を入れる拡張も RFC 1191 が決めた）</li>
+        <li>届く大きさになったら終わり。DF は付けたままにして、経路の変化に備える</li>
+      </ol>
+      <div class="point warn"><b>落とし穴：</b>途中の FW が ICMP を全部止めると、送信元は小さくすべきことを知れず、大きいパケットだけ黙って消える（ping は通るのに Web が止まる）。</div>
+    </div>
+    <div>
+      <div class="box b1">RFC 8900「IP Fragmentation Considered Fragile」<span>IP のフラグメントはインターネットの通信を<b>壊れやすく</b>するとし、それに頼らない方法と、開発者・運用者への勧めをまとめた。<b>やめろとは言わない</b>が、避ける方向。</span></div>
+      <div class="point"><b>たとえば：</b>アプリは IP のフラグメントが起きるような大きさの UDP を送るべきでない（SHOULD NOT）。TCP は MSS（1 つのセグメントの大きさ）を小さくして分割を避けられる。</div>
+      <div class="point"><b>RFC 6864：</b>Identification は<b>フラグメントと組み立て以外の目的に使ってはならない</b>と決め直した。DF＝1・MF＝0・Offset＝0 のものを「atomic（分けられない）データグラム」と呼ぶ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
   <h1>IOS での設定と確認</h1>
-  <p>アドレスを付けて、確かめる。</p>
+  <p>アドレスを付けて、確かめて、まちがいを見つける。</p>
   <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>1.6</span></div>
 </section>
 
@@ -468,8 +1412,10 @@ Router(config-if)# ip address 172.16.16.1 255.255.240.0
 <i>! 同じ区間にもう 1 つのネットワークを足す</i>
 Router(config-if)# ip address 172.16.32.1 255.255.240.0 secondary
 Router(config-if)# exit
-Router(config)# ip subnet-zero</pre>
-      <div class="mini">設定の流れは IOS XE 17 CG の手順と例から。インタフェース名は Claude が変えた。</div>
+Router(config)# ip subnet-zero
+Router(config)# ip classless</pre>
+      <div class="mini">設定の流れは IOS XE 17 CG の手順と例から。</div>
+      <div class="point"><b>マスクは 10 進で書く。</b>ip address に「/20」は書けない（IOS の ip address はアドレスとマスクの形）。</div>
     </div>
     <div>
       <table class="mx">
@@ -477,25 +1423,25 @@ Router(config)# ip subnet-zero</pre>
         <tr><td class="t">ip address A M</td><td>アドレスとマスク（10 進）を付ける</td></tr>
         <tr><td class="t">… secondary</td><td>今のアドレスを残して<b>足す</b>。付けないと<b>置き換わる</b></td></tr>
         <tr><td class="t">ip subnet-zero</td><td>サブネットゼロも使えるようにする</td></tr>
+        <tr><td class="t">ip classless</td><td>クラスレスのアドレスの扱い。多くの版で<b>既定で有効</b></td></tr>
         <tr><td class="t">no shutdown</td><td>インタフェースを動かす</td></tr>
       </table>
-      <div class="point warn"><b>重なりは拒否：</b>IP ルーティングが有効なとき、IOS は<b>同じネットワークを 2 つ以上のインタフェース</b>に付けさせない。どちらへ送るか決められないから。</div>
+      <div class="point warn"><b>重なりは拒否：</b>IP ルーティングが有効なとき、IOS は<b>同じネットワークを 2 つ以上のインタフェース</b>に付けさせない。</div>
+      <div class="point"><b>secondary を使ったら：</b>ほかのルーターが新しいネットワークに届くようにする（ルーティングプロトコルの設定を見直す）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-ipv4-addr-0.html">IP Addressing CG IOS XE 17.x「Configuring IPv4 Addresses」</a>（Establishing IP Connectivity … interface type number／no shutdown／ip address ip-address mask／Secondary IP Addresses: you can avoid having to readdress all of the hosts … ip address 172.16.32.1 255.255.240.0 secondary／ip subnet-zero … adds one more usable network address／will not allow you to configure the same IP network address on two or more interfaces in the router when IP routing is enabled）</div>
 </section>
 
 <section class="slide">
-  <h1>確かめる：show ip interface brief</h1>
+  <h1>確かめる 1：show ip interface brief</h1>
   <div class="cols">
     <div>
-<pre class="cli small">Router# show ip interface brief
+<pre class="cli small">Router# <b>show ip interface brief</b>
 Interface            IP-Address    OK? Method Status                Protocol
 GigabitEthernet0/0/0 172.16.16.1   YES manual up                    up
-GigabitEthernet0/0/1 10.1.1.1      YES manual administratively down down
-GigabitEthernet0/0/2 unassigned    YES unset  down                  down</pre>
-      <div class="mini">列と表示のしかたは Catalyst 9500 CR 17.11 の例にならい、値は Claude が作った。</div>
-      <div class="point"><b>マスクは出ない。</b>マスクを見るなら 「show ip interface」（インタフェースを指定）や 「show running-config」。</div>
+GigabitEthernet0/0/1 10.1.1.1      YES manual <span class="hl">administratively down</span> down
+GigabitEthernet0/0/2 <span class="hl">unassigned</span>    YES unset  down                  down</pre>
+      <div class="point"><b>マスクは出ない。</b>マスクを見るなら「show ip interface」（次のページ）や「show running-config」。</div>
     </div>
     <div>
       <table class="mx">
@@ -504,37 +1450,163 @@ GigabitEthernet0/0/2 unassigned    YES unset  down                  down</pre>
         <tr><td class="t">administratively down</td><td>shutdown のまま → <b>no shutdown</b></td></tr>
         <tr><td class="t">down／down</td><td>ケーブル・相手（#02）</td></tr>
         <tr><td class="t">unassigned</td><td>アドレスが付いていない</td></tr>
+        <tr><td class="t">Method</td><td>manual＝手で設定、NVRAM＝保存した設定から、unset＝未設定</td></tr>
       </table>
       <div class="point warn"><b>確かめる順番の例：</b>①付けたアドレスとマスクが計画どおりか → ②Status が up か → ③同じリンクの相手と同じサブネットか（#02・#12）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-11/command_reference/b_1711_9500_cr/interface_and_hardware_commands.html">Command Reference IOS XE 17.11.x（Catalyst 9500）「show ip interface」</a>（To display the usability status of interfaces configured for IP／brief: Displays a summary of the usability status information for each interface／Interface IP-Address OK? Method Status Protocol … Vlan1 unassigned YES NVRAM administratively down down）</div>
 </section>
 
 <section class="slide">
-  <h1>問われ方とまちがえやすい点</h1>
+  <h1>確かめる 2：show ip interface でマスクとブロードキャストを見る</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Device# <b>show ip interface gigabitethernet 1/0/1</b>
+GigabitEthernet1/0/1 is up, line protocol is up
+  Internet address is <span class="hl">10.1.1.1/16</span>
+  Broadcast address is 255.255.255.255
+  ...
+  MTU is 1500 bytes
+  Helper address is not set
+  Directed broadcast forwarding is disabled
+  ...</pre>
+      <div class="mini">Catalyst 9500 CR 17.11 の出力例から行を抜き出した（「...」は省いた行）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">行</th><th>読み方</th></tr>
+        <tr><td class="t">Internet address is</td><td style="text-align:left">アドレスと<b>プレフィックス長</b>。ここでマスクのまちがいを見つける</td></tr>
+        <tr><td class="t">Broadcast address is</td><td style="text-align:left">このインタフェースが送るブロードキャストに使うアドレス</td></tr>
+        <tr><td class="t">MTU is</td><td style="text-align:left">IP の MTU。超えるとフラグメントか ICMP（第 6 章）</td></tr>
+        <tr><td class="t">Helper address</td><td style="text-align:left">DHCP リレー（#17）</td></tr>
+        <tr><td class="t">Directed broadcast forwarding</td><td style="text-align:left">指向性ブロードキャストを転送するか（第 5 章）</td></tr>
+      </table>
+      <div class="point warn"><b>読み分け：</b>brief は「付いているか・動いているか」、詳細は「<b>何が</b>付いているか（長さ・MTU・ヘルパー）」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング：アドレスとマスクのまちがい</h1>
+  <table class="mx">
+    <tr><th style="width:24%">症状</th><th style="width:22%">見るもの</th><th>原因</th><th style="width:22%">直し方</th></tr>
+    <tr><td class="t">同じ LAN の PC どうしで、片方向だけ通らない</td><td style="text-align:left">両方の IP とマスク（PC の ipconfig、ルーターの show ip interface）</td><td style="text-align:left">マスクがちがい、片方は「同じサブネット」、片方は「ちがう」と判断（第 1 章）</td><td style="text-align:left">マスクを設計どおりにそろえる</td></tr>
+    <tr><td class="t">PC から外に出られない。同じ LAN には届く</td><td style="text-align:left">PC のデフォルトゲートウェイ／ルーターの show ip interface brief</td><td style="text-align:left">ゲートウェイが PC と<b>別のサブネット</b>、または打ちまちがい</td><td style="text-align:left">ゲートウェイを同じサブネットのルーターのアドレスに</td></tr>
+    <tr><td class="t">PC にアドレスを付けると重複・通らない</td><td style="text-align:left">そのアドレスが NW・BC でないか計算</td><td style="text-align:left">ネットワークアドレスやブロードキャストを付けた（/29 の .15 など）</td><td style="text-align:left">範囲の内側のアドレスに</td></tr>
+    <tr><td class="t">ip address を入れると拒否される</td><td style="text-align:left">show ip interface brief でほかのインタフェース</td><td style="text-align:left">別のインタフェースと<b>重なる</b>ネットワーク</td><td style="text-align:left">重ならないサブネットを設計し直す</td></tr>
+    <tr><td class="t">ルーター間のリンクが通らない</td><td style="text-align:left">両端の show ip interface</td><td style="text-align:left">両端が別のサブネット（/30 の境目をまたいだ .2 と .5 など）</td><td style="text-align:left">同じ /30・/31 の中の 2 つに</td></tr>
+    <tr><td class="t">administratively down</td><td style="text-align:left">show ip interface brief</td><td style="text-align:left">shutdown のまま</td><td style="text-align:left">no shutdown</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>例題 12：設定から原因を見つける</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>R1 と R2 を直結した。ping が通らない。原因と直し方は？</div>
+<pre class="cli small">R1# show ip interface g0/0/0 | include Internet
+  Internet address is 10.0.0.2/30
+R2# show ip interface g0/0/0 | include Internet
+  Internet address is 10.0.0.5/30</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>PC の設定：IP 192.168.20.70、マスク 255.255.255.192、ゲートウェイ 192.168.20.62。外へ出られない。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%"></th><th>考え方</th></tr>
+        <tr><td class="t">R1</td><td style="text-align:left">/30 はブロック 4 → .2 は <b>.0〜.3</b></td></tr>
+        <tr><td class="t">R2</td><td style="text-align:left">.5 は <b>.4〜.7</b> → 別のサブネット</td></tr>
+        <tr><td class="t">答え</td><td style="text-align:left" class="ans">R2 を 10.0.0.1（または R1 を 10.0.0.6）に。同じ /30 の中の 2 つにする</td></tr>
+        <tr><td class="t">PC</td><td style="text-align:left">/26 はブロック 64 → .70 は <b>.64〜.127</b>。.62 は .0〜.63 側</td></tr>
+        <tr><td class="t">答え</td><td style="text-align:left" class="ans">ゲートウェイが別サブネット。ルーターのアドレスを .64〜.127 の中に（例 .65）、または PC を .0〜.63 側に</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「.62 と .70 は近いから同じ」と思わせる形。数字が近くても<b>ブロックの境目（64）をまたぐ</b>と別のサブネット。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>まとめと本番対策</h1>
+  <p>ひっかけ、よく出る比較、狙われやすいポイント 10。</p>
+  <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>1.6・1.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>よくあるひっかけ</h1>
+  <table class="mx">
+    <tr><th style="width:36%">ひっかけ</th><th>正しくは</th></tr>
+    <tr><td class="t">「末尾が 0 や 255 だから使えない」</td><td style="text-align:left">/23 以上の短いマスクでは 10.0.0.255 や 172.16.73.0 も<b>ふつうのホスト</b>。範囲を出して判断</td></tr>
+    <tr><td class="t">「20 台なら /28」</td><td style="text-align:left">/28 は 14 台。<b>2^h − 2 ≥ 台数</b>で /27</td></tr>
+    <tr><td class="t">「5 つなら 2 ビット借りる」</td><td style="text-align:left">2^2＝4 で不足。<b>3 ビット</b>（8 つ）</td></tr>
+    <tr><td class="t">「サブネット数も −2」</td><td style="text-align:left">今は <b>2^s</b>（サブネットゼロも使う）。−2 はホストだけ</td></tr>
+    <tr><td class="t">「172.32.0.1 はプライベート」</td><td style="text-align:left">172 は <b>16〜31</b> だけ。169.254・100.64 も RFC 1918 ではない</td></tr>
+    <tr><td class="t">「/32 は 1 対 1 のリンク用」</td><td style="text-align:left">リンクは <b>/31</b>（または /30）。/32 は<b>ループバック</b></td></tr>
+    <tr><td class="t">ACL に 255.255.255.0</td><td style="text-align:left">ACL は<b>ワイルドカード</b>（0.0.0.255）。0＝一致、1＝無視</td></tr>
+    <tr><td class="t">「集約は 2 のべき個ならいつも /(24−n)」</td><td style="text-align:left">先頭が<b>個数の倍数</b>でないとだめ（10.1.5〜8 は /22 にならない）</td></tr>
+    <tr><td class="t">Fragment Offset をバイトで</td><td style="text-align:left"><b>8 バイト単位</b>。1480 バイト目は 185</td></tr>
+    <tr><td class="t">「127.0.0.1 ＝ Loopback0」</td><td style="text-align:left">別もの。Loopback0 にはふつうのアドレスを /32 で付ける</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%"></th><th>サブネットマスク</th><th>ワイルドカード</th></tr>
+        <tr><td class="t">1 の意味</td><td>ネットワーク部</td><td>無視する</td></tr>
+        <tr><td class="t">並び</td><td>1 が左に連続</td><td>ふつう 0 が左（連続しなくてもよい）</td></tr>
+        <tr><td class="t">/24</td><td>255.255.255.0</td><td>0.0.0.255</td></tr>
+        <tr><td class="t">使う所</td><td>ip address</td><td>ACL・OSPF network</td></tr>
+      </table>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:28%"></th><th>/30</th><th>/31</th><th>/32</th></tr>
+        <tr><td class="t">アドレス</td><td>4</td><td>2</td><td>1</td></tr>
+        <tr><td class="t">ホスト</td><td>2</td><td>2</td><td>1（自分だけ）</td></tr>
+        <tr><td class="t">用途</td><td>リンク</td><td>リンク（RFC 3021）</td><td>ループバック</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%"></th><th>サブネット化</th><th>集約</th></tr>
+        <tr><td class="t">向き</td><td>マスクを<b>長く</b>する</td><td>マスクを<b>短く</b>する</td></tr>
+        <tr><td class="t">結果</td><td>小さな塊が増える</td><td>経路が 1 本に減る</td></tr>
+        <tr><td class="t">注意</td><td>台数・数が足りるか</td><td>持っていない範囲を含まないか（Null0）</td></tr>
+      </table>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:28%"></th><th>RFC 1918</th><th>100.64/10</th><th>169.254/16</th></tr>
+        <tr><td class="t">使う人</td><td>どの組織も</td><td>ISP（CGN）</td><td>各機器が自分で</td></tr>
+        <tr><td class="t">転送</td><td>組織の中で可</td><td>ISP の中で可</td><td>リンクの外へ不可</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>問われ方と答えの考え方</h1>
   <table class="mx">
     <tr><th style="width:40%">こう聞かれたら</th><th>答えの考え方</th></tr>
     <tr><td class="t">x.x.x.37/27 のネットワーク・ブロードキャスト</td><td style="text-align:left">ブロック 32 → <b>.32 と .63</b>（使えるのは .33〜.62）</td></tr>
     <tr><td class="t">/26 で使える台数</td><td style="text-align:left">2^6 − 2 ＝ <b>62</b>（2 を引き忘れない）</td></tr>
-    <tr><td class="t">5 つに分けたい</td><td style="text-align:left">2^2＝4 では足りない → <b>3 ビット</b>借りる</td></tr>
-    <tr><td class="t">7 台のサブネット</td><td style="text-align:left">/29 は 6 台で足りない → <b>/28</b></td></tr>
-    <tr><td class="t">1 対 1 でいちばん節約</td><td style="text-align:left"><b>/31</b>（/32 はループバック用）</td></tr>
-    <tr><td class="t">プライベートアドレスはどれ</td><td style="text-align:left">10/8・<b>172.16〜172.31</b>・192.168。169.254 はちがう</td></tr>
-    <tr><td class="t">プライベートが要る理由</td><td style="text-align:left">一意のアドレスの<b>枯渇</b>と経路の増加。外へは <b>NAT</b> で</td></tr>
+    <tr><td class="t">2 つのアドレスは同じサブネットか</td><td style="text-align:left">どちらかの<b>範囲</b>を出し、もう一方が入るか</td></tr>
+    <tr><td class="t">N 個・M 台を満たすマスク</td><td style="text-align:left">2^s ≥ N と 2^h − 2 ≥ M を<b>両方</b>確かめる</td></tr>
+    <tr><td class="t">VLSM で重ならない割り当て</td><td style="text-align:left"><b>大きい順</b>に先頭から詰める</td></tr>
+    <tr><td class="t">4 つの経路の最小の集約</td><td style="text-align:left">最小と最大を 2 進にして<b>共通ビット</b>を数える</td></tr>
+    <tr><td class="t">サブネットに合うワイルドカード</td><td style="text-align:left">255 − マスク値（/20 → 0.0.15.255）</td></tr>
+    <tr><td class="t">プライベートアドレスはどれ／要る理由</td><td style="text-align:left">10/8・<b>172.16〜31</b>・192.168。<b>枯渇</b>と経路の増加、外へは <b>NAT</b></td></tr>
     <tr><td class="t">administratively down</td><td style="text-align:left"><b>no shutdown</b></td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">形（1.6）<span>32 ビット＝4 オクテット。マスクの 1＝ネットワーク部。/n＝1 の数。AND でネットワークアドレス</span></div>
-      <div class="box b2">切り方（1.6）<span>ブロック＝256−マスク値。最初＝ネットワーク、最後＝ブロードキャスト。2^s 個・2^h−2 台。VLSM は大きい順</span></div>
-      <div class="box b3">プライベート（1.7）<span>10/8・172.16/12・192.168/16。枯渇と経路の対策。外へは NAT、経路は広告しない</span></div>
-      <div class="box b4">IOS（1.6）<span>ip address A M（10 進）、secondary で足す、ip subnet-zero、show ip interface brief</span></div>
+      <div class="box b1">形（1.6）<span>32 ビット＝4 オクテット。マスクの 1＝ネットワーク部。/n＝1 の数。AND でネットワークアドレス。合えば直接、合わなければゲートウェイ</span></div>
+      <div class="box b2">計算（1.6）<span>ブロック＝256−マスク値。最初＝NW、最後＝BC。2^s 個・2^h−2 台。迷ったら 2 進</span></div>
+      <div class="box b3">設計（1.6）<span>VLSM は大きい順。/31 はリンク、/32 はループバック。集約は共通ビット、Null0 でループ防止</span></div>
+      <div class="box b2">特別とプライベート（1.7）<span>10/8・172.16/12・192.168/16。100.64/10 は ISP、169.254 はリンクローカル、127 はループバック</span></div>
+      <div class="box b4">IOS（1.6）<span>ip address A M（10 進）、secondary、show ip interface（brief）</span></div>
     </div>
     <div>
       <table class="mx">
@@ -542,13 +1614,97 @@ GigabitEthernet0/0/2 unassigned    YES unset  down                  down</pre>
         <tr><td class="t">/27・/28・/29・/30</td><td><b>30・14・6・2</b> 台</td></tr>
         <tr><td class="t">/31・/32</td><td><b>2 台（リンク）・1（ループバック）</b></td></tr>
         <tr><td class="t">172.16/12</td><td><b>172.16〜172.31</b></td></tr>
-        <tr><td class="t">ループバック</td><td><b>127.0.0.0/8</b></td></tr>
+        <tr><td class="t">100.64/10</td><td><b>100.64〜100.127</b></td></tr>
         <tr><td class="t">文書用</td><td><b>192.0.2・198.51.100・203.0.113</b></td></tr>
+        <tr><td class="t">IPv4 ヘッダー</td><td><b>20〜60</b> バイト、Offset は <b>8 バイト単位</b></td></tr>
+        <tr><td class="t">Protocol</td><td><b>1 ICMP・6 TCP・17 UDP・89 OSPF</b></td></tr>
       </table>
-      <div class="point"><b>次の分野：</b>#05 IPv6 で、128 ビットのアドレスの書き方、EUI-64、アドレスの種類（グローバルユニキャスト・リンクローカルなど）を読む。</div>
+      <div class="point"><b>次の分野：</b>#05 IPv6 で、128 ビットのアドレスの書き方、EUI-64、アドレスの種類を読む。IPv4 の「/64 に当たるもの」を比べながら。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（1/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:32%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>NW・BC・範囲</b>を 30 秒で出す</td><td style="text-align:left">ほぼ毎回の形。注目オクテット → ブロック → 倍数。境目が 3 つめ・2 つめでも同じ手順</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left"><b>2^h − 2</b> と <b>2^s</b></td><td style="text-align:left">「〇台」「〇個」から最小のマスク。≥ で考え、ルーターも 1 台に数える</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>同じサブネットか</b>の判定</td><td style="text-align:left">PC とゲートウェイ、R1 と R2 のリンク。数字が近くても境目をまたげば別</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>VLSM</b> の割り当て</td><td style="text-align:left">大きい順、7 台は /28（/29 は 6）、2 台は /30 か /31。重なりを見抜く</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>プライベートの範囲</b>と理由</td><td style="text-align:left">172.16〜31 の取り違え。理由は枯渇と経路。外へは NAT、ISP は経路を捨てる</td></tr>
+  </table>
+  <div class="formula" style="font-size:15px;margin-top:14px">注目オクテット → 256 − マスク値 → 倍数で区切る → 端の 2 つを除く</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（2/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:32%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">6</td><td style="text-align:left"><b>/31 と /32</b></td><td style="text-align:left">/31 は両方ホスト（RFC 3021）、Ethernet だと注意が出る。/32 はループバック</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>特別なアドレス</b></td><td style="text-align:left">127/8・169.254/16・255.255.255.255・0.0.0.0・100.64/10・文書用。どれがルーターを越えないか</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left"><b>集約とワイルドカード</b></td><td style="text-align:left">共通ビットで /21 など。ワイルドカード＝255−マスク値、host と any</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>IOS の設定と show</b></td><td style="text-align:left">マスクは 10 進、secondary で足す、brief にマスクは出ない、administratively down は no shutdown</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>IPv4 ヘッダー</b>（発展）</td><td style="text-align:left">TTL は毎ホップ −1 で Checksum を計算し直す。DF・MF・Offset（8 バイト単位）。Protocol 番号</td></tr>
+  </table>
+  <div class="cap" style="margin-top:12px">数字の早見表</div>
+  <table class="mx">
+    <tr><th>ヘッダー</th><th>最小 MTU の決まり</th><th>最大の長さ</th><th>Offset</th><th>RFC 1918</th><th>シェアード</th></tr>
+    <tr><td><b>20〜60</b> バイト</td><td>転送 <b>68</b>・受信 <b>576</b></td><td><b>65,535</b></td><td><b>8</b> バイト単位</td><td>/8・/12・/16</td><td><b>/10</b></td></tr>
+  </table>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #04 IPv4 アドレスとサブネット</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2,3">p.2・3</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/routing-information-protocol-rip/13788-3.html">Doc 13788「Configure IP Addresses and Unique Subnets for New Users」</a><span class="pg" data-pages="2,5,6,8,10,12,13,14,16,17,18,19,22,23,24,26,29,61">p.2・5・6・8・10・12・13・14・16・17・18・19・22・23・24・26・29・61</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">「Configure and Filter IP Access Lists」</a><span class="pg" data-pages="30,34,35,61">p.30・34・35・61</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_config-ipv4-addr-0.html">IP Addressing Configuration Guide, Cisco IOS XE 17.x「Configuring IPv4 Addresses」</a><span class="pg" data-pages="12,15,20,25,27,54,56,57">p.12・15・20・25・27・54・56・57</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9500/software/release/17-11/command_reference/b_1711_9500_cr/interface_and_hardware_commands.html">Command Reference, Cisco IOS XE Dublin 17.11.x（Catalyst 9500）「Interface and Hardware Commands」</a><span class="pg" data-pages="38,55,56,57,58">p.38・55・56・57・58</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml">IANA IPv4 Special-Purpose Address Registry</a><span class="pg" data-pages="39,40,44,61">p.39・40・44・61</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml">Assigned Internet Protocol Numbers</a><span class="pg" data-pages="46,48">p.46・48</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc950">RFC 950 Internet Standard Subnetting Procedure</a><span class="pg" data-pages="6,20">p.6・20</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1878">RFC 1878 Variable Length Subnet Table For IPv4</a><span class="pg" data-pages="7,14,15,20,23">p.7・14・15・20・23</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4632">RFC 4632 CIDR: The Internet Address Assignment and Aggregation Plan</a><span class="pg" data-pages="10,25,29,31,32,61">p.10・25・29・31・32・61</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3021">RFC 3021 Using 31-Bit Prefixes on IPv4 Point-to-Point Links</a><span class="pg" data-pages="24,26,27">p.24・26・27</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1122">RFC 1122 Requirements for Internet Hosts</a><span class="pg" data-pages=""></span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1918">RFC 1918 Address Allocation for Private Internets</a><span class="pg" data-pages="41,42,44">p.41・42・44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6598">RFC 6598 Shared Address Space</a><span class="pg" data-pages="43,44">p.43・44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5737">RFC 5737 IPv4 Address Blocks Reserved for Documentation</a><span class="pg" data-pages="43,44">p.43・44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6890">RFC 6890 Special-Purpose IP Address Registries</a><span class="pg" data-pages="39">p.39</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1112">RFC 1112</a><span class="pg" data-pages="10,40">p.10・40</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5771">RFC 5771</a><span class="pg" data-pages="40,44">p.40・44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2644">RFC 2644</a><span class="pg" data-pages="38">p.38</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc791">RFC 791 Internet Protocol</a><span class="pg" data-pages="50,51">p.50・51</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1812">RFC 1812 Requirements for IP Version 4 Routers</a><span class="pg" data-pages="32,49">p.32・49</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc792">RFC 792 ICMP</a><span class="pg" data-pages="51">p.51</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2474">RFC 2474 DS Field</a><span class="pg" data-pages="46,47">p.46・47</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3168">RFC 3168 ECN</a><span class="pg" data-pages="47">p.47</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1191">RFC 1191 Path MTU Discovery</a><span class="pg" data-pages="52">p.52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6864">RFC 6864 Updated Specification of the IPv4 ID Field</a><span class="pg" data-pages="52">p.52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8900">RFC 8900 IP Fragmentation Considered Fragile</a><span class="pg" data-pages="52">p.52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4632#section-3.1">RFC 4632 3.1</a><span class="pg" data-pages="7">p.7</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1122#section-3.3.1.1">RFC 1122 3.3.1.1 Local/Remote Decision</a><span class="pg" data-pages="9,19,57,58">p.9・19・57・58</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1122#section-3.2.1.3">RFC 1122 3.2.1.3</a><span class="pg" data-pages="13,37">p.13・37</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4632#section-6.1">RFC 4632 6.1 Address Delegation</a><span class="pg" data-pages="33">p.33</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2131">RFC 2131</a><span class="pg" data-pages="38">p.38</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc791#section-3.1">RFC 791 3.1 Internet Header Format</a><span class="pg" data-pages="46,47,48">p.46・47・48</span></li>
+  </ol>
 </section>
 
 </body>
+</html>

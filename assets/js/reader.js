@@ -64,6 +64,11 @@
         continue;
       }
       if (!term) continue;
+      const alias = line.match(/^-\s*別名[：:]\s*(.*)$/);
+      if (alias) {
+        alias[1].split(/[、，,／]/).map((k) => k.trim()).filter(Boolean).forEach((k) => term.keys.push(k));
+        continue;
+      }
       const item = line.match(/^-\s*(意味|たとえ|ポイント)[：:]\s*(.*)$/);
       if (item) term[{ 意味: "meaning", たとえ: "analogy", ポイント: "point" }[item[1]]] = item[2];
     }
@@ -317,7 +322,7 @@
       root.appendChild(fit);
 
       // その枚に出てくる用語
-      if (!p.isChapter && terms.length) {
+      if (!p.isChapter && terms.length && !section.hasAttribute("data-gen")) {
         const found = termsIn(section.textContent.replace(/\s+/g, " "), terms);
         const box = hosts[i].parentNode.querySelector("[data-terms]");
         if (found.length) {

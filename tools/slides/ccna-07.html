@@ -102,7 +102,7 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
 .cli b { color: var(--navy); }
 .cli i { font-style: normal; color: #6e6e73; }
-.cli .hl { font-weight: 700; }
+.cli .hl { font-weight: 700; padding: 0; }
 .cli.small { font-size: 10.5px; }
 .vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
 .legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
@@ -115,41 +115,96 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
 .mx th.rowh { background: var(--navy2); }
 </style>
+<style>
+.mx.w td, .mx.w th { white-space: normal; }
+.mx.tight td { padding: 3px 5px; line-height: 1.32; }
+.mx.tight th { padding: 4px 5px; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+.bits td { text-align: center; font-family: "DejaVu Sans Mono", monospace; font-size: 12px; padding: 4px 2px; border: 1px solid var(--line); }
+.bits th { text-align: center; font-size: 11.5px; padding: 4px 2px; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+<style>
+/* #07 は資料ごとのページ数が多いので、出典の一覧の行間をつめる */
+ol.srcs { line-height: 1.26; }
+ol.srcs li { margin: 0 0 2px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　2.0 ネットワークアクセス　#07</div>
   <h1>VLANとトランク</h1>
-  <p>出題範囲 2.1・2.2 ― Ciscoの構成ガイドとコマンドリファレンスで確かめた参考書版</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料を書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 2.1・2.2 ― VLAN とアクセスポート、音声 VLAN、802.1Q トランクとネイティブ VLAN、DTP、show の読み方、トラブルシューティング、VLAN 間ルーティング。発展として VTP、プライベート VLAN、Q-in-Q、VLAN ホッピング、VXLAN</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
-  <h1>全体像<small>公式の出題範囲の2項目を、3章で読む</small></h1>
+  <h1>全体像<small>2.1・2.2 はどちらも Configure and verify</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 VLANとアクセスポート<span>2.1 Configure and verify VLANs (normal range) spanning multiple switches<br>2.1.a アクセスポート（データ・音声）／2.1.b デフォルトVLAN</span></div>
-      <div class="box b2">2 トランクと802.1Q<span>2.2 Configure and verify interswitch connectivity<br>2.2.a トランクポート／2.2.b 802.1Q／2.2.c ネイティブVLAN</span></div>
-      <div class="box b3">3 VLAN間ルーティング<span>2.1.c InterVLAN connectivity<br>ルータオンアスティック・SVI・ip routing</span></div>
+      <div class="box b1">1〜2 VLAN とアクセスポート（2.1.a・2.1.b）<span>ブロードキャストドメイン、VLAN 番号の範囲、vlan.dat、show vlan brief、show interfaces switchport、音声 VLAN</span></div>
+      <div class="box b2">3〜4 トランクと DTP（2.2）<span>802.1Q タグのビット位置、ISL、ネイティブ VLAN、許可 VLAN リスト、show interfaces trunk、DTP の 5 モードと組み合わせ表</span></div>
+      <div class="box b3">5 トラブルシューティング<span>ネイティブ VLAN の不一致、許可 VLAN、DTP の不一致、症状 → show → 原因 → 直し方</span></div>
+      <div class="box b3">6 VLAN 間ルーティング（2.1.c）<span>ルータオンアスティック、SVI と ip routing、ルーテッドポート</span></div>
+      <div class="box b4">7〜8 発展<span>VTP（v1〜v3）、プライベート VLAN、Q-in-Q、VLAN ホッピング、VXLAN</span></div>
     </div>
     <div>
-      <div class="cap">CCNAでの問われ方</div>
+      <div class="cap">CCNA での問われ方</div>
       <table>
-        <tr><td style="width:30%">動詞</td><td>2.1・2.2 はどちらも <b>Configure and verify</b>。「設定できる」「show で確かめられる」が求められる</td></tr>
-        <tr><td>問題の型</td><td><b>設定を選ぶ</b>／<b>show の出力を読む</b>／<b>つながらない原因を探す</b>の3つが中心</td></tr>
-        <tr><td>試験</td><td>120分。問題はCiscoが公開していないので、この資料の問題は全部オリジナル</td></tr>
+        <tr><td style="width:28%">動詞</td><td>2.1・2.2 はどちらも <b>Configure and verify</b>。「設定できる」「show で確かめられる」が求められる</td></tr>
+        <tr><td>問題の型</td><td><b>設定を選ぶ</b>／<b>show の出力を読む</b>／<b>つながらない原因を探す</b>の 3 つが中心</td></tr>
+        <tr><td>2.1 の中身</td><td>2.1.a Access ports (data and voice)／2.1.b Default VLAN／2.1.c InterVLAN connectivity</td></tr>
+        <tr><td>2.2 の中身</td><td>2.2.a Trunk ports／2.2.b 802.1Q／2.2.c Native VLAN</td></tr>
       </table>
-      <div class="point"><b>この資料の読み方：</b>VLANは「ブロードキャストが届く範囲を切る」こと、トランクは「タグを付けて1本で運ぶ」こと。この2つを絵で覚えてから、コマンドと show の読み方に進む。</div>
+      <div class="point"><b>この資料の読み方：</b>VLAN は「ブロードキャストが届く範囲を切る」こと、トランクは「タグを付けて 1 本で運ぶ」こと。この 2 つを絵で覚えてから、コマンドと show の読み方に進む。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（2.0 Network Access 20%）</div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>9 つの章と、1 つの話題の並び</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">章立て</div>
+      <table class="mini">
+        <tr><th style="width:8%">章</th><th>中身</th><th style="width:14%">範囲</th></tr>
+        <tr><td>1</td><td>VLAN の考え方：ドメインの数え方、番号の範囲、vlan.dat、設計の<b>例題</b></td><td>2.1.b</td></tr>
+        <tr><td>2</td><td>アクセスポートと音声 VLAN：設定と <b>show の読み方</b></td><td>2.1.a</td></tr>
+        <tr><td>3</td><td>トランク：<b>タグのビット位置</b>、ネイティブ VLAN、許可 VLAN</td><td>2.2</td></tr>
+        <tr><td>4</td><td>DTP：5 つのモード、<b>組み合わせ表</b>、推奨の設定</td><td>2.2.a</td></tr>
+        <tr><td>5</td><td>トラブル：症状 → show → 原因 → 直し方</td><td>2.1・2.2</td></tr>
+        <tr><td>6</td><td>VLAN 間ルーティング：サブインタフェースと SVI</td><td>2.1.c</td></tr>
+        <tr><td>7</td><td>発展：VTP（v1・v2・v3、プルーニング）</td><td>外</td></tr>
+        <tr><td>8</td><td>発展：プライベート VLAN、Q-in-Q、VLAN ホッピング、VXLAN</td><td>外</td></tr>
+        <tr><td>9</td><td>まとめ：ひっかけ、比較、ポイント 10</td><td>全部</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つの話題の並び</div>
+      <ol class="steps">
+        <li><b>決まり</b>：構成ガイドと IEEE 802.1Q がどう決めているか</li>
+        <li><b>しくみ</b>：フレームが一歩ずつどう流れるか（番号つきの図）</li>
+        <li><b>設定と出力</b>：IOS XE のコマンドと show の読み方</li>
+        <li><b>例題</b>：ドメインの数、タグの 16 進、DTP の組み合わせ</li>
+        <li><b>トラブル</b>：つながらないときの見る順番</li>
+        <li><b>発展</b>：試験の外で実務に効く話（表題に「発展」）</li>
+      </ol>
+      <div class="point"><b>関連する分野：</b>STP は #08、EtherChannel は #09、ポートセキュリティなど L2 のセキュリティは #24 でくわしく扱う。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>VLANとアクセスポート</h1>
-  <p>1台のスイッチを、配線を変えずに論理的に分ける。端末をつなぐポートは「アクセスポート」で、VLANを1つだけ持つ。</p>
+  <h1>VLAN の考え方</h1>
+  <p>1 台のスイッチを、配線を変えずに論理的に分ける。1 つの VLAN が 1 つのブロードキャストドメイン、1 つのサブネットになる。</p>
   <div class="foot"><span>CCNA #07 VLANとトランク</span><span>2.1</span></div>
 </section>
 
@@ -185,15 +240,105 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
     </div>
     <div>
       <dl class="def">
-        <dt>VLAN（Virtual LAN）</dt><dd>スイッチのポートを、配線と関係なく論理的なグループに分けたもの。1つのVLAN＝1つの<b>ブロードキャストドメイン</b>。</dd>
-        <dt>ユニキャスト・ブロードキャスト・マルチキャスト</dt><dd>どれも同じVLANの中にしか流れない（構成ガイド「forwarded and flooded only to end stations in the VLAN」）。</dd>
-        <dt>VLANどうしの通信</dt><dd>スイッチだけでは届かない。<b>ルーティング</b>が必要（第3章）。</dd>
-        <dt>VLANとサブネット</dt><dd>1つのVLANに1つのIPサブネットを割り当てるのが基本。VLAN 10＝192.168.10.0/24 のように番号をそろえると読みやすい。</dd>
+        <dt>VLAN（Virtual LAN）</dt><dd>スイッチのポートを、機能・チーム・アプリごとに、配線と関係なく論理的なグループに分けたもの。1 つの VLAN＝1 つの<b>ブロードキャストドメイン</b>。</dd>
+        <dt>ユニキャスト・ブロードキャスト・マルチキャスト</dt><dd>どれも同じ VLAN の端末にしか転送・フラッディングされない。</dd>
+        <dt>VLAN どうしの通信</dt><dd>スイッチだけでは届かない。<b>ルーティング</b>が必要（第 6 章）。</dd>
+        <dt>VLAN とサブネット</dt><dd>1 つの VLAN に 1 つの IP サブネットを割り当てるのが基本。VLAN 10＝192.168.10.0/24 のように番号をそろえると読みやすい。</dd>
       </dl>
-      <div class="point"><b>スタティックVLAN：</b>ポートごとに手でVLANを決める方式（構成ガイドでは interface-based / static membership）。PCをつなぎ替えるとVLANも変わる。</div>
+      <div class="point"><b>スタティック VLAN：</b>ポートごとに手で VLAN を決める方式（構成ガイドでは interface-based／static membership）。PC をつなぎ替えると VLAN も変わる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlans.html">Cisco VLAN Configuration Guide, IOS XE 17.9.x (Catalyst 9300)「Configuring VLANs」Logical Networks</a></div>
+</section>
+
+<section class="slide">
+  <h1>なぜ VLAN で分けるのか：物理で分けた LAN との比較</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:26%">比べる点</th><th>スイッチを部署ごとに買う</th><th>VLAN で分ける</th></tr>
+        <tr><td>機器と配線</td><td>部署の数だけスイッチと配線</td><td><b>1 台</b>を論理的に分ける。複数台にまたがってもよい</td></tr>
+        <tr><td>席替え</td><td>配線を引き直す</td><td>ポートの VLAN を変えるだけ</td></tr>
+        <tr><td>ブロードキャスト</td><td>スイッチの中だけ</td><td><b>VLAN の中だけ</b>。不要な所に届かない</td></tr>
+        <tr><td>部署間の通信</td><td>ルータ経由</td><td>ルータか L3 スイッチ経由。<b>ACL で制限</b>できる</td></tr>
+        <tr><td>STP</td><td>スイッチごと</td><td><b>VLAN ごと</b>に動かせる（PVST+）</td></tr>
+      </table>
+      <div class="point"><b>構成ガイドの言い方：</b>VLAN は物理 LAN と同じ性質を持ち、端末が同じ LAN セグメントに<b>物理的にいなくても</b>グループにできる。</div>
+    </div>
+    <div>
+      <div class="cap">よくある分け方</div>
+      <table class="mini">
+        <tr><th style="width:30%">VLAN</th><th>中身</th></tr>
+        <tr><td>データ VLAN</td><td>部署ごと（営業・開発・経理）。ユーザーの PC</td></tr>
+        <tr><td>音声 VLAN</td><td>IP 電話。QoS で優先する（第 2 章）</td></tr>
+        <tr><td>サーバ VLAN</td><td>サーバ群。ACL で守る</td></tr>
+        <tr><td>管理 VLAN</td><td>スイッチの管理用 SVI。<b>VLAN 1 以外</b>にしてユーザーと分ける</td></tr>
+        <tr><td>ネイティブ VLAN 用</td><td>どこにも使わない番号（第 3 章・第 8 章）</td></tr>
+      </table>
+      <div class="point warn"><b>Cisco の推奨：</b>管理に VLAN 1 を使わない。Catalyst の全ポートは最初 VLAN 1 にいて、設定していないポートも VLAN 1 に入るため。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：2 台にまたがる VLAN で、ブロードキャストが流れる順番</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="410" height="300" viewBox="0 0 410 300">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b25000"/></marker></defs>
+        <rect x="20" y="90" width="130" height="60" rx="8" fill="#1f3a68"/><text x="85" y="117" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">SW1</text><text x="85" y="135" font-size="10" fill="#fff" text-anchor="middle">Gi1/0/24＝トランク</text>
+        <rect x="260" y="90" width="130" height="60" rx="8" fill="#1f3a68"/><text x="325" y="117" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">SW2</text><text x="325" y="135" font-size="10" fill="#fff" text-anchor="middle">Gi1/0/24＝トランク</text>
+        <line x1="150" y1="120" x2="260" y2="120" stroke="#1f3a68" stroke-width="6"/>
+        <rect x="170" y="94" width="70" height="18" rx="3" fill="#5b80bf"/><text x="205" y="107" font-size="10" fill="#fff" text-anchor="middle">tag 10</text>
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="210" width="60" height="34" rx="6" fill="#5b80bf"/><text x="40" y="231" fill="#fff">PC-A 10</text>
+          <rect x="90" y="210" width="60" height="34" rx="6" fill="#e08a2c"/><text x="120" y="231" fill="#fff">PC-C 20</text>
+          <rect x="260" y="210" width="60" height="34" rx="6" fill="#5b80bf"/><text x="290" y="231" fill="#fff">PC-B 10</text>
+          <rect x="340" y="210" width="60" height="34" rx="6" fill="#e08a2c"/><text x="370" y="231" fill="#fff">PC-D 20</text>
+          <line x1="40" y1="210" x2="40" y2="150" stroke="#5b80bf" stroke-width="3"/><line x1="120" y1="210" x2="120" y2="150" stroke="#e08a2c" stroke-width="3"/>
+          <line x1="290" y1="210" x2="290" y2="150" stroke="#5b80bf" stroke-width="3"/><line x1="370" y1="210" x2="370" y2="150" stroke="#e08a2c" stroke-width="3"/>
+          <circle cx="22" cy="180" r="10" fill="#b25000"/><text x="22" y="184" fill="#fff" font-weight="700">1</text>
+          <circle cx="85" cy="70" r="10" fill="#b25000"/><text x="85" y="74" fill="#fff" font-weight="700">2</text>
+          <circle cx="205" cy="70" r="10" fill="#b25000"/><text x="205" y="74" fill="#fff" font-weight="700">3</text>
+          <circle cx="325" cy="70" r="10" fill="#b25000"/><text x="325" y="74" fill="#fff" font-weight="700">4</text>
+          <circle cx="308" cy="180" r="10" fill="#b25000"/><text x="308" y="184" fill="#fff" font-weight="700">5</text>
+          <text x="120" y="268" fill="#b25000">届かない</text><text x="370" y="268" fill="#b25000">届かない</text><text x="290" y="268" fill="#1f3a68" font-weight="700">届く</text>
+        </g>
+        <text x="205" y="30" font-size="11" text-anchor="middle" fill="#1f3a68">トランクの上だけタグが付く。端末はタグを知らない</text>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>PC-A がブロードキャストを送る（<b>タグなし</b>）。SW1 は受けたポートのアクセス VLAN から「<b>VLAN 10</b>」と決める</li>
+        <li>SW1 は VLAN 10 のポートだけにフラッディング。VLAN 20 の PC-C には出さない。トランクは VLAN 10 を許可しているので出す</li>
+        <li>トランクに出すとき、802.1Q の<b>タグ（VID 10）</b>を入れ、FCS を計算し直す</li>
+        <li>SW2 はタグを見て VLAN 10 と知り、<b>タグを外す</b></li>
+        <li>SW2 の VLAN 10 のアクセスポート（PC-B）にだけ、タグなしで出す</li>
+      </ol>
+      <div class="point"><b>芯：</b>VLAN の番号は<b>スイッチの中</b>と<b>トランクの上</b>にだけある。アクセスポートの先の端末は、自分の VLAN を知らない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>VLAN ごとに独立するもの：MAC の学習・STP・サブネット</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">VLAN ごとに持つもの</th><th>中身</th></tr>
+        <tr><td>ブロードキャストドメイン</td><td>フラッディングは同じ VLAN のポートだけ</td></tr>
+        <tr><td>MAC アドレスの学習</td><td>スイッチはポートのアドレスを<b>VLAN ごとに</b>学習・管理する。MAC アドレステーブルの行には VLAN の欄がある</td></tr>
+        <tr><td>スパニングツリー</td><td>VLAN は別の論理ネットワークなので、自分のブリッジ MIB と<b>自分の STP</b> を持てる（PVST+・Rapid PVST+）</td></tr>
+        <tr><td>IP サブネット</td><td>1 VLAN＝1 サブネットが基本。デフォルトゲートウェイも VLAN ごと</td></tr>
+        <tr><td>SVI</td><td>VLAN に <b>1 つだけ</b>作れる L3 のインタフェース（第 6 章）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">数の見積もり（構成ガイドの式）</div>
+      <div class="formula" style="font-size:15px">STP の仮想ポート数 ＝ トランク数 × トランク上の active VLAN 数 ＋ トランクでないポート数</div>
+      <div class="ex"><span class="lbl">例</span>トランク 40 本（各 100 VLAN）＋アクセスポート 8 → 40×100＋8＝<b>4,008</b>。トランク 8 本（各 200 VLAN）＋アクセスポート 40 → <b>1,640</b>。</div>
+      <div class="point warn"><b>VLAN を全部のトランクに流すと重い：</b>VLAN が増えるほど STP の処理も増える。使わない VLAN は許可リストで外す（第 3 章）。Catalyst 9300 の PVST+ は 17.9 で最大 256 インスタンス。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -202,56 +347,182 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
     <div>
       <div class="cap">数え方の手順</div>
       <ol class="steps">
-        <li><b>ブロードキャストドメイン</b>はルータ（L3）とVLANで切れる。<br>→ ルータのポートの数、またはスイッチのVLANの数を数える</li>
+        <li><b>ブロードキャストドメイン</b>はルータ（L3）と VLAN で切れる。<br>→ ルータのポートの数、またはスイッチの VLAN の数を数える</li>
         <li><b>衝突ドメイン</b>はスイッチとルータのポートごとに切れる。<br>→ スイッチ・ルータの使っているポートを数える</li>
-        <li><b>ハブ</b>は何も切らない。ハブにつながった全体で衝突ドメイン1つ</li>
-        <li>全二重ならコリジョンは起きないが、数える問題では「ポートごとに1つ」と数える</li>
+        <li><b>ハブ</b>は何も切らない。ハブにつながった全体で衝突ドメイン 1 つ</li>
+        <li>全二重ならコリジョンは起きないが、数える問題では「ポートごとに 1 つ」と数える</li>
       </ol>
     </div>
     <div>
-      <div class="ex"><span class="lbl">例題</span>24ポートのスイッチ1台。VLAN 10に12ポート、VLAN 20に12ポートを割り当て、全ポートに端末をつないだ。</div>
+      <div class="ex"><span class="lbl">例題</span>24 ポートのスイッチ 1 台。VLAN 10 に 12 ポート、VLAN 20 に 12 ポートを割り当て、全ポートに端末をつないだ。</div>
       <table style="margin-top:10px">
         <tr><th>数えるもの</th><th>答え</th><th>理由</th></tr>
-        <tr><td>ブロードキャストドメイン</td><td><b>2</b></td><td>VLANの数</td></tr>
-        <tr><td>衝突ドメイン</td><td><b>24</b></td><td>スイッチのポートの数。VLANでは変わらない</td></tr>
+        <tr><td>ブロードキャストドメイン</td><td><b>2</b></td><td>VLAN の数</td></tr>
+        <tr><td>衝突ドメイン</td><td><b>24</b></td><td>スイッチのポートの数。VLAN では変わらない</td></tr>
       </table>
-      <div class="point warn"><b>引っかけ：</b>「VLANを分けたら衝突ドメインも2つ」「ポートごとにブロードキャストドメインが分かれる」はどちらも誤り。<b>VLAN→ブロードキャスト、ポート→衝突</b>と対で覚える。</div>
+      <div class="point warn"><b>引っかけ：</b>「VLAN を分けたら衝突ドメインも 2 つ」「ポートごとにブロードキャストドメインが分かれる」はどちらも誤り。<b>VLAN → ブロードキャスト、ポート → 衝突</b>と対で覚える。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlans.html">Cisco VLAN Configuration Guide 17.9.x「Configuring VLANs」</a>（VLANとブロードキャストの範囲）。例題はClaudeが作成</div>
 </section>
 
 <section class="slide">
-  <h1>VLAN番号は4つの範囲。消せないのは1と1002〜1005</h1>
+  <h1>例題：ルータ・スイッチ・ハブがまざった図で数える</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="250" viewBox="0 0 400 250">
+        <rect x="150" y="10" width="100" height="40" rx="8" fill="#1f3a68"/><text x="200" y="35" font-size="12" fill="#fff" text-anchor="middle">R1（2 ポート）</text>
+        <rect x="40" y="100" width="120" height="40" rx="8" fill="#2f5596"/><text x="100" y="118" font-size="12" fill="#fff" text-anchor="middle">SW1</text><text x="100" y="133" font-size="9.5" fill="#fff" text-anchor="middle">VLAN 10・20</text>
+        <rect x="260" y="100" width="100" height="40" rx="8" fill="#8a9bb8"/><text x="310" y="125" font-size="12" fill="#fff" text-anchor="middle">ハブ</text>
+        <line x1="175" y1="50" x2="110" y2="100" stroke="#1f3a68" stroke-width="4"/><text x="120" y="78" font-size="10" fill="#1f3a68">トランク</text>
+        <line x1="225" y1="50" x2="300" y2="100" stroke="#1f3a68" stroke-width="3"/>
+        <g font-size="10" text-anchor="middle">
+          <rect x="10" y="190" width="40" height="28" rx="4" fill="#5b80bf"/><text x="30" y="208" fill="#fff">10</text>
+          <rect x="60" y="190" width="40" height="28" rx="4" fill="#5b80bf"/><text x="80" y="208" fill="#fff">10</text>
+          <rect x="110" y="190" width="40" height="28" rx="4" fill="#e08a2c"/><text x="130" y="208" fill="#fff">20</text>
+          <rect x="160" y="190" width="40" height="28" rx="4" fill="#e08a2c"/><text x="180" y="208" fill="#fff">20</text>
+          <line x1="30" y1="190" x2="70" y2="140" stroke="#5b80bf" stroke-width="2"/><line x1="80" y1="190" x2="90" y2="140" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="130" y1="190" x2="110" y2="140" stroke="#e08a2c" stroke-width="2"/><line x1="180" y1="190" x2="130" y2="140" stroke="#e08a2c" stroke-width="2"/>
+          <rect x="250" y="190" width="40" height="28" rx="4" fill="#8a9bb8"/><rect x="300" y="190" width="40" height="28" rx="4" fill="#8a9bb8"/><rect x="350" y="190" width="40" height="28" rx="4" fill="#8a9bb8"/>
+          <line x1="270" y1="190" x2="290" y2="140" stroke="#8a9bb8" stroke-width="2"/><line x1="320" y1="190" x2="310" y2="140" stroke="#8a9bb8" stroke-width="2"/><line x1="370" y1="190" x2="330" y2="140" stroke="#8a9bb8" stroke-width="2"/>
+          <text x="200" y="242" fill="#4a5a78">SW1 は 5 ポート使用（端末 4＋トランク 1）。ハブに端末 3 台</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:34%">数えるもの</th><th style="width:12%">答え</th><th>考え方</th></tr>
+        <tr><td>ブロードキャストドメイン</td><td><b>3</b></td><td>SW1 側は VLAN 10・20 の 2 つ（R1 はサブインタフェースで両方を受ける）。ハブ側で 1 つ</td></tr>
+        <tr><td>衝突ドメイン</td><td><b>6</b></td><td>SW1 のポート 5（トランクのリンクも 1 つ）＋ハブ側全体で 1</td></tr>
+      </table>
+      <ol class="steps" style="margin-top:8px">
+        <li>ルータの口とスイッチの VLAN を数える → ブロードキャスト</li>
+        <li>スイッチのリンクを 1 本ずつ数え、ハブはまとめて 1 → 衝突</li>
+        <li>R1–SW1 のトランクは<b>1 本で 2 つの VLAN</b>を運ぶ。ブロードキャストは VLAN で数え、衝突はリンクで数える</li>
+      </ol>
+      <div class="point warn"><b>まちがえやすい所：</b>トランクを「VLAN の数だけ衝突ドメイン」と数えない。リンク 1 本＝衝突ドメイン 1 つ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>VLAN 番号は 4 つの範囲。消せないのは 1 と 1002〜1005</h1>
   <div class="cols wide-r">
     <div>
       <table>
         <tr><th>範囲</th><th>名前</th><th>ポイント</th></tr>
-        <tr><td><b>1</b></td><td>デフォルトVLAN</td><td>最初から全ポートが入っている。削除・名前の変更はできない</td></tr>
-        <tr><td><b>2〜1001</b></td><td>標準範囲</td><td>自由に作れる。vlan.dat に保存。VTPで伝わる</td></tr>
-        <tr><td><b>1002〜1005</b></td><td>予約</td><td>トークンリング・FDDI用。最初からあり削除できない</td></tr>
-        <tr><td><b>1006〜4094</b></td><td>拡張範囲</td><td>VTPバージョン1・2では伝わらない（v3なら伝わる）</td></tr>
+        <tr><td><b>1</b></td><td>デフォルト VLAN</td><td>起動時に作られ、最初から全ポートが入っている。削除できない</td></tr>
+        <tr><td><b>2〜1001</b></td><td>標準範囲</td><td>自由に作れる。vlan.dat に保存。VTP で伝わる</td></tr>
+        <tr><td><b>1002〜1005</b></td><td>予約</td><td>トークンリング・FDDI 用。自動で作られ削除できない</td></tr>
+        <tr><td><b>1006〜4094</b></td><td>拡張範囲</td><td>VTP v1・v2 では伝わらない（v3 なら伝わる）</td></tr>
       </table>
-      <div class="point"><b>12ビット：</b>802.1QのVLAN IDは12ビットなので0〜4095。使うのは<b>1〜4094</b>（0と4095は使わない）。「4096個作れる」は誤り。</div>
+      <div class="point"><b>12 ビット：</b>802.1Q の VLAN ID は 12 ビットなので 0〜4095。使うのは<b>1〜4094</b>（0 と 4095 は予約）。「4096 個作れる」は誤り。構成ガイドの「標準範囲」は 1〜1005 と書く所もある（1002〜1005 を含めた言い方）。</div>
     </div>
     <div>
       <div class="cap">覚えておきたい動き</div>
       <table class="mini">
-        <tr><td style="width:44%">存在しないVLANを <code>switchport access vlan 30</code></td><td>VLAN 30が<b>自動で作られる</b>（名前は VLAN0030）</td></tr>
-        <tr><td>VLANを <code>no vlan 40</code> で削除</td><td>VLAN 40のポートは<b>使えない状態（inactive）</b>のまま。別のVLANに入れ直すまで通信できない</td></tr>
-        <tr><td>名前を付けない</td><td>VLAN0004 のように「VLAN＋0で埋めた番号」</td></tr>
-        <tr><td><code>write erase</code> で初期化</td><td>vlan.dat は消えない。<code>delete flash:vlan.dat</code> も必要</td></tr>
+        <tr><td style="width:44%">存在しない VLAN を <code>switchport access vlan 30</code></td><td>VLAN 30 が<b>自動で作られる</b>（名前は VLAN0030）</td></tr>
+        <tr><td>VLAN を <code>no vlan 40</code> で削除</td><td>VLAN 40 のポートは<b>inactive</b> のまま。別の VLAN に入れ直すまで通信できない</td></tr>
+        <tr><td>名前を付けない</td><td>VLAN0004 のように「VLAN＋0 で埋めた番号」</td></tr>
+        <tr><td>VLAN 名の長さ</td><td>VTP v1・v2 は 20 文字、v3 は 128 文字</td></tr>
+        <tr><td>拡張範囲で変えられる値</td><td>MTU・プライベート VLAN・RSPAN だけ。ほかは初期値のまま</td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlans.html">Cisco VLAN Configuration Guide 17.9.x「Configuring VLANs」</a> Normal-Range／Extended-Range VLAN Configuration Guidelines・Deleting a VLAN・Supported VLANs ／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Command Reference「switchport access vlan」</a></div>
 </section>
 
 <section class="slide">
-  <h1>アクセスポートの設定は3行。確かめるのは show vlan brief</h1>
+  <h1>VLAN の設定はどこに保存されるか：vlan.dat と running-config</h1>
   <div class="cols">
     <div>
-      <div class="cap">設定（VLANを作ってポートに割り当てる）</div>
+      <table class="mini">
+        <tr><th style="width:30%">保存先</th><th>入るもの</th></tr>
+        <tr><td><b>vlan.dat</b>（VLAN データベース、フラッシュ）</td><td>VLAN 1〜1005 の設定（番号・名前・状態）。<code>show vlan</code> で見る</td></tr>
+        <tr><td><b>running-config</b></td><td>ポートの所属（switchport の設定）。VTP がトランスペアレントなら VLAN と VTP の設定もここに入る</td></tr>
+        <tr><td>拡張範囲（v1・v2）</td><td>vlan.dat に入らず running-config だけ → <b>startup-config に保存</b>しないと再起動で消える</td></tr>
+      </table>
+      <div class="point warn"><b>初期化の落とし穴：</b><code>write erase</code> は startup-config を消すが vlan.dat は残る。構成ガイドは「write erase の前に vlan.dat も消す」と注意している（手で vlan.dat を消して VLAN を直すのは不整合のもと）。</div>
+    </div>
+    <div>
+      <div class="cap">再起動したとき、どちらを使うか</div>
+      <ol class="steps">
+        <li>startup-config の VTP モードが<b>トランスペアレント</b>で、ドメイン名が vlan.dat と一致 → vlan.dat は無視し、<b>startup-config</b> の VLAN を使う</li>
+        <li>VTP モードかドメイン名が一致しない → VLAN 1〜1005 は<b>vlan.dat</b> の内容を使う</li>
+        <li>VTP v1・v2 のサーバ → VLAN 1〜1005 は vlan.dat の内容</li>
+      </ol>
+<pre class="cli small">Switch# <b>delete flash:vlan.dat</b>
+Switch# <b>write erase</b>
+Switch# reload       <i>! VLAN も工場出荷の状態に</i></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>デフォルト VLAN（VLAN 1）の特別扱い</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:34%">VLAN 1 の性質</th><th>中身</th></tr>
+        <tr><td>最初から全ポート</td><td>Catalyst の全ポートは初期状態で VLAN 1 のアクセス（実際の動作）</td></tr>
+        <tr><td>消せない・名前を変えられない</td><td>VLAN 1 は起動時に作られ、削除できない。SVI の interface vlan 1 も削除できない</td></tr>
+        <tr><td>ネイティブ VLAN の初期値</td><td>トランクのタグなしの VLAN は初期値で 1</td></tr>
+        <tr><td>制御フレームの VLAN</td><td>CDP・VTP・PAgP はトランクの VLAN 1 で送る（ネイティブ VLAN を変えると VLAN 1 のタグ付きになる）。許可リストから 1 を外しても止まらない</td></tr>
+        <tr><td>プルーニングできない</td><td>VLAN 1 は常に pruning-ineligible</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">Cisco がすすめる VLAN 1 の扱い</div>
+      <ol class="steps">
+        <li>ユーザーのポートは VLAN 1 以外の VLAN に入れる</li>
+        <li>管理用の SVI は VLAN 1 以外にする</li>
+        <li>使わないトランクでは VLAN 1 を許可リストから外し、VLAN 1 の STP の範囲を小さくする（VLAN 1 minimization）</li>
+        <li>ネイティブ VLAN はユーザーが使わない番号にする</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「VLAN 1 を許可リストから外すと CDP も止まる」は誤り。止まるのは<b>ユーザーのデータ</b>（と STP）。制御フレームは VLAN 1 で流れ続ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：部署ごとに VLAN とサブネットを決める</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>2 フロア・2 台のスイッチに、営業 40 人・開発 60 人・IP 電話 100 台・プリンタ 6 台。管理用も分けたい。172.16.0.0/16 を使う。</div>
+      <div class="cap" style="margin-top:8px">解き方の手順</div>
+      <ol class="steps">
+        <li>役割ごとに VLAN を分ける（データ・音声・管理）。VLAN 1 は使わない</li>
+        <li>VLAN 番号と第 3 オクテットをそろえる（VLAN 10＝172.16.10.0/24）</li>
+        <li>各 VLAN の最大台数から必要なホスト数を見る（/24 で 254 台）</li>
+        <li>ネイティブ VLAN 用に、どこにも使わない番号を 1 つ取っておく</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th>VLAN</th><th>名前</th><th>サブネット</th><th>ゲートウェイ</th></tr>
+        <tr><td>10</td><td>SALES</td><td>172.16.10.0/24</td><td>172.16.10.1</td></tr>
+        <tr><td>20</td><td>ENG</td><td>172.16.20.0/24</td><td>172.16.20.1</td></tr>
+        <tr><td>30</td><td>PRINTER</td><td>172.16.30.0/24</td><td>172.16.30.1</td></tr>
+        <tr><td>100</td><td>VOICE</td><td>172.16.100.0/24</td><td>172.16.100.1</td></tr>
+        <tr><td>99</td><td>MGMT</td><td>172.16.99.0/24</td><td>172.16.99.1</td></tr>
+        <tr><td>999</td><td>NATIVE</td><td>（使わない）</td><td>なし</td></tr>
+      </table>
+      <div class="point"><b>答えの読み方：</b>2 台のスイッチに同じ VLAN を作り、間はトランクで結ぶ。営業の人が 2 階でも 1 階でも、同じ VLAN 10・同じサブネットにいられる。</div>
+      <div class="point warn"><b>まちがい：</b>1 つの VLAN に 2 つのサブネットを混ぜる／VLAN ごとに別のゲートウェイを使い回す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>アクセスポートと音声 VLAN</h1>
+  <p>端末をつなぐポートは「アクセスポート」で、データの VLAN を 1 つだけ持つ。IP 電話には、もう 1 つ音声 VLAN を足せる。</p>
+  <div class="foot"><span>CCNA #07 VLANとトランク</span><span>2.1.a</span></div>
+</section>
+
+<section class="slide">
+  <h1>アクセスポートの設定は 3 行。VLAN を作ってポートに入れる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">設定（VLAN を作ってポートに割り当てる）</div>
 <pre class="cli">SW1(config)# <b>vlan 10</b>
 SW1(config-vlan)# <b>name SALES</b>
 SW1(config-vlan)# exit
@@ -261,36 +532,93 @@ SW1(config-if)# <b>switchport access vlan 10</b>
 SW1(config-if)# end
 SW1# copy running-config startup-config</pre>
       <ul class="anno">
-        <li><code>switchport mode access</code>：相手が何でもトランクにしない（DTPの交渉も非トランクにする）</li>
-        <li><code>switchport access vlan</code>：アクセスポートが入るVLANは<b>1つだけ</b></li>
-        <li>まとめて設定するなら <code>interface range g1/0/1 - 12</code></li>
+        <li><code>vlan 10</code>：VLAN 設定モード（config-vlan）に入る。新しい番号なら作成、ある番号なら変更</li>
+        <li><code>switchport mode access</code>：相手が何でもトランクにしない（DTP の交渉も非トランクにする）</li>
+        <li><code>switchport access vlan</code>：アクセスポートが入る VLAN は<b>1 つだけ</b>。範囲は 1〜4094</li>
       </ul>
     </div>
     <div>
-      <div class="cap">確認（show vlan brief）</div>
-<pre class="cli small">SW1# show vlan brief
-VLAN Name           Status    Ports
----- -------------- --------- -----------------
-1    default        active    Gi1/0/13, Gi1/0/14
-10   SALES          active    Gi1/0/1, Gi1/0/2
-20   ENG            active
-1002 fddi-default   act/unsup</pre>
-      <ul class="anno">
-        <li>Ports に並ぶのは<b>アクセスポートだけ</b>。トランクのポートは出ない</li>
-        <li>VLAN 20 は作られているが、所属するポートがない</li>
-        <li>1002〜1005 は act/unsup（存在するが、この機器では使えない）</li>
-        <li>1ポートを詳しく見るなら <code>show interfaces g1/0/1 switchport</code></li>
-      </ul>
+      <div class="cap">まとめて設定・確認する</div>
+<pre class="cli">SW1(config)# <b>interface range g1/0/1 - 12</b>
+SW1(config-if-range)# switchport mode access
+SW1(config-if-range)# switchport access vlan 10
+SW1# show running-config interface g1/0/1
+SW1# show interfaces g1/0/1 switchport</pre>
+      <table class="mini" style="margin-top:8px">
+        <tr><th style="width:42%">確かめる場所</th><th>見る行</th></tr>
+        <tr><td>show running-config interface</td><td>switchport mode access と access vlan の行</td></tr>
+        <tr><td>show interfaces … switchport</td><td><b>Administrative Mode</b> と <b>Access Mode VLAN</b></td></tr>
+        <tr><td>show vlan brief</td><td>VLAN 10 の Ports にポートが出るか</td></tr>
+      </table>
+      <div class="point warn"><b>順番の注意：</b><code>switchport access vlan</code> は、ポートが access モードのときに効く。mode を書かないと初期値の dynamic auto のまま。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlans.html">Cisco VLAN Configuration Guide 17.9.x「Configuring VLANs」</a> Creating or Modifying an Ethernet VLAN・Assigning Static-Access Ports to a VLAN。出力の例はClaudeが手順に沿って書いた</div>
+</section>
+
+<section class="slide">
+  <h1>show vlan brief の読み方：Ports に出るのはアクセスポートだけ</h1>
+<pre class="cli small">SW1# <b>show vlan brief</b>
+
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -------------------------------
+1    default                          active    Gi1/0/13, Gi1/0/14, Gi1/0/15
+                                                Gi1/0/16
+10   SALES                            active    Gi1/0/1, Gi1/0/2, Gi1/0/3
+20   ENG                              active
+30   <span class="hl">VLAN0030</span>                         active    Gi1/0/9
+1002 fddi-default                     <span class="hl">act/unsup</span>
+1003 token-ring-default               act/unsup
+1004 fddinet-default                  act/unsup
+1005 trnet-default                    act/unsup </pre>
+  <table class="mini" style="margin-top:8px">
+    <tr><th style="width:22%">見るところ</th><th>読み方</th></tr>
+    <tr><td>VLAN・Name</td><td>番号と名前。名前を付けないと <b>VLAN0030</b> のように「VLAN＋0 で埋めた 4 けた」。存在しない VLAN をポートに指定して自動で作られたときもこの名前</td></tr>
+    <tr><td>Status</td><td><b>active</b>＝使える。<b>act/unsup</b>＝存在するがこの機器では使えない（1002〜1005 の FDDI・トークンリング用）。suspend もある</td></tr>
+    <tr><td>Ports</td><td>その VLAN のアクセスポート。<b>トランクのポートは出ない</b>。VLAN 20 は作ってあるがポートがない</td></tr>
+  </table>
+  <div class="point"><b>使い分け：</b><code>show vlan</code> は Type・SAID・MTU の表も出す。<code>show vlan brief</code> は「1 VLAN 1 行（とポート）」だけ。<code>show vlan id 10</code> は 1 つの VLAN だけ。</div>
+</section>
+
+<section class="slide">
+  <h1>show vlan id で 1 つの VLAN をくわしく見る</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Device# <b>show vlan id 55</b>
+VLAN Name                             Status    Ports
+---- -------------------------------- --------- -----------
+55   test                             active
+VLAN Type  SAID       MTU   Parent RingNo BridgeNo Stp
+---- ----- ---------- ----- ------ ------ -------- ----
+55   <span class="hl">enet</span>  100055     <span class="hl">1500</span>  -      -      -        -
+Remote SPAN VLAN
+----------------
+Disabled
+
+Device> <b>show vlan summary</b>
+Number of existing VLANs          : 45
+ Number of existing VTP VLANs     : 45
+ Number of existing extended VLANS : 0</pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:28%">欄</th><th>意味</th></tr>
+        <tr><td>Type</td><td>VLAN のメディアの種類。イーサネットは <b>enet</b>（1002 は fddi、1003 は tr など）</td></tr>
+        <tr><td>SAID</td><td>Security Association ID。100000＋VLAN 番号が入っている</td></tr>
+        <tr><td>MTU</td><td>VLAN の MTU（1500）</td></tr>
+        <tr><td>Parent・RingNo・BridgeNo</td><td>トークンリング・FDDI 用。イーサネットでは「-」</td></tr>
+        <tr><td>Remote SPAN VLAN</td><td>RSPAN 用の VLAN か</td></tr>
+        <tr><td>summary</td><td>VLAN の数（VTP で扱う数と拡張範囲の数）</td></tr>
+      </table>
+      <div class="point"><b>試験で見るのは上の段：</b>名前・状態・ポート。下の段は「VLAN にはメディアの種類などの属性がある」と知っていれば十分。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>show interfaces switchport は「設定」と「結果」を分けて読む</h1>
   <div class="cols wide-r">
     <div>
-<pre class="cli small">SW1# show interfaces g1/0/8 switchport
+<pre class="cli small">SW1# <b>show interfaces g1/0/8 switchport</b>
 Name: Gi1/0/8
 Switchport: Enabled
 <span class="hl">Administrative Mode: dynamic auto</span>
@@ -299,29 +627,96 @@ Administrative Trunking Encapsulation: dot1q
 Negotiation of Trunking: On
 Access Mode VLAN: 1 (default)
 Trunking Native Mode VLAN: 1 (default)
+Administrative Native VLAN tagging: enabled
 Voice VLAN: none
+ ...
 Trunking VLANs Enabled: ALL
 Pruning VLANs Enabled: 2-1001</pre>
     </div>
     <div>
       <table class="mini">
-        <tr><th>行</th><th>読み方</th></tr>
+        <tr><th style="width:38%">行</th><th>読み方</th></tr>
+        <tr><td>Switchport</td><td>Enabled＝L2 のポート。Disabled なら <code>no switchport</code> の L3 ポート</td></tr>
         <tr><td>Administrative Mode</td><td><b>設定した</b>モード（access／trunk／dynamic auto／dynamic desirable）</td></tr>
-        <tr><td>Operational Mode</td><td><b>実際に動いている</b>モード。static access＝アクセスとして動作、trunk＝トランク</td></tr>
-        <tr><td>Negotiation of Trunking</td><td>DTPで交渉するか（nonegotiate なら Off）</td></tr>
-        <tr><td>Access Mode VLAN</td><td>アクセスのときに入るVLAN（データVLAN）</td></tr>
-        <tr><td>Trunking Native Mode VLAN</td><td>トランクのときのネイティブVLAN</td></tr>
-        <tr><td>Voice VLAN</td><td>音声VLAN。none＝設定なし</td></tr>
-        <tr><td>Trunking VLANs Enabled</td><td>トランクの許可VLANリスト</td></tr>
+        <tr><td>Operational Mode</td><td><b>実際に動いている</b>モード。static access／trunk／down</td></tr>
+        <tr><td>Negotiation of Trunking</td><td>DTP で交渉するか（nonegotiate なら Off）</td></tr>
+        <tr><td>Access Mode VLAN</td><td>アクセスのときに入る VLAN</td></tr>
+        <tr><td>Trunking Native Mode VLAN</td><td>トランクのときのネイティブ VLAN</td></tr>
+        <tr><td>Voice VLAN</td><td>音声 VLAN。none＝設定なし</td></tr>
+        <tr><td>Trunking VLANs Enabled</td><td>トランクの許可 VLAN リスト</td></tr>
+        <tr><td>Pruning VLANs Enabled</td><td>VTP プルーニングできる VLAN（初期値 2-1001）</td></tr>
       </table>
-      <div class="point"><b>この例：</b>何も設定していない（初期値の dynamic auto）ので、相手もトランクを持ちかけず、<b>アクセスポートとしてVLAN 1で動いている</b>。</div>
+      <div class="point"><b>この例：</b>何も設定していない（初期値の dynamic auto）ので、相手もトランクを持ちかけず、<b>アクセスポートとして VLAN 1 で動いている</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Cisco Command Reference 17.9.x Interface and Hardware Commands「show interfaces switchport」</a>（出力の各行の説明）</div>
 </section>
 
 <section class="slide">
-  <h1>音声VLAN：アクセスポート1つで、電話の音声とPCを分ける</h1>
+  <h1>例題：show interfaces switchport の 3 つのポートを読み分ける</h1>
+  <div class="cols3">
+    <div>
+<pre class="cli small">Name: Gi1/0/2
+Administrative Mode: <b>static access</b>
+Operational Mode: <b>static access</b>
+Negotiation of Trunking: Off
+Access Mode VLAN: 10 (SALES)
+Voice VLAN: 100 (VOICE)</pre>
+    </div>
+    <div>
+<pre class="cli small">Name: Gi1/0/24
+Administrative Mode: <b>dynamic desirable</b>
+Operational Mode: <b>trunk</b>
+Negotiation of Trunking: On
+Trunking Native Mode VLAN: 999
+Trunking VLANs Enabled: 10,20,999</pre>
+    </div>
+    <div>
+<pre class="cli small">Name: Gi1/0/1
+Administrative Mode: <b>trunk</b>
+Operational Mode: <b>down</b>
+Negotiation of Trunking: On
+Trunking Native Mode VLAN: 10
+Trunking VLANs Enabled: 11-20</pre>
+    </div>
+  </div>
+  <table class="mini" style="margin-top:10px">
+    <tr><th style="width:12%">ポート</th><th>読み取れること</th></tr>
+    <tr><td>Gi1/0/2</td><td><code>switchport mode access</code> の端末用ポート。データは VLAN 10、IP 電話の音声は VLAN 100。access なので DTP は送らない（Negotiation Off）</td></tr>
+    <tr><td>Gi1/0/24</td><td>desirable で持ちかけ、相手が trunk・desirable・auto のどれかだったので<b>トランクになった</b>。ネイティブ 999、通す VLAN は 10・20・999 だけ</td></tr>
+    <tr><td>Gi1/0/1</td><td>trunk に設定したが、リンクが<b>落ちている</b>（Operational down）。通す VLAN は 11〜20。ネイティブ 10 は許可リストに入っていない</td></tr>
+  </table>
+  <div class="point warn"><b>読み方のコツ：</b>Administrative と Operational が違うときは「設定どおりに動いていない」合図。dynamic なら相手の設定、down なら物理を疑う。</div>
+</section>
+
+<section class="slide">
+  <h1>端末用ポートの実務の設定：access に固定し、PortFast を付ける</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">端末用ポートの基本形</div>
+<pre class="cli">SW1(config)# interface range g1/0/1 - 40
+SW1(config-if-range)# <b>switchport mode access</b>
+SW1(config-if-range)# switchport access vlan 10
+SW1(config-if-range)# spanning-tree portfast
+SW1(config-if-range)# description USER</pre>
+      <div class="cap" style="margin-top:8px">マクロ 1 行で（switchport host）</div>
+<pre class="cli">SW1(config-if)# <b>switchport host</b>
+<i>! access にしてトランクと EtherChannel を止め、PortFast を有効にする</i></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">なぜ</th><th>理由</th></tr>
+        <tr><td>mode access に固定</td><td>初期値の dynamic auto のままだと、DTP を話す機器を挿されるとトランクになりうる（スイッチスプーフィング）</td></tr>
+        <tr><td>DTP を出さない</td><td>ホストのポートでトランクの交渉に時間を使わない（Cisco の推奨）</td></tr>
+        <tr><td>PortFast</td><td>端末はループを作らないので、すぐ転送状態にする（#08 STP）</td></tr>
+        <tr><td>使わないポート</td><td>shutdown して、使わない VLAN に入れておく</td></tr>
+      </table>
+      <div class="point"><b>本番の見方：</b>「ユーザーのポートでトランクができないようにする設定は？」→ <code>switchport mode access</code>（DTP の nonegotiate ではなく、モードを access にする）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>音声 VLAN：アクセスポート 1 つで、電話の音声と PC を分ける</h1>
   <div class="cols wide-r">
     <div>
       <svg width="410" height="240" viewBox="0 0 410 240">
@@ -347,36 +742,87 @@ SW1(config-if)# <b>switchport mode access</b>
 SW1(config-if)# <b>switchport access vlan 10</b>
 SW1(config-if)# <b>switchport voice vlan 20</b></pre>
       <ul class="anno">
-        <li>トランクにしなくてよい（アクセスポートのまま2つのVLANを運ぶ）</li>
-        <li>Cisco IP電話は音声に <b>CoS 5</b>（IP precedence も5）を付けるのが初期値</li>
-        <li>音声VLANを設定すると <b>PortFast が自動で有効</b>になる（外しても自動では無効にならない）</li>
+        <li>トランクにしなくてよい（アクセスポートのまま 2 つの VLAN を運ぶ）</li>
+        <li>Cisco IP 電話は音声に <b>CoS 5</b>（IP precedence も 5）を付けるのが初期値。呼の制御は IP precedence 3</li>
+        <li>音声 VLAN を設定すると <b>PortFast が自動で有効</b>になる（外しても自動では無効にならない）</li>
+        <li>CDP がポートで有効であること（初期値で有効）。電話に設定を伝えるため</li>
         <li>確認：<code>show interfaces g1/0/5 switchport</code> の Access Mode VLAN と Voice VLAN</li>
-        <li>ほかの書き方：<code>voice vlan dot1p</code>＝VLAN 0（優先度だけのタグ）、<code>untagged</code>、<code>none</code></li>
       </ul>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_voice_vlans.html">Cisco VLAN Configuration Guide 17.9.x「Configuring Voice VLANs」</a>（Cisco IP Phone Voice Traffic・Voice VLAN Configuration Guidelines）／ Command Reference「switchport voice vlan」</div>
+</section>
+
+<section class="slide">
+  <h1>switchport voice vlan の 4 つの書き方：電話にどう送らせるか</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mini">
+        <tr><th style="width:26%">書き方</th><th>電話の送り方</th><th style="width:26%">入る VLAN</th></tr>
+        <tr><td><code>voice vlan 20</code></td><td>802.1Q の<b>タグ（VID 20）</b>と CoS 5 を付けて送る</td><td><b>音声 VLAN 20</b></td></tr>
+        <tr><td><code>voice vlan dot1p</code></td><td>802.1p の優先度だけのタグ（<b>VID 0</b>）。CoS 5</td><td>アクセス VLAN</td></tr>
+        <tr><td><code>voice vlan untagged</code></td><td>タグなしで送る（電話の初期値）</td><td>アクセス VLAN</td></tr>
+        <tr><td><code>voice vlan none</code></td><td>電話に何も指示しない（コマンドの初期値）。電話のキーパッドの設定</td><td>アクセス VLAN</td></tr>
+      </table>
+      <div class="point"><b>覚え方：</b>番号を書いたときだけ、音声が<b>別の VLAN</b> に入る。dot1p・untagged・none は、音声も PC と同じアクセス VLAN。</div>
+    </div>
+    <div>
+      <div class="cap">PC から来たデータの扱い（電話の PC ポート）</div>
+      <table class="mini">
+        <tr><th style="width:32%">電話のモード</th><th>中身</th></tr>
+        <tr><td>trusted</td><td>PC からのフレームをそのまま通す</td></tr>
+        <tr><td>untrusted（初期値）</td><td>PC からの 802.1Q／802.1p フレームの CoS を設定値（初期値 0）に書き換える</td></tr>
+      </table>
+      <div class="mini">タグなしのフレームは、どちらでもそのまま通る。</div>
+      <div class="point warn"><b>名前でも指定できる：</b><code>switchport voice vlan name VOICE</code>（VLAN 名は最大 128 文字）。音声 VLAN はスイッチに作って active にしておく（show vlan で確認）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>音声 VLAN のつまずきどころ：MAC の数と「同じ VLAN」になる条件</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ポートセキュリティと組み合わせるとき</div>
+      <ol class="steps">
+        <li>IP 電話は MAC アドレスを使う（構成ガイドは「最大 2 つ」と書く）。電話のアドレスは音声 VLAN で学習され、アクセス VLAN でも学習されうる</li>
+        <li>PC を 1 台つなぐなら、さらに 1 つ要る</li>
+        <li>最大数は「アクセス VLAN で許す数＋2」にする</li>
+      </ol>
+      <div class="ex"><span class="lbl">例</span>アクセス VLAN で 1 台の PC を許す → <code>switchport port-security maximum 3</code>。2 にすると PC か電話のどちらかで違反になりうる。</div>
+      <div class="mini">ポートセキュリティそのものは #24 で扱う。</div>
+    </div>
+    <div>
+      <div class="cap">電話と PC が「同じ VLAN」になる組み合わせ</div>
+      <table class="mini">
+        <tr><th>電話</th><th>PC</th></tr>
+        <tr><td>802.1p かタグなし</td><td>802.1p かタグなし</td></tr>
+        <tr><td>802.1Q（音声 VLAN＝アクセス VLAN）</td><td>タグなし</td></tr>
+      </table>
+      <div class="point warn"><b>同じ VLAN・同じサブネットで、フレームの形が違うと通信できない：</b>同じサブネット内はルーティングされないので、形の違いが直らない。音声と PC は別の VLAN・別のサブネットにするのが安全。</div>
+      <div class="point">音声 VLAN のポートは、ダイナミックアクセス、802.1X、保護ポート、SPAN の送受信元、セキュアポートにもできる（プライベート VLAN のポートにはできない）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第2章</div>
-  <h1>トランクと802.1Q</h1>
-  <p>複数のVLANを1本のリンクで運ぶ。どのVLANのフレームかはタグで区別する。トランクにするかはDTPで交渉できる。</p>
+  <div class="k">第3章</div>
+  <h1>トランクと 802.1Q</h1>
+  <p>複数の VLAN を 1 本のリンクで運ぶ。どの VLAN のフレームかは 4 バイトのタグで区別する。タグを付けないネイティブ VLAN と、通す VLAN の許可リストを押さえる。</p>
   <div class="foot"><span>CCNA #07 VLANとトランク</span><span>2.2</span></div>
 </section>
 
 <section class="slide">
-  <h1>トランク＝タグを付けて、複数のVLANを1本で運ぶリンク</h1>
+  <h1>トランク＝タグを付けて、複数の VLAN を 1 本で運ぶリンク</h1>
   <div class="cols">
     <div>
-      <div class="cap">トランクがないと（VLANの数だけケーブル）</div>
+      <div class="cap">トランクがないと（VLAN の数だけケーブル）</div>
       <svg width="400" height="120" viewBox="0 0 400 120">
         <rect x="10" y="30" width="90" height="60" rx="8" fill="#1f3a68"/><text x="55" y="65" font-size="13" fill="#fff" text-anchor="middle">SW1</text>
         <rect x="300" y="30" width="90" height="60" rx="8" fill="#1f3a68"/><text x="345" y="65" font-size="13" fill="#fff" text-anchor="middle">SW2</text>
         <line x1="100" y1="48" x2="300" y2="48" stroke="#5b80bf" stroke-width="4"/><text x="200" y="42" font-size="11" text-anchor="middle" fill="#1f3a68">VLAN 10用のケーブル</text>
         <line x1="100" y1="74" x2="300" y2="74" stroke="#e08a2c" stroke-width="4"/><text x="200" y="94" font-size="11" text-anchor="middle" fill="#b25000">VLAN 20用のケーブル</text>
       </svg>
-      <div class="cap" style="margin-top:6px">トランクがあると（1本で全部）</div>
+      <div class="cap" style="margin-top:6px">トランクがあると（1 本で全部）</div>
       <svg width="400" height="120" viewBox="0 0 400 120">
         <rect x="10" y="30" width="90" height="60" rx="8" fill="#1f3a68"/><text x="55" y="65" font-size="13" fill="#fff" text-anchor="middle">SW1</text>
         <rect x="300" y="30" width="90" height="60" rx="8" fill="#1f3a68"/><text x="345" y="65" font-size="13" fill="#fff" text-anchor="middle">SW2</text>
@@ -388,24 +834,23 @@ SW1(config-if)# <b>switchport voice vlan 20</b></pre>
     </div>
     <div>
       <dl class="def">
-        <dt>トランク</dt><dd>2台の機器を結ぶ<b>ポイントツーポイント</b>のリンクで、複数のVLANのトラフィックを運ぶ。つなぐ相手はスイッチ・ルータ・コントローラなど。</dd>
-        <dt>タグ</dt><dd>送る側がフレームにVLANの番号を付け、受け取った側がタグを外して、そのVLANに転送する。</dd>
-        <dt>初期状態で通るVLAN</dt><dd>VLAN 1〜4094の<b>全部</b>。許可リストで絞れる（このあと）。</dd>
-        <dt>アクセスポートとの違い</dt><dd>アクセス＝VLAN 1つ・タグなし。トランク＝VLAN複数・タグ付き（ネイティブVLANだけタグなし）。</dd>
+        <dt>トランク</dt><dd>イーサネットのポートと、別の機器（スイッチ・ルータ・コントローラなど）を結ぶ<b>ポイントツーポイント</b>のリンク。複数の VLAN のトラフィックを運び、VLAN をネットワーク全体に広げる。</dd>
+        <dt>タグ</dt><dd>送る側がフレームに VLAN の番号を入れ、受け取った側がタグを外して、その VLAN に転送する。</dd>
+        <dt>初期状態で通る VLAN</dt><dd>VLAN 1〜4094 の<b>全部</b>（拡張範囲も）。許可リストで絞れる。</dd>
+        <dt>アクセスポートとの違い</dt><dd>アクセス＝VLAN 1 つ・タグなし。トランク＝VLAN 複数・タグ付き（ネイティブ VLAN だけタグなし）。2 つは<b>同時には働かない</b>。</dd>
       </dl>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Cisco VLAN Configuration Guide 17.9.x「Configuring VLAN Trunks」</a> Trunking Overview・Allowed VLANs on a Trunk</div>
 </section>
 
 <section class="slide">
-  <h1>802.1Qタグは4バイト。送信元MACの後ろに入れて、FCSを計算し直す</h1>
+  <h1>802.1Q タグは 4 バイト。送信元 MAC の後ろに入れて、FCS を計算し直す</h1>
   <svg width="856" height="190" viewBox="0 0 856 190">
     <g font-size="12" text-anchor="middle">
       <rect x="0" y="20" width="120" height="44" fill="#c9daf2" stroke="#fff"/><text x="60" y="47" fill="#1f3a68">宛先MAC（6）</text>
       <rect x="120" y="20" width="120" height="44" fill="#c9daf2" stroke="#fff"/><text x="180" y="47" fill="#1f3a68">送信元MAC（6）</text>
       <rect x="240" y="20" width="150" height="44" fill="#e08a2c" stroke="#fff"/><text x="315" y="40" fill="#fff" font-weight="700">802.1Qタグ（4）</text><text x="315" y="56" fill="#fff" font-size="10.5">ここに挿入</text>
-      <rect x="390" y="20" width="110" height="44" fill="#c9daf2" stroke="#fff"/><text x="445" y="47" fill="#1f3a68">タイプ（2）</text>
+      <rect x="390" y="20" width="110" height="44" fill="#c9daf2" stroke="#fff"/><text x="445" y="47" fill="#1f3a68">タイプ/長さ（2）</text>
       <rect x="500" y="20" width="250" height="44" fill="#e8eef8" stroke="#fff"/><text x="625" y="47" fill="#1f3a68">データ（46〜1500）</text>
       <rect x="750" y="20" width="106" height="44" fill="#1f3a68" stroke="#fff"/><text x="803" y="40" fill="#fff">FCS（4）</text><text x="803" y="56" fill="#fff" font-size="10.5">計算し直す</text>
       <line x1="240" y1="64" x2="60" y2="110" stroke="#e08a2c" stroke-dasharray="4 3"/>
@@ -418,11 +863,94 @@ SW1(config-if)# <b>switchport voice vlan 20</b></pre>
     </g>
   </svg>
   <div class="cols3" style="margin-top:6px">
-    <div class="ex"><span class="lbl">TPID</span>0x8100。普通ならタイプ（IPv4は0x0800）がある位置に来るので、受け取った側はタグ付きとわかる</div>
-    <div class="ex"><span class="lbl">PCP</span>IEEE 802.1p の優先度（CoS）。3ビットで8段階。音声はCoS 5がよく使われる</div>
-    <div class="ex"><span class="lbl">VID</span>12ビット。使えるのは1〜4094。VID 0 は「優先度だけのタグ」（voice vlan dot1p）</div>
+    <div class="ex"><span class="lbl">TPID</span>0x8100。ふつうならタイプ（IPv4 は 0x0800）がある位置に来るので、受け取った側はタグ付きとわかる</div>
+    <div class="ex"><span class="lbl">PCP</span>IEEE 802.1p の優先度（ユーザー優先度・CoS）。3 ビットで 8 段階。音声は CoS 5</div>
+    <div class="ex"><span class="lbl">VID</span>12 ビット。使えるのは 1〜4094。VID 0 は「優先度だけのタグ」（voice vlan dot1p）</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/8021q/17056-741-4.html">Cisco「Inter-Switch Link and IEEE 802.1Q Frame Format」</a>（IEEE 802.1Q Frame Fields）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_voice_vlans.html">Configuring Voice VLANs</a>（dot1p＝VLAN ID 0）。CFIは新しい版の規格ではDEIと呼ぶ</div>
+</section>
+
+<section class="slide">
+  <h1>タグのビット位置：TCI の 16 ビットに PCP・DEI・VID が並ぶ</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="11" text-anchor="middle">
+      <text x="10" y="14" text-anchor="start" fill="#4a5a78">ビット</text>
+      <text x="40" y="14" fill="#4a5a78">0</text><text x="226" y="14" fill="#4a5a78">8</text><text x="426" y="14" fill="#4a5a78">16</text><text x="515" y="14" fill="#4a5a78">19</text><text x="540" y="14" fill="#4a5a78">20</text><text x="626" y="14" fill="#4a5a78">24</text><text x="836" y="14" fill="#4a5a78">31</text>
+      <rect x="28" y="22" width="400" height="44" fill="#b25000"/><text x="228" y="40" fill="#fff" font-weight="700">TPID（Tag Protocol Identifier）16 ビット</text><text x="228" y="58" fill="#fff">0x8100 ＝ 1000 0001 0000 0000</text>
+      <rect x="428" y="22" width="75" height="44" fill="#e08a2c"/><text x="465" y="40" fill="#fff" font-weight="700">PCP</text><text x="465" y="58" fill="#fff">3 ビット</text>
+      <rect x="503" y="22" width="25" height="44" fill="#5b80bf"/><text x="515" y="40" fill="#fff" font-weight="700">D</text><text x="515" y="58" fill="#fff">1</text>
+      <rect x="528" y="22" width="300" height="44" fill="#1f3a68"/><text x="678" y="40" fill="#fff" font-weight="700">VID（VLAN Identifier）12 ビット</text><text x="678" y="58" fill="#fff">0x000〜0xFFF</text>
+      <path d="M428 74 L828 74" stroke="#1f3a68" stroke-width="1.5"/><path d="M428 70 L428 78 M828 70 L828 78" stroke="#1f3a68" stroke-width="1.5"/>
+      <text x="628" y="92" fill="#1f3a68">TCI（Tag Control Information）＝後ろの 16 ビット＝16 進 4 けた</text>
+      <text x="465" y="118" fill="#b25000">1 けた目の上 3 ビット</text><text x="515" y="134" fill="#4a5a78">1 けた目の最後のビット</text><text x="720" y="118" fill="#1f3a68">残りの 3 けた＝VID の 16 進そのまま</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <table class="mini">
+      <tr><th style="width:22%">欄</th><th>中身</th></tr>
+      <tr><td>TPID</td><td>16 ビット。0x8100 で 802.1Q のタグ付きと示す。IEEE の EtherType の一覧では「Customer VLAN Tag（C-TAG）」</td></tr>
+      <tr><td>PCP（Priority）</td><td>3 ビット。802.1p の優先度 0〜7（user priority）</td></tr>
+      <tr><td>CFI／DEI</td><td>1 ビット。元は CFI（Canonical Format Indicator：0 なら MAC は標準の形）。802.1ad 以降は DEI（Drop Eligible Indicator：混雑時に捨ててよい印）</td></tr>
+      <tr><td>VID</td><td>12 ビット。0〜4095 を表せる</td></tr>
+    </table>
+    <div>
+      <div class="point"><b>16 進で読むコツ：</b>TCI の 4 けたのうち、<b>後ろ 3 けたが VID</b>、<b>先頭 1 けた</b>が PCP（上 3 ビット）と DEI（最後の 1 ビット）。</div>
+      <div class="point warn"><b>名前のちがい：</b>Cisco の古い資料は Priority・CFI、新しい規格や機器は PCP・DEI と書く。どちらも同じ位置の欄。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：タグの 16 進から VLAN と優先度を読む</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>先頭 2 バイトが <b>81 00</b> なら 802.1Q のタグ。次の 2 バイトが TCI</li>
+        <li>TCI の<b>後ろ 3 けた</b>を 10 進にする → VID</li>
+        <li>TCI の<b>先頭 1 けた</b>を 2 進 4 ビットにする → 上 3 ビットが PCP、最後の 1 ビットが DEI</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">逆向き</span>VLAN 20・CoS 5 のタグを作る → PCP 101・DEI 0 ＝ 1010 ＝ <b>A</b>、VID 20 ＝ <b>014</b> → <b>81 00 A0 14</b></div>
+      <div class="point warn"><b>ひっかけ：</b>TCI の先頭けたの 2 進を全部 PCP にしない。A＝1010 → PCP は 101＝5（1010＝10 ではない）。</div>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th>タグ（4 バイト）</th><th>先頭けた → PCP・DEI</th><th>VID</th><th>読み</th></tr>
+        <tr><td><b>81 00 A0 0A</b></td><td>A＝1010 → 5・0</td><td>00A＝10</td><td>VLAN 10・CoS 5（音声の例）</td></tr>
+        <tr><td><b>81 00 60 64</b></td><td>6＝0110 → 3・0</td><td>064＝100</td><td>VLAN 100・CoS 3</td></tr>
+        <tr><td><b>81 00 E3 E7</b></td><td>E＝1110 → 7・0</td><td>3E7＝999</td><td>VLAN 999・CoS 7</td></tr>
+        <tr><td><b>81 00 0F FE</b></td><td>0 → 0・0</td><td>FFE＝4094</td><td>使える最大の VLAN</td></tr>
+        <tr><td><b>81 00 A0 00</b></td><td>A → 5・0</td><td>000＝0</td><td>優先度だけのタグ（dot1p）</td></tr>
+        <tr><td><b>81 00 11 F4</b></td><td>1＝0001 → 0・<b>1</b></td><td>1F4＝500</td><td>VLAN 500・DEI＝1</td></tr>
+      </table>
+      <div class="mini">16 進の 1 けた＝4 ビット。0x3E7 ＝ 3×256＋14×16＋7 ＝ 999。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>タグでフレームは 4 バイト大きくなる：1518 → 1522 バイト</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:34%">フレーム</th><th>最大</th><th>中身</th></tr>
+        <tr><td>タグなし</td><td>1518</td><td>ヘッダー 14＋データ 1500＋FCS 4</td></tr>
+        <tr><td>802.1Q タグ 1 つ</td><td><b>1522</b></td><td>＋4。IEEE 802.3ac で認められた大きさ（baby giant と呼ぶことも）</td></tr>
+        <tr><td>Q-in-Q（タグ 2 つ）</td><td>1526</td><td>＋8。プロバイダ網の MTU を 4 バイト増やす（推奨は最小 1504）</td></tr>
+        <tr><td>ISL</td><td>1548</td><td>26 バイトのヘッダー＋4 バイトの FCS で包む（＋30）</td></tr>
+      </table>
+      <div class="mini">Cisco の資料では、802.1Q タグ付きフレームの最小は 68 バイト。</div>
+    </div>
+    <div>
+      <div class="cap">なぜ大きさが問題になるか</div>
+      <ol class="steps">
+        <li>タグ付きのフレームは、タグなしより 4 バイト大きい</li>
+        <li>古い機器は 1518 を超えるフレームを「大きすぎ（giant）」として捨てることがあった</li>
+        <li>802.1Q に対応したスイッチは、アクセスポートでも 1522 を受け取れるようにする（端末が 802.1p で優先度を付けることもあるため）</li>
+        <li>system MTU は 802.1Q のヘッダーを含まない数え方（Catalyst 9300）</li>
+      </ol>
+      <div class="point"><b>実務：</b>トンネルやタグを重ねるときは、MTU を経路の全部の機器でそろえて大きくする。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -430,18 +958,17 @@ SW1(config-if)# <b>switchport voice vlan 20</b></pre>
   <table class="vs">
     <tr><th style="width:22%">比べる点</th><th>IEEE 802.1Q</th><th>ISL（Inter-Switch Link）</th></tr>
     <tr><td>作ったところ</td><td><b>IEEE の標準</b>。他社の機器ともつながる</td><td><b>Cisco 独自</b>。古い方式</td></tr>
-    <tr><td>付け方</td><td>元のフレームの<b>中</b>（送信元MACの後ろ）に4バイトのタグを<b>挿入</b></td><td>元のフレームを26バイトのヘッダーと4バイトのFCSで<b>丸ごと包む</b></td></tr>
-    <tr><td>FCS</td><td>フレームが変わるので<b>計算し直す</b></td><td>外側に新しいFCSを付ける（元のFCSも残る）</td></tr>
-    <tr><td>VLANの数</td><td>VID 12ビット（4096通り。使うのは1〜4094）</td><td>1024</td></tr>
-    <tr><td>ネイティブVLAN</td><td><b>ある</b>（タグなしで送るVLAN）</td><td>ない（全部包む）</td></tr>
-    <tr><td>いまの機器</td><td>Catalyst 9300 などは802.1Qだけ</td><td>使わない。古い機種で使えても802.1Qへ移すのが推奨</td></tr>
+    <tr><td>付け方</td><td>元のフレームの<b>中</b>（送信元 MAC の後ろ）に 4 バイトのタグを<b>挿入</b></td><td>元のフレームを 26 バイトのヘッダーと 4 バイトの FCS で<b>丸ごと包む</b></td></tr>
+    <tr><td>FCS</td><td>フレームが変わるので<b>計算し直す</b></td><td>外側に新しい FCS を付ける（元の FCS も残る＝FCS が 2 つ）</td></tr>
+    <tr><td>VLAN の数</td><td>VID 12 ビット（4096 通り。使うのは 1〜4094）</td><td>約 1000（資料により 1000・1024 と書く）。VLAN の欄は 15 ビット</td></tr>
+    <tr><td>ネイティブ VLAN</td><td><b>ある</b>（タグなしで送る VLAN）</td><td>ない（全部包む）</td></tr>
+    <tr><td>いまの機器</td><td>Catalyst 9300 などは 802.1Q だけ</td><td>使わない。古い網は 802.1Q へ移すのが Cisco の推奨</td></tr>
   </table>
-  <div class="point"><b>設定の注意：</b>ISLも使える古い機種では、<code>switchport mode trunk</code> の前に <code>switchport trunk encapsulation dot1q</code> でカプセル化を決める。802.1Qだけの機種にはこのコマンドがない。</div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/8021q/17056-741-4.html">Cisco「Inter-Switch Link and IEEE 802.1Q Frame Format」</a> ／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco「Best Practices for Catalyst 6500/6000 and 4500/4000 Series Switches Running Cisco IOS」</a>（Encapsulation Type）</div>
+  <div class="point"><b>設定の注意：</b>ISL も使える古い機種では、<code>switchport mode trunk</code> の前に <code>switchport trunk encapsulation dot1q</code> でカプセル化を決める（両方使えて交渉すると ISL が選ばれることがある）。802.1Q だけの機種にはこのコマンドがない。</div>
 </section>
 
 <section class="slide">
-  <h1>ネイティブVLAN：トランクの中で、タグを付けないVLAN</h1>
+  <h1>ネイティブ VLAN：トランクの中で、タグを付けない VLAN</h1>
   <div class="cols wide-r">
     <div>
       <svg width="400" height="210" viewBox="0 0 400 210">
@@ -459,96 +986,48 @@ SW1(config-if)# <b>switchport voice vlan 20</b></pre>
     <div>
       <table class="mini">
         <tr><th>決まりごと</th><th>中身</th></tr>
-        <tr><td>初期値</td><td>VLAN 1。1〜4094のどれにでも変えられる</td></tr>
-        <tr><td>送るとき</td><td>出ていくフレームのVLANがネイティブVLANなら<b>タグなし</b>、それ以外はタグ付き</td></tr>
-        <tr><td>受け取るとき</td><td>タグなしのフレームは<b>ネイティブVLANのもの</b>として転送</td></tr>
+        <tr><td>初期値</td><td>VLAN 1。1〜4094 のどれにでも変えられる</td></tr>
+        <tr><td>送るとき</td><td>フレームの VLAN が出ていくポートのネイティブ VLAN と同じなら<b>タグなし</b>、それ以外はタグ付き</td></tr>
+        <tr><td>受け取るとき</td><td>タグなしのフレームは<b>ネイティブ VLAN のもの</b>として転送（ルータの用語では PVID）</td></tr>
         <tr><td>両端</td><td><b>同じ番号にそろえる</b>。違うとスパニングツリーのループが起こりうる</td></tr>
-        <tr><td>推奨</td><td>ユーザーが使わない番号（例：999）にする。VLANホッピング対策</td></tr>
+        <tr><td>推奨</td><td>ユーザーが使わない番号（例：999）にする。VLAN ホッピング対策</td></tr>
       </table>
-      <div class="point"><b>VLAN 1の特別扱い：</b>許可リストからVLAN 1を外しても、CDP・DTP・VTP・PAgP・LACPなどの制御フレームはVLAN 1で送受信を続ける。止まるのはユーザーのデータだけ。</div>
+      <div class="point"><b>なぜタグなしの VLAN があるのか：</b>VLAN を知らない機器（タグを読めない機器）が同じリンクにいても、タグなしのフレームでつながれるようにするため。ネイティブ VLAN のフレームはふつうタグなしで受けるが、タグ付きで受けることもある。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Cisco VLAN Configuration Guide 17.9.x「Configuring VLAN Trunks」</a> Configuring the Native VLAN for Untagged Traffic・Prerequisites・Allowed VLANs on a Trunk</div>
 </section>
 
 <section class="slide">
-  <h1>ネイティブVLANの不一致とVLANホッピング</h1>
+  <h1>トランクの上の制御フレームは、どの VLAN で流れるか</h1>
   <div class="cols">
     <div>
-      <div class="cap">不一致（SW1 native 10 ／ SW2 native 20）</div>
-      <svg width="400" height="150" viewBox="0 0 400 150">
-        <rect x="10" y="40" width="90" height="60" rx="8" fill="#1f3a68"/><text x="55" y="67" font-size="13" fill="#fff" text-anchor="middle">SW1</text><text x="55" y="85" font-size="10" fill="#fff" text-anchor="middle">native 10</text>
-        <rect x="300" y="40" width="90" height="60" rx="8" fill="#1f3a68"/><text x="345" y="67" font-size="13" fill="#fff" text-anchor="middle">SW2</text><text x="345" y="85" font-size="10" fill="#fff" text-anchor="middle">native 20</text>
-        <line x1="100" y1="70" x2="300" y2="70" stroke="#1f3a68" stroke-width="6"/>
-        <rect x="150" y="44" width="100" height="18" rx="3" fill="#fff" stroke="#6e6e73" stroke-dasharray="3 2"/><text x="200" y="57" font-size="10" text-anchor="middle">VLAN 10・タグなし</text>
-        <text x="200" y="118" font-size="11.5" text-anchor="middle" fill="#b25000" font-weight="700">SW2はVLAN 20として受け取る</text>
-        <text x="200" y="138" font-size="11" text-anchor="middle" fill="#1d1d1f">→ VLAN 10と20がつながる。リンクは上がったまま</text>
-      </svg>
+      <table class="mini">
+        <tr><th style="width:30%">フレーム</th><th>802.1Q トランクでの流れ方</th></tr>
+        <tr><td>CDP・VTP・PAgP</td><td>いつも <b>VLAN 1</b>。ネイティブ VLAN を変えると VLAN 1 の<b>タグ付き</b>になる。許可リストから VLAN 1 を外しても流れる</td></tr>
+        <tr><td>DTP</td><td><b>ネイティブ VLAN</b> で送る（ネイティブ VLAN を許可リストから外しても）</td></tr>
+        <tr><td>PVST+ の IEEE BPDU</td><td>VLAN 1 の BPDU はタグなし（他社の STP と話すため）</td></tr>
+        <tr><td>PVST+ のほかの VLAN の BPDU</td><td>Cisco の SSTP アドレスあてに、その VLAN のタグを付けて送る</td></tr>
+        <tr><td>MST の BPDU</td><td>いつも VLAN 1</td></tr>
+      </table>
+      <div class="point warn"><b>ルータとのトランク：</b>スイッチのネイティブ VLAN を変えると CDP は VLAN 1 のタグ付きになる。ルータで CDP の隣を見たいなら VLAN 1 のサブインタフェースが要る。</div>
+    </div>
+    <div>
+      <div class="cap">ネイティブ VLAN にもタグを付ける（発展）</div>
+<pre class="cli">Switch(config)# <b>vlan dot1q tag native</b>
+Switch# <b>show vlan dot1q tag native</b>
+dot1q native vlan tagging is enabled globally</pre>
       <ul class="anno">
-        <li>トランクは上がるので気づきにくい</li>
-        <li>構成ガイド：「両端のネイティブVLANが違うとスパニングツリーのループになりうる」</li>
-        <li>確認：両側で <code>show interfaces trunk</code> の Native vlan を比べる</li>
+        <li>初期値は無効（ネイティブ VLAN はタグなし）</li>
+        <li>有効にすると、全部の 802.1Q トランクでネイティブ VLAN のフレームにもタグを付ける</li>
+        <li>Q-in-Q のエッジでは、タグなしを捨ててタグ付きだけを送受信する動きになる</li>
+        <li>ダブルタギングの VLAN ホッピングを防ぐ手段にもなる（第 8 章）</li>
       </ul>
     </div>
-    <div>
-      <div class="cap">VLANホッピング（ダブルタギング）の流れ</div>
-      <ol class="steps">
-        <li>攻撃者はアクセスVLAN＝<b>トランクのネイティブVLAN</b>（例：VLAN 1）にいる</li>
-        <li>外側にVLAN 1、内側にVLAN 20の<b>2つのタグ</b>を付けて送る</li>
-        <li>SW1は外側のタグ（ネイティブVLAN）を外し、タグなしの扱いでトランクへ出す</li>
-        <li>SW2は残った内側のタグを見て、<b>VLAN 20</b>に届けてしまう</li>
-      </ol>
-      <div class="point"><b>対策：</b>ネイティブVLANを端末に使わない番号にする／端末用ポートは <code>switchport mode access</code> にしてDTPを止める（DTPでトランクを結ばれる「スイッチスプーフィング」も防ぐ）。</div>
-    </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Configuring VLAN Trunks</a> Prerequisites ／ <a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco Best Practices for Catalyst 6500/4500</a>（802.1Q Operational Overview：ネイティブVLANの暗黙のタグとセキュリティ、使わない番号にする対策）。手順の図はClaudeが整理</div>
 </section>
 
 <section class="slide">
-  <h1>DTP：トランクにするかを隣と交渉する。モードは5つ</h1>
-  <table>
-    <tr><th style="width:24%">モード（コマンド）</th><th>動き</th><th style="width:14%">DTPを送る</th><th style="width:20%">トランクになる相手</th></tr>
-    <tr><td><code>switchport mode access</code></td><td>常に非トランク。相手が何でもアクセス</td><td>送らない（変更時の通知だけ）</td><td>なし</td></tr>
-    <tr><td><code>dynamic auto</code></td><td><b>待つだけ</b>。持ちかけられたら応じる。<b>Catalystの初期値</b></td><td>送る</td><td>trunk・desirable</td></tr>
-    <tr><td><code>dynamic desirable</code></td><td><b>自分から持ちかける</b></td><td>送る</td><td>trunk・desirable・auto</td></tr>
-    <tr><td><code>switchport mode trunk</code></td><td>常にトランク。相手にも持ちかける</td><td>送る</td><td>（自分は常にトランク）</td></tr>
-    <tr><td><code>trunk</code>＋<code>nonegotiate</code></td><td>常にトランク。DTPを止める。相手も手で trunk にする</td><td><b>送らない</b></td><td>（相手も trunk が必要）</td></tr>
-  </table>
-  <div class="cols" style="margin-top:10px">
-    <div class="point"><b>DTPの条件：</b>Cisco独自。交渉には両方の<b>VTPドメイン名が一致</b>している必要がある。nonegotiate は access か trunk のときだけ使える（dynamic ではエラー）。</div>
-    <div class="point warn"><b>勧められる使い方：</b>DTPを話さない機器（他社のスイッチなど）とは、トランクなら trunk＋nonegotiate、トランクにしないなら access に固定する。</div>
-  </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Configuring VLAN Trunks</a> Layer 2 Interface Modes ／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Command Reference「switchport mode」「switchport nonegotiate」</a> ／ Best Practices for Catalyst 6500/4500（DTP Frames Transmitted?）</div>
-</section>
-
-<section class="slide">
-  <h1>組み合わせ表：トランクにならないのは「auto どうし」と「access がいる」とき</h1>
-  <div class="cols" style="grid-template-columns:1.15fr 0.85fr">
-    <div>
-      <table class="mx">
-        <tr><th>自分＼相手</th><th>access</th><th>dynamic auto</th><th>dynamic desirable</th><th>trunk</th></tr>
-        <tr><th class="rowh">access</th><td class="a">アクセス</td><td class="a">アクセス</td><td class="a">アクセス</td><td class="x">不一致</td></tr>
-        <tr><th class="rowh">dynamic auto</th><td class="a">アクセス</td><td class="a">アクセス</td><td class="t">トランク</td><td class="t">トランク</td></tr>
-        <tr><th class="rowh">dynamic desirable</th><td class="a">アクセス</td><td class="t">トランク</td><td class="t">トランク</td><td class="t">トランク</td></tr>
-        <tr><th class="rowh">trunk</th><td class="x">不一致</td><td class="t">トランク</td><td class="t">トランク</td><td class="t">トランク</td></tr>
-      </table>
-      <div style="font-size:11px;color:#6e6e73;margin-top:4px">不一致＝片方だけがトランクとして動く。通信できないVLANが出る</div>
-    </div>
-    <div>
-      <div class="ex"><span class="lbl">考え方</span>「誰か1人でも持ちかける（desirable か trunk）」かつ「誰も拒否しない（access がいない）」ならトランク。</div>
-      <ol class="steps" style="margin-top:8px">
-        <li>初期設定のスイッチどうし＝auto＋auto → <b>アクセス</b>（よく出る）</li>
-        <li>trunk＋auto → トランク（trunk はDTPで持ちかける）</li>
-        <li><b>trunk＋nonegotiate</b>＋相手 auto → 相手はDTPを受け取れずアクセス → <b>不一致</b></li>
-        <li>DTPで交渉した結果は、必ず両側で同じになる</li>
-      </ol>
-    </div>
-  </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Configuring VLAN Trunks</a> Layer 2 Interface Modes（各モードがどの相手でトランクになるか）。表はその記述からClaudeが組み合わせた</div>
-</section>
-
-<section class="slide">
-  <h1>トランクの設定と、許可VLANリストの「置き換え」の罠</h1>
+  <h1>トランクの設定と、許可 VLAN リストの「置き換え」の罠</h1>
   <div class="cols">
     <div>
       <div class="cap">設定の例</div>
@@ -566,26 +1045,54 @@ SW1(config-if)# <b>switchport nonegotiate</b>          <i>! 必要なら</i></pr
         <tr><td><code>except 100-200</code></td><td>指定以外の全部</td></tr>
         <tr><td><code>all</code> ／ <code>none</code></td><td>全部（初期値）／空</td></tr>
       </table>
+      <div class="mini">カンマの前後や範囲のハイフンに空白を入れない。<code>no switchport trunk allowed vlan</code> で全部に戻る。</div>
     </div>
     <div>
-      <div class="ex"><span class="lbl">例題</span>許可リストが 10,20,30 のトランクに、VLAN 40も通したい。</div>
+      <div class="ex"><span class="lbl">例題</span>許可リストが 10,20,30 のトランクに、VLAN 40 も通したい。</div>
       <table style="margin-top:8px">
         <tr><th>入れたコマンド</th><th>結果の一覧</th></tr>
-        <tr><td><code>allowed vlan 40</code></td><td class="hl">40 だけ（10・20・30が止まる）</td></tr>
+        <tr><td><code>allowed vlan 40</code></td><td class="hl">40 だけ（10・20・30 が止まる）</td></tr>
         <tr><td><code>allowed vlan add 40</code></td><td><b>10,20,30,40</b>（正しい）</td></tr>
-        <tr><td><code>allowed vlan except 40</code></td><td>40以外の全部（逆）</td></tr>
+        <tr><td><code>allowed vlan except 40</code></td><td>40 以外の全部（逆）</td></tr>
       </table>
-      <div class="point warn"><b>本番でも実務でも：</b>add の付け忘れで、動いていたVLANを止めてしまうミスが多い。コマンドリファレンスの説明「add adds … instead of replacing the list」が根拠。</div>
+      <div class="point warn"><b>本番でも実務でも：</b>add の付け忘れで、動いていた VLAN を止めてしまうミスが多い。コマンドリファレンスの説明「add adds … instead of replacing the list」が根拠。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Cisco Command Reference 17.9.x「switchport trunk」</a> Usage Guidelines ／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Configuring VLAN Trunks</a> Defining the Allowed VLANs on a Trunk</div>
 </section>
 
 <section class="slide">
-  <h1>show interfaces trunk は4つのかたまりを上から読む</h1>
+  <h1>例題：許可 VLAN リストを順番に変えていくと、最後はどうなるか</h1>
   <div class="cols wide-r">
     <div>
-<pre class="cli small">SW1# show interfaces trunk
+<pre class="cli">SW1(config-if)# switchport trunk allowed vlan 10-15
+SW1(config-if)# switchport trunk allowed vlan add 20,30
+SW1(config-if)# switchport trunk allowed vlan remove 12-13
+SW1(config-if)# switchport trunk allowed vlan add 40
+SW1(config-if)# switchport trunk allowed vlan remove 30</pre>
+      <table class="mini" style="margin-top:8px">
+        <tr><th style="width:8%">#</th><th>この時点の一覧</th></tr>
+        <tr><td>1</td><td>10-15（それまでの ALL を<b>置き換え</b>）</td></tr>
+        <tr><td>2</td><td>10-15,20,30</td></tr>
+        <tr><td>3</td><td>10,11,14,15,20,30</td></tr>
+        <tr><td>4</td><td>10,11,14,15,20,30,40</td></tr>
+        <tr><td>5</td><td><b>10,11,14,15,20,40</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">問 2</span>今の一覧が ALL のとき <code>allowed vlan except 1,1002-1005</code> → 結果は？</div>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答</span>2-1001,1006-4094。「指定した番号を除いた全部」に<b>置き換わる</b>（except も add／remove と違い一覧を作り直す）。</div>
+      <div class="ex" style="margin-top:6px"><span class="lbl">問 3</span><code>allowed vlan none</code> を入れたら？</div>
+      <div class="ex" style="margin-top:6px"><span class="lbl">答</span>ユーザーのデータは 1 つも通らない（show interfaces trunk の 2 段目が none）。CDP・DTP などの制御フレームは流れる。</div>
+      <div class="point"><b>確かめ方：</b><code>show interfaces g1/0/24 switchport</code> の Trunking VLANs Enabled、または <code>show interfaces trunk</code> の Vlans allowed on trunk。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>show interfaces trunk は 4 つのかたまりを上から読む</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">SW1# <b>show interfaces trunk</b>
 
 Port      Mode   Encapsulation  Status    Native vlan
 Gi1/0/24  <span class="hl">on</span>     802.1q         trunking  <span class="hl">99</span>
@@ -598,70 +1105,387 @@ Gi1/0/24  10,20,99
 
 Port      Vlans in spanning tree forwarding state and not pruned
 Gi1/0/24  10,20,99</pre>
+      <div class="mini">トランクとして動いているポートだけが出る。1 ポートなら <code>show interfaces g1/0/24 trunk</code>。</div>
     </div>
     <div>
       <ol class="steps">
-        <li><b>Mode・Status・Native vlan</b>：on＝<code>mode trunk</code>（desirable／auto なら交渉で上がった）。ネイティブVLANは両側で比べる</li>
+        <li><b>Mode・Status・Native vlan</b>：on＝<code>mode trunk</code>（desirable／auto なら交渉で上がった）。Status は trunking。ネイティブ VLAN は両側で比べる</li>
         <li><b>Vlans allowed on trunk</b>：許可リスト。allowed vlan の設定そのもの</li>
-        <li><b>allowed and active</b>：許可されていて、<b>このスイッチに存在する</b>VLAN。VLAN 30はここにない → <b>スイッチにVLAN 30がない</b></li>
-        <li><b>forwarding state and not pruned</b>：STPで転送中で、プルーニングもされていないVLAN。ここにあるVLANだけが実際に流れる</li>
+        <li><b>allowed and active</b>：許可されていて、<b>このスイッチに存在して active</b> な VLAN。VLAN 30 はここにない → <b>スイッチに VLAN 30 がない</b></li>
+        <li><b>forwarding state and not pruned</b>：STP で転送中で、プルーニングもされていない VLAN。ここにある VLAN だけが実際に流れる</li>
       </ol>
-      <div class="point"><b>つながらないときの切り分け：</b>②にない→許可リストの問題／③にない→VLANを作っていない／④にない→STPでブロックかプルーニング。</div>
+      <div class="point"><b>つながらないときの切り分け：</b>②にない→許可リストの問題／③にない→VLAN を作っていない／④にない→STP でブロックかプルーニング。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Cisco Command Reference 17.9.x「show interfaces」</a>（trunk の出力例）／ Configuring VLAN Trunks（A trunk port can become a member of a VLAN if the VLAN is enabled … and in the allowed list）</div>
 </section>
 
 <section class="slide">
-  <h1>VTP：VLANの追加・削除をトランクで伝える（CCNA v1.1は項目外）</h1>
+  <h1>例題：2 台の show interfaces trunk を見比べる</h1>
   <div class="cols">
     <div>
-      <table>
-        <tr><th>モード</th><th>VLANを作れる</th><th>受け取って反映</th><th>中継</th></tr>
-        <tr><td>サーバ</td><td>○</td><td>○</td><td>○</td></tr>
-        <tr><td>クライアント</td><td>×</td><td>○</td><td>○</td></tr>
-        <tr><td>トランスペアレント</td><td>○（自分だけ）</td><td>×</td><td>○</td></tr>
-      </table>
-      <ul class="anno">
-        <li>VTPは<b>Cisco独自</b>。メッセージはトランクでだけ流れる</li>
-        <li>構成ガイド：「VTPは必須ではない。使わないならトランスペアレントに」</li>
-        <li>VTPバージョン1・2は拡張範囲（1006〜）を伝えない</li>
-        <li>VLAN名は v1・v2 で20文字、v3 で128文字まで</li>
-      </ul>
+<pre class="cli small">SW_3850# show interfaces trunk
+Port      Mode   Encapsulation  Status    Native vlan
+Gi1/0/3   on     802.1q         trunking  1
+Gi1/0/5   on     802.1q         trunking  1
+Port      Vlans allowed on trunk
+Gi1/0/3   1-4094
+Gi1/0/5   1-4094
+Port      Vlans allowed and active in management domain
+Gi1/0/3   1-3,10
+Gi1/0/5   1-3,10
+Port      Vlans in spanning tree forwarding state and not pruned
+Gi1/0/3   1-3,10
+Gi1/0/5   <span class="hl">1,3,10</span></pre>
     </div>
     <div>
-      <div class="cap">VTPプルーニングと許可リストの違い</div>
       <table class="mini">
-        <tr><th></th><th>許可VLANリスト</th><th>VTPプルーニング</th></tr>
-        <tr><td>誰が絞る</td><td>管理者が手で</td><td>VTPが自動で</td></tr>
-        <tr><td>何を止める</td><td>そのVLANの全部の通信</td><td>先にポートがないVLANのフラッディング</td></tr>
-        <tr><td>対象</td><td>1〜4094</td><td>2〜1001だけ（VLAN 1と拡張範囲は不可）</td></tr>
+        <tr><th style="width:24%">問い</th><th>答えと理由</th></tr>
+        <tr><td>許可リストは？</td><td>2 ポートとも <b>1-4094</b>（初期値の全部）</td></tr>
+        <tr><td>スイッチにある VLAN は？</td><td>3 段目から 1・2・3・10</td></tr>
+        <tr><td>Gi1/0/5 で VLAN 2 が流れないのは？</td><td>4 段目にない → <b>STP でブロック</b>されているか、<b>プルーニング</b>されている（この例は VTP off なので STP の結果）</td></tr>
+        <tr><td>ネイティブ VLAN は？</td><td>両ポート 1。相手側も 1 か確かめる</td></tr>
+        <tr><td>Mode の on は？</td><td><code>switchport mode trunk</code> で固定している</td></tr>
       </table>
-      <div class="point"><b>位置づけ：</b>CCNA v1.1 の出題範囲には VTP の項目はない。show interfaces trunk の4つ目のかたまり（not pruned）や、VLANの範囲の説明に出てくるので、言葉の意味だけ押さえる。</div>
+      <div class="point"><b>次に打つコマンド：</b>VLAN 2 の STP の状態は <code>show spanning-tree vlan 2</code>（#08）。プルーニングなら <code>show interfaces g1/0/5 pruning</code>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlans.html">Configuring VLANs</a> VTP Characteristics・Supported VLANs ／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Configuring VLAN Trunks</a> Changing the Pruning-Eligible List ／ CCNA Exam Topics v1.1</div>
+</section>
+
+<section class="slide">
+  <h1>トランクの決まりごと：できないこと・まとめて変わること</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">決まり</th><th>中身</th></tr>
+        <tr><td>セキュアポートにできない</td><td>トランクはポートセキュリティのポートにできない（構成ガイドの制限）</td></tr>
+        <tr><td>802.1X と同時にできない</td><td>トランクや dynamic のポートで 802.1X を有効にするとエラー。802.1X のポートを trunk・dynamic に変えても変わらない</td></tr>
+        <tr><td>EtherChannel にまとめるとき</td><td>全部のポートを同じ設定にする。許可リスト・VLAN ごとの STP ポート優先度・PortFast は全メンバーに伝わる。1 本がトランクでなくなると全部がトランクでなくなる</td></tr>
+        <tr><td>VTP を使うなら</td><td>少なくとも 1 本のトランクが相手のトランクにつながっていること</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">トランクの「待機用」アクセス VLAN</div>
+<pre class="cli">SW1(config-if)# switchport mode dynamic desirable
+SW1(config-if)# <b>switchport access vlan 200</b>
+SW1(config-if)# switchport trunk native vlan 200</pre>
+      <ul class="anno">
+        <li>トランクにならなかった（やめた）ときに入る VLAN を <code>switchport access vlan</code> で決めておける</li>
+        <li>VLAN 1 を外したトランクがアクセスに戻ると、アクセス VLAN に入る。アクセス VLAN が 1 なら、許可リストに関係なく VLAN 1 に入る</li>
+        <li>access と trunk の両方の設定を書いておけるが、効くのは今のモードの方だけ</li>
+      </ul>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第3章</div>
-  <h1>VLAN間ルーティング</h1>
-  <p>VLANが違えばサブネットも違う。間をつなぐのはルータのサブインタフェースか、レイヤ3スイッチのSVI。</p>
+  <div class="k">第4章</div>
+  <h1>DTP：トランクの交渉</h1>
+  <p>トランクにするかどうかを、隣のポートと Cisco 独自の DTP で交渉できる。モードは 5 つ。組み合わせ表と、交渉させない設定を押さえる。</p>
+  <div class="foot"><span>CCNA #07 VLANとトランク</span><span>2.2.a</span></div>
+</section>
+
+<section class="slide">
+  <h1>DTP：トランクにするかを隣と交渉する。モードは 5 つ</h1>
+  <table>
+    <tr><th style="width:24%">モード（コマンド）</th><th>動き</th><th style="width:16%">DTP を送る</th><th style="width:20%">トランクになる相手</th></tr>
+    <tr><td><code>switchport mode access</code></td><td>常に非トランク。相手が何でもアクセス</td><td>定常は送らない（変更時の通知だけ）</td><td>なし</td></tr>
+    <tr><td><code>dynamic auto</code></td><td><b>待つだけ</b>。持ちかけられたら応じる。<b>Catalyst の初期値</b></td><td>送る（定期）</td><td>trunk・desirable</td></tr>
+    <tr><td><code>dynamic desirable</code></td><td><b>自分から持ちかける</b></td><td>送る（定期）</td><td>trunk・desirable・auto</td></tr>
+    <tr><td><code>switchport mode trunk</code></td><td>常にトランク。相手にも持ちかける</td><td>送る（定期）</td><td>（自分は常にトランク）</td></tr>
+    <tr><td><code>trunk</code>＋<code>nonegotiate</code></td><td>常にトランク。DTP を止める。相手も手で trunk にする</td><td><b>送らない</b></td><td>（相手も trunk が必要）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>DTP の条件：</b>Cisco 独自のポイントツーポイントのプロトコル。交渉には両方の<b>VTP ドメインが同じ</b>である必要がある。nonegotiate は access か trunk のときだけ使える（dynamic ではエラー）。</div>
+    <div class="point warn"><b>勧められる使い方：</b>DTP を話さない機器（他社のスイッチ・ルータなど）とは、トランクなら trunk＋nonegotiate、トランクにしないなら access に固定する。DTP を誤って転送する機器があり、設定の食い違いの原因になる。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>組み合わせ表：トランクにならないのは「auto どうし」と「access がいる」とき</h1>
+  <div class="cols" style="grid-template-columns:1.2fr 0.8fr">
+    <div>
+      <table class="mx">
+        <tr><th>自分＼相手</th><th>access</th><th>auto</th><th>desirable</th><th>trunk</th><th>trunk＋<br>nonegotiate</th></tr>
+        <tr><th class="rowh">access</th><td class="a">アクセス</td><td class="a">アクセス</td><td class="a">アクセス</td><td class="x">不一致</td><td class="x">不一致</td></tr>
+        <tr><th class="rowh">dynamic auto</th><td class="a">アクセス</td><td class="a">アクセス</td><td class="t">トランク</td><td class="t">トランク</td><td class="x">不一致</td></tr>
+        <tr><th class="rowh">dynamic desirable</th><td class="a">アクセス</td><td class="t">トランク</td><td class="t">トランク</td><td class="t">トランク</td><td class="x">不一致</td></tr>
+        <tr><th class="rowh">trunk</th><td class="x">不一致</td><td class="t">トランク</td><td class="t">トランク</td><td class="t">トランク</td><td class="t">トランク</td></tr>
+        <tr><th class="rowh">trunk＋nonegotiate</th><td class="x">不一致</td><td class="x">不一致</td><td class="x">不一致</td><td class="t">トランク</td><td class="t">トランク</td></tr>
+      </table>
+      <div style="font-size:11.5px;color:#6e6e73;margin-top:4px">不一致＝片方だけがトランクとして動く。通信できない VLAN が出る（「危険で一貫しない状態」）</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">考え方</span>DTP で「誰か 1 人でも持ちかける（desirable か trunk）」かつ「誰も拒否しない（access がいない）」ならトランク。DTP を送らない nonegotiate の相手は、<b>自分も trunk に固定</b>していないとトランクにならない。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>初期設定のスイッチどうし＝auto＋auto → <b>アクセス</b>（よく出る）</li>
+        <li>trunk＋auto → トランク（trunk は DTP で持ちかける）</li>
+        <li>nonegotiate＋auto／desirable → 相手は DTP を受け取れずアクセス → <b>不一致</b></li>
+        <li>DTP で交渉した結果は、両側で同じになる</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>しくみ：DTP のフレームは何を運び、いつ送られるか</h1>
+  <div class="cols wide-r">
+    <div>
+      <ol class="steps">
+        <li>ポートが上がると、auto・desirable・trunk のポートは DTP を送る。宛先は Cisco のマルチキャスト <b>01-00-0c-cc-cc-cc</b>、SNAP のタイプ <b>0x2004</b></li>
+        <li>DTP は <b>VTP ドメイン名</b>・トランクの設定・状態を運ぶ。ドメイン名が違うと交渉でトランクにならない</li>
+        <li>交渉中は <b>1 秒ごと</b>、交渉が終わると <b>30 秒ごと</b>に送る</li>
+        <li>auto・desirable のポートが <b>5 分</b> DTP を受けないと、非トランクにする</li>
+        <li>交渉している間は STP に参加しない。アクセスか 802.1Q（ISL）に決まってから STP に入る</li>
+        <li>802.1Q のトランクと非トランクのポートでは、DTP は<b>ネイティブ VLAN</b> で送る</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">DTP が交渉する値</th><th>中身</th></tr>
+        <tr><td>トランクにするか</td><td>モードの組み合わせで決まる</td></tr>
+        <tr><td>カプセル化</td><td>ISL か 802.1Q（両方使える古い機種）</td></tr>
+        <tr><td>ネイティブ VLAN</td><td>パラメータの 1 つとして伝える</td></tr>
+        <tr><td>ハードの能力</td><td>トランクにできるか</td></tr>
+      </table>
+      <div class="point"><b>DTP の生まれ：</b>DTP は Dynamic ISL（DISL）の第 2 世代。DISL は ISL だけ、DTP は ISL と 802.1Q の両方を扱う。</div>
+      <div class="point warn"><b>VTP ドメインが違う 2 台：</b>DTP ではトランクにならない。両側を trunk（on）か nonegotiate にする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：4 本のリンクが、トランクになるか読む</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mini">
+        <tr><th style="width:9%">#</th><th>SW-A 側</th><th>SW-B 側</th><th style="width:22%">結果</th></tr>
+        <tr><td>1</td><td>何も設定していない</td><td>何も設定していない</td><td><b>アクセス</b>（auto＋auto）</td></tr>
+        <tr><td>2</td><td><code>mode dynamic desirable</code></td><td>何も設定していない</td><td><b>トランク</b></td></tr>
+        <tr><td>3</td><td><code>mode trunk</code>＋<code>nonegotiate</code></td><td><code>mode dynamic desirable</code></td><td class="hl">不一致</td></tr>
+        <tr><td>4</td><td><code>mode trunk</code></td><td><code>mode access</code></td><td class="hl">不一致</td></tr>
+        <tr><td>5</td><td><code>mode dynamic desirable</code>（VTP ドメイン X）</td><td><code>mode dynamic auto</code>（VTP ドメイン Y）</td><td><b>アクセス</b>（ドメイン違い）</td></tr>
+      </table>
+      <div class="point"><b>答えの出し方：</b>① nonegotiate と access を先に見る → ② 残りは「desirable か trunk が 1 人でもいるか」→ ③ VTP ドメイン名を確かめる。</div>
+    </div>
+    <div>
+      <div class="cap">#3 の SW-B を show で見ると</div>
+<pre class="cli small">SW-B# show interfaces g1/0/1 switchport
+Name: Gi1/0/1
+Switchport: Enabled
+Administrative Mode: <b>dynamic desirable</b>
+Operational Mode: <span class="hl">static access</span>
+Negotiation of Trunking: On
+Access Mode VLAN: 1 (default)</pre>
+      <ul class="anno">
+        <li>SW-A は Operational が trunk、SW-B は access → 片方だけトランク</li>
+        <li>SW-A がタグを付けて送る VLAN 10 は、SW-B ではアクセス VLAN 1 のポートに来る → 届かない</li>
+        <li>直し方：SW-B も <code>switchport mode trunk</code> にする（できれば両方 nonegotiate）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ポートの役割ごとの、すすめられる設定</h1>
+  <table>
+    <tr><th style="width:20%">つなぐ相手</th><th style="width:38%">設定</th><th>理由</th></tr>
+    <tr><td>PC・プリンタ・IP 電話</td><td><code>switchport mode access</code>（または <code>switchport host</code>）</td><td>トランクを作らせない。交渉の時間をなくす。スイッチスプーフィングを防ぐ</td></tr>
+    <tr><td>Cisco のスイッチどうし</td><td><code>switchport mode trunk</code>＋<code>switchport nonegotiate</code><br>または両側 <code>dynamic desirable</code></td><td>固定は収束が速い（交渉の約 2 秒の損失をなくす）。desirable は「up でトランク」と show で確かめやすく、片側の故障に強い</td></tr>
+    <tr><td>Cisco のルータ（ルータオンアスティック）</td><td><code>switchport mode trunk</code>＋<code>switchport nonegotiate</code></td><td>ルータは DTP を話さない。戻ってきた DTP で再交渉してトランクが落ちるのを防ぐ（Cisco の推奨）</td></tr>
+    <tr><td>他社のスイッチ・サーバ</td><td><code>switchport mode trunk</code>＋<code>switchport nonegotiate</code></td><td>DTP を話さない。DTP を誤って転送する機器もある</td></tr>
+    <tr><td>使わないポート</td><td><code>shutdown</code>＋<code>switchport mode access</code>＋使わない VLAN</td><td>挿されても何もできないようにする</td></tr>
+  </table>
+  <div class="point warn"><b>固定するときの注意：</b>trunk＋nonegotiate は両側をそろえないと不一致になる。リモートから設定するときは、遠い側から順に変えないと自分の接続を切ってしまう。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>トラブルシューティング</h1>
+  <p>VLAN とトランクの故障は「リンクは up なのに一部の VLAN だけ届かない」形で出ることが多い。症状 → 見る show → 原因 → 直し方 の順に読む。</p>
+  <div class="foot"><span>CCNA #07 VLANとトランク</span><span>2.1・2.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>ネイティブ VLAN の不一致：タグなしのフレームが別の VLAN に入る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">不一致（SW1 native 10 ／ SW2 native 20）</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <rect x="10" y="40" width="90" height="60" rx="8" fill="#1f3a68"/><text x="55" y="67" font-size="13" fill="#fff" text-anchor="middle">SW1</text><text x="55" y="85" font-size="10" fill="#fff" text-anchor="middle">native 10</text>
+        <rect x="300" y="40" width="90" height="60" rx="8" fill="#1f3a68"/><text x="345" y="67" font-size="13" fill="#fff" text-anchor="middle">SW2</text><text x="345" y="85" font-size="10" fill="#fff" text-anchor="middle">native 20</text>
+        <line x1="100" y1="70" x2="300" y2="70" stroke="#1f3a68" stroke-width="6"/>
+        <rect x="150" y="44" width="100" height="18" rx="3" fill="#fff" stroke="#6e6e73" stroke-dasharray="3 2"/><text x="200" y="57" font-size="10" text-anchor="middle">VLAN 10・タグなし</text>
+        <text x="200" y="118" font-size="11.5" text-anchor="middle" fill="#b25000" font-weight="700">SW2はVLAN 20として受け取る</text>
+        <text x="200" y="138" font-size="11" text-anchor="middle" fill="#1d1d1f">→ VLAN 10と20がつながる。リンクは上がったまま</text>
+      </svg>
+      <ol class="steps">
+        <li>SW1 は VLAN 10 のフレームをネイティブなので<b>タグなし</b>で送る</li>
+        <li>SW2 はタグなしを自分のネイティブ VLAN <b>20</b> に入れる</li>
+        <li>VLAN 10 と 20 がルータなしでつながる。ループや、届かない通信が出る</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:26%">段階</th><th>中身</th></tr>
+        <tr><td>症状</td><td>トランクは up。ネイティブ VLAN の端末だけ届かない、または別の VLAN の通信が混ざる</td></tr>
+        <tr><td>見る show</td><td>両側で <code>show interfaces trunk</code> の <b>Native vlan</b>、<code>show interfaces … switchport</code> の Trunking Native Mode VLAN</td></tr>
+        <tr><td>STP の反応</td><td>PVST+ は BPDU に入れた VLAN を確かめ、合わないとポートを <b>BKN*</b>（*PVID_Inc＝PVID inconsistent）にして止める</td></tr>
+        <tr><td>直し方</td><td>両側の <code>switchport trunk native vlan</code> をそろえる。そろうと STP が自動で戻す</td></tr>
+      </table>
+      <div class="point warn"><b>気づきにくい理由：</b>リンクも DTP も上がり、ほかの VLAN はふつうに流れる。構成ガイドは「両端のネイティブ VLAN が違うとスパニングツリーのループになりうる」と書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「同じ VLAN なのに、別のスイッチの端末に届かない」を切り分ける</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="300" viewBox="0 0 400 300">
+        <g font-size="11" text-anchor="middle">
+          <rect x="110" y="6" width="180" height="34" rx="6" fill="#1f3a68"/><text x="200" y="28" fill="#fff">トランクは up している？</text>
+          <rect x="110" y="66" width="180" height="34" rx="6" fill="#2f5596"/><text x="200" y="88" fill="#fff">②許可リストに VLAN がある？</text>
+          <rect x="110" y="126" width="180" height="34" rx="6" fill="#2f5596"/><text x="200" y="148" fill="#fff">③両側に VLAN がある？</text>
+          <rect x="110" y="186" width="180" height="34" rx="6" fill="#2f5596"/><text x="200" y="208" fill="#fff">④STP で転送中？</text>
+          <rect x="110" y="246" width="180" height="34" rx="6" fill="#5b80bf"/><text x="200" y="268" fill="#fff">ネイティブ VLAN・アクセス側へ</text>
+          <line x1="200" y1="40" x2="200" y2="66" stroke="#1f3a68" stroke-width="2"/><line x1="200" y1="100" x2="200" y2="126" stroke="#1f3a68" stroke-width="2"/><line x1="200" y1="160" x2="200" y2="186" stroke="#1f3a68" stroke-width="2"/><line x1="200" y1="220" x2="200" y2="246" stroke="#1f3a68" stroke-width="2"/>
+          <text x="215" y="57" fill="#1f3a68" font-size="10">はい</text><text x="215" y="117" fill="#1f3a68" font-size="10">はい</text><text x="215" y="177" fill="#1f3a68" font-size="10">はい</text><text x="215" y="237" fill="#1f3a68" font-size="10">はい</text>
+          <line x1="290" y1="23" x2="310" y2="23" stroke="#b25000" stroke-width="2"/><rect x="310" y="8" width="88" height="30" rx="4" fill="#fdf3ea" stroke="#b25000"/><text x="354" y="27" fill="#b25000" font-size="10">DTP の組み合わせ</text>
+          <line x1="290" y1="83" x2="310" y2="83" stroke="#b25000" stroke-width="2"/><rect x="310" y="68" width="88" height="30" rx="4" fill="#fdf3ea" stroke="#b25000"/><text x="354" y="87" fill="#b25000" font-size="10">add で足す</text>
+          <line x1="290" y1="143" x2="310" y2="143" stroke="#b25000" stroke-width="2"/><rect x="310" y="128" width="88" height="30" rx="4" fill="#fdf3ea" stroke="#b25000"/><text x="354" y="147" fill="#b25000" font-size="10">vlan で作る</text>
+          <line x1="290" y1="203" x2="310" y2="203" stroke="#b25000" stroke-width="2"/><rect x="310" y="188" width="88" height="30" rx="4" fill="#fdf3ea" stroke="#b25000"/><text x="354" y="207" fill="#b25000" font-size="10">STP・プルーニング</text>
+          <text x="55" y="27" fill="#4a5a78" font-size="10">show interfaces trunk</text><text x="55" y="41" fill="#4a5a78" font-size="10">の 1 段目</text>
+          <text x="55" y="87" fill="#4a5a78" font-size="10">2 段目</text><text x="55" y="147" fill="#4a5a78" font-size="10">3 段目</text><text x="55" y="207" fill="#4a5a78" font-size="10">4 段目</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">見つけたこと</th><th>原因と直し方</th></tr>
+        <tr><td>トランクに出てこない</td><td>auto＋auto、access がいる、nonegotiate の片側だけ、VTP ドメイン違い → 両側のモードをそろえる</td></tr>
+        <tr><td>2 段目にない</td><td><code>allowed vlan</code> で置き換えた → <code>allowed vlan add</code></td></tr>
+        <tr><td>3 段目にない</td><td>そのスイッチに VLAN がない（または suspend）→ <code>vlan 30</code>。VTP クライアントならサーバ側で作る</td></tr>
+        <tr><td>4 段目にない</td><td>STP でブロック、または VTP プルーニング → <code>show spanning-tree vlan</code>、<code>show interfaces … pruning</code></td></tr>
+        <tr><td>全部ある</td><td>ネイティブ VLAN の不一致、アクセスポートの VLAN 違い、端末の IP を確かめる</td></tr>
+      </table>
+      <div class="point"><b>中継のスイッチも見る：</b>途中のスイッチに VLAN がないと、その先には届かない。経路の全部のスイッチで 3 段目を見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「トランクが上がらない」「ポートが止まった」ときに見るところ</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:34%">原因</th><th>見る show と、そこに出る印</th></tr>
+        <tr><td>auto＋auto</td><td><code>show interfaces … switchport</code>：両側 Administrative dynamic auto、Operational static access</td></tr>
+        <tr><td>片側が access／nonegotiate</td><td>片側だけ Operational trunk（不一致）</td></tr>
+        <tr><td>VTP ドメイン名が違う</td><td><code>show vtp status</code> の VTP Domain Name を両側で比べる</td></tr>
+        <tr><td>802.1X が有効</td><td>trunk・dynamic にできない（エラー）</td></tr>
+        <tr><td>DTP のフラップで err-disabled</td><td><code>show interfaces status err-disabled</code> の Reason が <b>dtp-flap</b></td></tr>
+        <tr><td>リンクそのもの</td><td>Operational Mode: down。ケーブル・速度・shutdown</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">Device# <b>show interfaces status err-disabled</b>
+Port     Name   Status        Reason
+Gi1/0/2         err-disabled  gbic-invalid
+Gi2/0/3         err-disabled  <span class="hl">dtp-flap</span></pre>
+      <ul class="anno">
+        <li><code>errdisable detect cause dtp-flap</code>：DTP のフラップ（くり返す変化）を検出する</li>
+        <li><code>errdisable recovery cause dtp-flap</code>：タイマーで自動復旧させる</li>
+        <li>手で戻すなら、原因を直してから <code>shutdown</code> → <code>no shutdown</code></li>
+      </ul>
+      <div class="point warn"><b>err-disabled はポートが止まる：</b>リンクのランプも消える。トランクの設定を直しただけでは戻らない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>アクセスポート側のトラブル：VLAN の消し忘れ・作り忘れ</h1>
+  <table>
+    <tr><th style="width:24%">症状</th><th style="width:24%">見る show</th><th style="width:26%">原因</th><th>直し方</th></tr>
+    <tr><td>ポートが show vlan brief のどの VLAN にも出ない</td><td><code>show interfaces … switchport</code></td><td>トランクになっている（トランクは Ports に出ない）／VLAN を消して inactive</td><td>mode access にする／VLAN を作り直すか別の VLAN に入れる</td></tr>
+    <tr><td>VLAN を消したら、そのポートの PC が通信できない</td><td><code>show vlan brief</code></td><td>消した VLAN のポートは<b>inactive</b> のまま残る</td><td><code>switchport access vlan</code> で入れ直す</td></tr>
+    <tr><td>IP 電話の音声だけつながらない</td><td><code>show vlan</code>、<code>show interfaces … switchport</code></td><td>音声 VLAN がスイッチにない／CDP が無効</td><td>音声 VLAN を作る。CDP を有効にする</td></tr>
+    <tr><td>同じスイッチの同じ VLAN なのに届かない</td><td><code>show vlan brief</code></td><td>片方のポートが別の VLAN</td><td>正しい VLAN に入れる</td></tr>
+    <tr><td>再起動したら拡張範囲の VLAN が消えた</td><td><code>show vlan</code></td><td>VTP v1・v2 で startup-config に保存していない</td><td>トランスペアレントにして copy run start</td></tr>
+  </table>
+  <div class="point"><b>本番のコツ：</b>show vlan brief に「ポートが見当たらない」ときは、<b>トランク</b>か<b>inactive</b> のどちらかを疑う。</div>
+</section>
+
+<section class="slide">
+  <h1>例題：2 台の出力から、VLAN 20 だけ届かない原因を探す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">SW1# show interfaces trunk
+Port      Mode   Encapsulation  Status    Native vlan
+Gi1/0/24  on     802.1q         trunking  99
+Port      Vlans allowed on trunk
+Gi1/0/24  10,20,99
+Port      Vlans allowed and active in management domain
+Gi1/0/24  10,20,99
+Port      Vlans in spanning tree forwarding state and not pruned
+Gi1/0/24  10,20,99
+
+SW2# show interfaces trunk
+Port      Mode   Encapsulation  Status    Native vlan
+Gi1/0/24  on     802.1q         trunking  99
+Port      Vlans allowed on trunk
+Gi1/0/24  10,20,99
+Port      Vlans allowed and active in management domain
+Gi1/0/24  10,<span class="hl">99</span>
+Port      Vlans in spanning tree forwarding state and not pruned
+Gi1/0/24  10,99</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>1 段目：両側 on・trunking・ネイティブ 99 → モードとネイティブは問題なし</li>
+        <li>2 段目：両側 10,20,99 → 許可リストも問題なし</li>
+        <li>3 段目：<b>SW2 に 20 がない</b> → SW2 に VLAN 20 が存在しない（作っていない、または suspend）</li>
+        <li>直し方：SW2 で <code>vlan 20</code>（VTP クライアントならサーバで作る）。作ると 3・4 段目に 20 が出る</li>
+      </ol>
+      <div class="ex"><span class="lbl">別の答えの選択肢</span>「許可リストに 20 を add する」は誤り（2 段目にはある）。「ネイティブ VLAN をそろえる」も誤り（両方 99）。</div>
+      <div class="point warn"><b>確かめ方：</b>SW2 で <code>show vlan brief</code> に VLAN 20 の行がないことを見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>VLAN とトランクのトラブル早見表</h1>
+  <table class="mini">
+    <tr><th style="width:24%">症状</th><th style="width:22%">まず見る show</th><th style="width:26%">よくある原因</th><th>直し方</th></tr>
+    <tr><td>同じ VLAN でも別のスイッチだと届かない</td><td>show interfaces trunk</td><td>トランクになっていない（auto＋auto）</td><td>片側を desirable か trunk に</td></tr>
+    <tr><td>設定を足したら他の VLAN が止まった</td><td>show interfaces trunk（2 段目）</td><td>allowed vlan に add を付け忘れ</td><td>allowed vlan add で戻す</td></tr>
+    <tr><td>1 つの VLAN だけ別スイッチに届かない</td><td>show interfaces trunk（3 段目）</td><td>途中のスイッチに VLAN がない</td><td>vlan で作る</td></tr>
+    <tr><td>ネイティブ VLAN の端末だけ届かない</td><td>両側の Native vlan</td><td>ネイティブ VLAN の不一致</td><td>native vlan をそろえる</td></tr>
+    <tr><td>片側だけトランク</td><td>show interfaces switchport</td><td>trunk＋nonegotiate と auto、trunk と access</td><td>両側のモードをそろえる</td></tr>
+    <tr><td>ポートが show vlan brief に出ない</td><td>show interfaces switchport</td><td>トランク／inactive</td><td>mode access／VLAN を入れ直す</td></tr>
+    <tr><td>トランクのポートが止まった</td><td>show interfaces status err-disabled</td><td>dtp-flap など</td><td>原因を直して shutdown → no shutdown</td></tr>
+    <tr><td>VTP で VLAN が全部消えた（発展）</td><td>show vtp status</td><td>リビジョンの大きいスイッチを足した</td><td>追加前にリビジョンを 0 に（第 7 章）</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>VLAN 間ルーティング</h1>
+  <p>VLAN が違えばサブネットも違う。間をつなぐのはルータのサブインタフェース（ルータオンアスティック）か、レイヤ 3 スイッチの SVI。</p>
   <div class="foot"><span>CCNA #07 VLANとトランク</span><span>2.1.c</span></div>
 </section>
 
 <section class="slide">
-  <h1>VLAN間ルーティングは3つの方法。いまの主流はSVI</h1>
+  <h1>VLAN 間ルーティングは 3 つの方法。いまの主流は SVI</h1>
   <div class="cols3">
     <div>
-      <div class="cap">① VLANごとに物理ポート</div>
+      <div class="cap">① VLAN ごとに物理ポート</div>
       <svg width="260" height="150" viewBox="0 0 260 150">
         <rect x="80" y="10" width="100" height="40" rx="8" fill="#1f3a68"/><text x="130" y="35" font-size="12" fill="#fff" text-anchor="middle">R1</text>
         <rect x="80" y="100" width="100" height="40" rx="8" fill="#2f5596"/><text x="130" y="125" font-size="12" fill="#fff" text-anchor="middle">SW1</text>
         <line x1="110" y1="50" x2="110" y2="100" stroke="#5b80bf" stroke-width="4"/><line x1="150" y1="50" x2="150" y2="100" stroke="#e08a2c" stroke-width="4"/>
         <text x="100" y="80" font-size="10" text-anchor="end" fill="#1f3a68">VLAN10</text><text x="160" y="80" font-size="10" fill="#b25000">VLAN20</text>
       </svg>
-      <div class="anno">ルータのポートとケーブルがVLANの数だけ要る。わかりやすいが広げられない</div>
+      <div class="anno">ルータのポートとケーブルが VLAN の数だけ要る。わかりやすいが広げられない</div>
     </div>
     <div>
       <div class="cap">② ルータオンアスティック</div>
@@ -671,58 +1495,127 @@ Gi1/0/24  10,20,99</pre>
         <line x1="130" y1="50" x2="130" y2="100" stroke="#1f3a68" stroke-width="6"/>
         <text x="140" y="80" font-size="10" fill="#1f3a68">トランク1本</text>
       </svg>
-      <div class="anno">サブインタフェース＋<code>encapsulation dot1Q</code>。ケーブル1本で済むが、VLAN間の通信が全部そのリンクを往復する</div>
+      <div class="anno">サブインタフェース＋<code>encapsulation dot1Q</code>。ケーブル 1 本で済むが、VLAN 間の通信が全部そのリンクを往復する</div>
     </div>
     <div>
-      <div class="cap">③ SVI（レイヤ3スイッチ）</div>
+      <div class="cap">③ SVI（レイヤ 3 スイッチ）</div>
       <svg width="260" height="150" viewBox="0 0 260 150">
         <rect x="40" y="40" width="180" height="80" rx="8" fill="#1f3a68"/><text x="130" y="62" font-size="12" fill="#fff" text-anchor="middle">L3SW（ip routing）</text>
         <rect x="55" y="75" width="70" height="30" rx="5" fill="#5b80bf"/><text x="90" y="95" font-size="10" fill="#fff" text-anchor="middle">Vlan10</text>
         <rect x="135" y="75" width="70" height="30" rx="5" fill="#e08a2c"/><text x="170" y="95" font-size="10" fill="#fff" text-anchor="middle">Vlan20</text>
         <line x1="125" y1="90" x2="135" y2="90" stroke="#fff" stroke-width="2"/>
       </svg>
-      <div class="anno"><code>interface vlan 10</code> にIPアドレス。スイッチの中でハードウェアで中継するので速い</div>
+      <div class="anno"><code>interface vlan 10</code> に IP アドレス。スイッチの中でハードウェアで中継するので速い</div>
     </div>
   </div>
-  <div class="point"><b>どの方法でも：</b>端末のデフォルトゲートウェイ＝<b>自分のVLANを受け持つ</b>サブインタフェースかSVIのアドレス。VLAN 10の端末に VLAN 20 側のアドレスを入れると、VLANの外へ出られない。</div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_layer_3_subinterfaces.html">Configuring Layer 3 Subinterfaces</a> ／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ip_unicast_routing.html">IP Routing Configuration Guide 17.9.x「Configuring IP Unicast Routing」</a>（SVI・routed port）</div>
+  <div class="point"><b>どの方法でも：</b>端末のデフォルトゲートウェイ＝<b>自分の VLAN を受け持つ</b>サブインタフェースか SVI のアドレス。VLAN 10 の端末に VLAN 20 側のアドレスを入れると、VLAN の外へ出られない。</div>
 </section>
 
 <section class="slide">
-  <h1>ルータオンアスティック：サブインタフェースにVLANを1つずつ受け持たせる</h1>
+  <h1>ルータオンアスティック：サブインタフェースに VLAN を 1 つずつ受け持たせる</h1>
   <div class="cols">
     <div>
-      <div class="cap">ルータ R1</div>
-<pre class="cli">R1(config)# interface g0/0
-R1(config-if)# <b>no shutdown</b>          <i>! 親の物理ポート</i>
-R1(config)# interface <b>g0/0.10</b>
-R1(config-subif)# <b>encapsulation dot1Q 10</b>
-R1(config-subif)# ip address 192.168.10.1 255.255.255.0
-R1(config)# interface <b>g0/0.20</b>
-R1(config-subif)# <b>encapsulation dot1Q 20</b>
-R1(config-subif)# ip address 192.168.20.1 255.255.255.0
-R1(config)# interface g0/0.99
-R1(config-subif)# <b>encapsulation dot1Q 99 native</b></pre>
-      <div class="cap" style="margin-top:8px">スイッチ SW1（R1につなぐポート）</div>
-<pre class="cli">SW1(config-if)# switchport mode trunk
-SW1(config-if)# switchport trunk native vlan 99</pre>
+      <div class="cap">ルータ</div>
+<pre class="cli">Router(config)# interface GigabitEthernet 1
+Router(config-if)# <b>no shut</b>          <i>! 親の物理ポート</i>
+Router(config)# interface <b>gigabitEthernet 1.10</b>
+Router(config-subif)# <b>encapsulation dot1Q 10</b>
+Router(config-subif)# ip address 10.10.10.1 255.255.255.0
+Router(config)# interface <b>gigabitEthernet 1.11</b>
+Router(config-subif)# <b>encapsulation dot1Q 11</b>
+Router(config-subif)# ip address 10.10.11.1 255.255.255.0
+Router(config)# interface gigabitEthernet 1.1
+Router(config-subif)# <b>encapsulation dot1Q 1 native</b>
+Router(config-subif)# ip address 10.10.0.1 255.255.255.0</pre>
+      <div class="cap" style="margin-top:8px">スイッチ（ルータにつなぐポート）</div>
+<pre class="cli">L2_Switch(config-if)# switchport trunk encapsulation dot1q
+L2_Switch(config-if)# switchport mode trunk</pre>
     </div>
     <div>
       <ul class="anno">
-        <li><b>.10 の番号は名前だけ</b>。どのVLANかを決めるのは <code>encapsulation dot1Q 10</code>（番号をそろえるのは読みやすさのため）</li>
-        <li>サブインタフェースどうしは<b>別のサブネット</b>にする（構成ガイド）</li>
-        <li>ネイティブVLANを受け持つときは <b><code>native</code> を必ず付ける</b>。付けないとタグなしのフレームを受け取れない</li>
-        <li>ルータのサブインタフェースに <code>switchport</code> 系のコマンドはない。switchport はスイッチ側</li>
-        <li>物理ポート（g0/0）を shutdown するとサブインタフェースも全部止まる。サブインタフェースだけを止めるなら、そのサブインタフェースで shutdown</li>
+        <li><b>.10 の番号は名前だけ</b>。どの VLAN かを決めるのは <code>encapsulation dot1Q 10</code>（番号をそろえるのは読みやすさのため）</li>
+        <li>サブインタフェースどうしは<b>別のサブネット</b>にする</li>
+        <li>ネイティブ VLAN を受け持つときは <b><code>native</code> を付ける</b>。スイッチのネイティブ VLAN（初期値 1）とそろえる。よくある間違いがこの不一致</li>
+        <li>親の物理ポートに IP は付けない（L3 の設定はサブインタフェースに）</li>
+        <li>物理ポートを shutdown するとサブインタフェースも全部止まる</li>
+        <li>ルータは DTP を話さないので、スイッチ側は trunk に固定（nonegotiate 推奨）</li>
       </ul>
-      <div class="ex"><span class="lbl">確認</span><code>show ip interface brief</code> でサブインタフェースが up/up か、<code>show interfaces trunk</code>（SW1側）で許可VLANに10・20があるかを見る。</div>
+      <div class="ex"><span class="lbl">端末</span>VLAN 10 の端末のゲートウェイは 10.10.10.1、VLAN 11 の端末は 10.10.11.1。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_layer_3_subinterfaces.html">Cisco VLAN Configuration Guide 17.9.x「Configuring Layer 3 Subinterfaces」</a>（Restrictions：native キーワード、Information About：別のサブネット、encapsulation dot1q vlan-id [native]）</div>
 </section>
 
 <section class="slide">
-  <h1>SVI と ip routing：レイヤ3スイッチの中でVLAN間を中継する</h1>
+  <h1>しくみ：VLAN 10 から VLAN 11 へ、トランクを往復するフレーム</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="300" viewBox="0 0 400 300">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="130" y="10" width="140" height="50" rx="8" fill="#1f3a68"/><text x="200" y="31" fill="#fff" font-weight="700">Router</text><text x="200" y="48" fill="#fff">Gi1.10 ／ Gi1.11</text>
+          <rect x="130" y="140" width="140" height="44" rx="8" fill="#2f5596"/><text x="200" y="167" fill="#fff" font-weight="700">L2_Switch</text>
+          <line x1="185" y1="60" x2="185" y2="140" stroke="#5b80bf" stroke-width="4"/><line x1="215" y1="60" x2="215" y2="140" stroke="#e08a2c" stroke-width="4"/>
+          <text x="160" y="100" fill="#1f3a68">tag 10 ↑</text><text x="245" y="100" fill="#b25000">↓ tag 11</text>
+          <rect x="40" y="240" width="110" height="40" rx="6" fill="#5b80bf"/><text x="95" y="258" fill="#fff">PC1 VLAN 10</text><text x="95" y="273" fill="#fff">10.10.10.5</text>
+          <rect x="250" y="240" width="110" height="40" rx="6" fill="#e08a2c"/><text x="305" y="258" fill="#fff">PC2 VLAN 11</text><text x="305" y="273" fill="#fff">10.10.11.5</text>
+          <line x1="95" y1="240" x2="165" y2="184" stroke="#5b80bf" stroke-width="3"/><line x1="305" y1="240" x2="235" y2="184" stroke="#e08a2c" stroke-width="3"/>
+          <circle cx="110" cy="215" r="10" fill="#b25000"/><text x="110" y="219" fill="#fff" font-weight="700">1</text>
+          <circle cx="160" cy="125" r="10" fill="#b25000"/><text x="160" y="129" fill="#fff" font-weight="700">2</text>
+          <circle cx="300" cy="35" r="10" fill="#b25000"/><text x="300" y="39" fill="#fff" font-weight="700">3</text>
+          <circle cx="240" cy="125" r="10" fill="#b25000"/><text x="240" y="129" fill="#fff" font-weight="700">4</text>
+          <circle cx="290" cy="215" r="10" fill="#b25000"/><text x="290" y="219" fill="#fff" font-weight="700">5</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>PC1 は宛先が別のサブネットなので、<b>ゲートウェイ 10.10.10.1 の MAC</b> あてに送る（タグなし）</li>
+        <li>スイッチは VLAN 10 のフレームとして、トランクに <b>tag 10</b> を付けて出す</li>
+        <li>ルータは tag 10 を Gi1.10 で受け、L2 ヘッダーを外して経路を引く。宛先 10.10.11.0/24 は Gi1.11 に直結</li>
+        <li>ルータは新しい L2 ヘッダー（送信元＝自分、宛先＝PC2）と <b>tag 11</b> を付けて同じリンクに戻す</li>
+        <li>スイッチはタグを外し、VLAN 11 の PC2 のポートへ出す</li>
+      </ol>
+      <div class="point warn"><b>ボトルネック：</b>VLAN 間の通信は同じ物理リンクを<b>行きと帰りで 2 回</b>通る。トラフィックが多いなら SVI のほうが向く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ルータ側の確認：show ip route と show interfaces のサブインタフェース</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Router# <b>show ip route</b>
+ ...
+      10.0.0.0/8 is variably subnetted, 6 subnets, 2 masks
+C        10.10.0.0/24 is directly connected, GigabitEthernet1.1
+L        10.10.0.1/32 is directly connected, GigabitEthernet1.1
+C        10.10.10.0/24 is directly connected, <b>GigabitEthernet1.10</b>
+L        10.10.10.1/32 is directly connected, GigabitEthernet1.10
+C        10.10.11.0/24 is directly connected, <b>GigabitEthernet1.11</b>
+L        10.10.11.1/32 is directly connected, GigabitEthernet1.11
+
+Router# <b>show interfaces</b>
+GigabitEthernet1.10 is up, line protocol is up
+  Hardware is CSR vNIC, address is 5254.0000.004d (bia ...)
+  Internet address is 10.10.10.1/24
+  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec,
+  <span class="hl">Encapsulation 802.1Q Virtual LAN, Vlan ID 10.</span></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:32%">見るところ</th><th>読み方</th></tr>
+        <tr><td>C の行</td><td>サブインタフェースのサブネットが<b>直結</b>で入っている。VLAN ごとに 1 行</td></tr>
+        <tr><td>L の行</td><td>そのサブインタフェース自身のアドレス（/32）</td></tr>
+        <tr><td>is up, line protocol is up</td><td>サブインタフェースが動いている</td></tr>
+        <tr><td>Encapsulation 802.1Q … Vlan ID</td><td>受け持つ VLAN。<b>名前の .10 ではなくここ</b>が本当の VLAN</td></tr>
+        <tr><td>address is …</td><td>サブインタフェースは親と<b>同じ MAC</b> を使う</td></tr>
+      </table>
+      <div class="point"><b>ルータで VLAN 単位に見る：</b><code>show vlans</code> は Virtual LAN ID ごとに、受け持つサブインタフェースとネイティブ VLAN を表示する。スイッチ側は <code>show interfaces trunk</code>、<code>show vlan brief</code>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SVI と ip routing：レイヤ 3 スイッチの中で VLAN 間を中継する</h1>
   <div class="cols">
     <div>
 <pre class="cli">L3SW(config)# <b>ip routing</b>                 <i>! 初期値は無効</i>
@@ -736,82 +1629,589 @@ L3SW(config-if)# ip address 192.168.20.1 255.255.255.0
 L3SW(config-if)# no shutdown
 L3SW(config)# interface g1/0/24          <i>! 上位ルータ向け</i>
 L3SW(config-if)# <b>no switchport</b>
-L3SW(config-if)# ip address 10.0.0.1 255.255.255.252</pre>
+L3SW(config-if)# ip address 10.0.0.1 255.255.255.252
+L3SW(config)# ip route 0.0.0.0 0.0.0.0 10.0.0.2</pre>
     </div>
     <div>
       <table class="mini">
         <tr><th>つまずきどころ</th><th>理由</th></tr>
-        <tr><td>SVIにIPを付けたのにVLAN間で届かない</td><td><b>ip routing がない</b>。Catalystのレイヤ3スイッチでは IP routing の初期値は Disabled</td></tr>
-        <tr><td>SVIが up にならない</td><td>そのVLANに<b>upしているポートがない</b>（「物理ポートと結び付くまで active にならない」）。VLAN自体がない場合も</td></tr>
-        <tr><td>1つのVLANにSVIを2つ</td><td>できない。SVIはVLANに1つ</td></tr>
-        <tr><td>interface vlan 1 を消したい</td><td>VLAN 1のSVIは最初からあり、削除できない</td></tr>
-        <tr><td>ルーテッドポート</td><td><code>no switchport</code> でL3にした物理ポート。VLANに属さない</td></tr>
+        <tr><td>SVI に IP を付けたのに VLAN 間で届かない</td><td><b>ip routing がない</b>。Catalyst では IP routing の初期値は無効（L2 スイッチとして動く）</td></tr>
+        <tr><td>SVI が up にならない</td><td>そのVLANに<b>up しているポートがない</b>（SVI は物理ポートと結び付くまで active にならない）。VLAN 自体がない場合も</td></tr>
+        <tr><td>1 つの VLAN に SVI を 2 つ</td><td>できない。SVI は VLAN に 1 つ</td></tr>
+        <tr><td>interface vlan 1 を消したい</td><td>VLAN 1 の SVI は最初からあり、削除できない</td></tr>
+        <tr><td>ルーテッドポート</td><td><code>no switchport</code> で L3 にした物理ポート。VLAN に属さない。L2 の設定は消える</td></tr>
       </table>
-      <div class="point"><b>SVIとルーテッドポート：</b>SVI＝「VLANの代表のL3インタフェース」、ルーテッドポート＝「そのポートだけのL3インタフェース」。</div>
+      <div class="point"><b>SVI とルーテッドポート：</b>SVI＝「VLAN の代表の L3 インタフェース」、ルーテッドポート＝「そのポートだけの L3 インタフェース」。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ip_unicast_routing.html">IP Routing Configuration Guide 17.9.x「Configuring IP Unicast Routing」</a>（By default, IP routing is disabled）／ <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">Interface and Hardware Components Configuration Guide「Configuring Interface Characteristics」</a>（Switch Virtual Interfaces）</div>
 </section>
 
 <section class="slide">
-  <h1>「VLAN間で通信できない」ときに確かめる順番</h1>
+  <h1>SVI の line protocol が up になる条件（autostate）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">SVI が up/up になるまで</div>
+      <ol class="steps">
+        <li>VLAN がスイッチに<b>存在して active</b></li>
+        <li><code>interface vlan 10</code> が <b>no shutdown</b></li>
+        <li>その VLAN の L2 ポート（アクセスか、その VLAN を通すトランク）が 1 つ以上 <b>up</b></li>
+      </ol>
+      <div class="point"><b>autostate：</b>VLAN のポートの状態から SVI の line state（up／down）を決めるしくみ。<code>switchport autostate exclude</code> を付けたポートは、その判断から外れる（例：監視用のポートだけが up でも SVI を up にしない）。</div>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:42%">show ip interface brief の表示</th><th>考えられる原因</th></tr>
+        <tr><td>Vlan10 administratively down / down</td><td>SVI が shutdown のまま</td></tr>
+        <tr><td>Vlan10 up / down</td><td>VLAN 10 に up のポートがない／VLAN 10 がない</td></tr>
+        <tr><td>Vlan10 up / up</td><td>使える。ほかは ip routing・ゲートウェイを確かめる</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「SVI を作れば VLAN も作られる」は誤り。SVI は <code>interface vlan</code> で作られるが、VLAN は別に <code>vlan</code> で作る（アクセスポートに指定したときは自動で作られる）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>3 つの L3 インタフェースを比べる</h1>
+  <table class="vs">
+    <tr><th style="width:18%">比べる点</th><th>SVI（interface vlan）</th><th>ルーテッドポート</th><th>サブインタフェース</th></tr>
+    <tr><td>作り方</td><td><code>interface vlan 10</code></td><td>物理ポートで <code>no switchport</code></td><td><code>interface g1.10</code>＋<code>encapsulation dot1Q 10</code></td></tr>
+    <tr><td>受け持つもの</td><td>1 つの VLAN 全体（多数のポート）</td><td>そのポート 1 つ</td><td>親ポートの上の 1 つの VLAN</td></tr>
+    <tr><td>どこで使う</td><td>L3 スイッチの VLAN 間ルーティング</td><td>上位ルータ・ほかの L3 スイッチとの間</td><td>ルータオンアスティック。L3 スイッチでも可</td></tr>
+    <tr><td>up の条件</td><td>VLAN に up のポートがある</td><td>そのポートの物理リンク</td><td>親のポートが up</td></tr>
+    <tr><td>STP</td><td>VLAN の STP に従う</td><td>参加しない（L2 ではない）</td><td>参加しない</td></tr>
+  </table>
+  <div class="point"><b>まとめ方：</b>「VLAN の代表」＝SVI、「1 ポート専用の L3」＝ルーテッドポート、「1 本の線を VLAN ごとに分けた L3」＝サブインタフェース。Catalyst 9300 は SVI を最大 1000、L3 インタフェース全体で 4,000 まで。</div>
+</section>
+
+<section class="slide">
+  <h1>Catalyst 9300 でもサブインタフェースが使える：設定と制限</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">Device(config)# interface HundredGigabitEthernet 1/0/33
+Device(config-if)# <b>no switchport</b>
+Device(config-if)# no ip address
+Device(config)# interface HundredGigabitEthernet 1/0/33.201
+Device(config-subif)# <b>encapsulation dot1q 201 native</b>
+Device(config)# interface port-channel 2.10
+Device(config-subif)# encapsulation dot1q 10
+Device(config-subif)# ip address 10.10.10.11 255.255.255.0</pre>
+      <ul class="anno">
+        <li>親は <code>no switchport</code> の L3 の物理ポートか L3 のポートチャネル</li>
+        <li>dot1q の VLAN の範囲は 1〜4000</li>
+        <li>サブインタフェースだけを shutdown／no shutdown でき、親やほかのサブインタフェースには影響しない</li>
+      </ul>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:36%">制限</th><th>中身</th></tr>
+        <tr><td>native を付ける</td><td>ネイティブ VLAN を受けるサブインタフェースには必ず native を付ける</td></tr>
+        <tr><td>親の扱い</td><td>タグなしや、どのサブインタフェースも受け持たない VLAN は親が受ける。native のサブインタフェースがあるなら、親にルーティングの設定をしない</td></tr>
+        <tr><td>VTP</td><td>標準範囲の VLAN をサブインタフェースに使うと、VTP をトランスペアレントから変えられない（クライアント・サーバでは拡張範囲だけ）</td></tr>
+        <tr><td>使える機能</td><td>IPv4／IPv6、OSPF・EIGRP・BGP・静的ルート、HSRP・VRRP、ACL、VRF-lite など</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ルータオンアスティックの設定の誤りを探す</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">状況</span>VLAN 10（192.168.10.0/24）と VLAN 20（192.168.20.0/24）の端末が通信できない。スイッチのネイティブ VLAN は 99。</div>
+<pre class="cli small" style="margin-top:6px">interface GigabitEthernet0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface GigabitEthernet0/0.10
+ encapsulation dot1Q <span class="hl">20</span>
+ ip address 192.168.10.1 255.255.255.0
+interface GigabitEthernet0/0.20
+ encapsulation dot1Q <span class="hl">10</span>
+ ip address 192.168.20.1 255.255.255.0
+interface GigabitEthernet0/0.99
+ encapsulation dot1Q 99
+!
+SW1: interface g1/0/24 → switchport mode <span class="hl">dynamic auto</span></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:8%">#</th><th>誤り</th><th>直し方</th></tr>
+        <tr><td>1</td><td>.10 に dot1Q 20、.20 に dot1Q 10。VLAN 10 のフレームが 192.168.20.1 側に入り、サブネットが合わない</td><td>.10 は <code>encapsulation dot1Q 10</code>、.20 は 20</td></tr>
+        <tr><td>2</td><td>VLAN 99 のサブインタフェースに <b>native</b> がない → タグなしのフレームを受けられない</td><td><code>encapsulation dot1Q 99 native</code></td></tr>
+        <tr><td>3</td><td>スイッチ側が dynamic auto。ルータは DTP を話さないので<b>トランクにならない</b></td><td><code>switchport mode trunk</code>（＋nonegotiate）</td></tr>
+        <tr><td>4</td><td>親に IP アドレス（必須ではない）。タグなしを親が受けるので、native のサブインタフェースとぶつかる</td><td>親の IP を外す</td></tr>
+      </table>
+      <div class="point"><b>見るコマンド：</b>ルータ <code>show interfaces</code>（Vlan ID）、<code>show ip interface brief</code>、スイッチ <code>show interfaces trunk</code>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「VLAN 間で通信できない」ときに確かめる順番</h1>
   <div class="cols">
     <div>
       <ol class="steps">
-        <li><b>端末</b>：IPアドレス・マスク・デフォルトゲートウェイが自分のVLANのサブネットか（<code>ipconfig</code>）</li>
-        <li><b>アクセスポート</b>：正しいVLANに入っているか（<code>show vlan brief</code>）。VLANを消していないか</li>
-        <li><b>トランク</b>：トランクになっているか、許可リストとネイティブVLANは正しいか（<code>show interfaces trunk</code>）</li>
-        <li><b>VLANの存在</b>：途中のスイッチ全部にVLANがあるか（③のかたまり）</li>
-        <li><b>ルーティング</b>：サブインタフェースの encapsulation の番号、SVIの up/up、<code>ip routing</code></li>
+        <li><b>端末</b>：IP アドレス・マスク・デフォルトゲートウェイが自分の VLAN のサブネットか（<code>ipconfig</code>）</li>
+        <li><b>アクセスポート</b>：正しい VLAN に入っているか（<code>show vlan brief</code>）。VLAN を消していないか</li>
+        <li><b>トランク</b>：トランクになっているか、許可リストとネイティブ VLAN は正しいか（<code>show interfaces trunk</code>）</li>
+        <li><b>VLAN の存在</b>：途中のスイッチ全部に VLAN があるか（3 段目）</li>
+        <li><b>ルーティング</b>：サブインタフェースの encapsulation の番号、SVI の up/up、<code>ip routing</code>、<code>show ip route</code> に C の行</li>
       </ol>
     </div>
     <div>
       <div class="cap">症状から逆引き</div>
       <table class="mini">
         <tr><th>症状</th><th>まず疑うところ</th></tr>
-        <tr><td>同じVLAN内も、別のスイッチだと届かない</td><td>トランク（auto＋auto、許可リスト、VLANがない）</td></tr>
-        <tr><td>同じVLAN内は届く。別のVLANだけ届かない</td><td>デフォルトゲートウェイ、ip routing、encapsulation の番号</td></tr>
-        <tr><td>1台だけ別のVLANの通信が混ざる</td><td>ネイティブVLANの不一致</td></tr>
-        <tr><td>設定を足したら他のVLANが止まった</td><td>allowed vlan の add の付け忘れ</td></tr>
-        <tr><td>ポートがどのVLANにも出てこない</td><td>トランクになっている（show vlan brief に出ない）、または削除したVLANのまま inactive</td></tr>
+        <tr><td>同じ VLAN 内も、別のスイッチだと届かない</td><td>トランク（auto＋auto、許可リスト、VLAN がない）</td></tr>
+        <tr><td>同じ VLAN 内は届く。別の VLAN だけ届かない</td><td>デフォルトゲートウェイ、ip routing、encapsulation の番号</td></tr>
+        <tr><td>ゲートウェイに ping が届かない</td><td>SVI が up/down、サブインタフェースの VLAN 番号違い、ネイティブの native 抜け</td></tr>
+        <tr><td>1 台だけ別の VLAN の通信が混ざる</td><td>ネイティブ VLAN の不一致</td></tr>
+        <tr><td>設定を足したら他の VLAN が止まった</td><td>allowed vlan の add の付け忘れ</td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：このページはここまでの各ページの根拠（Cisco VLAN／IP Routing Configuration Guide 17.9.x、Command Reference）をClaudeが手順にまとめたもの</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>発展：VTP</h1>
+  <p>VLAN の追加・削除・名前の変更を、トランクを通してドメイン全体に配る Cisco 独自のプロトコル。CCNA v1.1 の出題範囲の項目にはないが、show の出力や VLAN の範囲の説明に顔を出す。</p>
+  <div class="foot"><span>CCNA #07 VLANとトランク</span><span>範囲外</span></div>
 </section>
 
 <section class="slide">
-  <h1>本番で迷いやすい比較10選</h1>
+  <h1>発展：VTP のモードは 4 つ。初期値はサーバ</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th>モード</th><th>VLAN を作る</th><th>受けて反映</th><th>広告を中継</th><th>VLAN の保存</th></tr>
+        <tr><td><b>サーバ</b>（初期値）</td><td>○</td><td>○</td><td>○</td><td>NVRAM（v3 は vlan.dat）</td></tr>
+        <tr><td><b>クライアント</b></td><td>×</td><td>○</td><td>○</td><td>v1・v2 はしない、v3 はする</td></tr>
+        <tr><td><b>トランスペアレント</b></td><td>○（自分だけ）</td><td>×</td><td>○（v2・v3）</td><td>NVRAM と running-config</td></tr>
+        <tr><td><b>オフ</b></td><td>○（自分だけ）</td><td>×</td><td><b>×</b></td><td>トランスペアレントと同じ</td></tr>
+      </table>
+      <ul class="anno">
+        <li>VTP は<b>Cisco 独自</b>の L2 のメッセージのプロトコル。メッセージはトランクでだけ流れる</li>
+        <li>トランスペアレントのリビジョン番号はいつも 0</li>
+        <li>サーバが NVRAM への書き込みに失敗すると、自動でクライアントになる</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">VTP ドメイン</div>
+      <ol class="steps">
+        <li>同じドメイン名を持つスイッチの集まり。スイッチは 1 つのドメインにしか入れない</li>
+        <li>初期状態は「ドメインなし」。トランクで広告を受けるか、名前を設定するとドメインに入る</li>
+        <li>受けた広告と違うドメイン名、古いリビジョンの広告は無視する</li>
+        <li>パスワードを付けたら、ドメインの全部のスイッチに同じものを設定する</li>
+      </ol>
+      <div class="point warn"><b>全部をクライアントにしない：</b>ドメインを設定して全部がクライアントだと、VLAN を変えられなくなる。少なくとも 1 台はサーバにする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：VTP の広告とリビジョン番号、show vtp status の読み方</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">Device> <b>show vtp status</b>
+VTP Version capable             : 1 to 3
+VTP version running             : <span class="hl">1</span>
+VTP Domain Name                 :
+VTP Pruning Mode                : Disabled
+VTP Traps Generation            : Disabled
+Device ID                       : 2037.06ce.3580
+Configuration last modified by 192.168.1.1 at 10-10-12 04:34:02
+Feature VLAN:
+--------------
+VTP Operating Mode                : <span class="hl">Server</span>
+Maximum VLANs supported locally   : 1005
+Number of existing VLANs          : 7
+Configuration Revision            : <span class="hl">2</span>
+MD5 digest                        : 0xA0 0xA1 0xFE 0x4E ...</pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:34%">広告</th><th>中身</th></tr>
+        <tr><td>サマリー広告</td><td>初期値で <b>5 分ごと</b>。ドメイン名とリビジョン番号</td></tr>
+        <tr><td>サブセット広告</td><td>VLAN を変えたとき。VLAN の一覧（ID・名前・種類・状態）</td></tr>
+        <tr><td>広告の要求</td><td>リセット後、ドメイン名を変えたとき、大きいリビジョンを見たとき</td></tr>
+      </table>
+      <ul class="anno">
+        <li>宛先は 01-00-0C-CC-CC-CC、SNAP のタイプ 0x2003</li>
+        <li><b>リビジョン番号</b>は 32 ビット。VLAN を変えるたびに 1 増える。大きいほうが新しい</li>
+        <li>VTP Version running の初期値は 1。Maximum VLANs supported locally は 1005</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：リビジョン番号の大きいスイッチを足すと、VLAN が消えることがある</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">何が起こるか（VTP v1・v2）</div>
+      <ol class="steps">
+        <li>実験に使ったスイッチ（ドメイン名は同じ、リビジョン 50、VLAN は 1 だけ）をトランクでつなぐ</li>
+        <li>本番のドメインのリビジョンは 20。ほかのスイッチは「50 のほうが新しい」と判断する</li>
+        <li>全部のスイッチが、VLAN 1 だけの一覧で上書きされる → <b>VLAN が消え、そのポートは inactive</b></li>
+      </ol>
+      <div class="point warn"><b>構成ガイドの注意：</b>v1・v2 ではドメインの VLAN 情報が全部消えることがある。v3 では消えない（プライマリサーバだけが更新できる）。</div>
+    </div>
+    <div>
+      <div class="cap">足す前の手順（リビジョンを 0 にする）</div>
+<pre class="cli small">NewSW# <b>show vtp status</b>          <i>! Revision と Domain を控える</i>
+NewSW(config)# <b>vtp domain domain123</b>  <i>! 別の名前 → Revision 0</i>
+NewSW(config)# <b>vtp domain domain012</b>  <i>! 元の名前に戻す</i>
+NewSW# show vtp status          <i>! 名前が同じで 0 か</i></pre>
+      <ul class="anno">
+        <li>トランスペアレントにしても 0 になる（トランスペアレントのリビジョンはいつも 0）</li>
+        <li>クライアントでも広告を出すので、クライアントだから安全とは限らない</li>
+        <li>多くの現場は VTP を<b>トランスペアレント</b>（または off）にして、VLAN を各スイッチで手で作る</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：VTP v1・v2・v3 の違いと、VTP プルーニング</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:30%">比べる点</th><th>v1・v2</th><th>v3</th></tr>
+        <tr><td>拡張範囲（1006〜）</td><td>伝えない（作るにはトランスペアレント）</td><td><b>伝える</b></td></tr>
+        <tr><td>VLAN 名</td><td>20 文字</td><td>128 文字</td></tr>
+        <tr><td>プライベート VLAN</td><td>伝えない</td><td>伝える</td></tr>
+        <tr><td>更新できるサーバ</td><td>どのサーバでも</td><td><b>プライマリサーバ</b>だけ（<code>vtp primary</code>）。ほかはセカンダリ</td></tr>
+        <tr><td>パスワード</td><td>MD5 の値で運ぶ</td><td>hidden・secret が使える</td></tr>
+        <tr><td>運べるデータ</td><td>VLAN だけ</td><td>VLAN と MST の設定</td></tr>
+        <tr><td>プルーニング</td><td>サーバで有効にするとドメイン全体</td><td>各スイッチで有効にする</td></tr>
+      </table>
+      <div class="mini">v2 は v1 にトークンリングの対応などを足したもの。初期値は v1。v3 は v1・v2 の機器とも、縮めた形で話せる。</div>
+    </div>
+    <div>
+      <div class="cap">VTP プルーニングと許可リストの違い</div>
+      <table class="mini">
+        <tr><th></th><th>許可 VLAN リスト</th><th>VTP プルーニング</th></tr>
+        <tr><td>誰が絞る</td><td>管理者が手で</td><td>VTP が自動で</td></tr>
+        <tr><td>何を止める</td><td>その VLAN の全部の通信</td><td>先にポートがない VLAN のフラッディング（ブロードキャスト・未知のユニキャスト）</td></tr>
+        <tr><td>対象</td><td>1〜4094</td><td>2〜1001 だけ（VLAN 1・1002〜1005・拡張範囲は不可）</td></tr>
+        <tr><td>初期値</td><td>全部許可</td><td>無効</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px">Device# show interfaces gigabitethernet1/0/2 pruning
+Port     Vlans pruned for lack of request by neighbor
+Gi1/0/2  3,4</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>発展：VLAN を広げる技術と守る技術</h1>
+  <p>1 つの VLAN の中をさらに分けるプライベート VLAN、タグを重ねる Q-in-Q、ネイティブ VLAN を突く VLAN ホッピング、そして 4094 の壁を越える VXLAN。</p>
+  <div class="foot"><span>CCNA #07 VLANとトランク</span><span>範囲外</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：プライベート VLAN ― 同じサブネットのまま、端末どうしを分ける</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="250" viewBox="0 0 400 250">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="140" y="8" width="120" height="40" rx="8" fill="#1f3a68"/><text x="200" y="26" fill="#fff" font-weight="700">ルータ（GW）</text><text x="200" y="41" fill="#fff">promiscuous ポート</text>
+          <rect x="20" y="80" width="360" height="40" rx="8" fill="#2f5596"/><text x="200" y="105" fill="#fff">primary VLAN 20（サブネットは 1 つ）</text>
+          <line x1="200" y1="48" x2="200" y2="80" stroke="#1f3a68" stroke-width="4"/>
+          <rect x="20" y="150" width="110" height="30" rx="6" fill="#e08a2c"/><text x="75" y="169" fill="#fff">isolated 501</text>
+          <rect x="145" y="150" width="110" height="30" rx="6" fill="#5b80bf"/><text x="200" y="169" fill="#fff">community 502</text>
+          <rect x="270" y="150" width="110" height="30" rx="6" fill="#5b80bf"/><text x="325" y="169" fill="#fff">community 503</text>
+          <line x1="75" y1="120" x2="75" y2="150" stroke="#e08a2c" stroke-width="2"/><line x1="200" y1="120" x2="200" y2="150" stroke="#5b80bf" stroke-width="2"/><line x1="325" y1="120" x2="325" y2="150" stroke="#5b80bf" stroke-width="2"/>
+          <rect x="20" y="205" width="50" height="26" rx="4" fill="#fdf3ea" stroke="#e08a2c"/><text x="45" y="222" fill="#b25000">A</text>
+          <rect x="80" y="205" width="50" height="26" rx="4" fill="#fdf3ea" stroke="#e08a2c"/><text x="105" y="222" fill="#b25000">B</text>
+          <rect x="145" y="205" width="50" height="26" rx="4" fill="#e8eef8" stroke="#5b80bf"/><text x="170" y="222" fill="#1f3a68">C</text>
+          <rect x="205" y="205" width="50" height="26" rx="4" fill="#e8eef8" stroke="#5b80bf"/><text x="230" y="222" fill="#1f3a68">D</text>
+          <line x1="45" y1="180" x2="45" y2="205" stroke="#e08a2c"/><line x1="105" y1="180" x2="105" y2="205" stroke="#e08a2c"/><line x1="170" y1="180" x2="170" y2="205" stroke="#5b80bf"/><line x1="230" y1="180" x2="230" y2="205" stroke="#5b80bf"/>
+          <text x="75" y="246" fill="#b25000">A⇔B は×</text><text x="200" y="246" fill="#1f3a68">C⇔D は○</text><text x="325" y="246" fill="#4a5a78">502⇔503 は×</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:28%">ポート</th><th>話せる相手</th></tr>
+        <tr><td>promiscuous</td><td>全部（isolated・community・ほかの promiscuous）。ゲートウェイをつなぐ</td></tr>
+        <tr><td>isolated</td><td><b>promiscuous だけ</b>。同じ isolated VLAN の端末どうしも ×</td></tr>
+        <tr><td>community</td><td>同じ community と promiscuous</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px">Device(config)# vlan 501
+Device(config-vlan)# private-vlan isolated
+Device(config)# vlan 20
+Device(config-vlan)# private-vlan primary
+Device(config-vlan)# private-vlan association 501-503
+Device(config-if)# switchport mode private-vlan host
+Device(config-if)# switchport private-vlan host-association 20 501</pre>
+      <div class="point"><b>使い道：</b>データセンターやホテルなど、同じサブネットにいる客どうしを L2 で分けたいとき。VLAN を客の数だけ使わずに済み、IP アドレスも無駄にしない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：Q-in-Q（802.1Q トンネリング）― タグの外にもう 1 枚タグを重ねる</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="10.5" text-anchor="middle">
+          <text x="200" y="14" fill="#1f3a68">元のフレーム（客の VLAN 100）</text>
+          <rect x="10" y="20" width="70" height="28" fill="#c9daf2"/><text x="45" y="38" fill="#1f3a68">DA・SA</text>
+          <rect x="80" y="20" width="90" height="28" fill="#5b80bf"/><text x="125" y="38" fill="#fff">8100 / 100</text>
+          <rect x="170" y="20" width="220" height="28" fill="#e8eef8"/><text x="280" y="38" fill="#1f3a68">タイプ・データ・FCS</text>
+          <text x="200" y="76" fill="#b25000">プロバイダのエッジで外側のタグ（metro タグ）を足す</text>
+          <rect x="10" y="84" width="70" height="28" fill="#c9daf2"/><text x="45" y="102" fill="#1f3a68">DA・SA</text>
+          <rect x="80" y="84" width="90" height="28" fill="#b25000"/><text x="125" y="102" fill="#fff">外 / 30</text>
+          <rect x="170" y="84" width="90" height="28" fill="#5b80bf"/><text x="215" y="102" fill="#fff">8100 / 100</text>
+          <rect x="260" y="84" width="130" height="28" fill="#e8eef8"/><text x="325" y="102" fill="#1f3a68">タイプ・データ・FCS</text>
+          <text x="200" y="134" fill="#4a5a78">外側＝客ごとの VLAN（客 A は 30、客 B は 40）</text>
+          <text x="200" y="152" fill="#4a5a78">内側＝客の VLAN はそのまま。客どうしで 100 が重なってもよい</text>
+        </g>
+      </svg>
+<pre class="cli small">Device(config-if)# <b>switchport access vlan 30</b>
+Device(config-if)# <b>switchport mode dot1q-tunnel</b></pre>
+    </div>
+    <div>
+      <table class="mini">
+        <tr><th style="width:28%">点</th><th>中身</th></tr>
+        <tr><td>目的</td><td>客ごとに VLAN 番号を配ると 4096 の上限にすぐ届く。客 1 社に 1 つの外側 VLAN を渡し、客の VLAN は中にそのまま運ぶ</td></tr>
+        <tr><td>トンネルポート</td><td>客側のトランクを受けるポート。<b>アクセス VLAN が外側のタグ</b>になる</td></tr>
+        <tr><td>外側の TPID</td><td>IEEE の一覧では <b>0x88A8</b>＝S-TAG（Service VLAN Tag）。機器によっては 0x8100 や他の値を設定できる</td></tr>
+        <tr><td>MTU</td><td>4 バイト増えるので、プロバイダ網の全機器の MTU を足す</td></tr>
+        <tr><td>規格</td><td>IEEE 802.1ad（Provider Bridges、2005 年承認）。いまは 802.1Q に統合</td></tr>
+      </table>
+      <div class="point warn"><b>ネイティブ VLAN の罠：</b>エッジのトランクのネイティブ VLAN がトンネルポートのアクセス VLAN と同じだと外側のタグが付かず、別の客に届く。<code>vlan dot1q tag native</code> か、ネイティブを客の範囲外にする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：VLAN ホッピング攻撃は 2 種類</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">① スイッチスプーフィング（DTP を悪用）</div>
+      <ol class="steps">
+        <li>攻撃者の PC が DTP を話し、スイッチのふりをする</li>
+        <li>ポートが初期値の dynamic auto／desirable なら、<b>トランクが結ばれる</b></li>
+        <li>攻撃者は全部の VLAN のタグ付きフレームを送受信できる</li>
+      </ol>
+      <div class="point"><b>対策：</b>端末用ポートは <code>switchport mode access</code>（DTP でトランクにならない）。使わないポートは shutdown。</div>
+    </div>
+    <div>
+      <div class="cap">② ダブルタギング（ネイティブ VLAN を悪用）</div>
+      <ol class="steps">
+        <li>攻撃者のアクセス VLAN＝<b>トランクのネイティブ VLAN</b>（例：VLAN 1）</li>
+        <li>外側にネイティブ VLAN、内側に目標の VLAN 20 の<b>2 つのタグ</b>を付けて送る</li>
+        <li>SW1 は外側のタグを外し、ネイティブなので<b>タグなし</b>でトランクへ出す（内側のタグが残る）</li>
+        <li>SW2 は残ったタグを見て、VLAN 20 に届けてしまう</li>
+      </ol>
+      <div class="point warn"><b>性質：</b>片道だけ（返事は戻らない）。攻撃者がネイティブ VLAN の番号を知らないと成り立たない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：VLAN ホッピングの対策を組み合わせる</h1>
+  <table>
+    <tr><th style="width:30%">対策</th><th style="width:36%">設定</th><th>何を防ぐ</th></tr>
+    <tr><td>端末用ポートのトランクを止める</td><td><code>switchport mode access</code> ／ <code>switchport host</code></td><td>スイッチスプーフィング。タグ付きフレームを受けるトランクを作らせない</td></tr>
+    <tr><td>ネイティブ VLAN を使わない番号に</td><td><code>switchport trunk native vlan 999</code>（ユーザーの VLAN に使わない）</td><td>ダブルタギング（攻撃者がネイティブ VLAN にいられない）</td></tr>
+    <tr><td>ネイティブ VLAN にもタグを付ける</td><td><code>vlan dot1q tag native</code></td><td>ダブルタギング（外側のタグが外れても内側だけにならない）</td></tr>
+    <tr><td>トランクの交渉を止める</td><td><code>switchport mode trunk</code>＋<code>switchport nonegotiate</code></td><td>DTP による予期しないトランク</td></tr>
+    <tr><td>許可リストを絞る</td><td><code>switchport trunk allowed vlan 10,20,999</code></td><td>要らない VLAN をトランクに流さない</td></tr>
+    <tr><td>使わないポート</td><td>shutdown＋使わない VLAN</td><td>挿されたときの侵入口</td></tr>
+  </table>
+  <div class="point"><b>Cisco の言い方：</b>ネイティブ VLAN を目立たない番号にし、ホストのポートで 802.1Q を止めれば、ダブルタグのパケットは入れない。ネイティブにもタグを付ければ、ホッピングの可能性はなくなる。多くの客は「ネイティブは VLAN 1 のまま、アクセスポートは VLAN 1 以外」という形を取る。</div>
+</section>
+
+<section class="slide">
+  <h1>発展：VXLAN と VLAN の違い ― 4094 の壁と L3 を越える</h1>
+  <div class="cols">
+    <div>
+      <table class="mini">
+        <tr><th style="width:24%">比べる点</th><th>VLAN（802.1Q）</th><th>VXLAN</th></tr>
+        <tr><td>番号</td><td>VID 12 ビット（1〜4094）</td><td><b>VNI 24 ビット</b>（約 1,600 万）</td></tr>
+        <tr><td>運び方</td><td>フレームにタグを挿入</td><td>L2 フレームを <b>UDP／IP で包む</b>（MAC in UDP）</td></tr>
+        <tr><td>届く範囲</td><td>L2 のつながりの中（トランクでつなぐ）</td><td>IP が届く所ならどこでも（L3 の網の上にオーバーレイ）</td></tr>
+        <tr><td>端の機器</td><td>スイッチのポート</td><td><b>VTEP</b>（トンネルの端。ハイパーバイザやスイッチ）</td></tr>
+        <tr><td>宛先ポート</td><td>なし</td><td>UDP <b>4789</b>（IANA が割り当て）</td></tr>
+        <tr><td>ヘッダーの増え方</td><td>4 バイト</td><td>外側の Ethernet＋IP＋UDP＋VXLAN ヘッダー（8 バイト）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">VXLAN で包んだフレーム（外側から）</div>
+      <svg width="400" height="110" viewBox="0 0 400 110">
+        <g font-size="10" text-anchor="middle">
+          <rect x="0" y="10" width="70" height="40" fill="#1f3a68"/><text x="35" y="28" fill="#fff">外側</text><text x="35" y="42" fill="#fff">Ethernet</text>
+          <rect x="70" y="10" width="60" height="40" fill="#2f5596"/><text x="100" y="34" fill="#fff">外側 IP</text>
+          <rect x="130" y="10" width="60" height="40" fill="#5b80bf"/><text x="160" y="28" fill="#fff">UDP</text><text x="160" y="42" fill="#fff">4789</text>
+          <rect x="190" y="10" width="70" height="40" fill="#b25000"/><text x="225" y="28" fill="#fff">VXLAN 8B</text><text x="225" y="42" fill="#fff">VNI 24bit</text>
+          <rect x="260" y="10" width="140" height="40" fill="#e8eef8" stroke="#5b80bf"/><text x="330" y="28" fill="#1f3a68">元の L2 フレーム</text><text x="330" y="42" fill="#1f3a68">（中にタグがあってもよい）</text>
+          <text x="200" y="76" fill="#4a5a78">VNI が違えば、MAC が重なっていても混ざらない</text>
+          <text x="200" y="96" fill="#4a5a78">VTEP は VXLAN のパケットを断片化してはならない</text>
+        </g>
+      </svg>
+      <div class="point"><b>実務での位置づけ：</b>データセンターや大きなキャンパスで、L3 の網の上に L2 のセグメントを作るのに使う。アクセスポート・トランク・VLAN の考え方は、その下の土台としてそのまま使われる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：実務で VLAN をどう設計するか（Cisco の推奨から）</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>VLAN を全体に広げない</b>：VLAN をキャンパス全体にまたがらせると、STP のループが全体に広がる危険がある。アクセス〜ディストリビューションの間で終える</li>
+        <li><b>VTP はトランスペアレント</b>で、運用ミスの可能性を下げる</li>
+        <li><b>トランクは on と nonegotiate</b> で固定し、収束を速くする</li>
+        <li><b>要らない VLAN は手でトランクから外す</b>（許可リスト）</li>
+        <li><b>ネイティブ VLAN は使わない番号</b>か、タグ付きにする</li>
+        <li><b>管理 VLAN を分ける</b>：ユーザーやサーバの VLAN の嵐が管理に響かないように</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">VLAN 1 を小さくする例</div>
+<pre class="cli">SW1(config)# interface g1/0/48
+SW1(config-if)# switchport mode trunk
+SW1(config-if)# switchport nonegotiate
+SW1(config-if)# switchport trunk native vlan 999
+SW1(config-if)# switchport trunk allowed vlan 10,20,99,999</pre>
+      <ul class="anno">
+        <li>VLAN 1 を許可リストから外すと、VLAN 1 のユーザーデータと STP はそのリンクを通らない。制御フレーム（CDP・VTP など）は流れる</li>
+        <li>Catalyst 2900XL／3500XL など、VLAN 1 を外せない古い機種もあった</li>
+      </ul>
+      <div class="point"><b>VTP を使う現場の注意：</b>新しいスイッチを入れる前にリビジョン番号を確かめ、VLAN をネットワーク全体に広げないこと（Cisco の VTP の文書の結び）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第9章</div>
+  <h1>まとめ</h1>
+  <p>ひっかけ、よく出る比較、試験で狙われやすいポイントを 1 枚ずつ。</p>
+  <div class="foot"><span>CCNA #07 VLANとトランク</span><span>まとめ</span></div>
+</section>
+
+<section class="slide">
+  <h1>つまずきどころ・ひっかけ 12</h1>
+  <table class="mini">
+    <tr><th style="width:4%">#</th><th style="width:42%">誤り</th><th>正しくは</th></tr>
+    <tr><td>1</td><td>VLAN を 2 つに分けたら衝突ドメインも 2 つ</td><td>衝突ドメインはポート（リンク）の数。VLAN はブロードキャストドメイン</td></tr>
+    <tr><td>2</td><td>VLAN は 4096 個使える</td><td>使えるのは 1〜4094。0 と 4095 は予約</td></tr>
+    <tr><td>3</td><td>VLAN 1 は削除できる</td><td>VLAN 1 と 1002〜1005 は削除できない</td></tr>
+    <tr><td>4</td><td>VLAN を消すとポートは VLAN 1 に戻る</td><td>消した VLAN のまま inactive。入れ直すまで通信できない</td></tr>
+    <tr><td>5</td><td>show vlan brief にトランクのポートも出る</td><td>出るのはアクセスポートだけ</td></tr>
+    <tr><td>6</td><td>初期設定のスイッチどうしはトランクになる</td><td>dynamic auto＋auto はアクセス</td></tr>
+    <tr><td>7</td><td><code>allowed vlan 40</code> で 40 が足される</td><td>40 だけに置き換わる。足すのは add</td></tr>
+    <tr><td>8</td><td>ネイティブ VLAN のフレームにはタグを付ける</td><td>付けない（vlan dot1q tag native で付けることはできる）</td></tr>
+    <tr><td>9</td><td>サブインタフェース .10 は VLAN 10 を受け持つ</td><td>受け持つ VLAN は encapsulation dot1Q の番号で決まる</td></tr>
+    <tr><td>10</td><td>SVI に IP を付ければ VLAN 間ルーティングできる</td><td>ip routing が要る（初期値は無効）。VLAN に up のポートも要る</td></tr>
+    <tr><td>11</td><td>音声 VLAN を使うにはトランクが要る</td><td>アクセスポートのまま voice vlan を足せる</td></tr>
+    <tr><td>12</td><td>nonegotiate は dynamic のポートにも付けられる</td><td>access か trunk のときだけ。dynamic ではエラー</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>本番で迷いやすい比較 10 選</h1>
   <table class="mini">
     <tr><th style="width:4%">#</th><th style="width:30%">比べるもの</th><th>見分け方</th></tr>
     <tr><td>1</td><td>ブロードキャストドメイン／衝突ドメイン</td><td>VLAN・ルータで切れる／ポートごとに切れる</td></tr>
-    <tr><td>2</td><td>アクセスポート／トランクポート</td><td>VLAN 1つ・タグなし／複数・タグ付き（ネイティブだけタグなし）</td></tr>
-    <tr><td>3</td><td>access vlan／voice vlan</td><td>PCのデータ（タグなし）／IP電話の音声（タグ付き・CoS 5）</td></tr>
-    <tr><td>4</td><td>802.1Q／ISL</td><td>IEEE標準・4バイトを挿入・FCS再計算／Cisco独自・26＋4バイトで包む</td></tr>
+    <tr><td>2</td><td>アクセスポート／トランクポート</td><td>VLAN 1 つ・タグなし／複数・タグ付き（ネイティブだけタグなし）</td></tr>
+    <tr><td>3</td><td>access vlan／voice vlan</td><td>PC のデータ（タグなし）／IP 電話の音声（タグ付き・CoS 5）</td></tr>
+    <tr><td>4</td><td>802.1Q／ISL</td><td>IEEE 標準・4 バイトを挿入・FCS 再計算／Cisco 独自・26＋4 バイトで包む</td></tr>
     <tr><td>5</td><td>dynamic auto／dynamic desirable</td><td>待つだけ（初期値）／自分から持ちかける。auto＋auto はアクセス</td></tr>
-    <tr><td>6</td><td>trunk／trunk＋nonegotiate</td><td>DTPを送る／送らない（相手も手で trunk に）</td></tr>
-    <tr><td>7</td><td>allowed vlan 40／allowed vlan add 40</td><td>40だけに置き換え／今の一覧に40を足す</td></tr>
-    <tr><td>8</td><td>allowed on trunk／allowed and active</td><td>許可リスト／許可されていて、スイッチに存在するVLAN</td></tr>
-    <tr><td>9</td><td>サブインタフェース／SVI</td><td>ルータの物理ポートを分ける（dot1Q）／L3スイッチのVLANの代表（interface vlan）</td></tr>
-    <tr><td>10</td><td>SVIがupしない／VLAN間で届かない</td><td>VLANにupのポートがない／ip routing がない・ゲートウェイ違い</td></tr>
+    <tr><td>6</td><td>trunk／trunk＋nonegotiate</td><td>DTP を送る／送らない（相手も手で trunk に）</td></tr>
+    <tr><td>7</td><td>allowed vlan 40／allowed vlan add 40</td><td>40 だけに置き換え／今の一覧に 40 を足す</td></tr>
+    <tr><td>8</td><td>allowed on trunk／allowed and active</td><td>許可リスト／許可されていて、スイッチに存在する VLAN</td></tr>
+    <tr><td>9</td><td>サブインタフェース／SVI</td><td>ルータの物理ポートを分ける（dot1Q）／L3 スイッチの VLAN の代表（interface vlan）</td></tr>
+    <tr><td>10</td><td>SVI が up しない／VLAN 間で届かない</td><td>VLAN に up のポートがない／ip routing がない・ゲートウェイ違い</td></tr>
   </table>
-  <div class="cite">出典：この資料の各ページ（Cisco VLAN Configuration Guide・Command Reference・IP Routing Configuration Guide 17.9.x、Inter-Switch Link and IEEE 802.1Q Frame Format）</div>
 </section>
 
 <section class="slide">
-  <h1>出典</h1>
-  <div class="anno" style="font-size:12.5px; line-height:1.8">
-    <div>・<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco「CCNA Exam v1.1 (200-301) Exam Topics」</a>（2.0 Network Access：2.1・2.2）</div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlans.html">Cisco「VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches)」Configuring VLANs</a></div>
-    <div>・同 <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">Configuring VLAN Trunks</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_voice_vlans.html">Configuring Voice VLANs</a>／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_layer_3_subinterfaces.html">Configuring Layer 3 Subinterfaces</a></div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Cisco「Command Reference, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches)」Layer 2/3 Commands</a>（switchport access vlan・switchport mode・switchport nonegotiate・switchport trunk・switchport voice vlan）</div>
-    <div>・同 <a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Interface and Hardware Commands</a>（show interfaces trunk・show interfaces switchport）</div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ip_unicast_routing.html">Cisco「IP Routing Configuration Guide, Cisco IOS XE Cupertino 17.9.x (Catalyst 9300 Switches)」Configuring IP Unicast Routing</a></div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">Cisco「Interface and Hardware Components Configuration Guide 17.9.x」Configuring Interface Characteristics</a>（Switch Virtual Interfaces）</div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/8021q/17056-741-4.html">Cisco「Inter-Switch Link and IEEE 802.1Q Frame Format」</a></div>
-    <div>・<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco「Best Practices for Catalyst 6500/6000 Series and Catalyst 4500/4000 Series Switches Running Cisco IOS Software」</a>（VLAN 1・DTP・802.1Q）</div>
+  <h1>試験で狙われやすいポイント 10</h1>
+  <table class="mx w">
+    <tr><th style="width:5%">#</th><th style="width:24%">テーマ</th><th>覚えること</th></tr>
+    <tr><td class="t">1</td><td class="t">VLAN の範囲</td><td style="text-align:left">1 デフォルト、2〜1001 標準、1002〜1005 予約、1006〜4094 拡張。VID 12 ビット</td></tr>
+    <tr><td class="t">2</td><td class="t">アクセスポート</td><td style="text-align:left">switchport mode access ＋ switchport access vlan。存在しない VLAN は自動で作られる</td></tr>
+    <tr><td class="t">3</td><td class="t">音声 VLAN</td><td style="text-align:left">switchport voice vlan。CDP で電話に伝える。CoS 5。PortFast が自動で有効</td></tr>
+    <tr><td class="t">4</td><td class="t">802.1Q タグ</td><td style="text-align:left">4 バイト。TPID 0x8100・PCP 3・DEI 1・VID 12。送信元 MAC の後ろ。FCS 再計算</td></tr>
+    <tr><td class="t">5</td><td class="t">ネイティブ VLAN</td><td style="text-align:left">初期値 1。タグなし。両端をそろえる。使わない番号にする</td></tr>
+    <tr><td class="t">6</td><td class="t">DTP</td><td style="text-align:left">初期値 dynamic auto。auto＋auto はアクセス。nonegotiate は access・trunk だけ</td></tr>
+    <tr><td class="t">7</td><td class="t">許可 VLAN</td><td style="text-align:left">初期値 all（1〜4094）。番号だけは置き換え、add・remove・except</td></tr>
+    <tr><td class="t">8</td><td class="t">show の読み方</td><td style="text-align:left">vlan brief はアクセスだけ。interfaces trunk は 4 段。switchport は Administrative／Operational</td></tr>
+    <tr><td class="t">9</td><td class="t">ルータオンアスティック</td><td style="text-align:left">encapsulation dot1Q &lt;vlan&gt; [native]。サブインタフェースごとに別のサブネット</td></tr>
+    <tr><td class="t">10</td><td class="t">SVI</td><td style="text-align:left">interface vlan ＋ ip routing。VLAN に up のポートがないと up しない</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>まとめ</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">VLAN（2.1）<span>ポート単位でブロードキャストドメインを切る。1 VLAN＝1 サブネット。VLAN 1 は消せない。設定は vlan.dat</span></div>
+      <div class="box b2">アクセスポート（2.1.a）<span>VLAN 1 つ・タグなし。音声 VLAN を足せる。show vlan brief／show interfaces switchport</span></div>
+      <div class="box b3">トランク（2.2）<span>802.1Q の 4 バイトのタグ。ネイティブ VLAN はタグなし。許可リストは add で足す。DTP は auto＋auto でアクセス</span></div>
+      <div class="box b4">VLAN 間（2.1.c）<span>サブインタフェースの encapsulation dot1Q、SVI と ip routing、ゲートウェイは自分の VLAN の L3 インタフェース</span></div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">数字</th><th>中身</th></tr>
+        <tr><td class="t">4 バイト・0x8100</td><td>802.1Q のタグ・TPID</td></tr>
+        <tr><td class="t">12 ビット・1〜4094</td><td>VID・使える VLAN</td></tr>
+        <tr><td class="t">1522</td><td>タグ付きの最大フレーム</td></tr>
+        <tr><td class="t">CoS 5</td><td>IP 電話の音声</td></tr>
+        <tr><td class="t">2-1001</td><td>プルーニングできる VLAN の初期値</td></tr>
+      </table>
+      <div class="point"><b>次の分野：</b>#08 スパニングツリーで、VLAN ごとに動く PVST+ のルートブリッジの選び方とポートの役割を読む。</div>
+    </div>
   </div>
-  <div class="point">Ciscoは本番の問題を公開していない。この資料の例題と、用語集の問題演習30問はすべてClaudeのオリジナル。出力の例は構成ガイドとコマンドリファレンスの書式に沿ってClaudeが書いた（2026-11-07）。</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #07 VLANとトランク</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2,3,78,79">p.2・3・78・79</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlans.html">VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring VLANs」</a><span class="pg" data-pages="5,6,8,9,10,11,12,14,16,17,31,49,67,76,77,78">p.5・6・8・9・10・11・12・14・16・17・31・49・67・76・77・78</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/inter-vlan-routing/41260-189.html">Cisco「Configure Inter-VLAN Routing with Catalyst Switches」（Doc 41260）</a><span class="pg" data-pages="6,14,36,37,50,57,62,74">p.6・14・36・37・50・57・62・74</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vlan_trunks.html">VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring VLAN Trunks」</a><span class="pg" data-pages="7,10,13,19,20,26,32,34,35,36,38,40,41,43,44,46,47,48,50,51,76,77,78">p.7・10・13・19・20・26・32・34・35・36・38・40・41・43・44・46・47・48・50・51・76・77・78</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/8021q/17056-741-4.html">Cisco「Inter-Switch Link and IEEE 802.1Q Frame Format」（Doc 17056）</a><span class="pg" data-pages="7,27,28,29,30,31,70,77">p.7・27・28・29・30・31・70・77</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/layer_2_3_commands.html">Command Reference, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Layer 2/3 Commands」</a><span class="pg" data-pages="11,16,18,22,23,24,26,27,29,33,34,35,38,40,46,49,51,57,64,72,76,77,78">p.11・16・18・22・23・24・26・27・29・33・34・35・38・40・46・49・51・57・64・72・76・77・78</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5517">RFC 5517 Cisco Systems' Private VLANs: Scalable Security in a Multi-Client Environment</a><span class="pg" data-pages="11,69">p.11・69</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/24330-185.html">Cisco「Best Practices for Catalyst 6500/6000 Series and Catalyst 4500/4000 Series Switches Running Cisco IOS Software」</a><span class="pg" data-pages="13,21,30,31,32,33,40,41,42,44,61,71,72,74">p.13・21・30・31・32・33・40・41・42・44・61・71・72・74</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">Interface and Hardware Components Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring Interface Characteristics」</a><span class="pg" data-pages="13,53,57,58,59,77">p.13・53・57・58・59・77</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/vlan_commands.html">Command Reference, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「VLAN Commands」</a><span class="pg" data-pages="17,18,65">p.17・18・65</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/inter-vlan-routing/14976-50.html">Cisco「Configure Inter VLAN Routing with the Use of an External Router」（Doc 14976）</a><span class="pg" data-pages="17,53,54,55,56,61,62">p.17・53・54・55・56・61・62</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Command Reference, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Interface and Hardware Commands」</a><span class="pg" data-pages="19,20,35,36,37,43,47,48,51,67">p.19・20・35・36・37・43・47・48・51・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/dam/en/us/td/docs/solutions/Enterprise/Campus/HA_campus_DG/hacampus-dg.pdf">Cisco「Campus Network for High Availability Design Guide」</a><span class="pg" data-pages="21,44,66,71,72,74">p.21・44・66・71・72・74</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_voice_vlans.html">VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring Voice VLANs」</a><span class="pg" data-pages="22,23,24,49,78">p.22・23・24・49・78</span></li>
+    <li><a class="src" href="https://standards-oui.ieee.org/ethertype/eth.txt">IEEE Registration Authority「EtherType」公開一覧</a><span class="pg" data-pages="28,70">p.28・70</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/asr920/configuration/guide/qos/17-1-1/b-qos-classn-xe-17-1-asr920/b-qos-classn-xe-17-1-asr920_chapter_01.html">QoS: Classification Configuration Guide, Cisco IOS XE 17（ASR 920）「Configuration to drop DEI / CFI traffic」</a><span class="pg" data-pages="28">p.28</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_ieee_802_1q_tunneling.html">Layer 2 Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring IEEE 802.1Q Tunneling」</a><span class="pg" data-pages="30,33,70">p.30・33・70</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/lan-wan/b-lan-wan/m_lsw-conf-rout-vlan.html">LAN and WAN Configuration Guide, Cisco IOS XE 17.x「Configuring Routing Between VLANs」</a><span class="pg" data-pages="32,46,56">p.32・46・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/vtp/10558-21.html">Cisco「Understand VLAN Trunk Protocol (VTP)」（Doc 10558）</a><span class="pg" data-pages="42,48,65,66,74">p.42・48・65・66・74</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_vtp.html">VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring VTP」</a><span class="pg" data-pages="51,64,66,67">p.51・64・66・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_layer_3_subinterfaces.html">VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring Layer 3 Subinterfaces」</a><span class="pg" data-pages="53,54,55,59,60,61,76,78">p.53・54・55・59・60・61・76・78</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/rtng/b_179_rtng_9300_cg/configuring_ip_unicast_routing.html">IP Routing Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring IP Unicast Routing」</a><span class="pg" data-pages="57,62,76,78">p.57・62・76・78</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/vlan/b_179_vlan_9300_cg/configuring_private_vlans.html">VLAN Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring Private VLANs」</a><span class="pg" data-pages="69">p.69</span></li>
+    <li><a class="src" href="https://www.ieee802.org/1/pages/802.1ad.html">IEEE 802.1「802.1ad - Provider Bridges」</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7348">RFC 7348 Virtual eXtensible Local Area Network (VXLAN)</a><span class="pg" data-pages="73">p.73</span></li>
+  </ol>
 </section>
 
 </body>

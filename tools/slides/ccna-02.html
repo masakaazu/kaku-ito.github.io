@@ -118,6 +118,22 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 <style>
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
 </style>
+<style>
+/* #02 用（2026-12 参考書レベル版で追加） */
+.cols.wide-l { grid-template-columns: 1.1fr 0.9fr; }
+.cli .hl { padding: 0; border-radius: 0; }
+.bits td, .bits th { text-align: center; font-family: "DejaVu Sans Mono", monospace; font-size: 11.5px; padding: 4px 2px; }
+.bits td.n { background: var(--pale); color: var(--navy); font-weight: 700; }
+.bits td.h { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.ans { font-weight: 700; color: var(--navy); }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
@@ -125,20 +141,22 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
   <div class="k">CCNA（200-301 v1.1）　1.0 ネットワークの基礎　#02</div>
   <h1>ケーブルとインタフェース</h1>
   <p>出題範囲 1.3・1.4 ― 銅線とシングルモード・マルチモードの光ファイバー、共有メディアとポイントツーポイント、そしてインタフェースとケーブルの問題（衝突・エラー・二重モードと速度の不一致）</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料を書いた（青い文字を押すと開く）</div>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>1.3 は Compare（比べる）、1.4 は Identify（見分ける）</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 銅線と光ファイバー（1.3）<span>UTP・RJ-45・カテゴリ、ストレートとクロス・Auto-MDIX、シングルモードとマルチモード、SFP</span></div>
-      <div class="box b2">2 共有メディアとポイントツーポイント（1.3）<span>ハブ・CSMA/CD・コリジョンドメイン・バックオフ、半二重と全二重</span></div>
-      <div class="box b3">3 速度と二重モード（1.4）<span>オートネゴシエーション・パラレル検出、二重モードの不一致と速度の不一致</span></div>
-      <div class="box b4">4 状態とエラー（1.4）<span>up/up・administratively down・notconnect・err-disabled、CRC・ラント・レイトコリジョン・出力ドロップ</span></div>
+      <div class="box b1">1・2 銅線と光ファイバー（1.3）<span>UTP・カテゴリ・ピン配置・Auto-MDIX・マルチギガ／SMF と MMF・SFP・BiDi・DAC と AOC・損失予算・DOM</span></div>
+      <div class="box b2">3 発展：信号の送り方<span>フレームの並び、8b/10b・64b/66b、NRZ と PAM4</span></div>
+      <div class="box b3">4 共有メディアとポイントツーポイント（1.3）<span>ハブ・CSMA/CD・スロットタイム・バックオフ、半二重と全二重、PAUSE</span></div>
+      <div class="box b2">5 速度と二重モード（1.4）<span>オートネゴシエーション・FLP・パラレル検出、不一致の見分け方</span></div>
+      <div class="box b3">6・7 状態・カウンタ・errdisable（1.4）<span>show interfaces を全部読む、CRC・ラント・レイトコリジョン、errdisable・UDLD・TDR</span></div>
+      <div class="box b4">8 トラブルシューティングとまとめ<span>症状 → show → 原因 → 直し方、ひっかけ、ポイント 10</span></div>
     </div>
     <div>
-      <div class="cap">つなぐ部分の 3 つの選び方（Claude が作成）</div>
+      <div class="cap">つなぐ部分の 3 つの選び方</div>
       <svg width="400" height="200" viewBox="0 0 400 200">
         <g font-size="10.5" text-anchor="middle">
           <rect x="10" y="10" width="110" height="34" rx="6" fill="#1f3a68"/><text x="65" y="31" fill="#fff">どの媒体？</text>
@@ -158,16 +176,45 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
           <text x="200" y="172" fill="#7a3a00" font-size="10">速度・波長 → リンクしない　／　二重モード → つながるが遅い</text>
         </g>
       </svg>
-      <div class="point"><b>芯：</b>「つながらない」のか「つながるが遅い・エラーが出る」のかで、原因の見当をつける。</div>
+      <div class="point"><b>芯：</b>「つながらない」のか「つながるが遅い・エラーが出る」のかで、原因の見当をつける。前者は物理（ケーブル・規格・速度）、後者は二重モードや品質。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（1.3 Compare physical interface and cabling types: single-mode fiber, multimode fiber, copper; connections (Ethernet shared media and point-to-point)／1.4 Identify interface and cable issues (collisions, errors, mismatch duplex, and/or speed)）</div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>8 つの章と、例題の読み方</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">章立て</div>
+      <table class="mx">
+        <tr><th style="width:9%">章</th><th>中身</th><th style="width:18%">範囲</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">銅線：カテゴリ・<b>ピン配置</b>・Auto-MDIX・マルチギガ</td><td>1.3＋発展</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">光：SMF/MMF・SFP・BiDi・DAC/AOC・<b>損失予算</b>・DOM</td><td>1.3＋発展</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">信号の送り方：8b/10b・64b/66b・PAM4</td><td>発展</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">共有メディア：CSMA/CD・スロットタイム・全二重</td><td>1.3</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">速度と二重モード：交渉と<b>不一致</b></td><td>1.4</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left">状態とカウンタ：<b>show interfaces</b> を全部読む</td><td>1.4</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left">errdisable・UDLD・TDR</td><td>1.4＋発展</td></tr>
+        <tr><td class="t">8</td><td style="text-align:left">トラブル表・ひっかけ・ポイント 10</td><td>全部</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">例題ページの読み方</div>
+      <ol class="steps">
+        <li><b>例題</b>の枠だけ見て、自分で答えを出す</li>
+        <li><b>解き方</b>の手順と見比べる。計算は dB・ビット・割合の足し引きだけ</li>
+        <li><b>答え</b>と「ひっかけ」を読む。出力の問題は、どの行を見たかを言えるようにする</li>
+      </ol>
+      <div class="point"><b>本番の 1.4 は出力を読ませる形が多い。</b>show interfaces・show interfaces status の行と、増えているカウンタから原因を当てる練習を第 5〜8 章でくり返す。</div>
+      <div class="point warn"><b></b>Cisco は本番の問題を公開していない。例題は各ページの資料の考え方に沿って作った。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>銅線と光ファイバー</h1>
-  <p>何で、どこまで、何とつなぐか。</p>
+  <h1>銅線のケーブル</h1>
+  <p>UTP・カテゴリ・ピン配置。100 m の中で、何対をどう使うか。</p>
   <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>1.3</span></div>
 </section>
 
@@ -175,7 +222,7 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
   <h1>UTP ケーブルと RJ-45</h1>
   <div class="cols">
     <div>
-      <div class="cap">UTP の中身：より合わせた 2 本の線が 4 対（Claude が作成）</div>
+      <div class="cap">UTP の中身：より合わせた 2 本の線が 4 対</div>
       <svg width="400" height="150" viewBox="0 0 400 150">
         <g font-size="10.5" text-anchor="middle">
           <rect x="10" y="20" width="250" height="110" rx="14" fill="#eef2f8" stroke="#5b80bf"/>
@@ -209,7 +256,79 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="mini">カテゴリ＝UTP の品質の等級。数字が大きいほど速い通信に耐える。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/hardware/installation/guide/2960_hg/higcable.pdf">Catalyst 2960 HIG Appendix B</a>（standard RJ-45 connectors／You can use Category 3, 4, or 5 cabling when connecting to 10BASE-T … You must use Category 5 cabling when connecting to 100BASE-TX／four twisted-pair, Category 5 or greater cable at lengths up to 328 feet (100 meters)）／<a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1904.pdf">Internetworking Troubleshooting Handbook Ch.4</a>（10/100BaseT systems … use only two pairs of copper wire）／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html">Cisco 10GBASE SFP+ Data Sheet</a>（10GBASE-T SFP+ Module for CAT6A cables (up to 30 meters)）</div>
+</section>
+
+<section class="slide">
+  <h1>カテゴリと速度・距離<small>銅線は「どの等級で、何 m まで、何 Gbps か」</small></h1>
+  <div class="cols wide-l">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">速さ</th><th style="width:24%">規格</th><th>ケーブル</th><th style="width:16%">長さ</th></tr>
+        <tr><td class="t">10 Mbps</td><td>10BASE-T</td><td>カテゴリ 3 以上</td><td>100 m</td></tr>
+        <tr><td class="t">100 Mbps</td><td>100BASE-TX</td><td>カテゴリ 5・5e・6</td><td>100 m</td></tr>
+        <tr><td class="t">1 Gbps</td><td>1000BASE-T</td><td><b>4 対</b>のカテゴリ 5 以上</td><td>100 m</td></tr>
+        <tr><td class="t">2.5・5 Gbps</td><td>2.5G/5GBASE-T</td><td><b>Cat5e のままで可</b></td><td>100 m</td></tr>
+        <tr><td class="t">10 Gbps</td><td>10GBASE-T</td><td>Cat6A（Cat6 は 55 m、Cat5e は不可）</td><td>100 m</td></tr>
+        <tr><td class="t">10 Gbps</td><td>SFP+ の 10GBASE-T</td><td>Cat6A・Cat7</td><td><b>30 m</b></td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>カテゴリ 3 は 10 Mbps 専用。10/100・10/100/1000 のポートには<b>使ってはいけない</b>（Doc 12027）。100BASE-TX でノイズが多いときも、まずカテゴリを確かめる。</div>
+    </div>
+    <div>
+      <div class="cap">等級が上がるほど速く（数字は Cisco 資料の値）</div>
+      <svg width="380" height="200" viewBox="0 0 380 200">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="150" width="66" height="40" fill="#c9daf2"/><text x="43" y="168" fill="#1f3a68">Cat3</text><text x="43" y="182" fill="#1f3a68" font-size="9.5">10M</text>
+          <rect x="82" y="120" width="66" height="70" fill="#8fa8d6"/><text x="115" y="140" fill="#1f3a68">Cat5</text><text x="115" y="154" fill="#1f3a68" font-size="9.5">100M・1G</text>
+          <rect x="154" y="90" width="66" height="100" fill="#5b80bf"/><text x="187" y="110" fill="#fff">Cat5e</text><text x="187" y="124" fill="#fff" font-size="9.5">2.5G・5G</text>
+          <rect x="226" y="60" width="66" height="130" fill="#2f5596"/><text x="259" y="80" fill="#fff">Cat6</text><text x="259" y="94" fill="#fff" font-size="9.5">10G は 55 m</text>
+          <rect x="298" y="30" width="72" height="160" fill="#1f3a68"/><text x="334" y="50" fill="#fff">Cat6A</text><text x="334" y="64" fill="#fff" font-size="9.5">10G 100 m</text>
+          <text x="190" y="16" fill="#4a5a78" font-size="10">どの等級も 1 区間は 100 m が基本</text>
+        </g>
+      </svg>
+      <div class="point"><b>覚え方：</b>1G までは Cat5 系で 100 m。<b>2.5G・5G は今ある Cat5e を生かす</b>ための規格（第 1 章の発展）。10G は Cat6A。</div>
+      <div class="mini">Cat5e・Cat6 は静電気をためやすいので、新しく引いた線はつなぐ前に接地する（Doc 12027 の Warning）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>RJ-45 のピン：どの対で送り、どの対で受けるか</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">10/100：ピン 1・2 と 3・6 の 2 対だけ（ストレート）</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="10" width="110" height="130" rx="8" fill="#1f3a68"/><text x="65" y="30" fill="#fff">スイッチ</text><text x="65" y="44" fill="#fff" font-size="9">（X の付いたポート）</text>
+          <rect x="280" y="10" width="110" height="130" rx="8" fill="#5b80bf"/><text x="335" y="30" fill="#fff">PC・ルーター</text>
+          <g font-size="10" fill="#fff">
+            <text x="65" y="68">3・6 TD（送る）</text><text x="65" y="112">1・2 RD（受ける）</text>
+            <text x="335" y="68">3・6 RD（受ける）</text><text x="335" y="112">1・2 TD（送る）</text>
+          </g>
+          <line x1="120" y1="64" x2="280" y2="64" stroke="#b25000" stroke-width="3"/><polygon points="272,58 284,64 272,70" fill="#b25000"/>
+          <line x1="120" y1="108" x2="280" y2="108" stroke="#2e7d32" stroke-width="3"/><polygon points="128,102 116,108 128,114" fill="#2e7d32"/>
+          <text x="200" y="58" fill="#7a3a00" font-size="9.5">ピン 3・6 どうし</text>
+          <text x="200" y="102" fill="#2e7d32" font-size="9.5">ピン 1・2 どうし</text>
+          <text x="200" y="160" fill="#4a5a78" font-size="9.5">送る側の 3・6 が、相手の受ける 3・6 に着く → ストレートで正しい</text>
+        </g>
+      </svg>
+      <div class="point"><b>X の意味：</b>スイッチのポートは中で送受信を入れ替えてある。<b>片方だけに X</b> → ストレート。<b>両方に X か、両方なし</b> → クロス（2960 HIG）。</div>
+    </div>
+    <div>
+      <div class="cap">1000BASE-T：8 本・4 対すべて（TP0〜TP3）</div>
+      <table class="bits">
+        <tr><th>ピン</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr>
+        <tr><td class="t">10/100</td><td class="n">RD+</td><td class="n">RD−</td><td class="h">TD+</td><td>―</td><td>―</td><td class="h">TD−</td><td>―</td><td>―</td></tr>
+        <tr><td class="t">1000</td><td class="n">TP0+</td><td class="n">TP0−</td><td class="h">TP1+</td><td class="n">TP2+</td><td class="n">TP2−</td><td class="h">TP1−</td><td class="n">TP3+</td><td class="n">TP3−</td></tr>
+      </table>
+      <div class="mini">上の段はスイッチ側（2960 HIG Figure B-5）。下の段はスイッチのポートのピン名（Figure B-1）。</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>ケーブル</th><th>スイッチ側</th><th>相手側</th></tr>
+        <tr><td class="t">ストレート（4 対）</td><td>TP0・TP1・TP2・TP3</td><td>TP1・TP0・TP3・TP2 に着く</td></tr>
+        <tr><td class="t">クロス（4 対）</td><td>TP0・TP1・TP2・TP3</td><td>同じ名前に着く</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>ピン 4・5・7・8 が切れていても 10/100 はつながる。<b>1000 には 4 対ぜんぶ</b>がいる。「ギガビットにならない」ときはこれを疑う。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -254,14 +373,114 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point warn"><b>落とし穴：</b>「スイッチどうしはクロス」は Auto-MDIX が<b>ない</b>ときの話。今の Catalyst は既定でどちらでもつながる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/ethernet/10561-3.html">Cisco Doc 10561</a> Appendix B・C（use a crossover cable when the two ports that are connected are in the same layer of the OSI model／treat a PC as a Layer 3 device／Auto-MDIX … detect the required cable connection type）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/hardware/installation/guide/2960_hg/higcable.pdf">Catalyst 2960 HIG</a>（pin 1 at one end … is the third colored wire (pin 3) at the other end … pin 2 … is the sixth colored wire (pin 6)／The auto-MDIX feature is enabled by default）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">9300 CG 17.9「Configuring Interface Characteristics」</a>（Auto-MDIX: Enabled／show controllers ethernet-controller … phy）</div>
+</section>
+
+<section class="slide">
+  <h1>Auto-MDIX の設定と確かめ方</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Device(config)# <b>interface gigabitethernet1/0/1</b>
+Device(config-if)# <b>speed auto</b>
+Device(config-if)# <b>duplex auto</b>
+Device(config-if)# <b>mdix auto</b>     <i>! 既定で有効。no mdix で止める</i>
+Device(config-if)# end
+Device# <b>show controllers ethernet-controller gi1/0/1 phy</b>
+<i>! Auto-MDIX が今動いているか（運用状態）を見る</i></pre>
+      <div class="cap" style="margin-top:8px">SFP ポートの設定の要約（コマンドリファレンスの例）</div>
+<pre class="cli small">Device# <b>show interfaces gigabitethernet1/1/1 transceiver properties</b>
+    Name : Gi1/1/1
+    Administrative Speed: auto
+    Operational Speed: auto
+    Administrative Duplex: auto
+    Administrative Power Inline: enable
+    Operational Duplex: auto
+    <span class="hl">Administrative Auto-MDIX: off</span>
+    <span class="hl">Operational Auto-MDIX: off</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">既定</td><td style="text-align:left">Catalyst 9300・2960 とも<b>有効</b></td></tr>
+        <tr><td class="t">前提</td><td style="text-align:left">そのポートの <b>speed と duplex が auto</b>。固定すると正しく動かない</td></tr>
+        <tr><td class="t">片側だけ</td><td style="text-align:left">片側か両側で有効なら、ケーブルの種類がまちがっていてもリンクが上がる</td></tr>
+        <tr><td class="t">使えるポート</td><td style="text-align:left">10/100・10/100/1000、1000BASE-T の SFP。<b>SX・LX の SFP は対象外</b></td></tr>
+        <tr><td class="t">Administrative／Operational</td><td style="text-align:left">設定した値／今の実際の値。食い違いに注目</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>speed 100 のように速度を固定すると、Auto-MDIX も頼れなくなる。固定するポートは<b>ケーブルの種類を正しく</b>選ぶ。</div>
+      <div class="mini">規格に完全には合っていない古い PoE 機器（Cisco の IP 電話・AP の一部）は、クロスケーブルだと給電を受けられないことがある（9300 CG の Note）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：マルチギガ（802.3bz）― Cat5e のまま 2.5G・5G</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ケーブルと速さ（Cisco のホワイトペーパー Table 1）</div>
+      <table class="mx">
+        <tr><th>ケーブル</th><th>1G</th><th>2.5G</th><th>5G</th><th>10G</th></tr>
+        <tr><td class="t">Cat5e</td><td>○</td><td>○</td><td>○</td><td class="x">✕</td></tr>
+        <tr><td class="t">Cat6</td><td>○</td><td>○</td><td>○</td><td class="x">55 m</td></tr>
+        <tr><td class="t">Cat6A</td><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+      </table>
+      <ol class="steps" style="margin-top:8px">
+        <li><b>なぜ要る？</b>Wi-Fi 6 の AP は 1 Gbps を超える。でも敷いてある線の多くは「1 Gbps・100 m」の Cat5e</li>
+        <li><b>どうする？</b>10GBASE-T の技術を<b>遅い信号の速さ</b>で動かして 2.5G・5G にする（802.3bz）</li>
+        <li><b>結果：</b>線を引き直さず、PoE も同じ 100 m のまま速くできる</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">項目</th><th>中身</th></tr>
+        <tr><td class="t">規格</td><td style="text-align:left">IEEE 802.3bz-2016（2016 年 9 月 22 日に承認）。もとは NBASE-T Alliance の仕様</td></tr>
+        <tr><td class="t">9300 の機種</td><td style="text-align:left">C9300-24UX・48UN・48UXM（9300L は非対応）</td></tr>
+        <tr><td class="t">インタフェース名</td><td style="text-align:left">TwoGigabitEthernet（Tw）・FiveGigabitEthernet（Fi）・TenGigabitEthernet（Te）</td></tr>
+        <tr><td class="t">二重モード</td><td style="text-align:left"><b>auto と full だけ</b>。半二重はどの速度でも不可</td></tr>
+        <tr><td class="t">ダウンシフト</td><td style="text-align:left">雑音が多いと 10G→5G→2.5G→1G→100M と<b>自動で速度を下げて</b>つなぐ</td></tr>
+      </table>
+      <div class="point"><b>実務：</b>「AP のポートだけ 2.5G で上がる」のは、ケーブルの品質に合わせた交渉・ダウンシフトの結果のことがある。show interfaces status の Speed 欄（a- の付いた値）と show interfaces の速度の行で確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：場面に合うケーブルと速さを選ぶ</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の 4 つの場面で、つながるか・どうすればよいかを答えよ。</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:8%">#</th><th>場面</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">天井の Wi-Fi 6 AP まで Cat5e で 80 m。1 Gbps では足りない</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">サーバーを 10GBASE-T（本体のポート）でつなぐ。Cat6 で 40 m</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">別のフロアの PC まで UTP で 130 m</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">古い配線で、ピン 1・2・3・6 しかつながっていない。PC は 1000BASE-T</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方：距離 → カテゴリ → 対の数 の順に見る</div>
+      <ol class="steps">
+        <li><b>1：</b>Cat5e で 80 m は 2.5G・5G の範囲 → <span class="ans">マルチギガのポート（802.3bz）</span>にすれば線はそのまま</li>
+        <li><b>2：</b>10G は Cat6 なら 55 m まで → 40 m は <span class="ans">つながる</span>。ただし SFP+ の 10GBASE-T モジュールなら 30 m まで</li>
+        <li><b>3：</b>銅線は 1 区間 100 m まで → <span class="ans">光ファイバー</span>にするか、途中にスイッチを置く</li>
+        <li><b>4：</b>1000BASE-T は 4 対が要る → 2 対では <span class="ans">ギガビットにならない</span>。線を 4 対に直す</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「Cat5e は 10G で 55 m なら使える」は誤り。55 m は <b>Cat6</b> の値で、Cat5e の 10G は表で N/A。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>光ファイバーとトランシーバー</h1>
+  <p>ファイバーの種類、モジュールの形、そして「光がどれだけ届くか」を数字で確かめる。</p>
+  <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>1.3</span></div>
 </section>
 
 <section class="slide">
   <h1>シングルモードとマルチモード</h1>
   <div class="cols">
     <div>
-      <div class="cap">断面と光の通り方（太さは誇張。Claude が作成）</div>
+      <div class="cap">断面と光の通り方（太さは誇張）</div>
       <svg width="400" height="210" viewBox="0 0 400 210">
         <g font-size="10.5" text-anchor="middle">
           <text x="200" y="14" fill="#1f3a68" font-weight="700">シングルモード（SMF）コア 約 9 µm</text>
@@ -292,7 +511,6 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="mini">2960 HIG の表は「モード帯域はマルチモードだけにある」と注記している。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/hardware/installation/guide/2960_hg/higcable.pdf">Catalyst 2960 HIG 表 B-1</a>（Core Size/Cladding Size: MMF 50/125・62.5/125、SMF G.652 mode-field diameter/cladding diameter = 9/125／Modal bandwidth applies only to multimode fiber）／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html">Cisco 10GBASE SFP+ Data Sheet</a>（26 meters on standard FDDI-grade MMF … 2000 MHz*km MMF (OM3), up to 300 … 4700 MHz*km MMF (OM4), up to 400／10GBASE-LR … 10 kilometers on SMF／10GBASE-ER … up to 40 kilometers）</div>
 </section>
 
 <section class="slide">
@@ -334,7 +552,6 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point"><b>名前の読み方：</b>S＝Short（短い波長・短い距離）、L＝Long、E＝Extended。R＝Reach（到達距離）。<b>S はマルチモード、L・E はシングルモード</b>と覚える。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html">Cisco SFP Modules for Gigabit Ethernet Data Sheet</a>（1000BASE-SX SFP for multimode fiber only … up to 550 m … 62.5 μm … up to 220 m／1000BASE-LX/LH … single-mode fiber-optic link spans of up to 10 km and up to 550 m on any multimode fibers）／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html">Cisco 10GBASE SFP+ Data Sheet</a>（10GBASE-SR 850nm MMF／10GBASE-LR … 10 kilometers／10GBASE-ER … 40 kilometers／passive Twinax cables in lengths of 1 … 5 meters）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/hardware/installation/guide/2960_hg/higcable.pdf">2960 HIG 表 B-1</a>（1000BASE-SX 850／LX/LH 1310）</div>
 </section>
 
 <section class="slide">
@@ -367,13 +584,520 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="mini">Cisco の SFP+ 光モジュールは Dual LC で、PC か UPC 研磨のパッチコードだけに対応（APC は不可）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Cisco Doc 12027</a>（An SX GBIC needs to connect with an SX GBIC; an SX GBIC does not link with an LX GBIC）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/hardware/installation/guide/2960_hg/higcable.pdf">2960 HIG</a>（Each port must match the wave-length specifications on the other end／mode-conditioning patch cord … on both the sending and receiving ends … greater than 984 feet (300 m)）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">9300 CG 17.9</a>（SFP modules … up to 1 Gbps, SFP+ … 10 Gbps; SFP28 … 25 Gbps／only no speed nonegotiate or speed nonegotiate. Duplex options are not supported）／<a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html">SFP+ Data Sheet</a>（Dual LC/PC connector／APC connectors are not supported）</div>
+</section>
+
+<section class="slide">
+  <h1>トランシーバーの形とコネクタ：SFP から QSFP-DD まで</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">形</th><th style="width:22%">速さ</th><th>主なコネクタ・使いどころ</th></tr>
+        <tr><td class="t">SFP</td><td>1 Gbps まで</td><td style="text-align:left">光は Dual LC、銅線（1000BASE-T）は RJ-45</td></tr>
+        <tr><td class="t">SFP+</td><td>10 Gbps まで</td><td style="text-align:left">Dual LC。SR・LR・ER、Twinax・AOC</td></tr>
+        <tr><td class="t">SFP28</td><td>25 Gbps まで</td><td style="text-align:left">9300 のアップリンクなど</td></tr>
+        <tr><td class="t">QSFP</td><td>40 Gbps</td><td style="text-align:left">4 レーンを 1 つにまとめた形</td></tr>
+        <tr><td class="t">QSFP-DD</td><td>400 Gbps</td><td style="text-align:left"><b>MPO-12・MPO-16</b>（多芯）や Duplex LC。4×100G に分ける<b>ブレークアウト</b></td></tr>
+      </table>
+      <div class="point"><b>ホットスワップ：</b>SFP は動いているポートに抜き差しできる入出力の部品。ポートごとに SX・LX・T などを混ぜて使える。</div>
+    </div>
+    <div>
+      <div class="cap">LC（2 芯）と MPO（多芯）</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="20" y="20" width="150" height="60" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <circle cx="70" cy="50" r="12" fill="#1f3a68"/><text x="70" y="54" fill="#fff" font-size="9">Tx</text>
+          <circle cx="120" cy="50" r="12" fill="#b25000"/><text x="120" y="54" fill="#fff" font-size="9">Rx</text>
+          <text x="95" y="98" fill="#1f3a68">Dual LC：送受信で 2 本</text>
+          <rect x="220" y="30" width="160" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <g fill="#1f3a68"><circle cx="236" cy="50" r="5"/><circle cx="248" cy="50" r="5"/><circle cx="260" cy="50" r="5"/><circle cx="272" cy="50" r="5"/></g>
+          <g fill="#c9daf2"><circle cx="284" cy="50" r="5"/><circle cx="296" cy="50" r="5"/><circle cx="308" cy="50" r="5"/><circle cx="320" cy="50" r="5"/></g>
+          <g fill="#b25000"><circle cx="332" cy="50" r="5"/><circle cx="344" cy="50" r="5"/><circle cx="356" cy="50" r="5"/><circle cx="368" cy="50" r="5"/></g>
+          <text x="300" y="98" fill="#1f3a68">MPO-12：12 芯を 1 つに</text>
+          <text x="300" y="114" fill="#4a5a78" font-size="9.5">400G-DR4 は 4 対の SMF を使う</text>
+          <text x="200" y="140" fill="#7a3a00" font-size="10">研磨の形：PC・UPC（ふつう）／APC（斜め。一部の 400G で必須）</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>落とし穴：</b>研磨の形をまぜない。SFP+ の光モジュールは <b>PC・UPC だけ</b>（APC 不可）。逆に QDD-400G-DR4-S などは <b>APC の MPO</b> を求める。</div>
+      <div class="mini">QSFP-DD の 400G ポートを 4 本の 100G に分けて使うのがブレークアウト（例：QDD-400G-DR4-S → 4×100G-DR）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>1 本の光で送受信：BiDi（1000BASE-BX10）</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="190" viewBox="0 0 400 190">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="40" width="110" height="80" rx="8" fill="#1f3a68"/><text x="65" y="66" fill="#fff">BX10-D</text><text x="65" y="84" fill="#fff" font-size="9.5">送る 1490 nm</text><text x="65" y="100" fill="#fff" font-size="9.5">受ける 1310 nm</text>
+          <rect x="280" y="40" width="110" height="80" rx="8" fill="#5b80bf"/><text x="335" y="66" fill="#fff">BX10-U</text><text x="335" y="84" fill="#fff" font-size="9.5">送る 1310 nm</text><text x="335" y="100" fill="#fff" font-size="9.5">受ける 1490 nm</text>
+          <line x1="120" y1="80" x2="280" y2="80" stroke="#9fb0cf" stroke-width="10"/>
+          <line x1="126" y1="74" x2="268" y2="74" stroke="#b25000" stroke-width="2.5"/><polygon points="266,69 276,74 266,79" fill="#b25000"/>
+          <line x1="132" y1="86" x2="274" y2="86" stroke="#2e7d32" stroke-width="2.5"/><polygon points="134,81 124,86 134,91" fill="#2e7d32"/>
+          <text x="200" y="64" fill="#7a3a00" font-size="9.5">1490 nm →</text>
+          <text x="200" y="104" fill="#2e7d32" font-size="9.5">← 1310 nm</text>
+          <text x="200" y="30" fill="#1f3a68" font-weight="700">SMF 1 芯（Single LC）で 10 km</text>
+          <rect x="40" y="140" width="320" height="40" rx="6" fill="#fff4e8" stroke="#b25000"/>
+          <text x="200" y="157" fill="#7a3a00" font-size="10">中の WDM の分波器で 2 つの波長を分ける</text>
+          <text x="200" y="173" fill="#7a3a00" font-size="10">→ D と U を<tspan font-weight="700">必ず組で</tspan>使う（D どうしは不可）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">項目</th><th>ふつうの光（LX など）</th><th>BiDi（BX）</th></tr>
+        <tr><td class="t">芯の数</td><td>2 本（Dual LC）</td><td><b>1 本</b>（Single LC）</td></tr>
+        <tr><td class="t">波長</td><td>両端とも同じ</td><td><b>両端で違う</b></td></tr>
+        <tr><td class="t">組み合わせ</td><td>同じ型どうし</td><td><b>D と U</b>（下りと上り）</td></tr>
+        <tr><td class="t">距離の例</td><td>LX/LH 10 km</td><td>BX10 10 km・BX40 40 km・BX80 80 km</td></tr>
+      </table>
+      <div class="point"><b>なぜ使う？</b>芯の数を半分にできる。建物の間や、FTTx のように<b>ファイバーが足りない</b>所で使う。</div>
+      <div class="point warn"><b>ひっかけ：</b>「両端の規格をそろえる」の例外に見えるが、BiDi は<b>D と U で 1 組の規格</b>。D-D・U-U では波長が合わずリンクしない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：DAC と AOC ― ラックの中を安く・短くつなぐ</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10.5" text-anchor="middle">
+          <text x="200" y="14" fill="#1f3a68" font-weight="700">両端にモジュールが付いたままのケーブル</text>
+          <rect x="10" y="30" width="60" height="30" rx="4" fill="#1f3a68"/><text x="40" y="49" fill="#fff" font-size="9.5">SFP+</text>
+          <rect x="330" y="30" width="60" height="30" rx="4" fill="#1f3a68"/><text x="360" y="49" fill="#fff" font-size="9.5">SFP+</text>
+          <line x1="70" y1="45" x2="330" y2="45" stroke="#6d4c41" stroke-width="6"/><text x="200" y="38" fill="#6d4c41" font-size="10">DAC：銅の Twinax</text>
+          <rect x="10" y="90" width="60" height="30" rx="4" fill="#1f3a68"/><text x="40" y="109" fill="#fff" font-size="9.5">SFP+</text>
+          <rect x="330" y="90" width="60" height="30" rx="4" fill="#1f3a68"/><text x="360" y="109" fill="#fff" font-size="9.5">SFP+</text>
+          <line x1="70" y1="105" x2="330" y2="105" stroke="#b25000" stroke-width="2.5"/><text x="200" y="98" fill="#b25000" font-size="10">AOC：中は光ファイバー（細く軽い）</text>
+          <text x="200" y="140" fill="#4a5a78" font-size="9.5">どちらもモジュールとケーブルを切り離せない（direct-attach）</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th>種類</th><th>中身</th><th>Cisco の長さ（10G）</th></tr>
+        <tr><td class="t">パッシブ DAC</td><td>銅・電気の部品なし</td><td>1〜5 m</td></tr>
+        <tr><td class="t">アクティブ DAC</td><td>銅＋信号を整える回路</td><td>7・10 m</td></tr>
+        <tr><td class="t">AOC</td><td>光＋両端で電気⇔光</td><td>1〜10 m（400G は 30 m まで）</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">くらべる点</th><th>DAC</th><th>AOC</th></tr>
+        <tr><td class="t">距離</td><td>10G で 10 m、400G で 3 m まで</td><td>10G で 10 m、<b>400G で 30 m</b> まで</td></tr>
+        <tr><td class="t">太さ・重さ</td><td>太く重い</td><td><b>細く軽い</b>。配線と空気の流れがよい</td></tr>
+        <tr><td class="t">電気⇔光</td><td>変えない（銅のまま）</td><td>両端で変える</td></tr>
+        <tr><td class="t">400G の例</td><td>QDD-4ZQ100-CU：400G → 4×100G（1〜3 m）</td><td>QDD-400-AOC：1〜30 m</td></tr>
+      </table>
+      <div class="point"><b>使いどころ：</b>同じラック・となりのラックのサーバーとスイッチ（トップオブラック）。<b>FEC はホスト（スイッチ側）</b>が行う。</div>
+      <div class="point warn"><b>落とし穴：</b>DAC は銅なので RJ-45 のポートには差せない。SFP+ のポートどうし専用。「Twinax＝RJ-45 の銅線」ではない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dB と dBm：光の強さの数え方</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">単位</th><th>意味</th><th style="width:34%">例</th></tr>
+        <tr><td class="t">dBm</td><td style="text-align:left"><b>強さそのもの</b>。1 mW を 0 dBm とする</td><td style="text-align:left">送る −3 dBm、受ける −20 dBm</td></tr>
+        <tr><td class="t">dB</td><td style="text-align:left"><b>差・比</b>。損失や余裕を表す</td><td style="text-align:left">コネクタ 1 個 0.6 dB</td></tr>
+        <tr><td class="t">dB/km</td><td style="text-align:left">ファイバー 1 km あたりの損失</td><td style="text-align:left">1310 nm で 0.38 dB/km</td></tr>
+      </table>
+      <div class="formula" style="font-size:16px">受ける強さ(dBm) ＝ 送る強さ(dBm) − 損失の合計(dB)</div>
+      <table class="mx">
+        <tr><th>dB の差</th><th>強さは何倍</th></tr>
+        <tr><td class="t">−3 dB</td><td>約 1/2</td></tr>
+        <tr><td class="t">−10 dB</td><td>1/10</td></tr>
+        <tr><td class="t">−20 dB</td><td>1/100</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1000BASE-LX/LH の送受信の範囲（データシート Table 3）</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="10" text-anchor="middle">
+          <line x1="30" y1="60" x2="380" y2="60" stroke="#1f3a68" stroke-width="1.5"/>
+          <g fill="#4a5a78">
+            <text x="30" y="78">+5</text><text x="80" y="78">0</text><text x="130" y="78">−5</text><text x="180" y="78">−10</text><text x="230" y="78">−15</text><text x="280" y="78">−20</text><text x="330" y="78">−25</text><text x="372" y="78">dBm</text>
+          </g>
+          <rect x="110" y="30" width="65" height="22" fill="#1f3a68"/><text x="142" y="45" fill="#fff">送る −3〜−9.5</text>
+          <rect x="110" y="90" width="170" height="22" fill="#b25000"/><text x="195" y="105" fill="#fff">受けられる −3〜−20</text>
+          <line x1="175" y1="52" x2="175" y2="140" stroke="#2e7d32" stroke-dasharray="4 3"/>
+          <line x1="280" y1="112" x2="280" y2="140" stroke="#2e7d32" stroke-dasharray="4 3"/>
+          <line x1="175" y1="134" x2="280" y2="134" stroke="#2e7d32" stroke-width="2"/>
+          <text x="228" y="152" fill="#2e7d32" font-weight="700">いちばん弱い送信でも 10.5 dB 失える</text>
+        </g>
+      </svg>
+      <div class="point"><b>読み方：</b>マイナスが大きいほど弱い。受ける側には<b>下限（感度）</b>と<b>上限（強すぎ）</b>の両方がある。</div>
+      <div class="mini">show interfaces transceiver の凡例も「dBm: decibels (milliwatts)」と書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：光の損失予算（パワーバジェット）</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:15px">損失の合計 TA ＝ n×C ＋ c×J ＋ L×a ＋ M</div>
+      <table class="mx">
+        <tr><th style="width:14%">記号</th><th>中身</th></tr>
+        <tr><td class="t">n・C</td><td style="text-align:left">コネクタの数・1 個の損失（dB）</td></tr>
+        <tr><td class="t">c・J</td><td style="text-align:left">融着（つなぎ目）の数・1 か所の損失</td></tr>
+        <tr><td class="t">L・a</td><td style="text-align:left">長さ（km）・1 km の損失（dB/km）</td></tr>
+        <tr><td class="t">M</td><td style="text-align:left">余裕（パッチコード・曲げなど）。<b>約 3 dB</b></td></tr>
+      </table>
+      <div class="formula" style="font-size:15px">予算 ＝ 送る強さの下限 − 受ける感度の下限</div>
+      <div class="point"><b>判定：</b>予算 ≧ 損失の合計なら、ほぼ動く。いちばん悪い送信器と、いちばん悪い損失どうしでくらべる。最後は<b>現場で測る</b>。</div>
+    </div>
+    <div>
+      <div class="cap">Cisco Doc 27042 の値（dB）</div>
+      <table class="mx">
+        <tr><th>1310 nm</th><th>dB/km</th><th>コネクタ</th><th>融着</th></tr>
+        <tr><td class="t">最小</td><td>0.3</td><td>0.4</td><td>0.02</td></tr>
+        <tr><td class="t">平均（ふつう）</td><td>0.38</td><td>0.6</td><td>0.1</td></tr>
+        <tr><td class="t">最大（最悪）</td><td>0.5</td><td>1</td><td>0.2</td></tr>
+      </table>
+      <table class="mx" style="margin-top:6px">
+        <tr><th>1550 nm</th><th>dB/km</th><th>コネクタ</th><th>融着</th></tr>
+        <tr><td class="t">最小</td><td>0.17</td><td>0.2</td><td>0.01</td></tr>
+        <tr><td class="t">平均（ふつう）</td><td>0.22</td><td>0.35</td><td>0.05</td></tr>
+        <tr><td class="t">最大（最悪）</td><td>0.4</td><td>0.7</td><td>0.1</td></tr>
+      </table>
+      <div class="point warn"><b>波長で損失が違う：</b>同じファイバーでも 1550 nm がいちばん少なく、長い距離（ER・ZX）に使う。データシートの「最大の挿入損失」も同時に守る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：損失予算を計算する（1000BASE-LX/LH で 5 km）</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>1000BASE-LX/LH の SFP で、SMF 5 km（1310 nm）をつなぐ。途中にコネクタ 2 個、融着 2 か所。余裕 M＝3 dB。リンクは成り立つか。SFP は送る −3〜−9.5 dBm、受ける −3〜−20 dBm。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li><b>予算：</b>弱い送信 −9.5 − 感度 −20 ＝ <b>10.5 dB</b></li>
+        <li><b>ふつう：</b>2×0.6 ＋ 2×0.1 ＋ 5×0.38 ＋ 3 ＝ 1.2＋0.2＋1.9＋3 ＝ <b>6.3 dB</b></li>
+        <li><b>最悪：</b>2×1 ＋ 2×0.2 ＋ 5×0.5 ＋ 3 ＝ 2＋0.4＋2.5＋3 ＝ <b>7.9 dB</b></li>
+        <li><b>くらべる：</b>10.5 − 7.9 ＝ 2.6 dB 余る → <span class="ans">成り立つ</span></li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">最悪のときの光の強さの道のり</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10" text-anchor="middle">
+          <line x1="40" y1="20" x2="40" y2="130" stroke="#9fb0cf"/>
+          <text x="20" y="28" fill="#4a5a78">−9.5</text><text x="20" y="128" fill="#4a5a78">−20</text>
+          <polyline points="40,22 80,22 80,42 120,42 120,46 220,46 220,71 300,71 300,101 360,101" fill="none" stroke="#b25000" stroke-width="2.5"/>
+          <text x="60" y="16" fill="#1f3a68">送信</text>
+          <text x="100" y="36" fill="#7a3a00">コネクタ 2</text>
+          <text x="170" y="38" fill="#7a3a00">融着 0.4</text>
+          <text x="260" y="65" fill="#7a3a00">ファイバー 2.5</text>
+          <text x="330" y="95" fill="#7a3a00">余裕 3</text>
+          <line x1="40" y1="128" x2="380" y2="128" stroke="#c62828" stroke-dasharray="5 3"/>
+          <text x="300" y="122" fill="#c62828">感度 −20 dBm</text>
+          <text x="372" y="116" fill="#1f3a68" font-weight="700">−17.4</text>
+        </g>
+      </svg>
+      <div class="point"><b>もう 1 つの条件：</b>データシートの最大の挿入損失は SMF で <b>6 dB</b>。余裕を除く最悪の損失 2＋0.4＋2.5 ＝ 4.9 dB ≦ 6 で、こちらも満たす。</div>
+      <div class="point warn"><b>ひっかけ：</b>「ふつう」の値だけで OK にしない。弱い送信器と最悪の損失を組み合わせても、感度を下回らないことを確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：光が強すぎる ― アッテネーターを入れる</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>1000BASE-ZX の SFP（送る 0〜+5 dBm、受ける −3〜−23 dBm）で、となりの建物まで SMF 2 km（1550 nm）をつないだ。コネクタ 2 個。リンクが不安定でエラーが多い。なぜか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li><b>損失（最悪の値で）：</b>2×0.7 ＋ 2×0.4 ＝ 1.4＋0.8 ＝ <b>2.2 dB</b>（短いので少ない）</li>
+        <li><b>受ける強さ：</b>強い送信 +5 − 2.2 ＝ <b>+2.8 dBm</b></li>
+        <li><b>上限とくらべる：</b>受けられるのは −3 dBm まで → <span class="ans">強すぎ（受信器の飽和）</span></li>
+        <li><b>直し方：</b>受ける側に <b>10 dB のアッテネーター</b>を入れる → +2.8 − 10 ＝ −7.2 dBm（範囲内）</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">データシートの決まり</th><th>中身</th></tr>
+        <tr><td class="t">1000BASE-ZX</td><td style="text-align:left">区間の損失が <b>8 dB 未満</b>なら、両端の受信口に 10 dB のアッテネーター</td></tr>
+        <tr><td class="t">1000BASE-EX</td><td style="text-align:left">機器どうしを直結するときは 5 dB のアッテネーター</td></tr>
+        <tr><td class="t">10GBASE-ZR など</td><td style="text-align:left">短い SMF では受信器の飽和・破損を防ぐためにアッテネーターが必須</td></tr>
+        <tr><td class="t">LX/LH を MMF で</td><td style="text-align:left">ふつうのパッチコードだと飽和 → <b>モード調整パッチコード</b></td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>「長距離用のほうが強いから安心」は誤り。強すぎても<b>エラー</b>や<b>受信器の故障</b>になる。光は「弱すぎ」と「強すぎ」の両方を見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DOM：show interfaces transceiver で光の強さを見る</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Device# <b>show interfaces transceiver</b>
+++ : high alarm, +  : high warning, -  : low warning, -- : low alarm.
+mA: milliamperes, dBm: decibels (milliwatts).
+                                           Optical   Optical
+           Temperature  Voltage  Current   Tx Power  Rx Power
+Port       (Celsius)    (Volts)  (mA)      (dBm)     (dBm)
+---------  -----------  -------  --------  --------  --------
+Gi5/1/2      42.9       3.28      22.1      <span class="hl">-5.4</span>      <span class="hl">-8.1</span>
+Te5/1/3      32.0       3.28      19.8       2.4      -4.2</pre>
+      <div class="cap" style="margin-top:6px">detail：しきい値と並べて見る（受信の部分）</div>
+<pre class="cli small">         Optical            High Alarm  High Warn  Low Warn   Low Alarm
+         Receive Power      Threshold   Threshold  Threshold  Threshold
+Port     (dBm)              (dBm)       (dBm)      (dBm)      (dBm)
+-------  -----------------  ----------  ---------  ---------  ---------
+Gi1/1/1  <span class="hl">-23.5</span>              -5.0        -9.0       -28.2      -32.2</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:36%">列</th><th>読み方</th></tr>
+        <tr><td class="t">Temperature・Voltage</td><td style="text-align:left">モジュールの温度（℃）・電源の電圧（V）</td></tr>
+        <tr><td class="t">Current</td><td style="text-align:left">レーザーのバイアス電流（mA）</td></tr>
+        <tr><td class="t">Tx Power</td><td style="text-align:left"><b>自分が出している</b>光（dBm）</td></tr>
+        <tr><td class="t">Rx Power</td><td style="text-align:left"><b>相手から届いた</b>光（dBm）</td></tr>
+        <tr><td class="t">++ ＋ − −−</td><td style="text-align:left">上の警報・上の注意・下の注意・下の警報</td></tr>
+      </table>
+      <div class="point"><b>DOM（Digital Optical Monitoring）：</b>SFF-8472 MSA に沿って、SFP が自分の温度・電圧・電流・送受信の光を報告するしくみ。<b>DOM に対応した</b>モジュールだけで見える。</div>
+      <div class="point warn"><b>見るコツ：</b>自分の Rx と<b>相手の Tx</b> を並べ、差（＝途中の損失）を出す。差が予算より大きければファイバー・コネクタの問題。定期的に見張るなら transceiver type all → monitoring（既定 600 秒ごと）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：DOM の値から原因を当てる</h1>
+  <div class="ex"><span class="lbl">例題</span>3 つの 10G ポートの DOM を見た。Te1/1/1・Te1/1/2 は SFP-10G-SR（受ける −1.0〜−9.9 dBm）、Te1/1/3 は SFP-10G-ER（受ける −1〜−15.8 dBm）で相手まで SMF 3 km。どれに問題があり、何をすればよいか。</div>
+  <div class="cols" style="margin-top:8px">
+    <div>
+<pre class="cli small">           Temperature  Voltage  Current   Tx Power  Rx Power
+Port       (Celsius)    (Volts)  (mA)      (dBm)     (dBm)
+---------  -----------  -------  --------  --------  --------
+Te1/1/1      34.8       3.29       6.1      -2.6      -3.4
+Te1/1/2      35.2       3.29       6.0      -2.4     <span class="hl">-13.8</span>
+Te1/1/3      33.9       3.28      40.2       1.9      <span class="hl"> 1.2</span></pre>
+      <div class="point"><b>手順：</b>① Rx を、その型の「受けられる範囲」とくらべる ② 外れていれば、弱すぎか強すぎか ③ 弱すぎなら相手の Tx を見て、途中の損失を出す。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">ポート</th><th>判定</th><th style="width:40%">次にすること</th></tr>
+        <tr><td class="t">Te1/1/1</td><td style="text-align:left">−3.4 は範囲内 → <span class="ans">正常</span></td><td style="text-align:left">何もしない</td></tr>
+        <tr><td class="t">Te1/1/2</td><td style="text-align:left">−13.8 は感度 −9.9 より弱い → <span class="ans">届く光が足りない</span></td><td style="text-align:left">相手の Tx を確認。正常ならコネクタの汚れ・ファイバーの曲げや傷を調べ、清掃する</td></tr>
+        <tr><td class="t">Te1/1/3</td><td style="text-align:left">+1.2 は上限 −1 を超える → <span class="ans">強すぎ</span></td><td style="text-align:left">ER は 20 km 未満で 5 dB のアッテネーターが要る。入れる</td></tr>
+      </table>
+      <div class="point warn"><b>症状とのつながり：</b>弱すぎ・強すぎとも、リンクが落ちるか、up のまま <b>CRC・input errors</b> が増える。カウンタだけでなく DOM も見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>光のトラブルの基本：向き・規格・汚れ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">送る口は、相手の受ける口へ</div>
+      <svg width="400" height="120" viewBox="0 0 400 120">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="20" width="90" height="70" rx="6" fill="#1f3a68"/><text x="55" y="42" fill="#fff">A</text><text x="55" y="62" fill="#fff" font-size="9.5">Tx</text><text x="55" y="80" fill="#fff" font-size="9.5">Rx</text>
+          <rect x="300" y="20" width="90" height="70" rx="6" fill="#1f3a68"/><text x="345" y="42" fill="#fff">B</text><text x="345" y="62" fill="#fff" font-size="9.5">Tx</text><text x="345" y="80" fill="#fff" font-size="9.5">Rx</text>
+          <line x1="100" y1="58" x2="300" y2="78" stroke="#2e7d32" stroke-width="2.5"/>
+          <line x1="100" y1="78" x2="300" y2="58" stroke="#2e7d32" stroke-width="2.5"/>
+          <text x="200" y="108" fill="#2e7d32">○ Tx→Rx を交差させる　✕ Tx→Tx・Rx→Rx は動かない</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:30%">確かめること</th><th>中身</th></tr>
+        <tr><td class="t">向き</td><td style="text-align:left">Tx と Rx が入れ替わっているか</td></tr>
+        <tr><td class="t">ファイバーの種類</td><td style="text-align:left">両端とも SMF か、両端とも MMF か</td></tr>
+        <tr><td class="t">モジュールの型</td><td style="text-align:left">SX は SX と。SX と LX はリンクしない</td></tr>
+        <tr><td class="t">距離</td><td style="text-align:left">型ごとの最大距離の中か</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">汚れの影響（Cisco Doc 51834）</div>
+      <table class="mx">
+        <tr><th style="width:32%">汚れ</th><th>何が起きるか</th></tr>
+        <tr><td class="t">1 µm のほこり</td><td style="text-align:left">SMF のコアの光を最大 1% さえぎる（<b>0.05 dB</b> の損失）</td></tr>
+        <tr><td class="t">9 µm の粒</td><td style="text-align:left">肉眼では見えないが、コアを<b>まるごと</b>ふさげる</td></tr>
+        <tr><td class="t">コアをふさぐ粒</td><td style="text-align:left">強い反射でレーザーが不安定に。光を出したままだと<b>焼き付く</b></td></tr>
+      </table>
+      <ol class="steps" style="margin-top:6px">
+        <li>つなぐ前に必ず<b>見る</b>（顕微鏡）</li>
+        <li>汚れていれば<b>清掃</b>し、もう一度<b>見る</b></li>
+        <li>外したコネクタには<b>キャップ</b>をする</li>
+      </ol>
+      <div class="point warn"><b>安全：</b>外したファイバーやコネクタの中をのぞかない。目に見えないレーザー光が出ていることがある。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第2章</div>
+  <div class="k">第3章</div>
+  <h1>発展：信号の送り方</h1>
+  <p>フレームは線の上でどう並び、ビットはどう光や電気に変わるか。1.25 や 10.3125 という半端な数の理由。</p>
+  <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>フレームは線の上でどう並ぶか<small>Ethernet II のバイト位置</small></h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="11" text-anchor="middle">
+      <rect x="0" y="40" width="120" height="44" fill="#c9daf2"/><text x="60" y="60" fill="#1f3a68">プリアンブル</text><text x="60" y="76" fill="#1f3a68" font-size="10">7</text>
+      <rect x="120" y="40" width="40" height="44" fill="#8fa8d6"/><text x="140" y="60" fill="#1f3a68">SOF</text><text x="140" y="76" fill="#1f3a68" font-size="10">1</text>
+      <rect x="160" y="40" width="120" height="44" fill="#1f3a68"/><text x="220" y="60" fill="#fff">宛先 MAC</text><text x="220" y="76" fill="#fff" font-size="10">6</text>
+      <rect x="280" y="40" width="120" height="44" fill="#2f5596"/><text x="340" y="60" fill="#fff">送信元 MAC</text><text x="340" y="76" fill="#fff" font-size="10">6</text>
+      <rect x="400" y="40" width="60" height="44" fill="#5b80bf"/><text x="430" y="60" fill="#fff">タイプ</text><text x="430" y="76" fill="#fff" font-size="10">2</text>
+      <rect x="460" y="40" width="300" height="44" fill="#eef2f8" stroke="#5b80bf"/><text x="610" y="60" fill="#1f3a68">データ</text><text x="610" y="76" fill="#1f3a68" font-size="10">46〜1500</text>
+      <rect x="760" y="40" width="80" height="44" fill="#b25000"/><text x="800" y="60" fill="#fff">FCS</text><text x="800" y="76" fill="#fff" font-size="10">4</text>
+      <text x="80" y="28" fill="#4a5a78" font-size="10">← 受信側の同期用（数えない）</text>
+      <line x1="160" y1="100" x2="840" y2="100" stroke="#1f3a68"/><line x1="160" y1="94" x2="160" y2="106" stroke="#1f3a68"/><line x1="840" y1="94" x2="840" y2="106" stroke="#1f3a68"/>
+      <text x="500" y="122" fill="#1f3a68" font-weight="700">フレームの大きさ：最小 64 バイト（6+6+2+46+4）〜 最大 1518 バイト（6+6+2+1500+4）</text>
+      <text x="500" y="142" fill="#4a5a78" font-size="10">単位はバイト。数字はハンドブックの Figure 4-2</text>
+    </g>
+  </svg>
+  <div class="cols3" style="margin-top:4px">
+    <div class="point" style="margin-top:0"><b>プリアンブルと SOF：</b>1 と 0 をくり返す並びで「フレームが来る」と知らせる。SOF の最後は 1 が 2 つ続き、受信の同期をとる。</div>
+    <div class="point" style="margin-top:0"><b>FCS：</b>送る側が CRC の値を入れ、受ける側が計算し直して比べる。合わなければ <b>CRC エラー</b>（第 6 章）。</div>
+    <div class="point warn" style="margin-top:0"><b>大きさとカウンタ：</b>64 未満で CRC も不正 → <b>ラント</b>。1518 超で FCS も不正 → <b>ジャイアント</b>。データが 46 に足りなければ<b>パディング</b>で埋める。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：8b/10b ― 1 バイトを 10 ビットにして送る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">1 バイトの名前の付け方：/Dx.y/</div>
+      <svg width="400" height="130" viewBox="0 0 400 130">
+        <g font-size="11" text-anchor="middle">
+          <text x="200" y="14" fill="#1f3a68" font-weight="700">例：/D6.2/ ＝ 010 00110</text>
+          <g font-family="DejaVu Sans Mono, monospace">
+            <rect x="40" y="24" width="96" height="32" fill="#b25000"/><text x="88" y="45" fill="#fff">0 1 0</text>
+            <rect x="140" y="24" width="160" height="32" fill="#1f3a68"/><text x="220" y="45" fill="#fff">0 0 1 1 0</text>
+          </g>
+          <text x="88" y="72" fill="#7a3a00" font-size="10">上の 3 ビット → y＝2</text>
+          <text x="220" y="72" fill="#1f3a68" font-size="10">下の 5 ビット → x＝6</text>
+          <rect x="40" y="86" width="320" height="32" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="200" y="107" fill="#1f3a68">→ 10 ビットの符号グループに変える（8B/10B）</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:34%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">1 と 0 の数</td><td style="text-align:left">10 ビットは 5:5、4:6、6:4 のどれか → 同じ値が長く続かない</td></tr>
+        <tr><td class="t">ランニングディスパリティ</td><td style="text-align:left">これまでの 1 と 0 の多い少ないを ＋／− で覚え、次の符号を選ぶ → 直流の偏りを防ぐ</td></tr>
+        <tr><td class="t">コンマ</td><td style="text-align:left">0011111 か 1100000 の 7 ビット。/K28.1/・/K28.5/・/K28.7/ だけに入り、<b>区切りの目印</b>になる</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">なぜ 1 Gbps が 1.25 GHz になるのか</div>
+      <svg width="400" height="110" viewBox="0 0 400 110">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="30" width="110" height="44" rx="6" fill="#1f3a68"/><text x="65" y="48" fill="#fff">GMII</text><text x="65" y="64" fill="#fff" font-size="9.5">8 ビット×125 MHz</text>
+          <rect x="145" y="30" width="110" height="44" rx="6" fill="#5b80bf"/><text x="200" y="48" fill="#fff">PCS</text><text x="200" y="64" fill="#fff" font-size="9.5">8B/10B で 10 ビットに</text>
+          <rect x="280" y="30" width="110" height="44" rx="6" fill="#b25000"/><text x="335" y="48" fill="#fff">PMA</text><text x="335" y="64" fill="#fff" font-size="9.5">1 本に並べて 1.25 GHz</text>
+          <text x="132" y="56" fill="#5b80bf" font-size="16">→</text><text x="267" y="56" fill="#5b80bf" font-size="16">→</text>
+          <text x="200" y="98" fill="#1f3a68">125 MHz × 10 ビット ＝ 1.25 G ／ 中身は 125 MHz × 8 ＝ 1 Gbps</text>
+        </g>
+      </svg>
+      <div class="formula" style="font-size:15px">効率 ＝ 8 ÷ 10 ＝ 80%（20% が符号のため）</div>
+      <div class="point"><b>なぜわざわざ増やす？</b>0 と 1 の切り替わりを多くして<b>受信側が時計を取り出しやすく</b>し、ふつうのデータにはない<b>特別な符号（K）</b>を区切りや制御に使えるようにするため。</div>
+      <div class="mini">1000BASE-X（SX・LX など）の PCS が使う。10G の XAUI も 4 レーン×3.125 GBd の 8B/10B。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：64b/66b ― 10G 以上の符号（ブロックの形）</h1>
+  <div class="cap">66 ビットのブロック（ビット位置）</div>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="11" text-anchor="middle">
+      <text x="30" y="14" fill="#4a5a78" font-size="10">0</text><text x="70" y="14" fill="#4a5a78" font-size="10">1</text><text x="110" y="14" fill="#4a5a78" font-size="10">2</text><text x="840" y="14" fill="#4a5a78" font-size="10">65</text>
+      <rect x="10" y="20" width="80" height="34" fill="#b25000"/><text x="50" y="42" fill="#fff">同期 01</text>
+      <rect x="90" y="20" width="760" height="34" fill="#1f3a68"/><text x="470" y="42" fill="#fff">データ 8 バイト（D0〜D7）＝ 64 ビット</text>
+      <rect x="10" y="66" width="80" height="34" fill="#b25000"/><text x="50" y="88" fill="#fff">同期 10</text>
+      <rect x="90" y="66" width="100" height="34" fill="#5b80bf"/><text x="140" y="88" fill="#fff">タイプ 8</text>
+      <rect x="190" y="66" width="660" height="34" fill="#eef2f8" stroke="#5b80bf"/><text x="520" y="88" fill="#1f3a68">制御とデータのまじった 56 ビット（開始・終わり・アイドルなど）</text>
+      <text x="428" y="124" fill="#1f3a68">01 ＝ ぜんぶデータ　／　10 ＝ 制御を含む（次の 8 ビットがブロックの種類）</text>
+      <text x="428" y="142" fill="#4a5a78" font-size="10">同期の 2 ビットで、ブロックの区切りを見つける（ブロック同期）</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:4px">
+    <div>
+      <table class="mx">
+        <tr><th>ブロックの例（UNH-IOL の資料）</th><th>同期・タイプ</th></tr>
+        <tr><td class="t">アイドルだけ（C0〜C7）</td><td>10 ・ 1e</td></tr>
+        <tr><td class="t">フレームの開始（S0 D1〜D7）</td><td>10 ・ 78</td></tr>
+        <tr><td class="t">データだけ（D0〜D7）</td><td>01 ・ なし</td></tr>
+        <tr><td class="t">3 バイト目で終わり（D0〜D2 T3 …）</td><td>10 ・ b4</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="formula" style="font-size:15px">効率 ＝ 64 ÷ 66 ≒ 97%（増えるのは約 3%）</div>
+      <div class="point"><b>なぜ 8b/10b をやめた？</b>10G で 8b/10b だと線は 12.5 G 必要。64b/66b なら <b>10.3125 GBd</b> で済み、部品が安く簡単になる。</div>
+      <div class="mini">符号で見つからないビットの誤りは、フレームの CRC（FCS）で見つける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：符号化で線の上の速さはいくつになるか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の線の上の信号の速さ（ボーレート）を求めよ。① 1000BASE-X（8b/10b）② 10G を 4 レーンの 8b/10b で送る（XAUI）③ 10GBASE-R（64b/66b、1 レーン）</div>
+      <ol class="steps" style="margin-top:6px">
+        <li><b>①</b> 1 Gbps × 10/8 ＝ <span class="ans">1.25 GBd</span></li>
+        <li><b>②</b> 1 レーン 2.5 Gbps × 10/8 ＝ <span class="ans">3.125 GBd</span>（4 本で 12.5）</li>
+        <li><b>③</b> 10 Gbps × 66/64 ＝ <span class="ans">10.3125 GBd</span></li>
+      </ol>
+      <div class="formula" style="font-size:15px">線の速さ ＝ データの速さ ×（符号のビット ÷ 中身のビット）</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>方式</th><th>符号</th><th>増える分</th><th>線の速さ</th></tr>
+        <tr><td class="t">1000BASE-X</td><td>8b/10b</td><td>25%</td><td>1.25 GBd</td></tr>
+        <tr><td class="t">XAUI（10G）</td><td>8b/10b×4</td><td>25%</td><td>3.125 GBd×4</td></tr>
+        <tr><td class="t">10GBASE-R</td><td>64b/66b</td><td>約 3%</td><td>10.3125 GBd</td></tr>
+      </table>
+      <div class="point"><b>ボー（Bd）とビット（bps）：</b>ボーは 1 秒に送る「記号」の数。NRZ は 1 記号＝1 ビットなので同じ数になる。PAM4 では 1 記号＝2 ビット（次のページ）。</div>
+      <div class="point warn"><b>ひっかけ：</b>「10G の線は 10 GHz ちょうど」ではない。インタフェースの速さ（10 Gbps）は<b>中身</b>の速さで、符号の分だけ線の上は速い。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：PAM4 ― 1 回で 2 ビット送る（400G の光）</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="200" viewBox="0 0 400 200">
+        <g font-size="10.5" text-anchor="middle">
+          <text x="95" y="14" fill="#1f3a68" font-weight="700">NRZ：2 段 ＝ 1 ビット</text>
+          <polyline points="10,40 50,40 50,90 90,90 90,40 130,40 130,90 180,90" fill="none" stroke="#1f3a68" stroke-width="2.5"/>
+          <text x="190" y="44" fill="#1f3a68" text-anchor="start" font-size="10">1</text><text x="190" y="94" fill="#1f3a68" text-anchor="start" font-size="10">0</text>
+          <text x="300" y="14" fill="#b25000" font-weight="700">PAM4：4 段 ＝ 2 ビット</text>
+          <g stroke="#e0e6f0"><line x1="215" y1="30" x2="370" y2="30"/><line x1="215" y1="53" x2="370" y2="53"/><line x1="215" y1="76" x2="370" y2="76"/><line x1="215" y1="99" x2="370" y2="99"/></g>
+          <polyline points="215,99 250,99 250,30 285,30 285,76 320,76 320,53 360,53" fill="none" stroke="#b25000" stroke-width="2.5"/>
+          <g fill="#7a3a00" font-size="10" text-anchor="start"><text x="374" y="34">10</text><text x="374" y="57">11</text><text x="374" y="80">01</text><text x="374" y="103">00</text></g>
+          <rect x="10" y="125" width="380" height="64" rx="8" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="200" y="145" fill="#1f3a68">同じ記号の速さで、送れるビットが 2 倍</text>
+          <text x="200" y="163" fill="#1f3a68">（同じビットの速さなら、要る帯域が半分）</text>
+          <text x="200" y="181" fill="#4a5a78" font-size="9.5">段の並びはグレイ符号の例：隣の段とは 1 ビットだけ違う</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%"></th><th>NRZ</th><th>PAM4</th></tr>
+        <tr><td class="t">段の数</td><td>2</td><td>4</td></tr>
+        <tr><td class="t">1 記号のビット</td><td>1</td><td><b>2</b></td></tr>
+        <tr><td class="t">雑音への強さ</td><td>強い</td><td>弱い（目が 3 つ重なり、1 つの目の SNR は NRZ の 1/3 未満）</td></tr>
+        <tr><td class="t">使いどころ</td><td>25G まで</td><td>50G・100G のレーン、400G</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">計算</span>QDD-400G-VR4 は 1 レーン <b>53.125 GBd</b> の PAM4 → 53.125 × 2 ＝ <span class="ans">106.25 Gbps</span>。これを 4 レーンまとめて 400GE を運ぶ。誤り訂正（FEC）はホスト（スイッチ）側で行う。</div>
+      <div class="point warn"><b>なぜ PAM4？</b>NRZ のまま 50G にすると、基板の配線の損失が大きく、速い部品が要って現実的でないから。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
   <h1>共有メディアとポイントツーポイント</h1>
-  <p>みんなで 1 本を分け合うか、1 対 1 でつなぐか。</p>
+  <p>みんなで 1 本を分け合うか、1 対 1 でつなぐか。CSMA/CD のしくみと、なぜ 64 バイトなのか。</p>
   <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>1.3</span></div>
 </section>
 
@@ -381,7 +1105,7 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
   <h1>共有メディアと CSMA/CD</h1>
   <div class="cols">
     <div>
-      <div class="cap">ハブ＝受けた信号を全ポートへそのまま出す（Claude が作成）</div>
+      <div class="cap">ハブ＝受けた信号を全ポートへそのまま出す</div>
       <svg width="400" height="190" viewBox="0 0 400 190">
         <g font-size="10.5" text-anchor="middle">
           <rect x="150" y="80" width="100" height="34" rx="6" fill="#5b80bf"/><text x="200" y="101" fill="#fff">ハブ</text>
@@ -410,7 +1134,74 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point warn"><b>全二重では CSMA/CD を使わない。</b>ポイントツーポイントで衝突が起きないから。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1904.pdf">Internetworking Troubleshooting Handbook Ch.4 Troubleshooting Ethernet</a>（Before sending data, CSMA/CD stations "listen" … A collision occurs when two stations listen for network traffic, "hear" none, and transmit simultaneously／If a station "hears" another signal on the wire while transmitting the first 64 bytes of a frame, it should recognize that its frame has collided／When Ethernet is operated in full-duplex mode, CSMA/CD is not used／表 4-3 Topology: Bus・Star）</div>
+</section>
+
+<section class="slide">
+  <h1>スロットタイム：なぜ最小のフレームは 64 バイトなのか</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">いちばん遠い 2 台で起きる衝突（一歩ずつ）</div>
+      <svg width="400" height="215" viewBox="0 0 400 215">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="10" width="50" height="190" rx="4" fill="#1f3a68"/><text x="35" y="108" fill="#fff">A</text>
+          <rect x="340" y="10" width="50" height="190" rx="4" fill="#5b80bf"/><text x="365" y="108" fill="#fff">B</text>
+          <line x1="60" y1="20" x2="330" y2="80" stroke="#b25000" stroke-width="2"/><polygon points="326,73 338,82 324,85" fill="#b25000"/>
+          <line x1="340" y1="72" x2="300" y2="86" stroke="#2e7d32" stroke-width="2"/>
+          <line x1="300" y1="92" x2="66" y2="170" stroke="#c62828" stroke-width="2" stroke-dasharray="5 3"/><polygon points="72,163 60,172 74,175" fill="#c62828"/>
+          <circle cx="80" cy="22" r="9" fill="#1f3a68"/><text x="80" y="26" fill="#fff" font-size="10">1</text>
+          <circle cx="250" cy="52" r="9" fill="#1f3a68"/><text x="250" y="56" fill="#fff" font-size="10">2</text>
+          <circle cx="318" cy="100" r="9" fill="#1f3a68"/><text x="318" y="104" fill="#fff" font-size="10">3</text>
+          <circle cx="90" cy="178" r="9" fill="#1f3a68"/><text x="90" y="182" fill="#fff" font-size="10">4</text>
+          <line x1="64" y1="20" x2="64" y2="182" stroke="#b25000" stroke-width="5" opacity=".35"/>
+          <text x="130" y="200" fill="#7a3a00" font-size="9.5">A はここまで送り続けていないといけない</text>
+          <text x="200" y="208" fill="#4a5a78" font-size="9">（縦が時間。下ほどあと）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>A が送り始める（線は空いていた）</li>
+        <li>信号が B に着く直前に、B も「空いている」と思って送り始める</li>
+        <li>B のそばで衝突が起きる</li>
+        <li>衝突の信号が A まで戻る。このとき A が<b>まだ送っていれば</b>衝突に気づける</li>
+      </ol>
+      <div class="formula" style="font-size:14px">往復の時間 ≦ 64 バイト（512 ビット）を送る時間 ＝ スロットタイム</div>
+      <table class="mx">
+        <tr><th>速さ</th><th>ネットワークの直径の目安</th></tr>
+        <tr><td class="t">10 Mbps</td><td>約 280 m（同軸）</td></tr>
+        <tr><td class="t">10/100 Mbps</td><td>約 205 m（ツイストペア）</td></tr>
+        <tr><td class="t">1000 Mbps</td><td>約 20 m → キャリアエクステンションで 100 m に</td></tr>
+      </table>
+      <div class="point warn"><b>レイトコリジョンの正体：</b>線が長すぎ・ハブが多すぎると、4 の前に A が送り終える。気づくのが 64 バイトより<b>あと</b>になるのがレイトコリジョン。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：スロットタイムを時間にする</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>スロットタイムは 512 ビットを送る時間（512 ビット時間）。① 10 Mbps、② 100 Mbps、③ 1000 Mbps で何 µs か。④ 10 Mbps で、3 回目の衝突のあと最大で何 µs 待つことがあるか。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li><b>①</b> 512 ÷ 10,000,000 秒 ＝ <span class="ans">51.2 µs</span></li>
+        <li><b>②</b> 速さが 10 倍 → 時間は 1/10 ＝ <span class="ans">5.12 µs</span></li>
+        <li><b>③</b> さらに 1/10 ＝ <span class="ans">0.512 µs</span></li>
+        <li><b>④</b> 3 回目のあとは 0〜(2³−1)＝0〜7 スロット → 最大 7 × 51.2 ＝ <span class="ans">358.4 µs</span></li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>衝突の回数 n</th><th>待つスロット</th><th>10 Mbps での最大</th></tr>
+        <tr><td class="t">1</td><td>0〜1</td><td>51.2 µs</td></tr>
+        <tr><td class="t">2</td><td>0〜3</td><td>153.6 µs</td></tr>
+        <tr><td class="t">3</td><td>0〜7</td><td>358.4 µs</td></tr>
+        <tr><td class="t">10 以上</td><td><b>0〜1023</b>（ここで止まる）</td><td>約 52.4 ms</td></tr>
+        <tr><td class="t">16</td><td colspan="2">あきらめてフレームを捨てる（Excess-Col）</td></tr>
+      </table>
+      <div class="point"><b>覚え方：</b>スロットタイム＝<b>64 バイト＝512 ビット</b>。時間にすると速さに反比例。待ちの範囲は衝突ごとに 2 倍に広がり、<b>10 回で頭打ち、16 回で終わり</b>。</div>
+      <div class="point warn"><b>ひっかけ：</b>「16 回でコリジョンカウンタが止まる」は誤り。範囲が広がるのが止まるのは <b>10 回</b>、あきらめるのが <b>16 回</b>。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -439,7 +1230,7 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
           <text x="300" y="166" fill="#1f3a68" font-size="10">全二重なら衝突そのものがない</text>
         </g>
       </svg>
-      <div class="mini">tr1904：「リピーターでつないだイーサネットの LAN …この共有の LAN の別名が<b>コリジョンドメイン</b>」。図は Claude が作成。</div>
+      <div class="mini">tr1904：「リピーターでつないだイーサネットの LAN …この共有の LAN の別名が<b>コリジョンドメイン</b>」。</div>
     </div>
     <div>
       <div class="cap">バックオフ：n 回目の衝突のあと 0〜2ⁿ−1 スロットからランダム</div>
@@ -455,7 +1246,45 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point warn"><b>16 回続けて衝突</b>すると、そのフレームはあきらめて捨てる（Excess-Col）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1904.pdf">Internetworking Troubleshooting Handbook Ch.4</a>（Another name for this shared LAN is a collision domain／based on the value of 2n, where n is the number of collisions／表 4-2: Stations randomly wait zero, one, two, or three slot times … from zero to seven slot times）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Cisco Doc 12027</a>（An excessive collision happens when a packet has a collision 16 times in a row. The packet is then dropped）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：コリジョンドメインを数える</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="230" viewBox="0 0 400 230">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="150" y="20" width="100" height="30" rx="5" fill="#1f3a68"/><text x="200" y="40" fill="#fff">SW1</text>
+          <rect x="10" y="90" width="60" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="40" y="107" fill="#1f3a68">PC1</text>
+          <rect x="90" y="90" width="60" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="120" y="107" fill="#1f3a68">PC2</text>
+          <rect x="170" y="90" width="60" height="26" rx="4" fill="#5b80bf"/><text x="200" y="107" fill="#fff">ハブ</text>
+          <rect x="300" y="90" width="80" height="26" rx="4" fill="#1f3a68"/><text x="340" y="107" fill="#fff">R1</text>
+          <line x1="170" y1="50" x2="40" y2="90" stroke="#1f3a68"/><line x1="185" y1="50" x2="120" y2="90" stroke="#1f3a68"/><line x1="200" y1="50" x2="200" y2="90" stroke="#1f3a68"/><line x1="230" y1="50" x2="330" y2="90" stroke="#1f3a68"/>
+          <rect x="130" y="150" width="50" height="24" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="155" y="166" fill="#1f3a68">PC3</text>
+          <rect x="185" y="150" width="50" height="24" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="166" fill="#1f3a68">PC4</text>
+          <rect x="240" y="150" width="50" height="24" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="265" y="166" fill="#1f3a68">PC5</text>
+          <line x1="190" y1="116" x2="155" y2="150" stroke="#1f3a68"/><line x1="205" y1="116" x2="210" y2="150" stroke="#1f3a68"/><line x1="220" y1="116" x2="265" y2="150" stroke="#1f3a68"/>
+          <rect x="300" y="150" width="80" height="26" rx="4" fill="#1f3a68"/><text x="340" y="167" fill="#fff">SW2</text>
+          <line x1="340" y1="116" x2="340" y2="150" stroke="#1f3a68"/>
+          <rect x="290" y="196" width="45" height="24" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="312" y="212" fill="#1f3a68">PC6</text>
+          <rect x="345" y="196" width="45" height="24" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="367" y="212" fill="#1f3a68">PC7</text>
+          <line x1="325" y1="176" x2="312" y2="196" stroke="#1f3a68"/><line x1="355" y1="176" x2="367" y2="196" stroke="#1f3a68"/>
+          <rect x="122" y="80" width="176" height="100" rx="10" fill="none" stroke="#b25000" stroke-width="2" stroke-dasharray="6 3"/>
+          <text x="60" y="200" fill="#7a3a00" font-size="10">点線の中がまとめて 1 つ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>図のネットワークで、コリジョンドメインはいくつあるか。リンクはどれも 1 本のケーブル。</div>
+      <ol class="steps" style="margin-top:6px">
+        <li><b>スイッチ・ルーターのポート</b>は、1 本のリンクごとに 1 つ：SW1–PC1、SW1–PC2、SW1–R1、R1–SW2、SW2–PC6、SW2–PC7 で <b>6</b></li>
+        <li><b>ハブ</b>は信号をそのまま全ポートへ出すので、SW1 のポートからハブ・PC3〜5 までが<b>まとめて 1 つ</b></li>
+        <li>合計 6 ＋ 1 ＝ <span class="ans">7 つ</span></li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>ハブにつながる PC の台数を数えない。ハブはいくつ足しても<b>1 つのまま</b>（大きくなるだけ）。</div>
+      <div class="mini">全二重のリンクでは、コリジョンドメインがあっても衝突そのものが起きない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -492,13 +1321,44 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point warn"><b>1000 Mbps 以上では半二重を使えない</b>（9300）。マルチギガビットのポートは auto と full だけ。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1904.pdf">Internetworking Troubleshooting Handbook Ch.4</a> Full-Duplex Operation（Full-duplex mode allows stations to transmit and receive data simultaneously … can function only with Ethernet switching hubs or via Ethernet cross-over cables … expects links to be point-to-point links. There are also no collisions in full-duplex mode）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">9300 CG 17.9</a>（Gigabit Ethernet ports operating at 1000 Mb/s and above do not support half-duplex mode／Multigigabit ethernet ports … only support auto and full duplex mode）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Doc 12027</a>（Collisions must not be seen on interfaces configured as full duplex）</div>
+</section>
+
+<section class="slide">
+  <h1>全二重の流量制御：PAUSE フレーム（IEEE 802.3x）</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="160" viewBox="0 0 400 160">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="30" width="100" height="60" rx="6" fill="#1f3a68"/><text x="60" y="56" fill="#fff">送る側</text><text x="60" y="74" fill="#fff" font-size="9.5">止まって待つ</text>
+          <rect x="290" y="30" width="100" height="60" rx="6" fill="#b25000"/><text x="340" y="56" fill="#fff">受ける側</text><text x="340" y="74" fill="#fff" font-size="9.5">受信バッファがほぼ満杯</text>
+          <line x1="110" y1="46" x2="290" y2="46" stroke="#9fb0cf" stroke-width="3" stroke-dasharray="6 4"/><text x="200" y="40" fill="#4a5a78" font-size="9.5">データ（一時停止）</text>
+          <line x1="290" y1="76" x2="116" y2="76" stroke="#b25000" stroke-width="2.5"/><polygon points="120,70 108,76 120,82" fill="#b25000"/><text x="200" y="92" fill="#7a3a00">PAUSE フレーム</text>
+          <circle cx="200" cy="120" r="10" fill="#1f3a68"/><text x="200" y="124" fill="#fff" font-size="10">1</text><text x="290" y="124" fill="#1f3a68" font-size="10">混む → PAUSE を送る</text>
+          <circle cx="200" cy="146" r="10" fill="#1f3a68"/><text x="200" y="150" fill="#fff" font-size="10">2</text><text x="290" y="150" fill="#1f3a68" font-size="10">受けた側は送るのを止める</text>
+        </g>
+      </svg>
+<pre class="cli small">Device(config)# <b>interface gigabitethernet1/0/1</b>
+Device(config-if)# <b>flowcontrol receive on</b>
+Device# <b>show flowcontrol interface gigabitethernet1/0/1</b></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">設定</th><th>9300 での動き</th></tr>
+        <tr><td class="t">receive on（既定）</td><td style="text-align:left">PAUSE を<b>受け取れる</b>。自分からは送らない</td></tr>
+        <tr><td class="t">receive desired</td><td style="text-align:left">送ることを求める相手とも、求めない相手とも動く</td></tr>
+        <tr><td class="t">receive off</td><td style="text-align:left">どちら向きにも流量制御をしない</td></tr>
+      </table>
+      <div class="point"><b>CSMA/CD との違い：</b>半二重は衝突とバックオフで送る順番を決める。全二重には衝突がないので、混んだときは <b>PAUSE で「待って」と頼む</b>。</div>
+      <div class="point warn"><b>カウンタ：</b>show interfaces の <b>pause input</b> が増えるのは、相手の受信バッファがいっぱいに近いしるし。スイッチはそのフレームを受け入れるので、エラーではない（情報）。</div>
+      <div class="mini">ギガビットの自動交渉は、二重モードのほかに PAUSE の能力も伝え合う（Doc 10561）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第3章</div>
+  <div class="k">第5章</div>
   <h1>速度と二重モード</h1>
-  <p>両端の設定が食い違うと、何が起きるか。</p>
+  <p>自動交渉はパルスで何を伝えるのか。両端の設定が食い違うと、何が起きるか。</p>
   <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>1.4</span></div>
 </section>
 
@@ -537,7 +1397,69 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point"><b>Cisco の勧め：</b>両側とも <b>auto</b>、または両側とも<b>同じ値に固定</b>。片側だけ固定しない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/17053-46.html">Cisco Doc 17053</a> 表 1 Autonegotiation Valid Configuration（defaults to half-duplex when operating at 10/100 Mbps／Neither side establishes link, due to speed mismatch）／<a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1904.pdf">Handbook Ch.4</a>（fast link pulses … employed in the autonegotiation process to advertise a device's capabilities／parallel detection … when autonegotiation fails）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Doc 12027</a>（Always set both sides of the connection to auto-negotiate speed/duplex or set the speed/duplex manually on both sides）</div>
+</section>
+
+<section class="slide">
+  <h1>NLP と FLP：パルスで「できること」を伝える</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">線の上のパルス（時間は横向き、目盛りは誇張）</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="10.5" text-anchor="middle">
+          <text x="60" y="22" fill="#1f3a68" font-weight="700" text-anchor="start">NLP（10BASE-T）</text>
+          <line x1="20" y1="60" x2="390" y2="60" stroke="#9fb0cf"/>
+          <g stroke="#1f3a68" stroke-width="3"><line x1="40" y1="60" x2="40" y2="34"/><line x1="200" y1="60" x2="200" y2="34"/><line x1="360" y1="60" x2="360" y2="34"/></g>
+          <line x1="40" y1="72" x2="200" y2="72" stroke="#4a5a78"/><text x="120" y="86" fill="#4a5a78" font-size="10">16 ± 8 ms ごとに 1 発</text>
+          <text x="60" y="108" fill="#b25000" font-weight="700" text-anchor="start">FLP（自動交渉）</text>
+          <line x1="20" y1="150" x2="390" y2="150" stroke="#9fb0cf"/>
+          <g stroke="#b25000" stroke-width="2"><line x1="30" y1="150" x2="30" y2="124"/><line x1="38" y1="150" x2="38" y2="124"/><line x1="46" y1="150" x2="46" y2="124"/><line x1="54" y1="150" x2="54" y2="124"/><line x1="62" y1="150" x2="62" y2="124"/><line x1="70" y1="150" x2="70" y2="124"/></g>
+          <g stroke="#b25000" stroke-width="2"><line x1="190" y1="150" x2="190" y2="124"/><line x1="198" y1="150" x2="198" y2="124"/><line x1="206" y1="150" x2="206" y2="124"/><line x1="214" y1="150" x2="214" y2="124"/><line x1="222" y1="150" x2="222" y2="124"/><line x1="230" y1="150" x2="230" y2="124"/></g>
+          <g stroke="#b25000" stroke-width="2"><line x1="350" y1="150" x2="350" y2="124"/><line x1="358" y1="150" x2="358" y2="124"/><line x1="366" y1="150" x2="366" y2="124"/><line x1="374" y1="150" x2="374" y2="124"/></g>
+          <text x="120" y="166" fill="#7a3a00" font-size="10">束（バースト）も 16 ± 8 ms ごと</text>
+          <text x="290" y="120" fill="#7a3a00" font-size="10">束の中は 62.5 µs ごと</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>NLP：</b>10BASE-T のリンクの確認。決まった間隔のパルスで「線がつながっている」と知らせる</li>
+        <li><b>FLP：</b>同じ間隔の束の中に細かいパルスを入れ、パルスの並びで<b>コードワード</b>を作る</li>
+        <li><b>ベースページ：</b>最初のコードワード。メッセージの種類と、<b>技術能力フィールド</b>（出せる最高の速度と二重モード）を伝える</li>
+        <li>両端が能力を見て、<b>共通で最もよい組み合わせ</b>を選ぶ</li>
+        <li>FLP を送っても NLP しか返らなければ、FLP をやめて <b>10BASE-T</b> として動く</li>
+      </ol>
+      <div class="point warn"><b>落とし穴：</b>NLP でリンクが上がっても「ケーブルに問題がない」とは言えない。リンクの表示とエラーの有無は別（tr1904）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>PHY の制御レジスタ：なぜ「速度を固定すると交渉が止まる」のか</h1>
+  <div class="cap">レジスタ 0（16 ビット）のビット位置（0.15 ＝ レジスタ 0 のビット 15）</div>
+  <table class="bits">
+    <tr><th>15</th><th>14</th><th>13</th><th>12</th><th>11</th><th>10</th><th>9</th><th>8</th><th>7</th><th>6</th><th>5〜0</th></tr>
+    <tr><td>Reset</td><td>Loop-back</td><td class="n">速度 LSB</td><td class="h">自動交渉 有効</td><td>Power Down</td><td>Isolate</td><td>交渉やり直し</td><td class="n">二重モード</td><td>衝突テスト</td><td class="n">速度 MSB</td><td>―</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div>
+      <table class="mx">
+        <tr><th>0.6</th><th>0.13</th><th>速度</th></tr>
+        <tr><td class="t">0</td><td>0</td><td>10 Mbps</td></tr>
+        <tr><td class="t">0</td><td>1</td><td>100 Mbps</td></tr>
+        <tr><td class="t">1</td><td>0</td><td>1000 Mbps</td></tr>
+        <tr><td class="t">1</td><td>1</td><td>予約</td></tr>
+      </table>
+      <div class="mini">0.8：1 ＝ 全二重、0 ＝ 半二重。0.12：1 ＝ 自動交渉を使う。</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>速度を手で決めるには、<b>0.12 を 0</b>（自動交渉を止める）にする決まり（802.3u）</li>
+        <li>0.12 ＝ 1 の間は、0.13・0.8 は意味を持たない（交渉で決まる）</li>
+        <li>交渉を止めたときの二重モードは、0.8 を 1 にしない限り<b>半二重</b></li>
+        <li>だから片側だけ 100／全二重に固定すると、相手は交渉の情報を受けられず<b>半二重</b>を選ぶ → 不一致</li>
+      </ol>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -567,7 +1489,37 @@ Fa6/1        connected  1     <b>a-full  a-100</b>  10/100BaseTX</pre>
       <div class="mini">設定を変えると、インタフェースが一度落ちて上がることがある（9300 CG の Caution）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">9300 CG 17.9「Setting the Interface Speed and Duplex Parameters」</a>（If you specify a speed and also set the auto keyword, the port autonegotiates only at the specified speeds／The nonegotiate keyword is available only for SFP module ports／Enables half-duplex mode (for interfaces operating only at 10 or 100 Mb/s)／Changing the interface speed and duplex mode configuration might shut down and re-enable the interface）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/ethernet/10561-3.html">Doc 10561</a>（If you hard code the speed on a port, it disables all auto-negotiation functionality on the port for speed and duplex／Look for the a prefix）</div>
+</section>
+
+<section class="slide">
+  <h1>光のギガビット（1000BASE-X）の交渉と speed nonegotiate</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IEEE 802.3z のリンク表示のルール</div>
+      <table class="mx">
+        <tr><th>A の交渉</th><th>B の交渉</th><th>A の表示</th><th>B の表示</th></tr>
+        <tr><td class="t">有効</td><td>有効</td><td>up</td><td>up</td></tr>
+        <tr><td class="t">無効</td><td>有効</td><td>up</td><td class="x">down</td></tr>
+        <tr><td class="t">有効</td><td>無効</td><td class="x">down</td><td>up</td></tr>
+      </table>
+      <ol class="steps" style="margin-top:8px">
+        <li>1000BASE-X の交渉は 1000 Mbps だけ。決めるのは<b>二重モードと PAUSE</b></li>
+        <li>交渉する側は、相手から交渉が来ないと<b>リンクを down</b> にする</li>
+        <li>9300 の SFP ポートで選べるのは <b>speed nonegotiate</b> か <b>no speed nonegotiate</b> だけ</li>
+      </ol>
+    </div>
+    <div>
+<pre class="cli small">Switch(config)# <b>interface gigabitethernet1/1/1</b>
+Switch(config-if)# <b>speed nonegotiate</b>
+<i>! 自動交渉を止め、1000 Mbps で動かす</i></pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:36%">場面</th><th>どうする</th></tr>
+        <tr><td class="t">相手がギガの交渉に非対応（古い NIC など）</td><td style="text-align:left">nonegotiate にしてリンクを上げる</td></tr>
+        <tr><td class="t">スイッチどうし</td><td style="text-align:left"><b>止めない</b>。止めるとリンクの断が隠れ、STP のループにつながりうる</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>光の SFP ポートには duplex の設定がない（1000BASE-T の SFP などを除く）。「光のポートに duplex half を入れる」は答えにならない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -606,13 +1558,72 @@ Fa6/1        connected  1     <b>a-full  a-100</b>  10/100BaseTX</pre>
       <div class="point"><b>CDP は知らせるだけ：</b>隣の Cisco 機器と設定を比べて不一致を見つけるが、<b>直しはしない</b>。両側の設定をそろえる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/ethernet/10561-3.html">Doc 10561</a>（Another indication of a duplex mismatch is the rapid increase of FCS and alignment errors on the half-duplex side, and runts on the full-duplex port／CDP does not attempt to resolve the mismatch）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Doc 12027</a>（the late collision is seen on the half-duplex side … the full duplex side does not wait its turn）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/17053-46.html">Doc 17053</a>（Speed determination issues can result in no connectivity. However, issues with autonegotiation of duplex generally do not result in link establishment issues）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：両端の設定から結果を当てる</h1>
+  <div class="cols wide-l">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>PC（NIC）とスイッチの設定が次のとき、それぞれの速度・二重モードと、問題があるかを答えよ。どちらも 10/100/1000 の銅線ポート。</div>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:6%">#</th><th>NIC</th><th>スイッチ</th><th>結果（NIC／スイッチ）</th></tr>
+        <tr><td class="t">1</td><td>auto</td><td>100／全 固定</td><td><span class="ans">100 半</span>／100 全 → <b style="color:#c62828">不一致</b></td></tr>
+        <tr><td class="t">2</td><td>10／半 固定</td><td>auto</td><td>10 半／10 半 → 問題なし</td></tr>
+        <tr><td class="t">3</td><td>1000／全 固定</td><td>auto</td><td>1000 全／1000 全 → 問題なし</td></tr>
+        <tr><td class="t">4</td><td>100／全 固定</td><td>1000／全 固定</td><td><b style="color:#c62828">リンクしない</b>（速度の不一致）</td></tr>
+        <tr><td class="t">5</td><td>100／全 固定</td><td>100／全 固定</td><td>100 全／100 全 → 正しい手動設定</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方</div>
+      <ol class="steps">
+        <li>固定した側は<b>交渉の情報を出さない</b>（前のページ）</li>
+        <li>auto の側は、速度は信号から分かる（パラレル検出）。二重モードは分からない</li>
+        <li>分からないときは <b>10/100 なら半二重</b>。<b>1000 なら全二重</b>（Catalyst は 1000 で全二重だけ）</li>
+        <li>両側固定で速度が違えば、どちらもリンクしない</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>3 は「片側固定だから不一致」と答えがち。1000 Mbps には半二重がないので、全二重にそろう。<b>不一致が起きるのは 10/100</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：出力から二重モードの不一致を見抜く</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">SW1# <b>show interfaces fastethernet0/1</b>
+FastEthernet0/1 is up, line protocol is up (connected)
+  <span class="hl">Full-duplex, 100Mb/s</span>, media type is 10/100BaseTX
+     <span class="hl">812 runts</span>, 0 giants, 0 throttles
+     915 input errors, 903 CRC, 12 frame, 0 overrun, 0 ignored
+     0 output errors, 0 collisions, 1 interface resets
+     0 babbles, 0 late collision, 0 deferred</pre>
+<pre class="cli small" style="margin-top:6px">SW2# <b>show interfaces fastethernet0/1</b>
+FastEthernet0/1 is up, line protocol is up (connected)
+  <span class="hl">Half-duplex, 100Mb/s</span>, media type is 10/100BaseTX
+     0 runts, 0 giants, 0 throttles
+     640 input errors, 611 CRC, 29 frame, 0 overrun, 0 ignored
+     0 output errors, <span class="hl">3020 collisions</span>, 2 interface resets
+     0 babbles, <span class="hl">1452 late collision</span>, 37 deferred</pre>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>SW1 と SW2 を 1 本でつないだ。通信は遅く、ときどき途切れる。原因と直し方は？</div>
+      <ol class="steps" style="margin-top:6px">
+        <li>両方 <b>up/up</b> → 速度は合っている（速度の不一致ならリンクしない）</li>
+        <li>二重モードが<b>全と半で違う</b></li>
+        <li>半二重の SW2 に<b>レイトコリジョン</b>・衝突、全二重の SW1 に<b>ラント</b>・CRC → 不一致のしるしどおり</li>
+        <li>答え：<span class="ans">二重モードの不一致</span>。SW1 が 100／全 に固定、SW2 が auto で半二重に落ちたと考えられる</li>
+        <li>直し方：<b>両方 auto</b>、または<b>両方 100／全 に固定</b></li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「衝突が出ている SW2 が悪い」と SW2 だけ固定すると、SW1 の設定しだいでまた食い違う。<b>両端をそろえる</b>。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第4章</div>
-  <h1>インタフェースの状態とエラー</h1>
-  <p>show interfaces の数字から、原因を見分ける。</p>
+  <div class="k">第6章</div>
+  <h1>インタフェースの状態とカウンタ</h1>
+  <p>show interfaces の 1 行目から最後のカウンタまで。数字から原因を見分ける。</p>
   <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>1.4</span></div>
 </section>
 
@@ -620,7 +1631,7 @@ Fa6/1        connected  1     <b>a-full  a-100</b>  10/100BaseTX</pre>
   <h1>状態を見分ける</h1>
   <div class="cols">
     <div>
-      <div class="cap">1 行目の読み方（Claude が作成）</div>
+      <div class="cap">1 行目の読み方</div>
       <svg width="400" height="220" viewBox="0 0 400 220">
         <g font-size="10.5" text-anchor="middle">
           <rect x="120" y="6" width="160" height="30" rx="6" fill="#1f3a68"/><text x="200" y="25" fill="#fff">show interfaces の 1 行目</text>
@@ -656,37 +1667,589 @@ Fa6/1        connected  1     <b>a-full  a-100</b>  10/100BaseTX</pre>
       <div class="mini">err-disabled の一覧は 「show interfaces status err-disabled」。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Cisco Doc 12027</a>（The first up refers to the physical layer status … The line protocol up message shows the data link layer status／down, line protocol is down (notconnect) … A cable is not properly connected … The connected cable is faulty … Other end of the cable is not connected to an active port／software processes inside the switch can shut down a port … errdisable／late collisions … can place the port in an errdisable status）／<a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1915.pdf">Handbook Ch.15 表 15-9</a>（administratively down … taken down by an administrator）</div>
 </section>
 
 <section class="slide">
-  <h1>show interfaces のカウンタを読む</h1>
-  <div class="cols wide-r">
+  <h1>show interfaces を上から読む</h1>
+  <div class="cols wide-l">
     <div>
-<pre class="cli small">FastEthernet6/1 is up, line protocol is up
-  Full-duplex, 100Mb/s
-  <b>Total output drops: 0</b>
-  Received 1117035 broadcasts, <b>0 runts, 0 giants</b>
-  <b>0 input errors, 0 CRC</b>, 0 frame, 0 overrun
-  0 output errors, <b>0 collisions</b>, 2 interface resets
-  <b>0 late collision</b>, 0 deferred</pre>
-      <div class="mini">Doc 12027 の例を短くした。</div>
-      <div class="point"><b>全二重なら</b> CRC・ラント・衝突は<b>ほぼ 0</b>。増えたら二重の不一致かケーブル。</div>
+<pre class="cli small">Device# <b>show interfaces gigabitethernet3/0/2</b>
+<span class="hl">GigabitEthernet3/0/2 is down, line protocol is down (notconnect)</span>
+  Hardware is Gigabit Ethernet, address is 2037.064d.4381 (bia 2037.064d.4381)
+  MTU 1500 bytes, BW 1000000 Kbit/sec, DLY 10 usec,
+     <span class="hl">reliability 255/255, txload 1/255, rxload 1/255</span>
+  Encapsulation ARPA, loopback not set
+  Keepalive set (10 sec)
+  <span class="hl">Auto-duplex, Auto-speed, media type is 10/100/1000BaseTX</span>
+  input flow-control is off, output flow-control is unsupported
+  ARP type: ARPA, ARP Timeout 04:00:00
+  <span class="hl">Last input never, output never</span>, output hang never
+  <span class="hl">Last clearing of "show interface" counters never</span>
+  Input queue: 0/2000/0/0 (size/max/drops/flushes); <span class="hl">Total output drops: 0</span>
+  Queueing strategy: fifo
+  Output queue: 0/40 (size/max)
+  5 minute input rate 0 bits/sec, 0 packets/sec
+  5 minute output rate 0 bits/sec, 0 packets/sec
+     0 packets input, 0 bytes, 0 no buffer
+     ……（カウンタは次の 2 ページ）</pre>
+      <div class="point warn"><b>コツ：</b>カウンタは<b>増え方</b>を見る。clear counters で 0 にしてから、しばらくして同じコマンドで比べる。古い数字だけで判断しない。</div>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:24%">カウンタ</th><th>中身</th><th style="width:34%">よくある原因</th></tr>
-        <tr><td class="t">CRC</td><td>FCS が計算と合わない</td><td>ケーブル・NIC、衝突、二重の不一致</td></tr>
-        <tr><td class="t">runts</td><td><b>64 バイト未満</b>で CRC も不正</td><td>二重の不一致、ケーブル</td></tr>
-        <tr><td class="t">giants</td><td><b>1518 バイト超</b>で FCS も不正</td><td>NIC の故障</td></tr>
-        <tr><td class="t">input errors</td><td>受信エラーの合計（runts・giants・CRC など）</td><td>中身を見て分ける</td></tr>
-        <tr><td class="t">collisions</td><td>送信中の衝突</td><td>全二重で出たら不一致</td></tr>
-        <tr><td class="t">late collision</td><td>512 ビットの<b>あと</b>の衝突</td><td>二重の不一致、長すぎる線</td></tr>
-        <tr><td class="t">output drops</td><td>出力のキューがいっぱいで捨てた</td><td><b>速い→遅い</b>リンク</td></tr>
+        <tr><th style="width:32%">行</th><th>読み方</th></tr>
+        <tr><td class="t">1 行目</td><td style="text-align:left">物理層／データリンク層の状態（前のページ）</td></tr>
+        <tr><td class="t">MTU・BW・DLY</td><td style="text-align:left">最大の大きさ、帯域（kbps）、遅延（µs）</td></tr>
+        <tr><td class="t">reliability</td><td style="text-align:left">信頼度。<b>255/255 が 100%</b>。5 分の指数平均</td></tr>
+        <tr><td class="t">txload・rxload</td><td style="text-align:left">送受信の負荷。<b>255/255 で満杯</b></td></tr>
+        <tr><td class="t">Auto-duplex 等</td><td style="text-align:left">二重モード・速度・媒体。up なら Full-duplex, 1000Mb/s など</td></tr>
+        <tr><td class="t">Last input／output</td><td style="text-align:left">最後に受けた・送ってからの時間。<b>止まった時刻</b>の手がかり</td></tr>
+        <tr><td class="t">Last clearing</td><td style="text-align:left">カウンタを 0 にした時刻。clear counters で消せる</td></tr>
+        <tr><td class="t">5 minute rate</td><td style="text-align:left">5 分の平均の速さ（目安）</td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Cisco Doc 12027</a> Table 1（CRC: the received CRC does not match／Giants: exceed the maximum IEEE 802.3 frame size (1518 bytes for non-jumbo Ethernet) and have a bad FCS／Input errors: This includes runts, giants, no buffer, CRC, frame, overrun, and ignored／Late-Col: a collision is detected … late in the transmission process. For a 10 Mbit/s port this is later than 512 bit-times／Runts: smaller than … 64 bytes … with a bad CRC／Total output drops … the output queue is full）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/17053-46.html">Doc 17053</a>（When operating at full-duplex, FCS, CRC, alignment errors, and runt counters are probably minimal）</div>
+</section>
+
+<section class="slide">
+  <h1>受信側のカウンタ：何が増えたら何を疑うか</h1>
+  <div class="cols" style="grid-template-columns:400px 1fr;gap:20px">
+    <div>
+<pre class="cli small">     0 packets input, 0 bytes, <b>0 no buffer</b>
+     Received 0 broadcasts (0 multicasts)
+     <b>0 runts, 0 giants, 0 throttles</b>
+     <b>0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored</b>
+     0 watchdog, 0 multicast, <b>0 pause input</b>
+     0 input packets with dribble condition detected</pre>
+      <div class="formula" style="font-size:14px">input errors ⊇ runts・giants・no buffer・CRC・frame・overrun・ignored</div>
+      <div class="point"><b>3 つに分ける：</b>① 線や二重モード（CRC・frame・runts）② 相手の NIC（giants）③ 受け手の処理が追いつかない（no buffer・ignored・overrun・throttles）。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:24%">カウンタ</th><th>中身</th><th style="width:30%">疑うもの</th></tr>
+        <tr><td class="t">CRC</td><td style="text-align:left">FCS が計算と合わない</td><td style="text-align:left">雑音・ケーブル・NIC・衝突・不一致</td></tr>
+        <tr><td class="t">frame</td><td style="text-align:left">CRC 不正で、バイトの数も半端</td><td style="text-align:left">衝突・ケーブル・不一致</td></tr>
+        <tr><td class="t">runts</td><td style="text-align:left">64 バイト未満で CRC 不正</td><td style="text-align:left">不一致・ケーブル・NIC</td></tr>
+        <tr><td class="t">giants</td><td style="text-align:left">1518 超で FCS 不正</td><td style="text-align:left">NIC の故障</td></tr>
+        <tr><td class="t">no buffer</td><td style="text-align:left">バッファがなく捨てた</td><td style="text-align:left">ブロードキャストストーム</td></tr>
+        <tr><td class="t">ignored</td><td style="text-align:left">インタフェースの内部バッファ不足</td><td style="text-align:left">ストーム・雑音の束</td></tr>
+        <tr><td class="t">overrun</td><td style="text-align:left">受信の速さに処理が追いつかない</td><td style="text-align:left">入力が多すぎる</td></tr>
+        <tr><td class="t">throttles</td><td style="text-align:left">受信を止めた回数</td><td style="text-align:left">バッファ・CPU の過負荷</td></tr>
+        <tr><td class="t">dribble</td><td style="text-align:left">少しだけ長いフレーム</td><td style="text-align:left">情報だけ（受け入れる）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>送信側のカウンタ：衝突・キャリア・出力ドロップ</h1>
+  <div class="cols" style="grid-template-columns:405px 1fr;gap:20px">
+    <div>
+<pre class="cli small">     0 packets output, 0 bytes, <b>0 underruns</b>
+     <b>0 output errors, 0 collisions, 1 interface resets</b>
+     0 unknown protocol drops
+     <b>0 babbles, 0 late collision, 0 deferred</b>
+     <b>0 lost carrier, 0 no carrier</b>, 0 pause output
+     0 output buffer failures, 0 output buffers swapped out</pre>
+      <div class="point"><b>全二重なら</b> collisions・late collision・deferred は <b>0 のはず</b>。増えていれば半二重か不一致。</div>
+      <div class="point warn"><b>Total output drops</b>（上のほうの行）は出力キューがいっぱいで捨てた数。<b>混雑</b>のしるしで、ケーブルの故障ではない。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">カウンタ</th><th>中身</th><th style="width:30%">疑うもの</th></tr>
+        <tr><td class="t">collisions</td><td style="text-align:left">衝突で送り直した数</td><td style="text-align:left">半二重なら正常。全二重なら不一致</td></tr>
+        <tr><td class="t">late collision</td><td style="text-align:left">512 ビットのあとの衝突</td><td style="text-align:left">不一致（半二重の側）・長すぎる線</td></tr>
+        <tr><td class="t">deferred</td><td style="text-align:left">線が使用中で待ってから送った</td><td style="text-align:left">半二重の混雑</td></tr>
+        <tr><td class="t">babbles</td><td style="text-align:left">送信のジャバータイマーが切れた</td><td style="text-align:left">長すぎるフレームを出し続ける</td></tr>
+        <tr><td class="t">lost／no carrier</td><td style="text-align:left">送信中にキャリアが消えた／なかった</td><td style="text-align:left">ケーブル・両端の接続</td></tr>
+        <tr><td class="t">interface resets</td><td style="text-align:left">インタフェースを丸ごとリセット</td><td style="text-align:left">送れない状態が数秒続いた・ループバック</td></tr>
+        <tr><td class="t">underruns</td><td style="text-align:left">送信器が処理より速く回った</td><td style="text-align:left">多くのポートからの突発的な集中</td></tr>
+        <tr><td class="t">output buffer failures</td><td style="text-align:left">送信バッファがいっぱい</td><td style="text-align:left">遅い速度・多すぎる量</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>もっと細かく：counters errors と ethernet-controller</h1>
+<pre class="cli small">Router# <b>show interfaces fastEthernet 6/1 counters errors</b>
+ Port        Align-Err    FCS-Err   Xmit-Err    Rcv-Err UnderSize OutDiscards
+ Fa6/1               0          0          0          0         0           0
+ Port      Single-Col Multi-Col  Late-Col Excess-Col Carri-Sen     Runts    Giants
+ Fa6/1              0         0         0          0         0         0         0</pre>
+  <div class="cols" style="margin-top:8px">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:28%">列</th><th>中身</th></tr>
+        <tr><td class="t">Align-Err</td><td style="text-align:left">バイトの数が半端で CRC も不正（不一致・ケーブル）</td></tr>
+        <tr><td class="t">FCS-Err</td><td style="text-align:left">大きさは正しいが FCS が不正（ケーブル・ポート・NIC）</td></tr>
+        <tr><td class="t">Xmit-Err</td><td style="text-align:left">送信バッファがいっぱい（速い→遅い、多→1）</td></tr>
+        <tr><td class="t">UnderSize</td><td style="text-align:left">64 バイト未満だが<b>ほかは正しい</b>（送り手を調べる）</td></tr>
+        <tr><td class="t">Single／Multi-Col</td><td style="text-align:left">1 回／何回か衝突してから送れた</td></tr>
+        <tr><td class="t">Carri-Sen</td><td style="text-align:left">半二重で送る前に線を聞いた回数（正常）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">3550-1# <b>show controller ethernet-controller fa0/1</b>
+    Transmit FastEthernet0/1
+          0 Deferred frames
+          0  1 collision frames
+          0  2 collision frames
+          ……
+          0 15 collision frames
+          0 Excessive collisions
+          0 Late collisions</pre>
+      <div class="point"><b>n collision frames：</b>n 回失敗して n＋1 回目に送れた数。<b>Excessive collisions</b> は 16 回続けて失敗して捨てた数。</div>
+      <div class="point warn"><b>ラントとアンダーサイズ：</b>どちらも 64 バイト未満。<b>CRC が不正ならラント</b>、<b>正しければアンダーサイズ</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：カウンタを割合にして判断する</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>ハブにつながる半二重の 10 Mbps ポートと、全二重の 1 Gbps ポートの出力。それぞれ問題があるか。</div>
+<pre class="cli small" style="margin-top:6px">Fa0/3（半二重）
+     2000000 packets output, ……
+     0 output errors, <span class="hl">1500 collisions</span>, 0 interface resets
+     0 babbles, 0 late collision, 820 deferred
+Gi1/0/9（全二重）
+     reliability 255/255, <span class="hl">txload 192/255</span>, rxload 20/255
+     0 output errors, <span class="hl">12 collisions</span>, 0 interface resets</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>Fa0/3：</b>1500 ÷ 2,000,000 ＝ <b>0.075%</b>。目安の 0.1% 以下 → 半二重としては<span class="ans">正常の範囲</span>（deferred も半二重ではふつう）</li>
+        <li><b>Gi1/0/9 の衝突：</b>全二重では 1 つでも<b>あってはいけない</b> → <span class="ans">二重モードの不一致</span>を疑う（相手の設定を確認）</li>
+        <li><b>Gi1/0/9 の負荷：</b>192 ÷ 255 ≒ <b>75%</b>。送る向きが混んでいる。出力ドロップが増えていないかも見る</li>
+      </ol>
+      <div class="formula" style="font-size:14px">衝突の割合 ＝ collisions ÷ packets output（≦ 0.1% が目安）</div>
+      <div class="point warn"><b>ひっかけ：</b>「衝突が出たら必ず故障」ではない。<b>半二重なら少しはふつう</b>。全二重かどうかを先に見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出力ドロップと、ジャンボ・ジャイアントの違い</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">出力ドロップが増える 2 つの形</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="20" width="80" height="30" rx="4" fill="#1f3a68"/><text x="50" y="40" fill="#fff">1 Gbps</text>
+          <rect x="150" y="20" width="70" height="30" rx="4" fill="#5b80bf"/><text x="185" y="40" fill="#fff">SW</text>
+          <rect x="280" y="20" width="110" height="30" rx="4" fill="#b25000"/><text x="335" y="40" fill="#fff">100 Mbps</text>
+          <line x1="90" y1="35" x2="150" y2="35" stroke="#1f3a68" stroke-width="5"/><line x1="220" y1="35" x2="280" y2="35" stroke="#b25000" stroke-width="2"/>
+          <text x="200" y="68" fill="#7a3a00" font-size="10">① 速い → 遅い</text>
+          <rect x="10" y="84" width="50" height="22" rx="4" fill="#1f3a68"/><rect x="10" y="112" width="50" height="22" rx="4" fill="#1f3a68"/><rect x="70" y="98" width="50" height="22" rx="4" fill="#1f3a68"/>
+          <rect x="150" y="96" width="70" height="30" rx="4" fill="#5b80bf"/><text x="185" y="116" fill="#fff">SW</text>
+          <rect x="280" y="96" width="110" height="30" rx="4" fill="#b25000"/><text x="335" y="116" fill="#fff">1 本の出口</text>
+          <line x1="60" y1="95" x2="150" y2="108" stroke="#1f3a68"/><line x1="60" y1="123" x2="150" y2="114" stroke="#1f3a68"/><line x1="120" y1="109" x2="150" y2="111" stroke="#1f3a68"/><line x1="220" y1="111" x2="280" y2="111" stroke="#b25000" stroke-width="2"/>
+          <text x="200" y="146" fill="#7a3a00" font-size="10">② 多くの入口 → 1 つの出口</text>
+        </g>
+      </svg>
+      <div class="point"><b>直し方：</b>CRC が 0 なら物理の問題ではない。出口のリンクを速くする・流れを分ける、QoS の帯域の割り当てを見直す。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">名前</th><th>大きさ</th><th>扱い</th></tr>
+        <tr><td class="t">ふつう</td><td>〜1518 バイト（MTU 1500）</td><td style="text-align:left">標準</td></tr>
+        <tr><td class="t">ベビージャイアント</td><td>少し大きい（〜1600 程度）</td><td style="text-align:left">機種しだいで扱える</td></tr>
+        <tr><td class="t">ジャンボ</td><td>9000 超が多い</td><td style="text-align:left"><b>IEEE の標準ではない</b>。両端とも設定が要る</td></tr>
+        <tr><td class="t">ジャイアント</td><td>1518 超</td><td style="text-align:left"><b>FCS も不正</b>なもの。エラーとして数える</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「ジャンボ＝ジャイアント」ではない。ジャンボは<b>正しい大きなフレーム</b>、ジャイアントは<b>壊れた大きなフレーム</b>。MTU を超えるフレームはスイッチが転送しない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>止まったポートを調べる</h1>
+  <p>errdisable の原因と復旧、片方向のリンクを見つける UDLD、銅線を測る TDR。</p>
+  <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>1.4＋発展</span></div>
+</section>
+
+<section class="slide">
+  <h1>errdisable：スイッチが自分でポートを止める</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">cat6k# <b>show interfaces gigabitethernet 4/1 status</b>
+Port    Name       Status       Vlan       Duplex  Speed Type
+Gi4/1              <span class="hl">err-disabled</span> 100          full   1000 1000BaseSX
+
+%SPANTREE-SP-2-BLOCK_BPDUGUARD: Received BPDU on port
+ GigabitEthernet4/1 with BPDU Guard enabled. Disabling port.
+%PM-SP-4-ERR_DISABLE: <span class="hl">bpduguard error detected</span> on Gi4/1,
+ putting Gi4/1 in err-disable state</pre>
+      <ol class="steps" style="margin-top:6px">
+        <li>設定は有効なのに、ソフトウェアがポートの<b>エラーを見つける</b></li>
+        <li>ポートを止める（link down と似た状態）。<b>LED はオレンジ</b></li>
+        <li>コンソールと syslog に<b>原因つき</b>のメッセージを出す</li>
+      </ol>
+      <div style="margin-top:12px">
+      <div class="cap">止める目的は 2 つ</div>
+      <div class="box b2" style="text-align:left">① どこで何が起きたかを管理者に知らせる<span>② 悪いポートがバッファや処理を独り占めして、モジュール全体を巻き込むのを防ぐ</span></div>
+      </div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:52%">主な原因</th><th>どの分野の話か</th></tr>
+        <tr><td class="t">二重モードの不一致・レイトコリジョン</td><td style="text-align:left">この分野（1.4）</td></tr>
+        <tr><td class="t">link-flap</td><td style="text-align:left">ケーブル・不一致・SFP（物理）</td></tr>
+        <tr><td class="t">gbic-invalid・SFP の不一致</td><td style="text-align:left">対応していないモジュール</td></tr>
+        <tr><td class="t">UDLD</td><td style="text-align:left">片方向のリンク（このあと）</td></tr>
+        <tr><td class="t">bpduguard・channel-misconfig</td><td style="text-align:left">STP・EtherChannel</td></tr>
+        <tr><td class="t">psecure-violation・dhcp-rate-limit・arp-inspection</td><td style="text-align:left">セキュリティ</td></tr>
+        <tr><td class="t">inline-power・loopback</td><td style="text-align:left">PoE・ループ</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>errdisable を確かめる：理由・検出・しきい値</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Device# <b>show interfaces status err-disabled</b>
+Port         Name       Status         Reason
+Gi1/0/2                 err-disabled   <span class="hl">gbic-invalid</span>
+Gi2/0/3                 err-disabled   <span class="hl">dtp-flap</span>
+
+Device> <b>show errdisable detect</b>
+ErrDisable Reason    Detection    Mode
+-----------------    ---------    ----
+bpduguard            Enabled      vlan
+gbic-invalid         Enabled      port
+link-flap            Enabled      port
+psecure-violation    Enabled      port/vlan
+udld                 Enabled      port
+……
+
+cat6k# <b>show errdisable flap-values</b>
+ErrDisable Reason    Flaps    Time (sec)
+-----------------    ------   ----------
+pagp-flap              3       30
+dtp-flap               3       30
+<span class="hl">link-flap              5       10</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">コマンド</th><th>わかること</th></tr>
+        <tr><td class="t">show interfaces status err-disabled</td><td style="text-align:left">止まったポートと<b>理由</b>の一覧</td></tr>
+        <tr><td class="t">show logging</td><td style="text-align:left">%PM-4-ERR_DISABLE などのメッセージ</td></tr>
+        <tr><td class="t">show errdisable detect</td><td style="text-align:left">どの原因を検出するか（既定はすべて有効）</td></tr>
+        <tr><td class="t">show errdisable flap-values</td><td style="text-align:left">flap の判定の回数と時間</td></tr>
+        <tr><td class="t">show errdisable recovery</td><td style="text-align:left">自動復旧の設定と残り時間</td></tr>
+      </table>
+      <div class="point"><b>Mode の列：</b>port ＝ ポート全体を止める。vlan ＝ 違反した VLAN だけ止める（BPDU ガード・ポートセキュリティなど）。</div>
+      <div class="point warn"><b>link-flap：</b>この例では <b>10 秒に 5 回</b>上がり下がりすると止まる。原因はたいていケーブル・二重モード・GBIC など<b>レイヤ 1</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>errdisable から戻す：手動と自動</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">手動：原因を直してから shutdown → no shutdown</div>
+<pre class="cli small">Switch(config)# <b>interface gigabitethernet4/1</b>
+Switch(config-if)# <b>shutdown</b>
+Switch(config-if)# <b>no shutdown</b></pre>
+      <div class="cap" style="margin-top:8px">自動：原因ごとにタイマーで戻す</div>
+<pre class="cli small">cat6k(config)# <b>errdisable recovery cause bpduguard</b>
+cat6k(config)# end
+cat6k# <b>show errdisable recovery</b>
+Recovery Status                       Timer Status
+---------------                       ------------
+udld                                    Disabled
+<span class="hl">bpduguard                               Enabled</span>
+link-flap                               Disabled
+……
+Timer interval: <span class="hl">300</span> seconds
+Interfaces that will be enabled at the next timeout:
+Interface      Errdisable reason      Time left(sec)
+---------    ---------------------    --------------
+  Fa2/4                bpduguard          290</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">項目</th><th>既定と動き</th></tr>
+        <tr><td class="t">自動復旧</td><td style="text-align:left"><b>すべての原因で無効</b>。errdisable recovery cause で原因ごとに有効にする</td></tr>
+        <tr><td class="t">タイマー</td><td style="text-align:left">既定 <b>300 秒</b>。errdisable recovery interval 400 のように変える</td></tr>
+        <tr><td class="t">戻ったあと</td><td style="text-align:left">原因が残っていれば<b>また err-disabled</b> になる</td></tr>
+        <tr><td class="t">UDLD だけ</td><td style="text-align:left">udld reset でもまとめて戻せる</td></tr>
+      </table>
+      <ol class="steps" style="margin-top:6px">
+        <li>show interfaces status err-disabled・show logging で<b>原因</b>を知る</li>
+        <li>原因を<b>直す</b>（ケーブル交換、設定をそろえる、つなぐ機器を直す）</li>
+        <li>shutdown → no shutdown（または自動復旧を待つ）</li>
+      </ol>
+      <div class="point warn"><b>落とし穴：</b>原因を直さずに no shutdown や自動復旧をくり返しても、すぐまた止まる。自動復旧は「直ったら勝手に戻る」ための仕組みで、<b>原因は消さない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>UDLD：片方向だけ通るリンクを見つけて止める</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="30" width="100" height="70" rx="6" fill="#1f3a68"/><text x="65" y="56" fill="#fff">SW-A</text><text x="65" y="74" fill="#fff" font-size="9.5">B が見えない</text>
+          <rect x="290" y="30" width="100" height="70" rx="6" fill="#1f3a68"/><text x="340" y="56" fill="#fff">SW-B</text><text x="340" y="74" fill="#fff" font-size="9.5">A は見える</text>
+          <line x1="110" y1="50" x2="290" y2="50" stroke="#2e7d32" stroke-width="2.5"/><polygon points="282,44 294,50 282,56" fill="#2e7d32"/><text x="200" y="44" fill="#2e7d32" font-size="10">A → B は届く</text>
+          <line x1="290" y1="82" x2="110" y2="82" stroke="#c62828" stroke-width="2.5" stroke-dasharray="6 4"/><text x="200" y="98" fill="#c62828" font-size="10">B → A が切れている（1 芯だけ断線）</text>
+          <rect x="40" y="114" width="320" height="30" rx="6" fill="#fff4e8" stroke="#b25000"/>
+          <text x="200" y="133" fill="#7a3a00" font-size="10">放っておくと STP がブロックすべきポートを開き、ループになる</text>
+        </g>
+      </svg>
+      <ol class="steps">
+        <li>各ポートが hello（広告）を送り、隣の装置とポートの ID を覚える</li>
+        <li>相手から来る UDLD に<b>自分の ID が返ってくる（エコー）</b>か確かめる</li>
+        <li>返ってこなければ片方向と判断 → ポートを <b>err-disabled</b> にして知らせる</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>ノーマル（既定）</th><th>アグレッシブ</th></tr>
+        <tr><td class="t">見つけるもの</td><td style="text-align:left">光の<b>つなぎまちがい</b></td><td style="text-align:left">それに加え、片方向の通信・片側だけ down・1 芯の断線</td></tr>
+        <tr><td class="t">判定できないとき</td><td style="text-align:left">「不明」として止めない</td><td style="text-align:left">片方向とみなして<b>止める</b></td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px">Device(config)# <b>udld enable</b>      <i>! 光のポートでノーマル</i>
+Device(config)# <b>udld aggressive</b>  <i>! 光のポートでアグレッシブ</i>
+Device(config)# <b>udld message time 15</b></pre>
+      <div class="point"><b>既定：</b>UDLD は<b>全体でも各ポートでも無効</b>。message time は 1〜90 秒で既定 15 秒。<b>両端で有効</b>にし、モードもそろえる。</div>
+      <div class="point warn"><b>自動交渉との分担：</b>交渉（レイヤ 1）は信号と故障を見る。UDLD（レイヤ 2）は<b>隣の正体と双方向か</b>を見る。片側だけ UDLD だとその側が止まることがある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ケーブルテスト（TDR）― 銅線の断線と位置を測る</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Device# <b>test cable-diagnostics tdr interface gigabitethernet1/0/3</b>
+TDR test on Gi1/0/9 will affect link state and traffic
+TDR test started on interface Gi1/0/3
+A TDR test can take a few seconds to run on an interface
+Use 'show cable-diagnostics tdr' to read the TDR results.
+
+Device# <b>show cable-diagnostics tdr interface gigabitethernet1/0/23</b>
+TDR test last run on: March 01 00:04:08
+Interface Speed Local pair Pair length        Remote pair Pair status
+--------- ----- ---------- ------------------ ----------- --------------
+Gi1/0/23  1000M Pair A     1    +/- 1 meters  Pair A      Normal
+                Pair B     1    +/- 1 meters  Pair B      Normal
+                Pair C     1    +/- 1 meters  Pair C      Normal
+                Pair D     1    +/- 1 meters  Pair D      Normal</pre>
+      <div class="point"><b>しくみ：</b>ケーブルに信号を送り、<b>はね返ってきた信号</b>を元の信号とくらべる。切れた所・短絡した所で反射が起き、その<b>距離</b>がわかる。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:36%">Pair status</th><th>意味</th></tr>
+        <tr><td class="t">Normal</td><td style="text-align:left">正しくつながっている</td></tr>
+        <tr><td class="t">Open</td><td style="text-align:left">断線（相手の線とつながっていない）</td></tr>
+        <tr><td class="t">Shorted</td><td style="text-align:left">短絡（線どうしが触れている）</td></tr>
+        <tr><td class="t">ImpedanceMis</td><td style="text-align:left">インピーダンスが合わない</td></tr>
+        <tr><td class="t">Not completed／InProgress</td><td style="text-align:left">まだ終わっていない</td></tr>
+        <tr><td class="t">Not supported</td><td style="text-align:left">そのポートは TDR 非対応</td></tr>
+      </table>
+      <div class="point warn"><b>使える条件：</b>10/100/1000 の<b>銅線ポートだけ</b>（10G・SFP は不可）。テストは<b>リンクと通信を止める</b>。10/100 のリンク、より線、相手が IP 電話のときは正確でない。<b>片端を外すか shutdown</b> して測るとよい。</div>
+      <div class="mini">Pair length は、1000 Mb/s でリンクが up のとき、断線・短絡のときに、問題の場所までの距離を示す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：TDR の結果から壊れた場所を当てる</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>Gi1/0/12 の PC が「つながらない」。PC 側のケーブルを抜き（片端を開放して）TDR をかけた。部屋の壁のコンセントまでは 38 m。どこに問題があるか。</div>
+<pre class="cli small" style="margin-top:6px">Interface Speed Local pair Pair length        Remote pair Pair status
+--------- ----- ---------- ------------------ ----------- ------------
+Gi1/0/12  auto  Pair A     41   +/- 1 meters  N/A         Open
+                Pair B     41   +/- 1 meters  N/A         Open
+                Pair C     <span class="hl">17   +/- 1 meters</span>  N/A         <span class="hl">Shorted</span>
+                Pair D     41   +/- 1 meters  N/A         Open</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>片端を抜いたので、正常な対は<b>ケーブルの端で Open</b> になる → A・B・D は 41 m で Open ＝ ケーブルの長さは約 41 m</li>
+        <li>Pair C だけ <b>17 m で Shorted</b> → スイッチから約 17 m の所で、C の 2 本が触れている</li>
+        <li>Remote pair が N/A なのは、リンクが up でないから（ふつう）</li>
+        <li>答え：<span class="ans">17 m 付近のケーブルの損傷（短絡）</span>。その位置のケーブルを調べ、ケーブルを替える</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「Open が 3 つあるから断線だらけ」ではない。片端を外して測れば、<b>正常な対も端で Open</b> と出る。長さがそろっているかを見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>トラブルシューティングとまとめ</h1>
+  <p>症状 → 見る show → 原因 → 直し方。本番のひっかけと、狙われやすいポイント。</p>
+  <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>1.3・1.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>物理層を下から順に確かめる</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="300" viewBox="0 0 400 300">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="60" y="6" width="280" height="34" rx="6" fill="#1f3a68"/><text x="200" y="22" fill="#fff">1 両端の LED・リンク</text><text x="200" y="35" fill="#fff" font-size="9">片側だけ点灯 ＝ 断線か片側 shutdown</text>
+          <rect x="60" y="54" width="280" height="34" rx="6" fill="#2f5596"/><text x="200" y="70" fill="#fff">2 show interfaces status</text><text x="200" y="83" fill="#fff" font-size="9">Status・Duplex・Speed・Type を両端で</text>
+          <rect x="60" y="102" width="280" height="34" rx="6" fill="#5b80bf"/><text x="200" y="118" fill="#fff">3 err-disabled なら理由を見る</text><text x="200" y="131" fill="#fff" font-size="9">show interfaces status err-disabled・show logging</text>
+          <rect x="60" y="150" width="280" height="34" rx="6" fill="#2f5596"/><text x="200" y="166" fill="#fff">4 show interfaces のカウンタ</text><text x="200" y="179" fill="#fff" font-size="9">clear counters → 増え方を見る</text>
+          <rect x="10" y="204" width="180" height="40" rx="6" fill="#b25000"/><text x="100" y="221" fill="#fff">5a 光：transceiver</text><text x="100" y="236" fill="#fff" font-size="9">Tx・Rx の dBm、規格・向き・汚れ</text>
+          <rect x="210" y="204" width="180" height="40" rx="6" fill="#b25000"/><text x="300" y="221" fill="#fff">5b 銅線：TDR</text><text x="300" y="236" fill="#fff" font-size="9">断線・短絡の位置、カテゴリ</text>
+          <rect x="60" y="258" width="280" height="34" rx="6" fill="#2e7d32"/><text x="200" y="274" fill="#fff">6 直して、もう一度 2〜4 を見る</text><text x="200" y="287" fill="#fff" font-size="9">ケーブル・モジュール・ポートを良品と入れ替える</text>
+          <g stroke="#1f3a68" stroke-width="1.5"><line x1="200" y1="40" x2="200" y2="54"/><line x1="200" y1="88" x2="200" y2="102"/><line x1="200" y1="136" x2="200" y2="150"/><line x1="150" y1="184" x2="100" y2="204"/><line x1="250" y1="184" x2="300" y2="204"/><line x1="100" y1="244" x2="160" y2="258"/><line x1="300" y1="244" x2="240" y2="258"/></g>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:34%">リンクが上がらない</th><th>Doc 12027 の確かめ方</th></tr>
+        <tr><td class="t">ケーブルなし・違うポート</td><td style="text-align:left">良品の機器につなぐ。両端のポート番号を確かめる</td></tr>
+        <tr><td class="t">機器の電源</td><td style="text-align:left">両方の電源を確かめる</td></tr>
+        <tr><td class="t">ケーブルの種類・故障</td><td style="text-align:left">良品と入れ替える。ピンの欠け・曲がり</td></tr>
+        <tr><td class="t">差しが甘い</td><td style="text-align:left">抜いて差し直す</td></tr>
+        <tr><td class="t">パッチパネル・メディアコンバーター</td><td style="text-align:left">できれば外して切り分ける</td></tr>
+        <tr><td class="t">GBIC・SFP</td><td style="text-align:left">良品と入れ替える。対応している型か</td></tr>
+        <tr><td class="t">ポート・モジュール</td><td style="text-align:left">良いポートへ移す。shutdown・errdisable を確認</td></tr>
+      </table>
+      <div class="point warn"><b>リンクの LED が点いても安心しない：</b>傷んだケーブルは、ぎりぎり動いてエラーを出したり、上がり下がり（フラップ）をくり返したりする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング表：銅線・速度・二重モード</h1>
+  <table class="mx mini">
+    <tr><th style="width:21%">症状</th><th style="width:24%">見るもの</th><th>原因</th><th style="width:24%">直し方</th></tr>
+    <tr><td class="t">両側 down/down（notconnect）</td><td style="text-align:left">show interfaces status、LED</td><td style="text-align:left">ケーブルなし・断線、相手が止まっている、<b>両側固定で速度が違う</b></td><td style="text-align:left">ケーブル交換、相手を確認、速度をそろえる</td></tr>
+    <tr><td class="t">administratively down</td><td style="text-align:left">show ip interface brief・show interfaces</td><td style="text-align:left">shutdown が入っている</td><td style="text-align:left">no shutdown</td></tr>
+    <tr><td class="t">up/up だが遅い・途切れる</td><td style="text-align:left">両端の Duplex、late collision・runts・CRC</td><td style="text-align:left"><b>二重モードの不一致</b>（片側だけ固定）</td><td style="text-align:left">両方 auto か両方同じ値に固定</td></tr>
+    <tr><td class="t">CRC が多く、衝突は少ない</td><td style="text-align:left">show interfaces（全二重か）</td><td style="text-align:left">雑音・ケーブルの傷み・カテゴリ不足（100BASE-TX に Cat3 など）</td><td style="text-align:left">Cat5 以上の良品に交換、配線を見直す</td></tr>
+    <tr><td class="t">1000 Mbps にならない</td><td style="text-align:left">Speed 欄、TDR の各対</td><td style="text-align:left">4 対のうち一部が切れている・2 対の配線</td><td style="text-align:left">4 対そろったケーブルに</td></tr>
+    <tr><td class="t">リンクが上がり下がり→ err-disabled</td><td style="text-align:left">show interfaces status err-disabled（link-flap）</td><td style="text-align:left">ケーブル・二重モード・GBIC など<b>レイヤ 1</b></td><td style="text-align:left">原因を直し shutdown → no shutdown</td></tr>
+    <tr><td class="t">出力ドロップだけ増える</td><td style="text-align:left">Total output drops、txload</td><td style="text-align:left">速い→遅い・多→1 の混雑（物理ではない）</td><td style="text-align:left">出口を速く、流れを分ける、QoS</td></tr>
+  </table>
+  <div class="point warn"><b>CRC と衝突の組み合わせ：</b>CRC が多いのに衝突が少なければ<b>雑音</b>。衝突も多ければ<b>半二重の混雑か不一致</b>（tr1904 表 4-5）。</div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング表：光・SFP</h1>
+  <table class="mx mini">
+    <tr><th style="width:21%">症状</th><th style="width:24%">見るもの</th><th>原因</th><th style="width:24%">直し方</th></tr>
+    <tr><td class="t">notconnect（光）</td><td style="text-align:left">両端の Type 欄（1000BaseSX など）</td><td style="text-align:left"><b>SX と LX</b> のように型が違う、SMF と MMF をまぜた</td><td style="text-align:left">両端の型とファイバーをそろえる</td></tr>
+    <tr><td class="t">notconnect（光、型は同じ）</td><td style="text-align:left">show interfaces transceiver の Rx</td><td style="text-align:left">Tx→Tx につないだ、断線、ひどい汚れ</td><td style="text-align:left">Tx と Rx を入れ替える、清掃・交換</td></tr>
+    <tr><td class="t">片側だけ up</td><td style="text-align:left">両端の交渉の設定</td><td style="text-align:left">1000BASE-X で片側だけ speed nonegotiate</td><td style="text-align:left">両端をそろえる（スイッチどうしは交渉を残す）</td></tr>
+    <tr><td class="t">up だが CRC が増える</td><td style="text-align:left">DOM の Rx と、型の受信範囲</td><td style="text-align:left">光が<b>弱すぎ</b>（汚れ・曲げ・距離）か<b>強すぎ</b>（短い距離の長距離用）</td><td style="text-align:left">清掃・損失予算の見直し、アッテネーター</td></tr>
+    <tr><td class="t">LX/LH を MMF で使うとエラー</td><td style="text-align:left">ファイバーの種類と距離</td><td style="text-align:left">受信器の飽和</td><td style="text-align:left">モード調整パッチコード</td></tr>
+    <tr><td class="t">err-disabled（gbic-invalid）</td><td style="text-align:left">show interfaces status err-disabled</td><td style="text-align:left">対応していない SFP・ケーブル</td><td style="text-align:left">対応品に替え、shutdown → no shutdown</td></tr>
+    <tr><td class="t">err-disabled（udld）</td><td style="text-align:left">show logging、ファイバーの組</td><td style="text-align:left">片方向のリンク（1 芯の断線・つなぎまちがい）</td><td style="text-align:left">配線を直し udld reset など</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>例題：出力から原因を当てる（3 問）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><b>問1</b>  SW1# show interfaces status
+Port    Name   Status       Vlan  Duplex  Speed  Type
+Gi1/0/1        <span class="hl">notconnect</span>   1     full    1000   1000BaseSX
+       SW2# show interfaces status
+Gi1/0/1        <span class="hl">notconnect</span>   1     full    1000   1000BaseLX</pre>
+<pre class="cli small" style="margin-top:6px"><b>問2</b>  R1# show interfaces gigabitethernet0/0/1
+GigabitEthernet0/0/1 is up, line protocol is up
+  Full-duplex, 1000Mb/s, media type is RJ45
+  Total output drops: 0
+     <span class="hl">48211 input errors, 48190 CRC</span>, 21 frame, 0 overrun
+     0 output errors, <span class="hl">0 collisions</span>, 0 interface resets</pre>
+<pre class="cli small" style="margin-top:6px"><b>問3</b>  SW3# show interfaces gigabitethernet1/0/7
+GigabitEthernet1/0/7 is up, line protocol is up (connected)
+     reliability 255/255, <span class="hl">txload 251/255</span>, rxload 9/255
+  Full-duplex, 1000Mb/s, media type is 10/100/1000BaseTX
+  Total output drops: <span class="hl">902355</span>
+     0 input errors, 0 CRC, 0 frame, 0 overrun, 0 ignored</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">問</th><th>答えと決め手</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left"><span class="ans">光の型の不一致</span>。Type が SX（MMF・850 nm）と LX（1310 nm）。SX は SX と。どちらかを替える</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left"><span class="ans">物理の問題（ケーブル・ポート・NIC、雑音）</span>。全二重で衝突 0、CRC だけ多い。ケーブルを良品に替え、カテゴリを確認</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left"><span class="ans">混雑による出力ドロップ</span>。エラー 0、送信の負荷 ≒ 98%。出口を速くする・流れを分ける</td></tr>
+      </table>
+      <div class="point warn"><b>見る順番：</b>① 1 行目（up か）→ ② 二重モードと速度 → ③ 入力エラーの中身 → ④ 衝突 → ⑤ 出力ドロップ。<b>どの行で決めたか</b>を言えるようにする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よくあるひっかけ</h1>
+  <table class="mx">
+    <tr><th style="width:42%">ひっかけの文</th><th>正しくは</th></tr>
+    <tr><td class="t">スイッチどうしは必ずクロスケーブル</td><td style="text-align:left">Auto-MDIX が<b>ない</b>ときの話。今の Catalyst は既定で有効で、どちらでもつながる</td></tr>
+    <tr><td class="t">二重モードの不一致ではリンクが上がらない</td><td style="text-align:left">上がる（<b>up/up</b>）。遅い・エラー。上がらないのは<b>速度</b>の不一致</td></tr>
+    <tr><td class="t">レイトコリジョンは全二重の側に出る</td><td style="text-align:left"><b>半二重</b>の側。全二重の側はラント・CRC</td></tr>
+    <tr><td class="t">1000 Mbps で片側固定 → 二重モードの不一致</td><td style="text-align:left">1000 は全二重だけなので<b>全二重にそろう</b></td></tr>
+    <tr><td class="t">SX と LX はどちらも 1G だからつながる</td><td style="text-align:left">波長が違い<b>リンクしない</b>。BiDi も D と U の組で</td></tr>
+    <tr><td class="t">ジャンボフレーム＝ジャイアント</td><td style="text-align:left">ジャイアントは <b>FCS も不正</b>な 1518 超。ジャンボは正しい大きなフレーム</td></tr>
+    <tr><td class="t">err-disabled は no shutdown だけで直る</td><td style="text-align:left">原因を直さないと<b>また止まる</b>。自動復旧は既定で無効</td></tr>
+    <tr><td class="t">光は強いほどよい</td><td style="text-align:left">強すぎも<b>エラーと故障</b>。受信の上限を超えたらアッテネーター</td></tr>
+    <tr><td class="t">output drops はケーブルの故障</td><td style="text-align:left"><b>混雑</b>。CRC が 0 なら物理ではない</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%"></th><th>シングルモード</th><th>マルチモード</th></tr>
+        <tr><td class="t">コア</td><td>約 9 µm</td><td>50・62.5 µm</td></tr>
+        <tr><td class="t">波長</td><td>1310・1550 nm</td><td>850 nm</td></tr>
+        <tr><td class="t">距離</td><td>10 km〜（LX・LR・ER・ZX）</td><td>数百 m（SX・SR）</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:26%"></th><th>速度の不一致</th><th>二重モードの不一致</th></tr>
+        <tr><td class="t">リンク</td><td><b>上がらない</b></td><td>上がる（up/up）</td></tr>
+        <tr><td class="t">しるし</td><td>notconnect</td><td>遅い、レイトコリジョン・ラント・CRC</td></tr>
+        <tr><td class="t">起こり方</td><td>両側固定で値が違う</td><td>片側だけ固定（10/100）</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:26%"></th><th>半二重</th><th>全二重</th></tr>
+        <tr><td class="t">つなぎ方</td><td>ハブ（共有）</td><td>1 対 1</td></tr>
+        <tr><td class="t">混んだら</td><td>CSMA/CD・バックオフ</td><td>PAUSE フレーム</td></tr>
+        <tr><td class="t">衝突</td><td>少しはふつう</td><td>0 でなければ異常</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%"></th><th>ラント</th><th>ジャイアント</th></tr>
+        <tr><td class="t">大きさ</td><td>64 バイト未満</td><td>1518 バイト超</td></tr>
+        <tr><td class="t">原因</td><td>不一致・ケーブル</td><td>NIC の故障</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:26%"></th><th>collision</th><th>late collision</th></tr>
+        <tr><td class="t">いつ</td><td>最初の 64 バイトの間</td><td>512 ビットのあと</td></tr>
+        <tr><td class="t">意味</td><td>半二重ならふつう</td><td>不一致・長すぎる線</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:26%"></th><th>DAC</th><th>AOC</th></tr>
+        <tr><td class="t">中身</td><td>銅の Twinax</td><td>光ファイバー</td></tr>
+        <tr><td class="t">特徴</td><td>短い・太い</td><td>細く軽い・少し長い</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:26%"></th><th>8b/10b</th><th>64b/66b</th></tr>
+        <tr><td class="t">増える分</td><td>25%</td><td>約 3%</td></tr>
+        <tr><td class="t">使う所</td><td>1000BASE-X</td><td>10GBASE-R 以上</td></tr>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -703,32 +2266,103 @@ Fa6/1        connected  1     <b>a-full  a-100</b>  10/100BaseTX</pre>
     <tr><td class="t">output drops だけ増える</td><td style="text-align:left">混雑（速い→遅い）。CRC が 0 なら物理の問題ではない</td></tr>
   </table>
   <div class="point warn"><b>取り違えやすい組：</b>ラント（小さい）⇔ ジャイアント（大きい）／collision（ふつうの衝突）⇔ late collision（遅い衝突）／SX・SR（MMF）⇔ LX・LR（SMF）。</div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">銅線（1.3）<span>UTP は 100 m まで。1000BASE-T は 4 対。ストレート＝違う層、クロス＝同じ層、Auto-MDIX はどちらでも（既定で有効）</span></div>
-      <div class="box b2">光（1.3）<span>SMF＝細いコア・km 単位（LX・LR・ER）、MMF＝太いコア・数百 m（SX・SR）。両端の規格をそろえる。SFP／SFP+／Twinax</span></div>
-      <div class="box b3">共有とポイントツーポイント（1.3）<span>ハブ＝半二重・CSMA/CD・1 つのコリジョンドメイン。1 対 1＝全二重・衝突なし</span></div>
-      <div class="box b4">問題の見分け方（1.4）<span>速度の不一致＝つながらない、二重の不一致＝遅い＋レイトコリジョン。状態とカウンタで原因をしぼる</span></div>
+      <div class="box b1">銅線（1.3）<span>UTP は 100 m。1000BASE-T は 4 対。2.5G/5G は Cat5e のまま、10G は Cat6A。ストレート＝違う層、クロス＝同じ層、Auto-MDIX は既定で有効（speed・duplex が auto のとき）</span></div>
+      <div class="box b2">光（1.3）<span>SMF＝細いコア・km（LX・LR・ER・ZX）、MMF＝太いコア・数百 m（SX・SR）。両端の型・ファイバーをそろえる。BiDi は D と U。DAC・AOC。損失予算と DOM</span></div>
+      <div class="box b3">共有とポイントツーポイント（1.3）<span>ハブ＝半二重・CSMA/CD・1 つのコリジョンドメイン。スロットタイム＝64 バイト。1 対 1＝全二重・衝突なし・PAUSE</span></div>
+      <div class="box b4">問題の見分け方（1.4）<span>速度の不一致＝つながらない、二重の不一致＝遅い＋レイトコリジョン（半二重側）・ラント（全二重側）。err-disabled は原因→直す→shutdown/no shutdown</span></div>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:48%">数字</th><th>中身</th></tr>
+        <tr><th style="width:50%">数字</th><th>中身</th></tr>
         <tr><td class="t">銅線の 1 区間</td><td><b>100 m</b></td></tr>
         <tr><td class="t">SX（50 µm）／LX（SMF）</td><td><b>550 m／10 km</b></td></tr>
         <tr><td class="t">SR（OM3／OM4）</td><td><b>300 m／400 m</b></td></tr>
         <tr><td class="t">ラント／ジャイアント</td><td><b>64 未満／1518 超</b>（バイト）</td></tr>
-        <tr><td class="t">レイトコリジョン</td><td><b>512 ビット</b>のあと</td></tr>
-        <tr><td class="t">Excess-Col</td><td><b>16 回</b>続けて衝突</td></tr>
+        <tr><td class="t">スロットタイム</td><td><b>512 ビット</b>（10M で 51.2 µs）</td></tr>
+        <tr><td class="t">バックオフの頭打ち／あきらめ</td><td><b>10 回／16 回</b></td></tr>
+        <tr><td class="t">errdisable の自動復旧</td><td>既定 無効・<b>300 秒</b></td></tr>
+        <tr><td class="t">8b/10b／64b/66b</td><td><b>1.25 GBd／10.3125 GBd</b></td></tr>
       </table>
       <div class="point"><b>次の分野：</b>#03 TCP・UDP と端末の IP 設定で、ポート番号と、PC の IP アドレス・ゲートウェイ・DNS の確かめ方を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（1/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:30%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>SMF と MMF</b> の選び方</td><td style="text-align:left">「10 km」「建物の間」→ SMF（LX・LR）。「数百 m・建物の中」→ MMF（SX・SR）。銅線は 100 m</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left"><b>ストレートとクロス</b></td><td style="text-align:left">違う層＝ストレート、同じ層＝クロス（PC はレイヤ 3 扱い）。Auto-MDIX があればどちらでも</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>共有メディアと全二重</b></td><td style="text-align:left">ハブ＝半二重・CSMA/CD・コリジョンドメイン 1 つ。スイッチのポート＝1 つずつ、全二重なら衝突なし</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>二重モードの不一致</b>の症状</td><td style="text-align:left">up/up のまま遅い。半二重側にレイトコリジョン、全二重側にラント・CRC。直し方は両端をそろえる</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>片側だけ固定</b>の結果</td><td style="text-align:left">auto 側は速度だけ合わせ、10/100 なら<b>半二重</b>。1000 なら全二重。両側固定で速度違い → リンクなし</td></tr>
+  </table>
+  <div class="formula" style="font-size:15px;margin-top:12px">つながらない → 速度・型・ケーブル　／　遅い・エラー → 二重モード・品質</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（2/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:30%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">6</td><td style="text-align:left"><b>show interfaces の 1 行目</b></td><td style="text-align:left">administratively down＝shutdown。down/down＝物理。up/up でもカウンタが増えていれば問題</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>カウンタの意味</b></td><td style="text-align:left">CRC・runts・giants・input errors・collisions・late collision・output drops を、原因と結びつける</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left"><b>err-disabled</b></td><td style="text-align:left">原因を show interfaces status err-disabled・ログで見て、直してから shutdown → no shutdown</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>光の型をそろえる</b></td><td style="text-align:left">SX と LX はリンクしない。Tx→Rx。LX を MMF で使うならモード調整パッチコード</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>speed・duplex の設定</b></td><td style="text-align:left">speed／duplex コマンド、show interfaces status の「a-」＝自動で決まった値。1000 以上に半二重なし</td></tr>
+  </table>
+  <div class="point"><b>発展で差がつく所：</b>損失予算（予算 ≧ 損失）、DOM の Rx を受信範囲とくらべる、TDR の Open・Shorted と距離、8b/10b・64b/66b・PAM4 の速さの計算。本番より実務で効く。</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #02 ケーブルとインタフェース</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst2960/hardware/installation/guide/2960_hg/higcable.pdf">Catalyst 2960 Switch Hardware Installation Guide「Connector and Cable Specifications」</a><span class="pg" data-pages="5,6,7,8,11,13,14,15,22,25,67">p.5・6・7・8・11・13・14・15・22・25・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1904.pdf">Internetworking Troubleshooting Handbook「Troubleshooting Ethernet」</a><span class="pg" data-pages="5,7,27,33,34,35,36,37,38,41,42,45,55,66,68">p.5・7・27・33・34・35・36・37・38・41・42・45・55・66・68</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/data_sheet_c78-455693.html">Cisco 10GBASE SFP+ Modules Data Sheet</a><span class="pg" data-pages="5,6,11,13,14,15,16,18,22,24,67">p.5・6・11・13・14・15・16・18・22・24・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/12027-53.html">Doc 12027「Troubleshoot Switch Port and Interface Problems」</a><span class="pg" data-pages="6,15,25,27,34,35,36,38,39,41,46,48,50,52,53,54,56,65,66,67,68">p.6・15・25・27・34・35・36・38・39・41・46・48・50・52・53・54・56・65・66・67・68</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/solutions/collateral/enterprise-networks/catalyst-multigigabit-switching/nb-06-transform-multigigabit-wp-cte-en.pdf">Cisco White Paper「Transform the Workspace with Cisco Multigigabit Ethernet」</a><span class="pg" data-pages="6,10,11">p.6・10・11</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/ethernet/10561-3.html">Doc 10561「Configure and Verify Ethernet 10/100/1000Mb Half/Full Duplex Auto-Negotiation」</a><span class="pg" data-pages="8,39,44,45,46,48,67">p.8・39・44・45・46・48・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/int_hw/b_179_int_and_hw_9300_cg/configuring_interface_characteristics.html">Catalyst 9300 Interface and Hardware Components CG 17.9「Configuring Interface Characteristics」</a><span class="pg" data-pages="8,9,10,15,16,38,39,44,45,51">p.8・9・10・15・16・38・39・44・45・51</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/interface_and_hardware_commands.html">Catalyst 9300 Command Reference IOS XE 17.9「Interface and Hardware Commands」</a><span class="pg" data-pages="9,19,23,24,45,48,51,58,59,60,67">p.9・19・23・24・45・48・51・58・59・60・67</span></li>
+    <li><a class="src" href="https://www.ieee802.org/3/bz/index.html">IEEE P802.3bz 2.5G/5GBASE-T Task Force</a><span class="pg" data-pages="10">p.10</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/gigabit-ethernet-gbic-sfp-modules/datasheet-c78-366584.html">Cisco SFP Modules for Gigabit Ethernet Applications Data Sheet</a><span class="pg" data-pages="14,16,17,19,20,21,22,23">p.14・16・17・19・20・21・22・23</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/products/collateral/interfaces-modules/transceiver-modules/datasheet-c78-743172.html">Cisco 400G QSFP-DD Cable and Transceiver Modules Data Sheet</a><span class="pg" data-pages="16,18,31">p.16・18・31</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/optical-networking/ons-15454-sonet-multiservice-provisioning-platform-mspp/27042-max-att-27042.html">Doc 27042「Calculate the Maximum Attenuation for Optical Fiber Links」</a><span class="pg" data-pages="19,20,21,22">p.19・20・21・22</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/optical/synchronous-digital-hierarchy-sdh/51834-cleanfiber2.html">Doc 51834「Inspection and Cleaning Procedures for Fiber-Optic Connections」</a><span class="pg" data-pages="25">p.25</span></li>
+    <li><a class="src" href="https://www.iol.unh.edu/sites/default/files/knowledgebase/ge/1000BASE-X_PCS_and_PMA.pdf">UNH-IOL「1000BASE-X PCS and PMA Tutorial」</a><span class="pg" data-pages="28,30">p.28・30</span></li>
+    <li><a class="src" href="https://www.ieee802.org/3/ae/public/blue_book.pdf">IEEE P802.3ae 10Gb/s Ethernet Task Force「Blue Book」（2000）</a><span class="pg" data-pages="28,29,30">p.28・29・30</span></li>
+    <li><a class="src" href="https://www.iol.unh.edu/sites/default/files/knowledgebase/10gec/10GbE_Cl49.pdf">UNH-IOL「Introduction to 10 Gigabit 64b/66b (Clause 49)」</a><span class="pg" data-pages="29,30">p.29・30</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://blogs.cisco.com/sp/pam4-for-400g-optical-interfaces-and-beyond-part-1">Cisco Blogs「PAM4 for 400G Optical Interfaces and Beyond (Part 1)」</a><span class="pg" data-pages="31">p.31</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/switches/catalyst-6500-series-switches/17053-46.html">Doc 17053「Troubleshoot Catalyst Switches to NIC Compatibility Issues」</a><span class="pg" data-pages="41,42,43,45,46,47,66">p.41・42・43・45・46・47・66</span></li>
+    <li><a class="src" href="https://www.cisco.com/en/US/docs/internetworking/troubleshooting/guide/tr1915.pdf">Internetworking Troubleshooting Handbook「Troubleshooting Serial Lines」</a><span class="pg" data-pages="50">p.50</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/interface/command/ir-cr-book/ir-s4.html">Cisco IOS Interface and Hardware Component Command Reference「show interfaces」</a><span class="pg" data-pages="51,52,53,55,68">p.51・52・53・55・68</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/lan-switching/spanning-tree-protocol/69980-errdisable-recovery.html">Doc 69980「Recover Errdisable Port State on Cisco IOS Platforms」</a><span class="pg" data-pages="55,58,59,60,61,66">p.55・58・59・60・61・66</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/lyr2/b_179_lyr2_9300_cg/configuring_unidirectional_link_detection.html">Catalyst 9300 Layer 2 CG 17.9「Configuring UniDirectional Link Detection」</a><span class="pg" data-pages="60,61,67">p.60・61・67</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/troubleshooting_the_software_configuration.html">Catalyst 9300 System Management CG 17.9「Troubleshooting the Software Configuration」</a><span class="pg" data-pages="62,63">p.62・63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/command_reference/b_179_9300_cr/system_management_commands.html">Catalyst 9300 Command Reference IOS XE 17.9「System Management Commands」</a><span class="pg" data-pages="62,63">p.62・63</span></li>
+  </ol>
 </section>
 
 </body>
+</html>

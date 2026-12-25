@@ -32,6 +32,10 @@ body.termmap-page {
   --tm-mgmt: var(--theme-muted);
   --tm-strat: var(--theme-faint);
   --tm-center: var(--theme-accent);
+  /* 大分類（系）ごとの灰色。応用情報は3段（上の3色）、大分類が6つの資格（CCNA）は下の data-levels="6" で6段にする */
+  --tm-k0: var(--tm-tech);
+  --tm-k1: var(--tm-mgmt);
+  --tm-k2: var(--tm-strat);
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -176,13 +180,158 @@ body.termmap-page {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 380px);
 }
 
 .termmap-stage {
-  position: relative;
   min-width: 0;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.termmap-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* マップの下の帯（たどった道・線の見方）。マップの上には重ねない */
+.termmap-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 8px max(12px, env(safe-area-inset-left)) 8px 12px;
+  border-top: 1px solid var(--theme-line-soft);
+}
+
+.termmap-foot:has(.termmap-trail:empty) {
+  justify-content: flex-end;
+}
+
+/* 表示の切り替え（つながり／分野の全体） */
+.termmap-mode {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--theme-radius-pill);
+  background: var(--theme-bg-alt);
+}
+
+.termmap-mode button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: var(--theme-radius-pill);
+  background: transparent;
+  color: var(--theme-muted);
+  font: inherit;
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-small);
+  cursor: pointer;
+  transition: background var(--theme-transition), color var(--theme-transition);
+}
+
+.termmap-mode button[aria-pressed="true"] {
+  background: var(--theme-bg);
+  color: var(--theme-heading);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.termmap-mode button:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.termmap[data-view="field"] [data-only="focus"],
+.termmap[data-view="tree"] [data-only="focus"],
+.termmap:not([data-view="tree"]) [data-only="tree"] {
+  display: none;
+}
+
+/* 大分類が6つ：見出しの色から、薄い文字と線の中間までを6段に分ける（theme.css の値だけで作る） */
+.termmap[data-levels="6"] {
+  --tm-faintest: color-mix(in oklab, var(--theme-faint), var(--theme-line));
+  --tm-k0: var(--theme-heading);
+  --tm-k1: color-mix(in oklab, var(--tm-faintest) 20%, var(--theme-heading));
+  --tm-k2: color-mix(in oklab, var(--tm-faintest) 40%, var(--theme-heading));
+  --tm-k3: color-mix(in oklab, var(--tm-faintest) 60%, var(--theme-heading));
+  --tm-k4: color-mix(in oklab, var(--tm-faintest) 80%, var(--theme-heading));
+  --tm-k5: var(--tm-faintest);
+}
+
+/* 立体：平面の SVG と入れ替える */
+.termmap-3d {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.termmap.is-tree .termmap-svg {
+  visibility: hidden;
+}
+
+.termmap-3d-bar {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+}
+
+.termmap-3d-bar .termmap-mode button {
+  padding: 4px 10px;
+  font-size: var(--theme-size-caption);
+}
+
+.termmap-3d-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--theme-muted);
+  font-family: var(--theme-font-ui);
+  font-size: var(--theme-size-small);
+  pointer-events: none;
+}
+
+.termmap-legend .is-up {
+  border-top: 1px solid var(--theme-line);
+  transform: rotate(-60deg);
+  width: 14px;
+}
+
+/* 分野の全体：選んだ用語とつながる用語以外は薄くする */
+.termmap-svg.has-pick .node:not(.is-near) {
+  opacity: 0.18;
+}
+
+.termmap-svg.has-pick line:not(.is-near) {
+  opacity: 0.08;
+}
+
+.termmap-svg .node.is-picked circle {
+  stroke: var(--theme-leaf-pale);
+  stroke-width: 5px;
+}
+
+.termmap-svg .node.is-picked text {
+  fill: var(--theme-heading);
+  font-weight: 600;
+}
+
+.termmap-svg .node text.is-quiet {
+  display: none;
+}
+
+.termmap-svg.is-zoomed .node text.is-quiet,
+.termmap-svg .node.is-near text.is-quiet {
+  display: inline;
 }
 
 .termmap-svg {
@@ -242,6 +391,7 @@ body.termmap-page {
 
 .termmap-svg line {
   stroke: var(--theme-faint);
+  vector-effect: non-scaling-stroke;
 }
 
 .termmap-svg line.is-mention {
@@ -264,9 +414,6 @@ body.termmap-page {
 }
 
 .termmap-legend {
-  position: absolute;
-  top: 10px;
-  left: max(12px, env(safe-area-inset-left));
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
@@ -296,10 +443,7 @@ body.termmap-page {
 }
 
 .termmap-trail {
-  position: absolute;
-  left: max(12px, env(safe-area-inset-left));
-  right: 12px;
-  bottom: 10px;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -307,7 +451,6 @@ body.termmap-page {
   color: var(--theme-muted);
   font-family: var(--theme-font-ui);
   font-size: var(--theme-size-caption);
-  pointer-events: none;
 }
 
 .termmap-trail button {
@@ -322,7 +465,6 @@ body.termmap-page {
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
-  pointer-events: auto;
 }
 
 .termmap-trail button:hover {
@@ -515,12 +657,122 @@ body.termmap-page {
   font-size: var(--theme-size-caption);
 }
 
+/* ---------- 全画面 ---------- */
+
+.termmap-full {
+  position: absolute;
+  top: 10px;
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 5;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--theme-bg) 88%, transparent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+}
+
+/* 四隅のかぎ（広げる）／内向きのかぎ（閉じる）を線で描く */
+.termmap-full::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  background:
+    linear-gradient(var(--theme-heading), var(--theme-heading)) left top / 6px 2px no-repeat,
+    linear-gradient(var(--theme-heading), var(--theme-heading)) left top / 2px 6px no-repeat,
+    linear-gradient(var(--theme-heading), var(--theme-heading)) right top / 6px 2px no-repeat,
+    linear-gradient(var(--theme-heading), var(--theme-heading)) right top / 2px 6px no-repeat,
+    linear-gradient(var(--theme-heading), var(--theme-heading)) left bottom / 6px 2px no-repeat,
+    linear-gradient(var(--theme-heading), var(--theme-heading)) left bottom / 2px 6px no-repeat,
+    linear-gradient(var(--theme-heading), var(--theme-heading)) right bottom / 6px 2px no-repeat,
+    linear-gradient(var(--theme-heading), var(--theme-heading)) right bottom / 2px 6px no-repeat;
+}
+
+.termmap-full[aria-pressed="true"]::before {
+  inset: 11px;
+  background:
+    linear-gradient(45deg, transparent 45%, var(--theme-heading) 45%, var(--theme-heading) 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, var(--theme-heading) 45%, var(--theme-heading) 55%, transparent 55%);
+}
+
+.termmap-full:hover {
+  background: var(--theme-bg);
+}
+
+.termmap-full:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+html.termmap-locked,
+html.termmap-locked body {
+  overflow: hidden;
+}
+
+.termmap.is-full .termmap-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--theme-bg);
+}
+
+.termmap.is-full .termmap-full {
+  top: calc(10px + env(safe-area-inset-top));
+}
+
+.termmap-peek {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  bottom: 12px;
+  z-index: 5;
+  max-width: 520px;
+  max-height: 40%;
+  overflow: auto;
+  padding: 12px 16px;
+  border-radius: var(--theme-radius);
+  background: color-mix(in srgb, var(--theme-bg-alt) 94%, transparent);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+  font-size: var(--theme-size-small);
+}
+
+.termmap-peek-name {
+  margin: 0;
+  color: var(--theme-heading);
+  font-weight: 600;
+}
+
+.termmap-peek-name small {
+  margin-left: 8px;
+  color: var(--theme-muted);
+  font-weight: 400;
+}
+
+.termmap-peek-text {
+  margin: 4px 0 0;
+}
+
+.termmap-peek-more {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-link);
+  font: inherit;
+  font-size: var(--theme-size-caption);
+  cursor: pointer;
+}
+
 /* ---------- スマホ：上にマップ、下に説明 ---------- */
 
 @media (max-width: 760px) {
   .termmap-body {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 52%) minmax(0, 48%);
+    grid-template-rows: minmax(0, 62%) minmax(0, 38%);
   }
 
   .termmap-bar h1 {
@@ -535,6 +787,28 @@ body.termmap-page {
     display: none;
   }
 
+  .termmap-bar {
+    gap: 8px 10px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .termmap-bar h1 small {
+    display: none;
+  }
+
+  .termmap-search {
+    flex-basis: 100%;
+    max-width: none;
+    order: 5;
+  }
+
+  .termmap-trail {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
   .termmap-panel {
     padding-left: max(var(--theme-gutter), env(safe-area-inset-left));
     padding-right: max(var(--theme-gutter), env(safe-area-inset-right));
@@ -545,4 +819,10 @@ body.termmap-page {
   .termmap * {
     transition: none !important;
   }
+}
+
+.termmap-3d[hidden],
+.termmap-3d-bar[hidden],
+.termmap-3d-wait[hidden] {
+  display: none;
 }

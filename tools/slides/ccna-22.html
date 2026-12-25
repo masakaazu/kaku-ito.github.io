@@ -118,88 +118,228 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 <style>
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
 </style>
+<style>
+/* #22 で追加（#21 と同じ） */
+.cols.wide-l { grid-template-columns: 1.15fr 0.85fr; }
+.cols.w37 { grid-template-columns: 0.75fr 1.25fr; }
+.cols.g20 { gap: 20px; }
+code { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 0.92em; }
+.mx td.l, .mx th.l { text-align: left; }
+.mx.tight td, .mx.tight th { padding: 4px 4px; }
+.mx.f12 td, .mx.f12 th { font-size: 12px; line-height: 1.35; }
+.bits td { font-family: "DejaVu Sans Mono", monospace; letter-spacing: 1px; }
+.ok { color: var(--navy); font-weight: 700; }
+.ng { color: var(--warn); font-weight: 700; }
+.bits td.t { font-family: inherit; letter-spacing: 0; }
+.steps.big li { font-size: 14.5px; line-height: 1.6; padding: 10px 0 10px 32px; }
+.steps.big li::before { top: 12px; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
 </head>
 <body>
 
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　5.0 セキュリティの基礎　#22</div>
   <h1>ACL</h1>
-  <p>出題範囲 5.6 ― 条件の並んだリストで、パケットを通すか捨てるかを決める。上から順に比べるしくみ、ワイルドカードマスク、標準と拡張、付ける向きと場所、直し方と確かめ方</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料を書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 5.6 ― 条件の並んだリストで、パケットを通すか捨てるかを決める。上から順に比べるしくみ、ワイルドカードマスクの計算、標準と拡張、ポートと established、付ける向きと場所、名前付き ACL の編集、確かめ方、IPv6 ACL まで</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>5.6 Configure and verify access control lists</small></h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">1 ACL の基本<span>ACL と ACE、上から順の照合、暗黙の deny、ワイルドカードマスク、any と host</span></div>
-      <div class="box b2">2 標準と拡張<span>番号の範囲、比べられるもの、プロトコルとポート、established、名前付き ACL、IPv6 ACL</span></div>
-      <div class="box b3">3 適用と置き場所<span>ip access-group の in と out、3つの P、置き場所の目安、access-class、中身のない ACL</span></div>
-      <div class="box b4">4 編集と確認<span>シーケンス番号での挿入と削除、resequence、remark、log、show access-lists、show ip interface</span></div>
+    <div class="stack" style="gap:4px">
+      <div class="box b1">1 ACL の基本<span>ACL と ACE、上から順の照合、暗黙の deny、作るときの心得</span></div>
+      <div class="box b1">2 ワイルドカードマスク<span>0 と 1 の意味、範囲を表す・読む、まとめる、奇数だけ・偶数だけ</span></div>
+      <div class="box b2">3 標準と拡張<span>番号、1行の分解、プロトコル、ポートの比べ方、TCP フラグと established、フラグメント</span></div>
+      <div class="box b2">4 判定の例題<span>「この ACL でこのパケットは通るか」を手順で解く</span></div>
+      <div class="box b3">5 適用と置き場所<span>in と out、3つの P、置き場所の決め方、access-class</span></div>
+      <div class="box b3">6 名前付き ACL と編集・7 確認<span>挿入・削除・resequence、show access-lists のヒット数</span></div>
+      <div class="box b4">8 IPv6 ACL・9 トラブル・10 発展<span>暗黙の ND 許可、トラブル表、リフレクシブ・時間・オブジェクトグループ・ZBFW・TCAM・VACL</span></div>
     </div>
     <div>
       <div class="cap">CCNAでの問われ方</div>
       <table>
         <tr><td style="width:26%">Configure and verify</td><td><b>設定を読んで結果を答える</b>問題が中心。「このパケットは通るか」「ワイルドカードはどれか」「どこに、どの向きで付けるか」「1行だけ消すには」</td></tr>
+        <tr><td>実務</td><td>「つながらない」の原因が ACL か。<code>show access-lists</code> のヒット数と <code>show ip interface</code> の付け先で確かめる</td></tr>
       </table>
       <div class="point"><b>芯：</b>ACL は<b>上から順に比べ、最初に合った行で決まる</b>。どの行にも合わなければ<b>最後の暗黙の deny</b>で捨てる。作っただけでは効かず、<b>インタフェースに向きを決めて付けて</b>初めて働く。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（5.6）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
   <h1>ACL の基本</h1>
-  <p>上から順に比べて、最初に合った行で決める。</p>
+  <p>条件を並べたリストを、上から順に比べて、最初に合った行で決める。</p>
   <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
 </section>
 
 <section class="slide">
-  <h1>上から順の照合と暗黙の deny</h1>
+  <h1>ACL とは：通すか捨てるかの条件を並べたリスト</h1>
   <div class="cols">
     <div>
-      <svg width="420" height="300" viewBox="0 0 420 300">
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="400" height="150" rx="10" fill="#eef2f8" stroke="#1f3a68"/>
+          <text x="210" y="30" fill="#1f3a68" font-weight="700">ACL（Access Control List）＝ ACE の並び</text>
+          <rect x="24" y="42" width="372" height="26" rx="5" fill="#fff" stroke="#5b80bf"/><text x="40" y="60" text-anchor="start" fill="#1f3a68">10　permit tcp 10.1.1.0 0.0.0.255 any eq 443</text>
+          <rect x="24" y="74" width="372" height="26" rx="5" fill="#fff" stroke="#5b80bf"/><text x="40" y="92" text-anchor="start" fill="#1f3a68">20　deny   ip host 10.1.1.9 any</text>
+          <rect x="24" y="106" width="372" height="26" rx="5" fill="#fff" stroke="#5b80bf"/><text x="40" y="124" text-anchor="start" fill="#1f3a68">30　permit ip any any</text>
+          <text x="210" y="150" fill="#b25000" font-size="11">（ここに見えない「deny すべて」がある）</text>
+          <text x="210" y="185" fill="#1f3a68" font-size="11.5">1行＝ACE（Access Control Entry）。番号＝シーケンス番号</text>
+        </g>
+      </svg>
+      <div class="point">ACE は「<b>条件</b>（アドレス・プロトコル・ポートなど）」と「<b>動作</b>（permit＝通す／deny＝捨てる）」の組。ACL は<b>インタフェースや VTY に付けるか、コマンドから参照して</b>初めて効く。</div>
+    </div>
+    <div>
+      <div class="cap">ACL の使い道（Cisco の挙げるもの）</div>
+      <table class="mx f12">
+        <tr><th style="width:34%">使い道</th><th class="l">例</th></tr>
+        <tr><td class="t">通信をしぼる</td><td class="l">いらない通信・利用者を止める（このページの中心）</td></tr>
+        <tr><td class="t">VTY を守る</td><td class="l">Telnet・SSH でログインできる送信元をしぼる</td></tr>
+        <tr><td class="t">DoS を減らす</td><td class="l">境界のルーターで怪しい通信を落とす</td></tr>
+        <tr><td class="t">対象を選ぶ</td><td class="l">NAT で変換する送信元、QoS の分類、ルート更新のしぼり込み、debug の出力をしぼる</td></tr>
+      </table>
+      <div class="point warn"><b>2つの顔：</b>インタフェースでは permit＝<b>通す</b>だが、NAT や QoS から参照されると permit＝<b>対象に選ぶ</b>という意味になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>処理の流れ：上から順に比べ、最初に合った行で決まる</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="320" viewBox="0 0 420 320">
         <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b80bf"/></marker></defs>
         <g font-size="11.5" text-anchor="middle">
-          <rect x="150" y="6" width="120" height="28" rx="14" fill="#5b80bf"/><text x="210" y="25" fill="#fff">パケットが来た</text>
-          <line x1="210" y1="34" x2="210" y2="50" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/>
-          <rect x="110" y="52" width="200" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="74" fill="#1f3a68">1行目に合う？</text>
-          <line x1="210" y1="86" x2="210" y2="104" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/><text x="222" y="99" text-anchor="start" fill="#5b80bf" font-size="10">いいえ</text>
-          <rect x="110" y="106" width="200" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="128" fill="#1f3a68">2行目に合う？</text>
-          <line x1="210" y1="140" x2="210" y2="158" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/><text x="222" y="153" text-anchor="start" fill="#5b80bf" font-size="10">いいえ</text>
-          <rect x="110" y="160" width="200" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="182" fill="#1f3a68">…最後の行に合う？</text>
-          <line x1="210" y1="194" x2="210" y2="212" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/><text x="222" y="207" text-anchor="start" fill="#5b80bf" font-size="10">いいえ</text>
-          <rect x="110" y="214" width="200" height="40" rx="6" fill="#b25000"/><text x="210" y="231" fill="#fff">暗黙の deny</text><text x="210" y="247" fill="#fff" font-size="10">（書いていないが必ずある）</text>
-          <line x1="310" y1="69" x2="340" y2="69" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar)"/>
-          <line x1="310" y1="123" x2="340" y2="123" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar)"/>
-          <line x1="310" y1="177" x2="340" y2="177" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar)"/>
-          <text x="325" y="62" fill="#1f3a68" font-size="10">はい</text><text x="325" y="116" fill="#1f3a68" font-size="10">はい</text><text x="325" y="170" fill="#1f3a68" font-size="10">はい</text>
-          <rect x="342" y="52" width="72" height="140" rx="8" fill="#1f3a68"/><text x="378" y="104" fill="#fff" font-size="11">その行の</text><text x="378" y="120" fill="#fff" font-size="11">permit か</text><text x="378" y="136" fill="#fff" font-size="11">deny で決定</text><text x="378" y="160" fill="#fff" font-size="9.5">下の行は</text><text x="378" y="173" fill="#fff" font-size="9.5">見ない</text>
-          <text x="210" y="280" fill="#1f3a68" font-size="10.5">どの行にも合わなければ捨てる</text>
+          <rect x="130" y="4" width="160" height="28" rx="14" fill="#5b80bf"/><text x="210" y="23" fill="#fff">① パケットが来た</text>
+          <line x1="210" y1="32" x2="210" y2="48" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/>
+          <rect x="100" y="50" width="220" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="72" fill="#1f3a68">② 1行目（10）の条件に合う？</text>
+          <line x1="210" y1="84" x2="210" y2="102" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/><text x="222" y="97" text-anchor="start" fill="#5b80bf" font-size="10">いいえ</text>
+          <rect x="100" y="104" width="220" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="126" fill="#1f3a68">③ 2行目（20）の条件に合う？</text>
+          <line x1="210" y1="138" x2="210" y2="156" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/><text x="222" y="151" text-anchor="start" fill="#5b80bf" font-size="10">いいえ</text>
+          <rect x="100" y="158" width="220" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="210" y="180" fill="#1f3a68">④ …最後の行に合う？</text>
+          <line x1="210" y1="192" x2="210" y2="210" stroke="#5b80bf" stroke-width="2" marker-end="url(#ar)"/><text x="222" y="205" text-anchor="start" fill="#5b80bf" font-size="10">いいえ</text>
+          <rect x="100" y="212" width="220" height="40" rx="6" fill="#b25000"/><text x="210" y="229" fill="#fff">⑤ 暗黙の deny で捨てる</text><text x="210" y="245" fill="#fff" font-size="10">（書いていないが必ずある）</text>
+          <line x1="320" y1="67" x2="344" y2="67" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar)"/>
+          <line x1="320" y1="121" x2="344" y2="121" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar)"/>
+          <line x1="320" y1="175" x2="344" y2="175" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar)"/>
+          <text x="332" y="60" fill="#1f3a68" font-size="10">はい</text><text x="332" y="114" fill="#1f3a68" font-size="10">はい</text><text x="332" y="168" fill="#1f3a68" font-size="10">はい</text>
+          <rect x="346" y="50" width="70" height="142" rx="8" fill="#1f3a68"/><text x="381" y="98" fill="#fff" font-size="11">その行の</text><text x="381" y="114" fill="#fff" font-size="11">permit か</text><text x="381" y="130" fill="#fff" font-size="11">deny で決定</text><text x="381" y="156" fill="#fff" font-size="10">下の行は</text><text x="381" y="170" fill="#fff" font-size="10">もう見ない</text>
+          <text x="210" y="280" fill="#1f3a68" font-size="11">一致数（matches）は、決まった行だけ 1 増える</text>
+          <text x="210" y="300" fill="#1f3a68" font-size="11">暗黙の deny には一致数が出ない</text>
         </g>
       </svg>
     </div>
     <div>
-      <div class="cap">順番をまちがえた例（1台だけ止めたい）</div>
-<pre class="cli small">access-list 1 permit any               <i>! 全部に合う</i>
-access-list 1 deny host 192.168.10.1   <i>! ここまで来ない</i></pre>
-      <div class="cap">正しい順番</div>
-<pre class="cli small">access-list 1 deny host 192.168.10.1
-access-list 1 permit any               <i>! 書かないと全部止まる</i></pre>
-      <div class="point warn"><b>2つの落とし穴：</b>広い条件を上に書くと、下の細かい行に届かない。<b>permit を1行も書かない ACL は全部を止める</b>（暗黙の deny）。</div>
-      <div class="ex" style="margin-top:6px"><span class="lbl">Cisco の勧め</span>よく合う行は上に置く（比べる回数が減る）</div>
+      <div class="cap">3つのきまり</div>
+      <table class="mx f12">
+        <tr><th style="width:30%">きまり</th><th class="l">意味</th></tr>
+        <tr><td class="t">上から順</td><td class="l">書いた順（シーケンス番号の小さい順）に比べる</td></tr>
+        <tr><td class="t">最初の一致</td><td class="l">合った行で決まり、<b>そこで止める</b>。いちばん細かい行が選ばれるのではない</td></tr>
+        <tr><td class="t">暗黙の deny</td><td class="l">最後まで合わなければ捨てる。<b>permit が1行もない ACL は全部を止める</b></td></tr>
+      </table>
+      <div class="point">ルーティング表の「いちばん長く一致」とは考え方がちがう。ACL は<b>順番が命</b>。順番を入れ替えると結果が変わる。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">Cisco の勧め</span>よく合う行は上に置く。比べる回数が減り、処理が軽くなる</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG IOS XE 17.9（Catalyst 9300）「IPv4 ACLs」</a>（The first match determines whether the device accepts or rejects the packet … the order of the conditions is critical. If no conditions match, the device denies the packet）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/26448-ACLsamples.html">Cisco Doc 26448「Configure Commonly Used IP ACLs」</a>（If the order of the entries is reversed …, the first line matches every packet source address）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco Doc 23602</a>（you must have the frequently hit entries at the top of the list）</div>
 </section>
 
 <section class="slide">
-  <h1>ワイルドカードマスク<small>0 は「同じでなければならない」、1 は「何でもよい」</small></h1>
+  <h1>例題：順番を入れ替えると結果が変わる</h1>
   <div class="cols">
     <div>
-      <div class="cap">10.1.1.0 0.0.0.255 を2進数で見る</div>
-      <table class="mx">
+      <div class="ex"><span class="lbl">例題</span>192.168.10.0/24 のうち <b>192.168.10.1 だけ</b>を止め、ほかは通したい。次の A と B、正しいのはどちらか。</div>
+      <div class="cap" style="margin-top:8px">A</div>
+<pre class="cli">access-list 1 permit any
+access-list 1 deny host 192.168.10.1</pre>
+      <div class="cap" style="margin-top:6px">B</div>
+<pre class="cli">access-list 1 deny host 192.168.10.1
+access-list 1 permit any</pre>
+    </div>
+    <div>
+      <div class="cap">解き方</div>
+      <ol class="steps">
+        <li>192.168.10.1 からのパケットを A に当てる：1行目 permit any に<b>合う</b> → 通る。2行目には届かない</li>
+        <li>B に当てる：1行目 deny host 192.168.10.1 に合う → <b>捨てる</b></li>
+        <li>192.168.10.2 を B に当てる：1行目に合わない → 2行目 permit any に合う → 通る</li>
+        <li>B の permit any を消すと？ → 192.168.10.2 も暗黙の deny で<b>止まる</b></li>
+      </ol>
+      <div class="point"><b>答え：B。</b>「<b>細かい条件を上、広い条件を下</b>」が基本。広い行が上にあると、下の行は一度も使われない（一致数が 0 のまま）。</div>
+      <div class="point warn"><b>ひっかけ：</b>A でも IOS はエラーを出さない。文法は正しいので、<b>結果を考えて順番を決めるのは人の仕事</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>暗黙の deny：見えないが、いつも最後にある</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">書いた ACL と、実際に働く ACL</div>
+<pre class="cli">access-list 10 permit 10.1.1.0 0.0.0.255
+access-list 10 permit 10.2.2.0 0.0.0.255
+<i>! ↓ 書いていないが、こう働く</i>
+<span class="hl">access-list 10 deny   any</span></pre>
+      <table class="mx f12" style="margin-top:8px">
+        <tr><th>送信元</th><th>どの行で</th><th>結果</th></tr>
+        <tr><td>10.1.1.50</td><td>1行目</td><td class="t">通す</td></tr>
+        <tr><td>10.2.2.7</td><td>2行目</td><td class="t">通す</td></tr>
+        <tr><td>10.3.3.3</td><td>どれにも合わない</td><td class="x">捨てる</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">わざと最後に書く：deny ip any any log</div>
+<pre class="cli">ip access-list extended EDGE-IN
+ permit tcp any host 203.0.113.10 eq 443
+ permit udp any host 203.0.113.53 eq 53
+ <b>deny   ip any any log</b></pre>
+      <ul class="anno">
+        <li>結果は書かないときと<b>同じ</b>（全部捨てる）</li>
+        <li>ちがいは<b>数が見える</b>こと：暗黙の deny には一致数が出ないが、書いた deny には <b>(N matches)</b> が付く</li>
+        <li>log を付ければ、何を捨てたかがログに出る</li>
+      </ul>
+      <div class="point">Cisco は「すべての ACL は暗黙の deny で終わるが、<b>明示の deny</b>（deny ip any any など）を書くことを勧める」としている。捨てた数を数えられるから。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>作るときの心得：Cisco が勧めるやり方</h1>
+  <table class="mx f12">
+    <tr><th style="width:26%">心得</th><th class="l">なぜ</th><th class="l" style="width:30%">資料</th></tr>
+    <tr><td class="t">permit を最低1行</td><td class="l">ないと暗黙の deny で<b>全部止まる</b></td><td class="l">23602・IOS XE 概要</td></tr>
+    <tr><td class="t">細かい行を上に</td><td class="l">上から最初の一致で決まる。広い行が上だと下が効かない</td><td class="l">26448・RV34x</td></tr>
+    <tr><td class="t">よく合う行を上に</td><td class="l">比べる回数が減る</td><td class="l">23602</td></tr>
+    <tr><td class="t">最初の行を permit any any にしない</td><td class="l">全部の通信がそこで通ってしまう</td><td class="l">IOS XE 概要</td></tr>
+    <tr><td class="t">作ってから付ける</td><td class="l">付けてから1行ずつ書くと、途中で<b>自分の管理通信まで止まる</b>ことがある。中身のない ACL は全部通す</td><td class="l">IOS XE 概要</td></tr>
+    <tr><td class="t">最後に deny ip any any log</td><td class="l">捨てた数とログが見える</td><td class="l">IOS XE 概要</td></tr>
+    <tr><td class="t">remark で説明を書く</td><td class="l">あとから読む人が意図を分かる</td><td class="l">IOS XE 概要</td></tr>
+    <tr><td class="t">要るものだけ許す</td><td class="l">許すプロトコル・ポート・アドレスだけ書き、ほかは全部捨てる</td><td class="l">RV34x</td></tr>
+    <tr><td class="t">ログは信頼できる syslog へ</td><td class="l">あとで追える。コンソールに出しすぎない</td><td class="l">RV34x</td></tr>
+  </table>
+  <div class="point warn"><b>リモートで直すとき：</b>VTY 経由で自分の通信が通るインタフェースの ACL を直すと、締め出されることがある。行の挿入（シーケンス番号）で直すか、先に許可の行を入れる。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>ワイルドカードマスク</h1>
+  <p>0 のビットは「同じでなければならない」、1 のビットは「何でもよい」。範囲を表す・読む・まとめる計算。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>ワイルドカードマスク：0 は「一致が必要」、1 は「何でもよい」</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">10.1.1.0 0.0.0.255 を 2 進数で見る</div>
+      <table class="mx bits">
         <tr><th style="width:24%"></th><th>第1</th><th>第2</th><th>第3</th><th>第4</th></tr>
         <tr><td class="t">アドレス</td><td>00001010</td><td>00000001</td><td>00000001</td><td>00000000</td></tr>
         <tr><td class="t">ワイルドカード</td><td>00000000</td><td>00000000</td><td>00000000</td><td><b>11111111</b></td></tr>
@@ -207,40 +347,43 @@ access-list 1 permit any               <i>! 書かないと全部止まる</i></
       </table>
       <div class="point">→ <b>10.1.1.0〜10.1.1.255</b> のどれにも合う。サブネットマスク（255.255.255.0）と 0 と 1 の意味が<b>逆</b>なので、<b>逆マスク（inverse mask）</b>とも呼ぶ。</div>
       <div class="formula" style="margin-top:8px;font-size:16px">ワイルドカード ＝ 255.255.255.255 − サブネットマスク</div>
+      <div class="mini">例：255.255.255.224 → 0.0.0.31。サブネットマスクとちがい、<b>1 と 0 が混ざってもよい</b>（連続しないマスク。偶数だけ・奇数だけに使う）。</div>
     </div>
     <div>
-      <div class="cap">キーワードで書ける2つ</div>
+      <div class="cap">キーワードで書ける 2 つ</div>
       <table class="mx">
-        <tr><th style="width:24%">キーワード</th><th>正式な書き方</th><th>合うもの</th></tr>
+        <tr><th style="width:26%">キーワード</th><th>正式な書き方</th><th>合うもの</th></tr>
         <tr><td class="t">any</td><td>0.0.0.0 255.255.255.255</td><td>全部（全ビット無視）</td></tr>
         <tr><td class="t">host 10.1.1.2</td><td>10.1.1.2 0.0.0.0</td><td>その1台（全ビット一致）</td></tr>
       </table>
-      <div class="cap" style="margin-top:8px">求め方の例</div>
-      <table class="mx">
-        <tr><th>プレフィックス</th><th>サブネットマスク</th><th>ワイルドカード</th></tr>
-        <tr><td class="t">/24</td><td>255.255.255.0</td><td><b>0.0.0.255</b></td></tr>
-        <tr><td class="t">/26</td><td>255.255.255.192</td><td><b>0.0.0.63</b></td></tr>
-        <tr><td class="t">/27</td><td>255.255.255.224</td><td><b>0.0.0.31</b></td></tr>
-        <tr><td class="t">/30</td><td>255.255.255.252</td><td><b>0.0.0.3</b></td></tr>
+      <div class="cap" style="margin-top:8px">プレフィックス長との対応</div>
+      <table class="mx tight">
+        <tr><th>プレフィックス</th><th>サブネットマスク</th><th>ワイルドカード</th><th>個数</th></tr>
+        <tr><td class="t">/8</td><td>255.0.0.0</td><td><b>0.255.255.255</b></td><td>16,777,216</td></tr>
+        <tr><td class="t">/16</td><td>255.255.0.0</td><td><b>0.0.255.255</b></td><td>65,536</td></tr>
+        <tr><td class="t">/21</td><td>255.255.248.0</td><td><b>0.0.7.255</b></td><td>2,048</td></tr>
+        <tr><td class="t">/24</td><td>255.255.255.0</td><td><b>0.0.0.255</b></td><td>256</td></tr>
+        <tr><td class="t">/26</td><td>255.255.255.192</td><td><b>0.0.0.63</b></td><td>64</td></tr>
+        <tr><td class="t">/29</td><td>255.255.255.248</td><td><b>0.0.0.7</b></td><td>8</td></tr>
+        <tr><td class="t">/30</td><td>255.255.255.252</td><td><b>0.0.0.3</b></td><td>4</td></tr>
       </table>
-      <div class="mini">標準 ACL でマスクを省くと 0.0.0.0（host と同じ）とみなされる。</div>
+      <div class="mini">標準 ACL でマスクを省くと 0.0.0.0（host と同じ）とみなす。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco Doc 23602「Configure IP Access Lists」</a>（ACLs use a wildcard mask (also called an inverse mask) … each 0 … must match exactly, and each 1 … can be ignored／0.0.0.0/255.255.255.255 means any）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（The keyword host … source 0.0.0.0／if you omit the mask …, 0.0.0.0 is assumed）。/26・/30 の行はClaudeが同じ式で計算した例</div>
 </section>
 
 <section class="slide">
-  <h1>ワイルドカードの範囲を読む</h1>
+  <h1>範囲を読む手順：0 でも 255 でもないオクテットに注目</h1>
   <div class="cols">
     <div>
       <div class="cap">192.168.148.0 0.0.1.255（Cisco の例）</div>
-      <table class="mx">
+      <table class="mx bits">
         <tr><th style="width:30%"></th><th>第3オクテット</th><th>第4オクテット</th></tr>
         <tr><td class="t">アドレス</td><td>1001010<b>0</b>（148）</td><td>00000000</td></tr>
         <tr><td class="t">ワイルドカード</td><td>0000000<b>1</b>（1）</td><td>11111111（255）</td></tr>
         <tr><td class="t">取りうる値</td><td><b>148 と 149</b></td><td>0〜255</td></tr>
       </table>
-      <div class="point">→ <b>192.168.148.0〜192.168.149.255</b>（/23 と同じ範囲）。ワイルドカードが 1 のビットの数だけ範囲が広がる。</div>
+      <div class="point">→ <b>192.168.148.0〜192.168.149.255</b>（/23 と同じ範囲）。ワイルドカードの 1 のビットが 1 つ増えるごとに、範囲は 2 倍になる。</div>
       <div class="cap" style="margin-top:8px">172.20.128.64 0.0.0.31（Cisco の例）</div>
       <div class="ex"><span class="lbl">範囲</span>64 から 32 個 → <b>172.20.128.64〜172.20.128.95</b></div>
     </div>
@@ -248,167 +391,882 @@ access-list 1 permit any               <i>! 書かないと全部止まる</i></
       <div class="cap">読み方の手順</div>
       <ol class="steps">
         <li>ワイルドカードが <b>0 のオクテット</b>はそのまま（一致が必要）</li>
-        <li><b>0 でも 255 でもないオクテット</b>を探す（例：1、31、63）</li>
-        <li>その値＋1 が<b>そのオクテットの幅</b>（1→2、31→32、63→64）</li>
-        <li>アドレスのその値から、幅のぶんだけが範囲</li>
+        <li><b>0 でも 255 でもないオクテット</b>を探す（例：1、7、31、63）</li>
+        <li>その値＋1 が<b>そのオクテットの幅</b>（1→2、7→8、31→32、63→64）</li>
+        <li>アドレスのその値から、幅のぶんだけが範囲（最後＝始め＋ワイルドカードの値）</li>
         <li>右側の 255 のオクテットは 0〜255 全部</li>
       </ol>
       <div class="point warn"><b>ひっかけ：</b>/27 のワイルドカードを <b>0.0.0.32</b>（ブロックの大きさそのもの）と答えない。<b>1 を引いて 0.0.0.31</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco Doc 23602</a>（access-list 10 permit 192.168.148.0 0.0.1.255）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（access-list 6 permit 172.20.128.64 0.0.0.31 … source addresses 172.20.128.64 to 172.20.128.95）。読み方の手順はClaudeがまとめた</div>
-</section>
-
-<section class="slide chapter">
-  <div class="k">第2章</div>
-  <h1>標準と拡張</h1>
-  <p>送信元だけを見るか、宛先やポートまで見るか。</p>
-  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
 </section>
 
 <section class="slide">
-  <h1>標準 ACL と拡張 ACL</h1>
-  <table class="mx">
-    <tr><th style="width:18%"></th><th>標準 ACL</th><th>拡張 ACL</th></tr>
-    <tr><td class="t">番号</td><td><b>1〜99</b>、1300〜1999</td><td><b>100〜199</b>、2000〜2699</td></tr>
-    <tr><td class="t">比べるもの</td><td><b>送信元アドレスだけ</b></td><td>プロトコル・送信元・<b>宛先</b>・<b>ポート</b>・TCP のフラグなど</td></tr>
-    <tr><td class="t">書き方</td><td>access-list 6 permit 172.20.128.64 0.0.0.31</td><td>access-list 106 permit ip any 172.20.128.64 0.0.0.31</td></tr>
-    <tr><td class="t">名前付きで作る</td><td>ip access-list standard 名前</td><td>ip access-list extended 名前</td></tr>
-    <tr><td class="t">置き場所の目安</td><td>宛先の近く</td><td>送信元の近く</td></tr>
+  <h1>例題：範囲を表すワイルドカードを求める</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の範囲に合う「アドレス ワイルドカード」を書け。</div>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:8%">#</th><th class="l">範囲</th><th>答え</th></tr>
+        <tr><td>1</td><td class="l">172.16.0.0/16 の全部</td><td><b>172.16.0.0 0.0.255.255</b></td></tr>
+        <tr><td>2</td><td class="l">192.168.1.64/26 のホスト</td><td><b>192.168.1.64 0.0.0.63</b></td></tr>
+        <tr><td>3</td><td class="l">172.18.8.0/29（Cisco の例）</td><td><b>172.18.8.0 0.0.0.7</b></td></tr>
+        <tr><td>4</td><td class="l">10.10.8.0〜10.10.15.255</td><td><b>10.10.8.0 0.0.7.255</b></td></tr>
+        <tr><td>5</td><td class="l">10.0.0.1 の1台</td><td><b>host 10.0.0.1</b></td></tr>
+        <tr><td>6</td><td class="l">192.168.32.0/24〜192.168.39.0/24（Cisco の例）</td><td><b>192.168.32.0 0.0.7.255</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方（4 を例に）</div>
+      <ol class="steps">
+        <li>変わる部分を探す：第3オクテットが <b>8〜15</b>、第4オクテットは全部</li>
+        <li>第3オクテットの個数＝15−8＋1＝<b>8</b>（2 の 3 乗 → 下 3 ビットが自由）</li>
+        <li>始めの 8 が 8 の倍数か確かめる（8÷8＝1 で割り切れる → 1 行で書ける）</li>
+        <li>ワイルドカード＝個数−1：第3＝<b>7</b>、第4＝<b>255</b> → 0.0.7.255</li>
+        <li>確かめ：255.255.255.255−0.0.7.255＝255.255.248.0（/21）</li>
+      </ol>
+      <div class="point"><b>1 行で書ける条件：</b>個数が <b>2 のべき乗</b>（1・2・4・8…）で、始めのアドレスがその個数で<b>割り切れる</b>こと。どちらかが外れたら 2 行以上に分ける（次の次のページ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ワイルドカードから範囲を読む</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の条件に合うアドレスの範囲を答えよ。</div>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:8%">#</th><th class="l">条件</th><th>範囲</th></tr>
+        <tr><td>1</td><td class="l">10.0.0.0 0.255.255.255</td><td><b>10.0.0.0〜10.255.255.255</b></td></tr>
+        <tr><td>2</td><td class="l">192.168.5.16 0.0.0.15</td><td><b>192.168.5.16〜.31</b></td></tr>
+        <tr><td>3</td><td class="l">172.16.4.0 0.0.3.255</td><td><b>172.16.4.0〜172.16.7.255</b></td></tr>
+        <tr><td>4</td><td class="l">10.1.1.0 0.0.0.3</td><td><b>10.1.1.0〜.3</b></td></tr>
+        <tr><td>5</td><td class="l">192.168.1.100 0.0.0.31</td><td><b>192.168.1.96〜.127</b></td></tr>
+      </table>
+      <div class="mini">2 は 16 個、3 は第3オクテットが 4 個（4・5・6・7）、4 は /30 と同じ 4 個。</div>
+      <div class="formula" style="margin-top:10px;font-size:15px">最後 ＝ 始め ＋ ワイルドカードの値</div>
+      <div class="point">例：172.16.4.0 ＋ 0.0.3.255 ＝ <b>172.16.7.255</b>。オクテットごとに足す（繰り上がりはない）。ただし始めが<b>境界にある</b>ときだけ使える（5 のような場合は先に始めを直す）。</div>
+    </div>
+    <div>
+      <div class="cap">5 は「境界にない」ひっかけ</div>
+      <table class="mx bits f12">
+        <tr><th style="width:30%"></th><th>第4オクテット</th></tr>
+        <tr><td class="t">アドレス 100</td><td>011<b>00100</b></td></tr>
+        <tr><td class="t">ワイルドカード 31</td><td>000<b>11111</b></td></tr>
+        <tr><td class="t">一致が必要な部分</td><td><b>011</b>xxxxx</td></tr>
+        <tr><td class="t">取りうる値</td><td>01100000〜01111111＝<b>96〜127</b></td></tr>
+      </table>
+      <div class="point">ワイルドカードが 1 のビットは<b>アドレス側の値に関係なく無視</b>される。だから 100 と書いても、比べるのは上の 3 ビット（011）だけ → <b>96 から始まる 32 個</b>。「100〜131」ではない。</div>
+      <div class="point warn"><b>本番では：</b>アドレスはブロックの始め（96）で書くのが正しい書き方。選択肢に境界でないアドレスが出たら、<b>2 進数に直して</b>読む。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：1 行で書けない範囲は分けて書く</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題 1</span>192.168.146.0/24〜192.168.149.0/24 の 4 つを許可したい（Cisco の例）。</div>
+      <ol class="steps" style="margin-top:4px">
+        <li>個数は 4（2 のべき乗）。でも始めの 146 は <b>4 で割り切れない</b>（146÷4＝36.5）</li>
+        <li>146・147 と 148・149 の 2 つの組に分ける（どちらも 2 で割り切れる）</li>
+        <li>それぞれワイルドカード 0.0.1.255</li>
+      </ol>
+<pre class="cli small">access-list 10 permit 192.168.146.0 0.0.1.255
+access-list 10 permit 192.168.148.0 0.0.1.255</pre>
+      <div class="mini">192.168.144.0 0.0.3.255 と書くと 144〜147 になり、<b>148・149 が外れて 144・145 が入る</b>。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題 2</span>10.1.1.16〜10.1.1.47 の 32 台だけ通したい。</div>
+      <ol class="steps" style="margin-top:4px">
+        <li>個数 32。始め 16 は 32 で割り切れない → 1 行では無理</li>
+        <li>大きいブロックから切り出す：16〜31（16 個、16÷16＝1）、32〜47（16 個、32÷16＝2）</li>
+        <li>どちらも 16 個 → ワイルドカード 0.0.0.15</li>
+      </ol>
+<pre class="cli small">access-list 20 permit 10.1.1.16 0.0.0.15
+access-list 20 permit 10.1.1.32 0.0.0.15</pre>
+      <div class="point"><b>コツ：</b>範囲の端から、<b>割り切れるいちばん大きい 2 のべき乗のブロック</b>を順に取る。ルートの集約（サマリー）と同じ考え方。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：奇数だけ・偶数だけ（連続しないワイルドカード）</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題 1</span>192.168.1.0/24 のうち、<b>奇数のホスト</b>（.1、.3、.5 …）だけ許可したい。</div>
+      <table class="mx bits f12" style="margin-top:6px">
+        <tr><th style="width:34%"></th><th>第4オクテット</th></tr>
+        <tr><td class="t">奇数の特徴</td><td>xxxxxxx<b>1</b>（いちばん下が 1）</td></tr>
+        <tr><td class="t">アドレス</td><td>0000000<b>1</b>（1）</td></tr>
+        <tr><td class="t">ワイルドカード</td><td>1111111<b>0</b>（254）</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px">access-list 30 permit 192.168.1.1 0.0.0.254   <i>! 奇数</i>
+access-list 31 permit 192.168.1.0 0.0.0.254   <i>! 偶数</i></pre>
+      <div class="mini">いちばん下のビットだけ「一致が必要」、ほかは「何でもよい」。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題 2（Cisco の例）</span>10.1.2.0 0.0.252.255 は何に合うか。</div>
+      <table class="mx bits f12" style="margin-top:6px">
+        <tr><th style="width:34%"></th><th>第3オクテット</th></tr>
+        <tr><td class="t">アドレス 2</td><td>000000<b>10</b></td></tr>
+        <tr><td class="t">ワイルドカード 252</td><td>111111<b>00</b></td></tr>
+        <tr><td class="t">合う値</td><td>xxxxxx<b>10</b>＝2、6、10 … 254</td></tr>
+      </table>
+      <div class="point">下 2 ビットが <b>10</b> の第3オクテット → 2 から 4 つおき。Cisco の資料は「<b>10.1.2.0〜10.1.254.0 の偶数のネットワーク</b>」に合う例として挙げている（第4オクテットは何でもよい）。</div>
+      <div class="point warn"><b>注意：</b>連続しないワイルドカードは ACL では書けるが、<b>サブネットマスクやプレフィックス長では書けない</b>。読み間違えやすいので、実務では remark を付ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ワイルドカードのひっかけ 6 つ</h1>
+  <table class="mx f12">
+    <tr><th style="width:32%">ひっかけ</th><th class="l">正しくは</th></tr>
+    <tr><td class="t">/27 → 0.0.0.32</td><td class="l"><b>0.0.0.31</b>。ブロックの大きさ（32）から 1 を引く</td></tr>
+    <tr><td class="t">サブネットマスクを書く<br>10.1.1.0 255.255.255.0</td><td class="l">ワイルドカードとして読まれる → 第1〜3オクテットが「何でもよい」、第4が 0 のアドレス全部（x.x.x.0）に合う。<b>まったく別の意味</b>になる</td></tr>
+    <tr><td class="t">host 10.1.1.1 0.0.0.0</td><td class="l">host と 0.0.0.0 は同じ意味。<b>どちらか一方</b>（host 10.1.1.1 か 10.1.1.1 0.0.0.0）</td></tr>
+    <tr><td class="t">any ＝ 0.0.0.0 0.0.0.0</td><td class="l">any は <b>0.0.0.0 255.255.255.255</b>。0.0.0.0 0.0.0.0 は「0.0.0.0 の1台」</td></tr>
+    <tr><td class="t">標準 ACL でマスクを省くと /24</td><td class="l">省くと <b>0.0.0.0</b>（1台）とみなす</td></tr>
+    <tr><td class="t">146〜149 は 192.168.144.0 0.0.3.255</td><td class="l">144〜147 になってずれる。<b>2 行</b>に分ける</td></tr>
   </table>
   <div class="cols" style="margin-top:10px">
-    <div class="point"><b>拡張 ACL の決まり：</b>送信元と宛先の前に<b>プロトコル（ip・tcp・udp・icmp など）を必ず書く</b>。<b>ip は TCP・UDP・ICMP も含む</b>全部。</div>
-    <div class="point warn"><b>標準 ACL の限界：</b>宛先を見られないので「この送信元から、<b>このサーバーへの通信だけ</b>止める」は書けない。それには拡張 ACL。</div>
+    <div class="point"><b>確かめ方：</b>範囲の<b>最初</b>＝アドレス AND（ワイルドカードの反転）、<b>最後</b>＝最初＋ワイルドカード。最初の値がアドレスと同じなら境界に合っている。</div>
+    <div class="point warn"><b>OSPF の network 文</b>（network 10.1.1.0 0.0.0.255 area 0）でも同じワイルドカードを使う。読み方は ACL と同じ。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（Access List Numbers の表／standard ACLs use only source addresses …／with extended ACLs, you must enter the protocol (IP) before the source and destination information／例 access-list 6・access-list 106）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco Doc 23602</a>（IP includes TCP, UDP, ICMP）</div>
-</section>
-
-<section class="slide">
-  <h1>拡張 ACL の1行を分解する</h1>
-  <svg width="856" height="150" viewBox="0 0 856 150">
-    <g font-size="13" text-anchor="middle">
-      <rect x="4" y="20" width="120" height="40" rx="6" fill="#1f3a68"/><text x="64" y="45" fill="#fff">access-list 110</text>
-      <rect x="130" y="20" width="76" height="40" rx="6" fill="#b25000"/><text x="168" y="45" fill="#fff">permit</text>
-      <rect x="212" y="20" width="56" height="40" rx="6" fill="#5b80bf"/><text x="240" y="45" fill="#fff">tcp</text>
-      <rect x="274" y="20" width="180" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="364" y="45" fill="#1f3a68">10.1.1.0 0.0.0.255</text>
-      <rect x="460" y="20" width="160" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="540" y="45" fill="#1f3a68">host 10.5.5.5</text>
-      <rect x="626" y="20" width="80" height="40" rx="6" fill="#eef2f8" stroke="#b25000"/><text x="666" y="45" fill="#b25000">eq 80</text>
-      <rect x="712" y="20" width="140" height="40" rx="6" fill="#fff" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="782" y="45" fill="#5b80bf">（log など）</text>
-      <g font-size="11.5" fill="#1f3a68">
-        <text x="64" y="80">番号（100〜199）</text>
-        <text x="168" y="80">動作</text>
-        <text x="240" y="80">プロトコル</text>
-        <text x="364" y="80">送信元とワイルドカード</text>
-        <text x="540" y="80">宛先</text>
-        <text x="666" y="80">宛先ポート</text>
-        <text x="782" y="80">付け足しのキーワード</text>
-      </g>
-      <text x="428" y="118" font-size="12" fill="#1f3a68">ポートは<tspan font-weight="700">送信元のあとに書けば送信元ポート</tspan>、<tspan font-weight="700">宛先のあとに書けば宛先ポート</tspan>。ポートが書けるのは tcp と udp のときだけ</text>
-      <text x="428" y="140" font-size="11" fill="#5b80bf">意味：10.1.1.0/24 から 10.5.5.5 の TCP 80 番（HTTP）への通信を許可</text>
-    </g>
-  </svg>
-  <div class="cols">
-    <div>
-      <div class="cap">ポートの比べ方</div>
-      <table class="mx">
-        <tr><th style="width:22%">書き方</th><th>意味</th><th>例</th></tr>
-        <tr><td class="t">eq</td><td>等しい</td><td>eq 23（Telnet）</td></tr>
-        <tr><td class="t">gt／lt</td><td>より大きい／より小さい</td><td>gt 1023</td></tr>
-        <tr><td class="t">neq</td><td>等しくない</td><td>neq 80</td></tr>
-        <tr><td class="t">range</td><td>範囲（両端を含む）</td><td>range 20 21</td></tr>
-      </table>
-    </div>
-    <div>
-      <div class="cap">established</div>
-      <div class="ex"><span class="lbl">意味</span>TCP の <b>ACK か RST</b> が立ったパケットに合う＝すでに始まった通信</div>
-<pre class="cli small">access-list 102 permit tcp any 172.16.0.0 0.0.255.255 established</pre>
-      <div class="mini">中から始めた TCP の戻りは通り、外から始める SYN だけのパケットは合わない。<b>UDP には使えない</b>。</div>
-    </div>
-  </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（operator and port … source (if positioned after source …) or destination (if positioned after destination …)／eq, gt, lt, neq, range (inclusive range)／established … same function as matching on the ack or rst flag／the flag and established keywords are not valid for UDP）。上の1行の例はClaudeが書いた</div>
-</section>
-
-<section class="slide">
-  <h1>名前付き ACL と IPv6 ACL</h1>
-  <div class="cols">
-    <div>
-      <div class="cap">番号付きと名前付き</div>
-      <table class="mx">
-        <tr><th style="width:26%"></th><th>番号付き（access-list で作る）</th><th>名前付き</th></tr>
-        <tr><td class="t">作り方</td><td>access-list 101 …</td><td>ip access-list extended WEB</td></tr>
-        <tr><td class="t">行を足す</td><td><b>いつも最後</b>に付く</td><td>番号を付けて<b>間に入れられる</b></td></tr>
-        <tr><td class="t">1行だけ消す</td><td>できない（<b>no access-list で全部消える</b>）</td><td><b>できる</b>（no 20 など）</td></tr>
-      </table>
-<pre class="cli small">ip access-list extended WEB
- permit tcp any host 10.5.5.5 eq 443
- deny   ip any any log</pre>
-      <div class="mini">名前の代わりに番号（ip access-list extended 101）で入ると、番号付き ACL も行ごとに直せる（第4章）。</div>
-    </div>
-    <div>
-      <div class="cap">IPv6 ACL</div>
-      <table class="mx">
-        <tr><th style="width:30%"></th><th>IPv4</th><th>IPv6</th></tr>
-        <tr><td class="t">作り方</td><td>番号付き・名前付き</td><td><b>名前付きだけ</b>（ipv6 access-list）</td></tr>
-        <tr><td class="t">付け方</td><td>ip access-group</td><td><b>ipv6 traffic-filter</b></td></tr>
-        <tr><td class="t">最後</td><td>暗黙の deny</td><td>暗黙の deny</td></tr>
-      </table>
-<pre class="cli small">ipv6 access-list V6IN
- deny tcp any any gt 5000
- permit icmp any any
- permit ipv6 any any       <i>! 書かないと残りが止まる</i>
-interface g0/1
- ipv6 traffic-filter V6IN in</pre>
-    </div>
-  </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（The advantage of using named ACLs … you can delete individual entries／any additions are placed at the end of the list）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv6_acls.html">Security CG 17.9（9300）「IPv6 ACLs」</a>（IPv6 supports only named ACLs／ipv6 traffic-filter／an implicit deny-all condition is at the end of each IPv6 access list）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco Doc 23602</a>（no access-list … the entire ACL is deleted）</div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第3章</div>
-  <h1>適用と置き場所</h1>
-  <p>どのインタフェースに、どの向きで付けるか。</p>
+  <h1>標準と拡張</h1>
+  <p>送信元だけを見るか、プロトコル・宛先・ポート・TCP フラグまで見るか。</p>
   <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
 </section>
 
 <section class="slide">
-  <h1>in と out<small>ip access-group 番号か名前 in｜out</small></h1>
-  <svg width="856" height="170" viewBox="0 0 856 170">
-    <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
-    <g font-size="12" text-anchor="middle">
-      <rect x="20" y="60" width="90" height="44" rx="8" fill="#5b80bf"/><text x="65" y="87" fill="#fff">送ってきた側</text>
-      <line x1="110" y1="82" x2="200" y2="82" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#ar2)"/>
-      <rect x="200" y="20" width="460" height="125" rx="12" fill="#eef2f8" stroke="#1f3a68"/><text x="430" y="40" fill="#1f3a68" font-weight="700">ルーター</text>
-      <rect x="215" y="58" width="120" height="48" rx="6" fill="#b25000"/><text x="275" y="78" fill="#fff">in の ACL</text><text x="275" y="96" fill="#fff" font-size="10.5">受け取った直後</text>
-      <line x1="335" y1="82" x2="370" y2="82" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar2)"/>
-      <rect x="372" y="58" width="116" height="48" rx="6" fill="#1f3a68"/><text x="430" y="78" fill="#fff">ルーティング</text><text x="430" y="96" fill="#fff" font-size="10.5">出口を決める</text>
-      <line x1="488" y1="82" x2="523" y2="82" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar2)"/>
-      <rect x="525" y="58" width="120" height="48" rx="6" fill="#b25000"/><text x="585" y="78" fill="#fff">out の ACL</text><text x="585" y="96" fill="#fff" font-size="10.5">送り出す前</text>
-      <line x1="660" y1="82" x2="740" y2="82" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#ar2)"/>
-      <rect x="742" y="60" width="96" height="44" rx="8" fill="#5b80bf"/><text x="790" y="87" fill="#fff">宛先の側</text>
-      <text x="275" y="130" fill="#b25000" font-size="10.5">deny ならここで捨てる</text>
-      <text x="585" y="130" fill="#b25000" font-size="10.5">出口が決まってから調べる</text>
-      <text x="155" y="160" fill="#1f3a68" font-size="10.5">入口のインタフェース</text>
-      <text x="700" y="160" fill="#1f3a68" font-size="10.5">出口のインタフェース</text>
+  <h1>標準 ACL と拡張 ACL を比べる</h1>
+  <table class="mx f12">
+    <tr><th style="width:18%"></th><th class="l">標準 ACL（standard）</th><th class="l">拡張 ACL（extended）</th></tr>
+    <tr><td class="t">番号</td><td class="l"><b>1〜99</b>、1300〜1999</td><td class="l"><b>100〜199</b>、2000〜2699</td></tr>
+    <tr><td class="t">比べるもの</td><td class="l"><b>送信元アドレスだけ</b></td><td class="l">プロトコル・送信元・<b>宛先</b>・<b>ポート</b>・TCP フラグ・ToS／DSCP・IP オプション・フラグメント</td></tr>
+    <tr><td class="t">書き方</td><td class="l">access-list 6 permit 172.20.128.64 0.0.0.31</td><td class="l">access-list 106 permit ip any 172.20.128.64 0.0.0.31</td></tr>
+    <tr><td class="t">プロトコル</td><td class="l">書かない（IP の全部が対象）</td><td class="l"><b>必ず書く</b>（ip・tcp・udp・icmp など）</td></tr>
+    <tr><td class="t">名前付きで作る</td><td class="l">ip access-list standard 名前</td><td class="l">ip access-list extended 名前</td></tr>
+    <tr><td class="t">プロンプト</td><td class="l">(config-std-nacl)#</td><td class="l">(config-ext-nacl)#</td></tr>
+    <tr><td class="t">置き場所の目安</td><td class="l"><b>宛先</b>の近く</td><td class="l"><b>送信元</b>の近く</td></tr>
+    <tr><td class="t">よく使う場面</td><td class="l">VTY のしぼり込み、NAT の対象、ルート更新のしぼり込み</td><td class="l">インタフェースでの通信のしぼり込み、境界のフィルター</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>拡張 ACL の決まり：</b>送信元と宛先の前に<b>プロトコルを必ず書く</b>。<b>ip は TCP・UDP・ICMP も含む</b>全部。</div>
+    <div class="point warn"><b>標準 ACL の限界：</b>宛先を見られないので「この送信元から、<b>このサーバーへの通信だけ</b>止める」は書けない。それには拡張 ACL。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>標準 ACL の書き方：送信元と動作だけ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">形</div>
+<pre class="cli">access-list <b>番号</b> {permit|deny} <b>送信元</b> [ワイルドカード] [log]
+access-list <b>番号</b> remark <b>説明</b></pre>
+      <div class="cap" style="margin-top:8px">例：営業の LAN からだけ通す</div>
+<pre class="cli">access-list 10 remark SALES only
+access-list 10 permit 10.20.0.0 0.0.255.255
+access-list 10 deny   any log
+!
+ip access-list standard MGMT       <i>! 名前付きでも同じ</i>
+ permit host 10.10.10.5
+ permit 10.10.20.0 0.0.0.255</pre>
+      <div class="mini">送信元は「アドレス＋ワイルドカード」「host アドレス」「any」のどれか。ワイルドカードを省くと 0.0.0.0。</div>
+    </div>
+    <div>
+      <div class="cap">標準 ACL が向いている場面</div>
+      <table class="mx f12">
+        <tr><th style="width:36%">場面</th><th class="l">理由</th></tr>
+        <tr><td class="t">VTY（access-class）</td><td class="l">ログインして来る<b>送信元</b>だけで決められる</td></tr>
+        <tr><td class="t">NAT の対象</td><td class="l">「どの送信元を変換するか」を選ぶだけ</td></tr>
+        <tr><td class="t">宛先の手前</td><td class="l">宛先の近くに置けば、ほかの通信を止めずに済む</td></tr>
+      </table>
+      <div class="point warn"><b>番号で種類が決まる：</b>access-list 10 と書けば標準、access-list 110 と書けば拡張。標準の番号に「tcp」や宛先を書くと<b>エラー</b>になる。</div>
+      <div class="point">IOS は標準 ACL の host の行を、show で<b>書いた順と別の順</b>に並べて表示することがある（中では探しやすい形で持つ）。結果は変わらない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>拡張 ACL の 1 行を分解する</h1>
+  <svg width="856" height="176" viewBox="0 0 856 176">
+    <g font-size="12.5" text-anchor="middle">
+      <rect x="2" y="16" width="104" height="40" rx="6" fill="#1f3a68"/><text x="54" y="41" fill="#fff">access-list 110</text>
+      <rect x="110" y="16" width="64" height="40" rx="6" fill="#b25000"/><text x="142" y="41" fill="#fff">permit</text>
+      <rect x="178" y="16" width="44" height="40" rx="6" fill="#5b80bf"/><text x="200" y="41" fill="#fff">tcp</text>
+      <rect x="226" y="16" width="146" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="299" y="41" fill="#1f3a68">10.1.1.0 0.0.0.255</text>
+      <rect x="376" y="16" width="70" height="40" rx="6" fill="#fff" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="411" y="41" fill="#5b80bf">gt 1023</text>
+      <rect x="450" y="16" width="112" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="506" y="41" fill="#1f3a68">host 10.5.5.5</text>
+      <rect x="566" y="16" width="62" height="40" rx="6" fill="#eef2f8" stroke="#b25000"/><text x="597" y="41" fill="#b25000">eq 443</text>
+      <rect x="632" y="16" width="220" height="40" rx="6" fill="#fff" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="742" y="41" fill="#5b80bf">established / log / time-range</text>
+      <g font-size="11" fill="#1f3a68">
+        <text x="54" y="74">① 番号</text><text x="54" y="88">100〜199</text>
+        <text x="142" y="74">② 動作</text><text x="142" y="88">permit/deny</text>
+        <text x="200" y="74">③ プロト</text><text x="200" y="88">コル</text>
+        <text x="299" y="74">④ 送信元</text><text x="299" y="88">＋ワイルドカード</text>
+        <text x="411" y="74">⑤ 送信元</text><text x="411" y="88">ポート（省略可）</text>
+        <text x="506" y="74">⑥ 宛先</text><text x="506" y="88">＋ワイルドカード</text>
+        <text x="597" y="74">⑦ 宛先</text><text x="597" y="88">ポート</text>
+        <text x="742" y="74">⑧ 付け足し（省略可）</text><text x="742" y="88">TCP フラグ・ログ・時間など</text>
+      </g>
+      <text x="428" y="124" font-size="12.5" fill="#1f3a68">ポートは<tspan font-weight="700">送信元のすぐ後ろなら送信元ポート</tspan>、<tspan font-weight="700">宛先のすぐ後ろなら宛先ポート</tspan>。ポートが書けるのは tcp と udp だけ</text>
+      <text x="428" y="150" font-size="12" fill="#5b80bf">意味：10.1.1.0/24 の、1024 番以上のポートから、10.5.5.5 の TCP 443 番（HTTPS）への通信を許可</text>
     </g>
   </svg>
   <div class="cols">
     <div>
-<pre class="cli small">interface g0/1
+      <div class="cap">形（TCP・UDP のとき）</div>
+<pre class="cli small">access-list 番号 {permit|deny} {tcp|udp}
+   送信元 ワイルドカード [演算子 ポート]
+   宛先   ワイルドカード [演算子 ポート]
+   [established] [log|log-input] [time-range 名前]</pre>
+    </div>
+    <div class="point"><b>読み方のコツ：</b>左から「<b>だれが（送信元）→ だれへ（宛先）→ 何の通信（プロトコル・ポート）</b>」。宛先ポートはサーバーのサービス（443・22・53 など）、送信元ポートはクライアントがその場で選ぶ大きい番号になることが多い。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>プロトコルの指定：ip・tcp・udp・icmp</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:20%">書き方</th><th class="l">合うもの</th><th class="l">続けて書けるもの</th></tr>
+        <tr><td class="t">ip</td><td class="l"><b>IPv4 の全部</b>（TCP・UDP・ICMP・OSPF なども）</td><td class="l">アドレス・ToS など。ポートは書けない</td></tr>
+        <tr><td class="t">tcp</td><td class="l">TCP だけ</td><td class="l">ポート、established、TCP フラグ</td></tr>
+        <tr><td class="t">udp</td><td class="l">UDP だけ</td><td class="l">ポート</td></tr>
+        <tr><td class="t">icmp</td><td class="l">ICMP だけ</td><td class="l">ICMP のタイプとコード（0〜255）や名前（echo、echo-reply など）</td></tr>
+        <tr><td class="t">番号</td><td class="l">IP のプロトコル番号（0〜255）</td><td class="l">例：89＝OSPF、47＝GRE、50＝ESP</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b><code>deny tcp any any</code> のあとに <code>permit ip any any</code> と書けば、TCP 以外（UDP・ICMP）は通る。逆に <code>deny ip any any</code> を上に書けば TCP の permit は効かない。</div>
+    </div>
+    <div>
+      <div class="cap">例：外からの ping は止め、中からの ping の返事は入れる</div>
+<pre class="cli small">access-list 102 permit icmp any any echo-reply
+<i>! (暗黙の deny で echo などは捨てる)</i>
+interface g0/0
+ ip access-group 102 in</pre>
+      <div class="mini">echo（type 8）＝ping の問いかけ、echo-reply（type 0）＝返事。外向きの問いかけの返事だけ入る。</div>
+      <div class="cap" style="margin-top:8px">例：Telnet だけ止める（Cisco の例）</div>
+<pre class="cli small">access-list 102 deny   tcp any any eq 23
+access-list 102 permit ip  any any</pre>
+      <div class="point">「<b>止めたいものを deny、最後に permit ip any any</b>」型と、「<b>通したいものを permit、残りは暗黙の deny</b>」型の 2 つの書き方がある。境界では後者が安全。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ポートの比べ方：eq・neq・gt・lt・range</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="11.5" text-anchor="middle">
+      <line x1="130" y1="20" x2="820" y2="20" stroke="#1f3a68" stroke-width="2"/>
+      <text x="130" y="12" fill="#1f3a68">0</text><text x="296" y="12" text-anchor="end" fill="#1f3a68">1023</text><text x="306" y="12" text-anchor="start" fill="#1f3a68">1024</text><text x="820" y="12" fill="#1f3a68">65535</text>
+      <line x1="300" y1="16" x2="300" y2="146" stroke="#c9daf2" stroke-dasharray="3 3"/>
+      <text x="10" y="44" text-anchor="start" fill="#1f3a68" font-weight="700">eq 80</text><circle cx="180" cy="40" r="6" fill="#b25000"/><text x="230" y="44" fill="#b25000" font-size="10.5">80 だけ</text>
+      <text x="10" y="70" text-anchor="start" fill="#1f3a68" font-weight="700">neq 80</text><rect x="130" y="61" width="44" height="10" fill="#5b80bf"/><circle cx="180" cy="66" r="6" fill="#fff" stroke="#b25000" stroke-width="2"/><rect x="186" y="61" width="634" height="10" fill="#5b80bf"/>
+      <text x="10" y="96" text-anchor="start" fill="#1f3a68" font-weight="700">gt 1023</text><circle cx="296" cy="92" r="6" fill="#fff" stroke="#b25000" stroke-width="2"/><rect x="302" y="87" width="518" height="10" fill="#5b80bf"/><text x="560" y="84" fill="#1f3a68" font-size="10.5">1024〜65535（1023 は入らない）</text>
+      <text x="10" y="122" text-anchor="start" fill="#1f3a68" font-weight="700">lt 1024</text><rect x="130" y="113" width="168" height="10" fill="#5b80bf"/><circle cx="304" cy="118" r="6" fill="#fff" stroke="#b25000" stroke-width="2"/><text x="420" y="122" fill="#1f3a68" font-size="10.5">0〜1023（1024 は入らない）</text>
+      <text x="10" y="146" text-anchor="start" fill="#1f3a68" font-weight="700">range 20 21</text><rect x="150" y="137" width="14" height="10" fill="#b25000"/><text x="250" y="146" fill="#1f3a68" font-size="10.5">20 と 21（両端を含む）</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:18%">演算子</th><th class="l">意味</th><th class="l">合う範囲の例</th></tr>
+        <tr><td class="t">eq</td><td class="l">等しい（equal）</td><td class="l">eq 22 → 22 だけ</td></tr>
+        <tr><td class="t">neq</td><td class="l">等しくない（not equal）</td><td class="l">neq 80 → 80 以外</td></tr>
+        <tr><td class="t">gt</td><td class="l">より大きい（greater than）</td><td class="l">gt 1023 → <b>1024 以上</b></td></tr>
+        <tr><td class="t">lt</td><td class="l">より小さい（less than）</td><td class="l">lt 1024 → <b>1023 以下</b></td></tr>
+        <tr><td class="t">range</td><td class="l">範囲（<b>両端を含む</b>）</td><td class="l">range 20 21 → 20・21</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">名前で書ける主なポート（IANA の番号）</div>
+      <table class="mx tight f12">
+        <tr><th>名前</th><th>番号</th><th>名前</th><th>番号</th></tr>
+        <tr><td>ftp-data / ftp</td><td>20 / 21</td><td>domain</td><td>53</td></tr>
+        <tr><td>telnet</td><td>23</td><td>bootps / bootpc</td><td>67 / 68</td></tr>
+        <tr><td>smtp</td><td>25</td><td>tftp</td><td>69</td></tr>
+        <tr><td>www</td><td>80</td><td>ntp</td><td>123</td></tr>
+        <tr><td>pop3</td><td>110</td><td>snmp</td><td>161</td></tr>
+        <tr><td>bgp</td><td>179</td><td>syslog</td><td>514</td></tr>
+      </table>
+      <div class="mini">ssh は 22、https は 443。IANA ではシステムポート 0〜1023、ユーザーポート 1024〜49151、動的ポート 49152〜65535。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ポートの条件に合うか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>次の条件に、宛先ポート P のパケットは合うか。</div>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:8%">#</th><th class="l">条件（宛先ポート）</th><th>P</th><th>合う？</th></tr>
+        <tr><td>1</td><td class="l">gt 1023</td><td>1023</td><td class="x">合わない</td></tr>
+        <tr><td>2</td><td class="l">lt 1024</td><td>1023</td><td class="t">合う</td></tr>
+        <tr><td>3</td><td class="l">range 20 21</td><td>21</td><td class="t">合う</td></tr>
+        <tr><td>4</td><td class="l">neq www</td><td>443</td><td class="t">合う</td></tr>
+        <tr><td>5</td><td class="l">eq domain（tcp の行）</td><td>UDP 53</td><td class="x">合わない</td></tr>
+        <tr><td>6</td><td class="l">range 1000 1010</td><td>999</td><td class="x">合わない</td></tr>
+        <tr><td>7</td><td class="l">送信元側に eq 80</td><td>宛先 80</td><td class="x">合わない</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方のポイント</div>
+      <ol class="steps">
+        <li>gt・lt は<b>その数を含まない</b>（1・2）。range は<b>両端を含む</b>（3）</li>
+        <li>名前は番号に直す（www＝80）。443 は 80 ではないので neq に合う（4）</li>
+        <li><b>プロトコルが先</b>：tcp の行は UDP のパケットに合わない（5）。DNS を許すなら tcp と udp の両方の行が要る</li>
+        <li><b>位置で意味が変わる</b>：送信元アドレスのすぐ後ろのポートは送信元ポート（7）</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「1024 以上」を gt 1024 と書くと 1024 が外れる。<b>gt 1023</b> か <b>range 1024 65535</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>行きと戻り：戻りのパケットではポートが入れ替わる</h1>
+  <svg width="856" height="160" viewBox="0 0 856 160">
+    <defs><marker id="ar4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="40" width="150" height="70" rx="8" fill="#5b80bf"/><text x="85" y="68" fill="#fff">PC 10.1.1.10</text><text x="85" y="88" fill="#fff" font-size="10.5">ブラウザー</text>
+      <rect x="696" y="40" width="150" height="70" rx="8" fill="#1f3a68"/><text x="771" y="68" fill="#fff">Web 203.0.113.80</text><text x="771" y="88" fill="#fff" font-size="10.5">TCP 443 で待つ</text>
+      <line x1="170" y1="56" x2="686" y2="56" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar4)"/>
+      <text x="428" y="46" fill="#1f3a68">① 行き：送信元 10.1.1.10 : <tspan font-weight="700">50123</tspan> → 宛先 203.0.113.80 : <tspan font-weight="700">443</tspan></text>
+      <line x1="686" y1="96" x2="170" y2="96" stroke="#b25000" stroke-width="2" marker-end="url(#ar4)"/>
+      <text x="428" y="118" fill="#b25000">② 戻り：送信元 203.0.113.80 : <tspan font-weight="700">443</tspan> → 宛先 10.1.1.10 : <tspan font-weight="700">50123</tspan></text>
+      <text x="428" y="148" fill="#1f3a68" font-size="11.5">クライアントのポート（50123）は、その場で選ばれる大きい番号（エフェメラルポート）</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+      <div class="cap">戻りを外側の in で許す書き方</div>
+<pre class="cli small">ip access-list extended FROM-NET
+ permit tcp host 203.0.113.80 <b>eq 443</b> 10.1.1.0 0.0.0.255 <b>gt 1023</b>
+ <i>! 送信元ポートが 443、宛先ポートが 1024 以上</i></pre>
+      <div class="mini">ポートだけで戻りを許すと、送信元ポートを 443 に偽った通信も通ってしまう。そこで次の established を使う。</div>
+    </div>
+    <div class="point warn"><b>よくある失敗：</b>外側の in に「宛先ポート 443 を許す」行だけ書く。戻りのパケットは<b>宛先ポートが 50123</b> なので合わず、暗黙の deny で捨てられる。ACL は<b>状態を覚えない</b>（ステートレス）ので、<b>行きと戻りを別々に</b>考える。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヘッダーで見る：TCP の制御ビット（RFC 9293）</h1>
+  <svg width="856" height="210" viewBox="0 0 856 210">
+    <g font-size="11.5" text-anchor="middle">
+      <text x="40" y="14" fill="#6e6e73" font-size="10">0</text><text x="228" y="14" fill="#6e6e73" font-size="10">8</text><text x="416" y="14" fill="#6e6e73" font-size="10">16</text><text x="604" y="14" fill="#6e6e73" font-size="10">24</text><text x="790" y="14" fill="#6e6e73" font-size="10">31</text>
+      <rect x="34" y="20" width="376" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="222" y="39" fill="#1f3a68">送信元ポート（16）</text>
+      <rect x="410" y="20" width="390" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="605" y="39" fill="#1f3a68">宛先ポート（16）</text>
+      <rect x="34" y="48" width="766" height="26" fill="#fff" stroke="#5b80bf"/><text x="417" y="66" fill="#1f3a68">シーケンス番号（32）</text>
+      <rect x="34" y="74" width="766" height="26" fill="#fff" stroke="#5b80bf"/><text x="417" y="92" fill="#1f3a68">確認応答番号（32）― ACK ビットが 1 のとき意味を持つ</text>
+      <rect x="34" y="100" width="94" height="40" fill="#fff" stroke="#5b80bf"/><text x="81" y="124" fill="#1f3a68" font-size="10.5">データオフセット</text>
+      <rect x="128" y="100" width="94" height="40" fill="#fff" stroke="#5b80bf"/><text x="175" y="124" fill="#1f3a68" font-size="10.5">予約（4）</text>
+      <g font-size="10.5">
+        <rect x="222" y="100" width="23.5" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="234" y="124">C</text>
+        <rect x="245.5" y="100" width="23.5" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="257" y="124">E</text>
+        <rect x="269" y="100" width="23.5" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="281" y="124">U</text>
+        <rect x="292.5" y="100" width="23.5" height="40" fill="#b25000"/><text x="304" y="124" fill="#fff">A</text>
+        <rect x="316" y="100" width="23.5" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="328" y="124">P</text>
+        <rect x="339.5" y="100" width="23.5" height="40" fill="#b25000"/><text x="351" y="124" fill="#fff">R</text>
+        <rect x="363" y="100" width="23.5" height="40" fill="#1f3a68"/><text x="375" y="124" fill="#fff">S</text>
+        <rect x="386.5" y="100" width="23.5" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="398" y="124">F</text>
+      </g>
+      <rect x="410" y="100" width="390" height="40" fill="#fff" stroke="#5b80bf"/><text x="605" y="124" fill="#1f3a68">ウィンドウ（16）</text>
+      <rect x="34" y="140" width="376" height="26" fill="#fff" stroke="#5b80bf"/><text x="222" y="158" fill="#1f3a68">チェックサム（16）</text>
+      <rect x="410" y="140" width="390" height="26" fill="#fff" stroke="#5b80bf"/><text x="605" y="158" fill="#1f3a68">緊急ポインター（16）</text>
+      <text x="316" y="190" fill="#b25000" font-size="11.5">オレンジ＝established が見るビット（ACK・RST）　紺＝SYN</text>
+    </g>
+  </svg>
+  <table class="mx tight f12">
+    <tr><th>ビット</th><th>CWR</th><th>ECE</th><th>URG</th><th>ACK</th><th>PSH</th><th>RST</th><th>SYN</th><th>FIN</th></tr>
+    <tr><td class="t">意味</td><td>輻輳ウィンドウを減らした</td><td>ECN エコー</td><td>緊急ポインターが有効</td><td><b>確認応答番号が有効</b></td><td>すぐ渡す</td><td><b>接続をリセット</b></td><td>番号を合わせる（開始）</td><td>もう送らない（終了）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>3 ウェイハンドシェイクのビット：</b>① SYN（ACK なし）→ ② SYN＋ACK → ③ ACK。そのあとのデータにも<b>ACK がいつも立つ</b>。ACK がないのは<b>最初の SYN だけ</b>。</div>
+    <div class="point warn"><b>ACL で見られる場所：</b>ポート（先頭 4 バイト）と制御ビット。シーケンス番号や確認応答番号の<b>値</b>は ACL では見ない。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>established のしくみ：ACK か RST が立っていれば合う</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="250" viewBox="0 0 420 250">
+        <defs><marker id="ar5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="6" width="90" height="28" rx="6" fill="#5b80bf"/><text x="55" y="25" fill="#fff">中の PC</text>
+          <rect x="320" y="6" width="90" height="28" rx="6" fill="#1f3a68"/><text x="365" y="25" fill="#fff">外のサーバー</text>
+          <line x1="55" y1="34" x2="55" y2="244" stroke="#5b80bf" stroke-dasharray="3 3"/><line x1="365" y1="34" x2="365" y2="244" stroke="#5b80bf" stroke-dasharray="3 3"/>
+          <rect x="190" y="34" width="40" height="210" fill="#fde7cf"/><text x="210" y="50" fill="#b25000" font-size="9.5">外側</text><text x="210" y="62" fill="#b25000" font-size="9.5">in の</text><text x="210" y="74" fill="#b25000" font-size="9.5">ACL</text>
+          <line x1="55" y1="92" x2="365" y2="92" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ar5)"/><text x="120" y="86" fill="#1f3a68">① SYN</text>
+          <line x1="365" y1="122" x2="55" y2="122" stroke="#b25000" stroke-width="1.6" marker-end="url(#ar5)"/><text x="300" y="116" fill="#b25000">② SYN＋ACK</text><text x="130" y="116" fill="#1f3a68" font-weight="700">合う</text>
+          <line x1="55" y1="152" x2="365" y2="152" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ar5)"/><text x="120" y="146" fill="#1f3a68">③ ACK</text>
+          <line x1="365" y1="182" x2="55" y2="182" stroke="#b25000" stroke-width="1.6" marker-end="url(#ar5)"/><text x="300" y="176" fill="#b25000">④ データ＋ACK</text><text x="130" y="176" fill="#1f3a68" font-weight="700">合う</text>
+          <line x1="365" y1="226" x2="200" y2="226" stroke="#b25000" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#ar5)"/><text x="300" y="218" fill="#b25000">外から SYN だけ</text><text x="140" y="230" fill="#b25000" font-weight="700">合わない→捨てる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">設定（Cisco の例）</div>
+<pre class="cli small">access-list 102 permit tcp any any gt 1023 established
+interface g0/0            <i>! 外側</i>
+ ip access-group 102 in</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th>外から来るパケット</th><th>ACK／RST</th><th>結果</th></tr>
+        <tr><td>中から始めた接続の返事（②④）</td><td>ACK＝1</td><td class="t">通る</td></tr>
+        <tr><td>中から始めた接続のリセット</td><td>RST＝1</td><td class="t">通る</td></tr>
+        <tr><td>外から始める最初の SYN</td><td>どちらも 0</td><td class="x">捨てる</td></tr>
+      </table>
+      <div class="point">TCP では、最初の SYN だけが ACK を持たない。<b>接続ができたあとは ACK がいつも立つ</b>。だから「ACK か RST」で「すでに始まった通信」を見分けられる。</div>
+      <div class="mini">established は Cisco の言葉で「ack か rst のフラグに合わせるのと同じ働き」。<b>TCP だけ</b>で、UDP・ICMP には使えない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：established で通るか・established の限界</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>外側 g0/0 の in に次の ACL。各パケットは通るか。</div>
+<pre class="cli small" style="margin-top:6px">ip access-list extended OUTSIDE-IN
+ 10 permit tcp any 10.1.0.0 0.0.255.255 established
+ 20 permit udp any eq domain 10.1.0.0 0.0.255.255</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:6%">#</th><th class="l">外から来るパケット</th><th>結果</th></tr>
+        <tr><td>1</td><td class="l">TCP SYN＋ACK、宛先 10.1.2.3</td><td class="t">通る（10）</td></tr>
+        <tr><td>2</td><td class="l">TCP SYN だけ、宛先 10.1.2.3:22</td><td class="x">捨てる</td></tr>
+        <tr><td>3</td><td class="l">TCP RST、宛先 10.1.9.9</td><td class="t">通る（10）</td></tr>
+        <tr><td>4</td><td class="l">UDP 送信元ポート 53、宛先 10.1.2.3</td><td class="t">通る（20）</td></tr>
+        <tr><td>5</td><td class="l">ICMP echo-reply</td><td class="x">捨てる</td></tr>
+        <tr><td>6</td><td class="l">TCP ACK、宛先 192.168.1.1</td><td class="x">捨てる</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方</div>
+      <ol class="steps">
+        <li>まずプロトコル：TCP は 10 だけ、UDP は 20 だけが対象</li>
+        <li>宛先 10.1.0.0/16 に入るか（6 は入らない）</li>
+        <li>TCP なら ACK か RST があるか（2 は SYN だけ）</li>
+        <li>5 の ICMP はどの行にも合わない → 暗黙の deny</li>
+      </ol>
+      <div class="point warn"><b>限界：</b>established は<b>ビットを見るだけ</b>で、本当にその接続があるかは覚えていない。ACK を立てたパケットを外から作れば通ってしまう。UDP の戻りも許せない。これを補うのが<b>リフレクシブ ACL</b>や<b>ステートフルファイアウォール</b>（第10章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>TCP フラグで細かく：match-all と match-any</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IOS XE の書き方（名前付き拡張 ACL）</div>
+<pre class="cli small">ip access-list extended kmd1
+ permit tcp any any match-any +rst
+ deny   tcp any any match-all -ack -fin
+!
+ip access-list extended aaa
+ permit tcp any any match-all +ack +syn -fin</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:26%">書き方</th><th class="l">意味</th></tr>
+        <tr><td class="t">+フラグ</td><td class="l">そのビットが <b>1</b></td></tr>
+        <tr><td class="t">-フラグ</td><td class="l">そのビットが <b>0</b></td></tr>
+        <tr><td class="t">match-all</td><td class="l">書いた条件が<b>全部</b>そろえば合う（AND）</td></tr>
+        <tr><td class="t">match-any</td><td class="l">書いた条件の<b>どれか</b>がそろえば合う（OR）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">読み解く</div>
+      <ul class="anno">
+        <li><b>kmd1 の1行目</b>：RST が立っていれば通す（Cisco：「RST が立ったパケットは合って通る」）</li>
+        <li><b>kmd1 の2行目</b>：ACK も FIN も立っていないパケットを捨てる</li>
+        <li><b>aaa</b>：ACK と SYN が 1、FIN が 0 → <b>SYN＋ACK</b>（接続の 2 番目）だけに合う</li>
+      </ul>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th>古い書き方</th><th>近い新しい書き方</th></tr>
+        <tr><td>established</td><td>match-any +ack +rst</td></tr>
+      </table>
+      <div class="point">CCNA では <b>established</b> を覚えれば十分。match-all／match-any は CCNP で出る、より細かい書き方。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フラグメント：2 つ目以降のかけらにはポートがない</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="130" viewBox="0 0 420 130">
+        <g font-size="11" text-anchor="middle">
+          <text x="210" y="14" fill="#1f3a68" font-weight="700">大きな TCP パケットが 3 つに分かれた</text>
+          <rect x="10" y="26" width="40" height="32" fill="#1f3a68"/><text x="30" y="46" fill="#fff" font-size="10">IP</text>
+          <rect x="50" y="26" width="46" height="32" fill="#b25000"/><text x="73" y="46" fill="#fff" font-size="10">TCP</text>
+          <rect x="96" y="26" width="34" height="32" fill="#eef2f8" stroke="#5b80bf"/><text x="113" y="46" fill="#1f3a68" font-size="10">データ</text>
+          <rect x="150" y="26" width="40" height="32" fill="#1f3a68"/><text x="170" y="46" fill="#fff" font-size="10">IP</text>
+          <rect x="190" y="26" width="80" height="32" fill="#eef2f8" stroke="#5b80bf"/><text x="230" y="46" fill="#1f3a68" font-size="10">データの続き</text>
+          <rect x="290" y="26" width="40" height="32" fill="#1f3a68"/><text x="310" y="46" fill="#fff" font-size="10">IP</text>
+          <rect x="330" y="26" width="80" height="32" fill="#eef2f8" stroke="#5b80bf"/><text x="370" y="46" fill="#1f3a68" font-size="10">データの続き</text>
+          <text x="70" y="78" fill="#1f3a68">最初のかけら</text><text x="70" y="94" fill="#1f3a68" font-size="10">（ポートあり）</text>
+          <text x="280" y="78" fill="#b25000">2 つ目以降（noninitial）</text><text x="280" y="94" fill="#b25000" font-size="10">（L3 の情報だけ。ポートなし）</text>
+          <text x="210" y="122" fill="#1f3a68" font-size="11">ポートを書いた行は、2 つ目以降のかけらをどう扱うか？</text>
+        </g>
+      </svg>
+      <table class="mx f12">
+        <tr><th style="width:36%">行の中身</th><th class="l">2 つ目以降のかけら</th></tr>
+        <tr><td class="t">L3 だけ（ip のアドレス）</td><td class="l">ふつうのパケットと同じく合う</td></tr>
+        <tr><td class="t">L4（ポート）つきの permit</td><td class="l">L3 の部分が合えば<b>合う（通す）</b></td></tr>
+        <tr><td class="t">L4 つきの deny</td><td class="l"><b>合わない</b>。次の行へ進む</td></tr>
+        <tr><td class="t">fragments を付けた行</td><td class="l"><b>2 つ目以降のかけらにだけ</b>合う</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">Cisco の例：かけらを先に止める</div>
+<pre class="cli small">access-list 101 deny   ip any host 172.16.1.1 fragments
+access-list 101 permit tcp any host 172.16.1.1 eq 80
+access-list 101 deny   ip any any</pre>
+      <ul class="anno">
+        <li>1行目：172.16.1.1 宛ての<b>2 つ目以降のかけら</b>を捨てる</li>
+        <li>2行目：最初のかけら・分かれていないパケットはポートで判断</li>
+        <li>fragments は<b>L4 の情報と一緒には書けない</b></li>
+        <li>最初のかけらは fragments の行に<b>合わない</b></li>
+      </ul>
+      <div class="point warn"><b>なぜ大事か：</b>ポートで「80 だけ許す」つもりでも、L4 つきの permit は 2 つ目以降のかけらを通す。かけらを使った攻撃を防ぐなら fragments の行を上に。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>判定の例題</h1>
+  <p>「この ACL で、このパケットは通るか」を、同じ手順でくり返し解く。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>判定の手順：5 つの問いを順に</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>そのパケットは ACL を通るか</b>：どのインタフェースに、どの向き（in／out）で付いているか。通り道でなければ ACL は関係ない</li>
+        <li><b>上の行から</b>1 行ずつ当てる。シーケンス番号の小さい順</li>
+        <li>1 行の中は左から：<b>プロトコル</b> → <b>送信元</b>（ワイルドカード）→ 送信元ポート → <b>宛先</b> → 宛先ポート → established など</li>
+        <li>どれか 1 つでも合わなければ<b>その行は不一致</b>、次の行へ。全部合えば<b>その行の permit／deny で決定</b></li>
+        <li>最後まで合わなければ<b>暗黙の deny</b></li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">1 行の当て方（例）</div>
+<pre class="cli small">permit tcp 10.1.1.0 0.0.0.255 host 10.5.5.5 eq 443</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:32%">項目</th><th>行の条件</th><th>パケット</th><th>一致</th></tr>
+        <tr><td class="t">プロトコル</td><td>tcp</td><td>TCP</td><td class="t">○</td></tr>
+        <tr><td class="t">送信元</td><td>10.1.1.0/24</td><td>10.1.1.77</td><td class="t">○</td></tr>
+        <tr><td class="t">送信元ポート</td><td>（書いていない＝何でも）</td><td>51000</td><td class="t">○</td></tr>
+        <tr><td class="t">宛先</td><td>10.5.5.5</td><td>10.5.5.5</td><td class="t">○</td></tr>
+        <tr><td class="t">宛先ポート</td><td>443</td><td>80</td><td class="x">×</td></tr>
+      </table>
+      <div class="point">→ 宛先ポートが合わないので<b>この行は不一致</b>。次の行へ進む。「ほとんど合う」は合わないのと同じ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 1：標準 ACL ― 送信元だけで決まる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">access-list 15 deny   10.1.1.0 0.0.0.127
+access-list 15 permit 10.1.1.0 0.0.0.255
+access-list 15 deny   10.1.0.0 0.0.255.255
+access-list 15 permit any
+interface g0/2
+ ip access-group 15 out</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>g0/2 から出ていく次のパケットは通るか。</div>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:6%">#</th><th>送信元</th><th>宛先</th><th>合う行</th><th>結果</th></tr>
+        <tr><td>1</td><td>10.1.1.100</td><td>172.16.1.1</td><td>1 行目</td><td class="x">捨てる</td></tr>
+        <tr><td>2</td><td>10.1.1.200</td><td>172.16.1.1</td><td>2 行目</td><td class="t">通す</td></tr>
+        <tr><td>3</td><td>10.1.2.5</td><td>172.16.1.1</td><td>3 行目</td><td class="x">捨てる</td></tr>
+        <tr><td>4</td><td>10.2.0.1</td><td>172.16.1.1</td><td>4 行目</td><td class="t">通す</td></tr>
+        <tr><td>5</td><td>10.1.1.127</td><td>8.8.8.8</td><td>1 行目</td><td class="x">捨てる</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">解き方</div>
+      <ol class="steps">
+        <li>1 行目の範囲：0.0.0.127 → 10.1.1.<b>0〜127</b></li>
+        <li>2 行目：10.1.1.0〜255。ただし 0〜127 は 1 行目で決まっているので、実際に効くのは <b>128〜255</b></li>
+        <li>3 行目：10.1.0.0〜10.1.255.255 のうち、上で決まらなかったもの</li>
+        <li>4 行目：残り全部を通す。<b>宛先は見ない</b>（5 は宛先がどこでも同じ）</li>
+      </ol>
+      <div class="point"><b>答え：</b>1 捨てる／2 通す／3 捨てる／4 通す／5 捨てる。</div>
+      <div class="point warn"><b>ひっかけ：</b>標準 ACL の問題で宛先や<b>ポートの情報を出してくる</b>ことがある。標準は<b>送信元だけ</b>で決まるので、ほかは読み飛ばしてよい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 2：拡張 ACL ― プロトコル・宛先・ポートまで</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">ip access-list extended SRV-IN
+ 10 permit tcp 192.168.10.0 0.0.0.255 host 10.0.0.10 eq 22
+ 20 deny   tcp any host 10.0.0.10 eq 22
+ 30 permit tcp any host 10.0.0.10 range 80 443
+ 40 permit udp any any eq domain
+ 50 permit icmp any any echo
+ 60 deny   ip any any log
+interface g0/1
+ ip access-group SRV-IN in</pre>
+      <table class="mx f12" style="margin-top:6px">
+        <tr><th style="width:5%">#</th><th class="l">パケット（g0/1 に入る）</th><th>行</th><th>結果</th></tr>
+        <tr><td>1</td><td class="l">192.168.10.5 → 10.0.0.10 TCP 22</td><td>10</td><td class="t">通す</td></tr>
+        <tr><td>2</td><td class="l">192.168.20.5 → 10.0.0.10 TCP 22</td><td>20</td><td class="x">捨てる</td></tr>
+        <tr><td>3</td><td class="l">192.168.20.5 → 10.0.0.10 TCP 443</td><td>30</td><td class="t">通す</td></tr>
+        <tr><td>4</td><td class="l">192.168.20.5 → 10.0.0.10 TCP 8080</td><td>60</td><td class="x">捨てる</td></tr>
+        <tr><td>5</td><td class="l">192.168.20.5 → 10.0.0.53 UDP 53</td><td>40</td><td class="t">通す</td></tr>
+        <tr><td>6</td><td class="l">192.168.20.5 → 10.0.0.53 TCP 53</td><td>60</td><td class="x">捨てる</td></tr>
+        <tr><td>7</td><td class="l">192.168.20.5 → 10.0.0.10 ICMP echo</td><td>50</td><td class="t">通す</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">考えどころ</div>
+      <ul class="anno">
+        <li><b>3</b>：range 80 443 は 80〜443 の全部（両端を含む）。443 は入る</li>
+        <li><b>4</b>：8080 は 443 より大きく 30 に合わない → 40・50 はプロトコルがちがう → 60</li>
+        <li><b>6</b>：40 は udp だけ。TCP の DNS（大きな応答やゾーン転送）は止まる</li>
+        <li><b>2 と 1 の順</b>：10 と 20 を入れ替えると、192.168.10.0/24 からの SSH も止まる</li>
+      </ul>
+      <div class="point warn"><b>range 80 443 の落とし穴：</b>「80 と 443 だけ」のつもりで書くと、<b>81〜442 も全部通る</b>。2 つだけなら eq 80 と eq 443 の 2 行にする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 3：付いている場所と向きで、見るパケットが変わる</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <g font-size="11" text-anchor="middle">
+          <rect x="6" y="60" width="96" height="40" rx="6" fill="#5b80bf"/><text x="54" y="78" fill="#fff">LAN A</text><text x="54" y="93" fill="#fff" font-size="10">10.1.1.0/24</text>
+          <rect x="160" y="50" width="100" height="60" rx="10" fill="#1f3a68"/><text x="210" y="85" fill="#fff">R1</text>
+          <rect x="318" y="20" width="96" height="40" rx="6" fill="#5b80bf"/><text x="366" y="38" fill="#fff">LAN B</text><text x="366" y="53" fill="#fff" font-size="10">10.2.2.0/24</text>
+          <rect x="318" y="100" width="96" height="40" rx="6" fill="#5b80bf"/><text x="366" y="118" fill="#fff">インターネット</text><text x="366" y="133" fill="#fff" font-size="10">（g0/3 の先）</text>
+          <line x1="102" y1="80" x2="160" y2="80" stroke="#5b80bf" stroke-width="2"/><text x="132" y="72" fill="#1f3a68" font-size="10">g0/1</text>
+          <line x1="260" y1="66" x2="318" y2="40" stroke="#5b80bf" stroke-width="2"/><text x="284" y="44" fill="#1f3a68" font-size="10">g0/2</text>
+          <line x1="260" y1="96" x2="318" y2="120" stroke="#5b80bf" stroke-width="2"/><text x="284" y="128" fill="#1f3a68" font-size="10">g0/3</text>
+          <circle cx="300" cy="48" r="7" fill="#b25000"/><text x="300" y="16" fill="#b25000">ACL 120 out</text>
+          <text x="210" y="160" fill="#1f3a68" font-size="11">ACL 120 は g0/2 から<tspan font-weight="700">出ていく</tspan>パケットだけを見る</text>
+        </g>
+      </svg>
+<pre class="cli small">access-list 120 deny   tcp 10.1.1.0 0.0.0.255 any eq 23
+access-list 120 permit ip any any</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:5%">#</th><th class="l">パケット</th><th>ACL 120 を通る？</th><th>結果</th></tr>
+        <tr><td>1</td><td class="l">LAN A → LAN B の Telnet</td><td>通る（g0/2 out）</td><td class="x">捨てる</td></tr>
+        <tr><td>2</td><td class="l">LAN A → インターネットの Telnet</td><td><b>通らない</b>（出口は g0/3）</td><td class="t">届く</td></tr>
+        <tr><td>3</td><td class="l">LAN B → LAN A の Telnet</td><td>通らない（g0/2 は in）</td><td class="t">届く</td></tr>
+        <tr><td>4</td><td class="l">LAN A → R1 自身（g0/1）の Telnet</td><td>通らない</td><td class="t">届く</td></tr>
+        <tr><td>5</td><td class="l">R1 自身が LAN B へ出す Telnet</td><td>ルーターが自分で出す通信は対象外</td><td class="t">出る</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ 4・5：</b>ルーター自身<b>あて</b>の Telnet は g0/2 を通らない（VTY を守るのは access-class）。ルーター<b>自身が出す</b>パケットは、出口の ACL では止まらない。</div>
+      <div class="point">LAN A からの Telnet を<b>全部</b>止めたいなら、g0/1 の <b>in</b> に付ける（送信元の近く）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 4：忘れやすい通信 ― DHCP・DNS・ルーティング</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>PC の LAN 側 g0/0 の in に次の ACL を付けたら、PC が<b>アドレスをもらえなくなった</b>。なぜか。</div>
+<pre class="cli small" style="margin-top:6px">ip access-list extended LAN-IN
+ permit tcp 10.1.1.0 0.0.0.255 any eq 80
+ permit tcp 10.1.1.0 0.0.0.255 any eq 443
+interface g0/0
+ ip address 10.1.1.1 255.255.255.0
+ ip helper-address 10.9.9.9
+ ip access-group LAN-IN in</pre>
+      <ol class="steps" style="margin-top:4px">
+        <li>DHCP の最初のパケット：送信元 <b>0.0.0.0</b>、宛先 <b>255.255.255.255</b>、UDP 68 → 67</li>
+        <li>送信元が 10.1.1.0/24 でなく、プロトコルも UDP → どの行にも合わない</li>
+        <li>暗黙の deny で捨てる。リレー（helper-address）まで届かない</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">直し方</div>
+<pre class="cli small">ip access-list extended LAN-IN
+ 5  permit udp host 0.0.0.0 host 255.255.255.255 eq bootps
+ 7  permit udp 10.1.1.0 0.0.0.255 any eq domain
+ 10 permit tcp 10.1.1.0 0.0.0.255 any eq 80
+ 20 permit tcp 10.1.1.0 0.0.0.255 any eq 443</pre>
+      <div class="cap" style="margin-top:8px">ほかに忘れやすいもの</div>
+      <table class="mx f12">
+        <tr><th style="width:30%">通信</th><th class="l">書く行の例</th></tr>
+        <tr><td class="t">DNS</td><td class="l">permit udp … eq domain（大きな応答は tcp 53 も）</td></tr>
+        <tr><td class="t">OSPF</td><td class="l">permit ospf any any（隣のルーターとの交換）</td></tr>
+        <tr><td class="t">BGP</td><td class="l">permit tcp … eq bgp（179）</td></tr>
+      </table>
+      <div class="point warn">ルーティングのパケットを in で捨てると、<b>隣接が落ちて経路が消える</b>。Cisco の例も、受信側の ACL でルーティングの更新を許す行を挙げている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題 5：2 つの ACL を通るとき ― 入口の in と出口の out</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="120" viewBox="0 0 420 120">
+        <defs><marker id="ar6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="40" width="70" height="36" rx="6" fill="#5b80bf"/><text x="39" y="62" fill="#fff">10.1.1.0/24</text>
+          <rect x="150" y="30" width="120" height="56" rx="10" fill="#1f3a68"/><text x="210" y="62" fill="#fff">R1</text>
+          <rect x="346" y="40" width="70" height="36" rx="6" fill="#5b80bf"/><text x="381" y="62" fill="#fff">10.2.2.0/24</text>
+          <line x1="74" y1="58" x2="148" y2="58" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar6)"/>
+          <line x1="272" y1="58" x2="344" y2="58" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar6)"/>
+          <circle cx="140" cy="58" r="7" fill="#b25000"/><text x="120" y="22" fill="#b25000">① A を in で</text>
+          <circle cx="280" cy="58" r="7" fill="#b25000"/><text x="300" y="22" fill="#b25000">② B を out で</text>
+          <text x="210" y="108" fill="#1f3a68">両方で permit になって初めて届く</text>
+        </g>
+      </svg>
+<pre class="cli small">ip access-list extended A        <i>! g0/1 in</i>
+ deny   tcp any any eq 23
+ permit ip any any
+ip access-list extended B        <i>! g0/2 out</i>
+ permit tcp 10.1.1.0 0.0.0.255 any eq 22
+ deny   ip 10.1.1.0 0.0.0.255 any</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:5%">#</th><th class="l">10.1.1.5 → 10.2.2.9</th><th>A（in）</th><th>B（out）</th><th>結果</th></tr>
+        <tr><td>1</td><td class="l">TCP 22（SSH）</td><td>permit</td><td>permit</td><td class="t">届く</td></tr>
+        <tr><td>2</td><td class="l">TCP 23（Telnet）</td><td class="x">deny</td><td>―</td><td class="x">捨てる</td></tr>
+        <tr><td>3</td><td class="l">TCP 80</td><td>permit</td><td class="x">deny</td><td class="x">捨てる</td></tr>
+        <tr><td>4</td><td class="l">ICMP echo</td><td>permit</td><td class="x">deny</td><td class="x">捨てる</td></tr>
+      </table>
+      <ol class="steps" style="margin-top:6px">
+        <li>入口で A を当てる。deny ならここで終わり（2）。ルーティングもしない</li>
+        <li>permit ならルーティングして出口を決める</li>
+        <li>出口 g0/2 に out の ACL があれば B を当てる（3・4 はここで捨てる）</li>
+      </ol>
+      <div class="point">片方の ACL だけ見て「通る」と答えない。<b>通り道にある ACL を全部、順番に</b>当てる。戻りのパケットは逆向きなので、<b>g0/2 の in・g0/1 の out</b> が関係する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>適用と置き場所</h1>
+  <p>どのインタフェースに、どの向きで付けるか。標準は宛先の近く、拡張は送信元の近く。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>ルーターの中の流れ：in はルーティングの前、out は後</h1>
+  <svg width="856" height="200" viewBox="0 0 856 200">
+    <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="6" y="60" width="90" height="44" rx="8" fill="#5b80bf"/><text x="51" y="87" fill="#fff">送ってきた側</text>
+      <line x1="96" y1="82" x2="150" y2="82" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#ar2)"/>
+      <rect x="150" y="18" width="560" height="140" rx="12" fill="#eef2f8" stroke="#1f3a68"/><text x="430" y="36" fill="#1f3a68" font-weight="700">ルーター</text>
+      <rect x="162" y="58" width="120" height="48" rx="6" fill="#b25000"/><text x="222" y="78" fill="#fff">① in の ACL</text><text x="222" y="96" fill="#fff" font-size="10.5">受け取った直後</text>
+      <line x1="282" y1="82" x2="310" y2="82" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar2)"/>
+      <rect x="312" y="58" width="116" height="48" rx="6" fill="#1f3a68"/><text x="370" y="78" fill="#fff">② ルーティング</text><text x="370" y="96" fill="#fff" font-size="10.5">表を引いて出口を決定</text>
+      <line x1="428" y1="82" x2="456" y2="82" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar2)"/>
+      <rect x="458" y="58" width="104" height="48" rx="6" fill="#5b80bf"/><text x="510" y="78" fill="#fff">③ 出口が決まる</text><text x="510" y="96" fill="#fff" font-size="10.5">（g0/2 など）</text>
+      <line x1="562" y1="82" x2="580" y2="82" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar2)"/>
+      <rect x="582" y="58" width="116" height="48" rx="6" fill="#b25000"/><text x="640" y="78" fill="#fff">④ out の ACL</text><text x="640" y="96" fill="#fff" font-size="10.5">送り出す前</text>
+      <line x1="710" y1="82" x2="756" y2="82" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#ar2)"/>
+      <rect x="758" y="60" width="92" height="44" rx="8" fill="#5b80bf"/><text x="804" y="87" fill="#fff">⑤ 宛先の側</text>
+      <text x="222" y="128" fill="#b25000" font-size="10.5">deny ならここで捨てる</text><text x="222" y="144" fill="#b25000" font-size="10.5">ルーティングの手間なし</text>
+      <text x="640" y="128" fill="#b25000" font-size="10.5">出口ごとに決められる</text><text x="640" y="144" fill="#b25000" font-size="10.5">（出口の数だけ書く手間）</text>
+      <text x="120" y="186" fill="#1f3a68" font-size="11">入口のインタフェース</text>
+      <text x="740" y="186" fill="#1f3a68" font-size="11">出口のインタフェース</text>
+      <text x="430" y="186" fill="#1f3a68" font-size="11">ルーティング表に宛先がなければ ② で捨てる（ACL とは別の理由）</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+<pre class="cli">interface g0/1
  ip access-group 106 in     <i>! 入ってくるパケット</i>
 interface g0/2
  ip access-group 6 out      <i>! 出ていくパケット</i></pre>
     </div>
-    <div class="point"><b>向きはルーターから見る：</b>in＝そのインタフェースに<b>入ってくる</b>、out＝そのインタフェースから<b>出ていく</b>。in で捨てればルーティングの手間もかからない。</div>
+    <div class="point"><b>向きはルーターから見る：</b>in＝そのインタフェースに<b>入ってくる</b>、out＝そのインタフェースから<b>出ていく</b>。Cisco は「入ってくるパケットをしぼると、機器の資源を節約できる」としている。</div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（For inbound ACLs, after receiving a packet, the device checks the packet against the ACL／For outbound ACLs, after receiving and routing a packet to a controlled interface, the device checks the packet／ip access-group 106 in・ip access-group 6 out）</div>
 </section>
 
 <section class="slide">
-  <h1>どこに置くか<small>拡張は送信元の近く、標準は宛先の近く</small></h1>
+  <h1>3 つの P：1 つのインタフェースに付けられる数</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">ごとに 1 つ</th><th class="l">意味</th></tr>
+        <tr><td class="t">Protocol</td><td class="l">IPv4 と IPv6 は別の ACL（ip access-group と ipv6 traffic-filter）</td></tr>
+        <tr><td class="t">Direction</td><td class="l">in と out は別の ACL</td></tr>
+        <tr><td class="t">Interface</td><td class="l">インタフェースごとに付ける</td></tr>
+      </table>
+      <svg width="420" height="130" viewBox="0 0 420 130" style="margin-top:8px">
+        <g font-size="11" text-anchor="middle">
+          <rect x="150" y="10" width="120" height="110" rx="10" fill="#eef2f8" stroke="#1f3a68"/><text x="210" y="68" fill="#1f3a68" font-weight="700">g0/1</text>
+          <rect x="10" y="20" width="130" height="24" rx="4" fill="#1f3a68"/><text x="75" y="36" fill="#fff">IPv4 in：1 つ</text>
+          <rect x="10" y="86" width="130" height="24" rx="4" fill="#1f3a68"/><text x="75" y="102" fill="#fff">IPv4 out：1 つ</text>
+          <rect x="280" y="20" width="130" height="24" rx="4" fill="#5b80bf"/><text x="345" y="36" fill="#fff">IPv6 in：1 つ</text>
+          <rect x="280" y="86" width="130" height="24" rx="4" fill="#5b80bf"/><text x="345" y="102" fill="#fff">IPv6 out：1 つ</text>
+        </g>
+      </svg>
+      <div class="mini">IPv4＋IPv6 で in と out → 1 つのインタフェースに<b>最大 4 つ</b>。</div>
+    </div>
+    <div>
+      <div class="cap">同じ向きにもう 1 つ付けると</div>
+<pre class="cli small">interface g0/1
+ ip access-group 101 in
+ ip access-group 102 in     <i>! 101 と入れ替わる</i>
+R1# show running-config interface g0/1
+ ip access-group <b>102</b> in</pre>
+      <div class="point warn"><b>ひっかけ：</b>2 つの ACL が順に効くのではない。<b>後から付けた方に置き換わる</b>。2 つの条件を両方効かせたいなら、1 つの ACL にまとめる。</div>
+      <div class="cap" style="margin-top:8px">外して消す順番</div>
+<pre class="cli small">interface g0/1
+ no ip access-group 102 in   <i>! ① まず外す</i>
+no access-list 102           <i>! ② それから消す</i></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>付けるときの注意：中身のない ACL・ない ACL</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:40%">状態</th><th class="l">動き</th></tr>
+        <tr><td class="t">存在しない ACL を付けた<br>（ip access-group 150 in だけ）</td><td class="l">ACL がないのと同じ。<b>全部通る</b></td></tr>
+        <tr><td class="t">中身が空の ACL を付けた</td><td class="l"><b>全部通る</b></td></tr>
+        <tr><td class="t">deny だけの ACL を付けた</td><td class="l">暗黙の deny と合わせて<b>全部止まる</b></td></tr>
+        <tr><td class="t">付いた ACL に 1 行目を書いた瞬間</td><td class="l">その 1 行＋暗黙の deny が<b>すぐ効く</b></td></tr>
+      </table>
+      <div class="point warn"><b>危ない順番：</b>付けてから中身を書くと、1 行目を書いた瞬間に暗黙の deny が効き、<b>書いている自分の SSH まで切れる</b>ことがある。ACL を<b>全部書いてから</b>付ける。</div>
+    </div>
+    <div>
+      <div class="cap">試験と実務での考え方</div>
+      <ul class="anno">
+        <li>「ACL を付けたのに何も止まらない」→ 名前や番号のつづりちがいで<b>別の（ない）ACL</b>を付けていないか</li>
+        <li>「1 行書いたら全部止まった」→ permit がまだ無い状態で<b>暗黙の deny</b>が効いた</li>
+        <li>直すときは<b>シーケンス番号で挿入</b>すれば、ACL を消して作り直す間の「すき間」が生まれない</li>
+      </ul>
+      <div class="point">Cisco の説明：存在しない ACL を名前で参照すると「すべてのパケットが通る」。空の ACL を付けたインタフェースは「すべての通信を通す」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>どこに置くか：拡張は送信元の近く、標準は宛先の近く</h1>
   <div class="cols wide-r">
     <div>
       <svg width="380" height="270" viewBox="0 0 380 270">
-        <defs><marker id="ar3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b80bf"/></marker></defs>
         <g font-size="11" text-anchor="middle">
           <rect x="6" y="40" width="70" height="36" rx="6" fill="#5b80bf"/><text x="41" y="62" fill="#fff">PC（送信元）</text>
           <rect x="110" y="40" width="50" height="36" rx="6" fill="#1f3a68"/><text x="135" y="62" fill="#fff">R1</text>
@@ -419,9 +1277,9 @@ interface g0/2
           <line x1="160" y1="58" x2="200" y2="58" stroke="#5b80bf" stroke-width="2"/>
           <line x1="250" y1="52" x2="290" y2="38" stroke="#5b80bf" stroke-width="2"/>
           <line x1="250" y1="64" x2="290" y2="80" stroke="#5b80bf" stroke-width="2"/>
-          <circle cx="108" cy="58" r="7" fill="#b25000"/><text x="100" y="30" fill="#b25000">拡張 ACL（in）</text>
-          <circle cx="282" cy="39" r="7" fill="#5b80bf" stroke="#1f3a68"/><text x="282" y="122" fill="#1f3a68">標準 ACL（out）</text>
-          <line x1="282" y1="46" x2="282" y2="110" stroke="#1f3a68" stroke-dasharray="3 3"/>
+          <circle cx="104" cy="58" r="7" fill="#b25000"/><text x="100" y="30" fill="#b25000">拡張 ACL（R1 の in）</text>
+          <circle cx="280" cy="42" r="7" fill="#5b80bf" stroke="#1f3a68"/><text x="282" y="122" fill="#1f3a68">標準 ACL（R2 の A 側 out）</text>
+          <line x1="280" y1="49" x2="280" y2="110" stroke="#1f3a68" stroke-dasharray="3 3"/>
           <text x="190" y="150" fill="#1f3a68" font-size="11.5" font-weight="700">ねらい：PC からサーバー A への通信だけ止める</text>
           <text x="6" y="178" text-anchor="start" fill="#b25000">拡張 ACL：宛先まで書けるので、PC の近く（R1 の入口）で</text>
           <text x="6" y="196" text-anchor="start" fill="#b25000">早く捨てる。いらない通信が網を流れない</text>
@@ -431,60 +1289,135 @@ interface g0/2
       </svg>
     </div>
     <div>
-      <table class="mx">
-        <tr><th style="width:22%"></th><th>置き場所</th><th>理由</th></tr>
-        <tr><td class="t">拡張</td><td><b>送信元</b>のできるだけ近く</td><td>宛先・ポートで絞れるので、早く捨てても止めすぎない</td></tr>
-        <tr><td class="t">標準</td><td><b>宛先</b>のできるだけ近く</td><td>宛先を見られないので、送信元の近くでは止めすぎる</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:18%"></th><th class="l">置き場所</th><th class="l">理由</th></tr>
+        <tr><td class="t">拡張</td><td class="l"><b>送信元</b>のできるだけ近く</td><td class="l">宛先・ポートで絞れるので、早く捨てても止めすぎない。帯域とルーターの処理を節約</td></tr>
+        <tr><td class="t">標準</td><td class="l"><b>宛先</b>のできるだけ近く</td><td class="l">宛先を見られないので、送信元の近くでは<b>ほかの宛先への通信まで</b>止めてしまう</td></tr>
       </table>
-      <div class="point">Cisco の教材は、ほかに<b>管理の範囲</b>（自分が設定できる機器か）、<b>帯域</b>、<b>設定のしやすさ</b>も置き場所を決める理由に挙げている。</div>
+      <div class="cap" style="margin-top:10px">ほかに考えること（Cisco の教材）</div>
+      <table class="mx f12">
+        <tr><th style="width:34%">理由</th><th class="l">例</th></tr>
+        <tr><td class="t">管理の範囲</td><td class="l">送信元のルーターが他社の持ち物なら、自分の機器に置くしかない</td></tr>
+        <tr><td class="t">帯域</td><td class="l">細い WAN の手前で捨てれば、WAN を無駄に使わない</td></tr>
+        <tr><td class="t">設定のしやすさ</td><td class="l">多くの送信元から来るなら、1 か所の宛先側にまとめた方が楽</td></tr>
+      </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://netacad.fit.vutbr.cz/wp-content/uploads/ccna/ccna2/v50/lectures/CCNA2_Chapter9.pdf">Cisco Networking Academy「Routing and Switching Essentials」Chapter 9</a>（Extended ACLs - Locate extended ACLs as close as possible to the source … Standard ACLs - … place them as close to the destination as possible）／<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco Doc 23602</a>（It is a good practice to apply the ACL on the interface closest to the source of the traffic）。図の構成はClaudeが書いた例</div>
 </section>
 
 <section class="slide">
-  <h1>3つの P・access-class・中身のない ACL</h1>
+  <h1>例題：置き場所を決める</h1>
   <div class="cols">
     <div>
-      <div class="cap">3つの P（1つのインタフェースに付けられる数）</div>
-      <table class="mx">
-        <tr><th style="width:32%">ごとに1つ</th><th>意味</th></tr>
-        <tr><td class="t">Protocol</td><td>IPv4 と IPv6 は別の ACL</td></tr>
-        <tr><td class="t">Direction</td><td>in と out は別の ACL</td></tr>
-        <tr><td class="t">Interface</td><td>インタフェースごとに付ける</td></tr>
-      </table>
-      <div class="point">IPv4＋IPv6 で in と out → 1つのインタフェースに<b>最大4つ</b>。同じ向きに別の ACL を付けると<b>入れ替わる</b>。</div>
-      <div class="cap" style="margin-top:8px">中身のない ACL を付けたら</div>
-      <div class="point warn">ip access-group 150 in と書いて ACL 150 を作っていないと、<b>ACL がないのと同じで全部通る</b>（暗黙の deny で止まるのではない）。</div>
+      <svg width="420" height="150" viewBox="0 0 420 150">
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="10" width="86" height="30" rx="5" fill="#5b80bf"/><text x="47" y="30" fill="#fff">営業 10.1.0.0/16</text>
+          <rect x="4" y="100" width="86" height="30" rx="5" fill="#5b80bf"/><text x="47" y="120" fill="#fff">開発 10.2.0.0/16</text>
+          <rect x="140" y="10" width="50" height="30" rx="5" fill="#1f3a68"/><text x="165" y="30" fill="#fff">R1</text>
+          <rect x="140" y="100" width="50" height="30" rx="5" fill="#1f3a68"/><text x="165" y="120" fill="#fff">R2</text>
+          <rect x="250" y="55" width="50" height="30" rx="5" fill="#1f3a68"/><text x="275" y="75" fill="#fff">R3</text>
+          <rect x="336" y="20" width="80" height="30" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="376" y="40" fill="#1f3a68">人事サーバー</text>
+          <rect x="336" y="90" width="80" height="30" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="376" y="110" fill="#1f3a68">共有サーバー</text>
+          <line x1="90" y1="25" x2="140" y2="25" stroke="#5b80bf" stroke-width="2"/><text x="120" y="20" fill="#1f3a68" font-size="9.5">g0/0</text>
+          <line x1="90" y1="115" x2="140" y2="115" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="190" y1="25" x2="250" y2="65" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="190" y1="115" x2="250" y2="75" stroke="#5b80bf" stroke-width="2"/>
+          <line x1="300" y1="65" x2="336" y2="35" stroke="#5b80bf" stroke-width="2"/><text x="304" y="42" fill="#1f3a68" font-size="9.5">g0/1</text>
+          <line x1="300" y1="75" x2="336" y2="105" stroke="#5b80bf" stroke-width="2"/>
+        </g>
+      </svg>
+      <div class="ex"><span class="lbl">問 1</span><b>標準 ACL</b> で「開発から人事サーバーへは行けない、ほかは自由」にしたい。どこに、どの向きで？</div>
+      <div class="ex" style="margin-top:6px"><span class="lbl">問 2</span><b>拡張 ACL</b> で「営業から人事サーバーへは HTTPS だけ」にしたい。どこに、どの向きで？</div>
     </div>
     <div>
-      <div class="cap">機器へのログインをしぼる：access-class</div>
-<pre class="cli small">access-list 10 permit host 10.10.10.5
-line vty 0 4
- access-class 10 in</pre>
-      <table class="mx" style="margin-top:6px">
-        <tr><th style="width:30%"></th><th>ip access-group</th><th>access-class</th></tr>
-        <tr><td class="t">付け先</td><td>インタフェース</td><td><b>VTY 回線</b></td></tr>
-        <tr><td class="t">しぼるもの</td><td>通り抜ける通信</td><td><b>Telnet・SSH のログイン</b></td></tr>
-        <tr><td class="t">ACL</td><td>標準・拡張</td><td>送信元だけで決めるので<b>標準で足りる</b></td></tr>
-      </table>
+      <div class="cap">答えと理由</div>
+      <ol class="steps">
+        <li><b>問 1：R3 の g0/1 の out</b>（人事サーバーの手前）。<code>deny 10.2.0.0 0.0.255.255</code>／<code>permit any</code>。R2 に置くと開発から<b>共有サーバー</b>への通信まで止まる</li>
+        <li><b>問 2：R1 の g0/0 の in</b>（営業の入口）。<code>permit tcp 10.1.0.0 0.0.255.255 host 人事 eq 443</code>／<code>deny ip 10.1.0.0 0.0.255.255 host 人事</code>／<code>permit ip any any</code></li>
+        <li>問 2 で最後の permit ip any any を忘れると、営業から<b>ほかへの通信が全部止まる</b></li>
+      </ol>
+      <div class="point warn"><b>out と in の取り違え：</b>問 1 を R3 の g0/1 の <b>in</b> にすると、サーバーから<b>出てくる</b>パケット（送信元＝人事）を見ることになり、意味がなくなる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://netacad.fit.vutbr.cz/wp-content/uploads/ccna/ccna2/v50/lectures/CCNA2_Chapter9.pdf">Netacad「Routing and Switching Essentials」Chapter 9</a>（The Three Ps … One ACL per protocol … per direction … per interface／because the access-class command is used to filter … Telnet/SSH sessions by source address, a standard ACL can be used）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（the new ACL replaces the previously configured one／When you apply an undefined ACL …, the device acts as if the ACL has not been applied … and permits all packets／access-class 10 in）</div>
+</section>
+
+<section class="slide">
+  <h1>access-class：機器へのログイン（VTY）をしぼる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IPv4（番号付きの標準 ACL）</div>
+<pre class="cli small">access-list 10 permit host 10.10.10.5
+access-list 10 permit 10.10.20.0 0.0.0.255
+line vty 0 4
+ access-class 10 in
+line vty 5 15
+ access-class 10 in        <i>! 全部の VTY にそろえる</i></pre>
+      <div class="cap" style="margin-top:8px">IPv6（名前付き）</div>
+<pre class="cli small">ipv6 access-list acl1
+ permit ipv6 host 2001:DB8:0:4::2/32 any
+line vty 0 4
+ ipv6 access-class acl1 in</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:26%"></th><th>ip access-group</th><th>access-class</th></tr>
+        <tr><td class="t">付け先</td><td>インタフェース</td><td><b>VTY 回線</b></td></tr>
+        <tr><td class="t">しぼるもの</td><td>通り抜ける通信</td><td><b>ルーター自身への Telnet・SSH</b></td></tr>
+        <tr><td class="t">in の意味</td><td>入ってくるパケット</td><td>入ってくる<b>ログイン</b></td></tr>
+        <tr><td class="t">out の意味</td><td>出ていくパケット</td><td>その VTY から<b>外へ出る接続</b></td></tr>
+        <tr><td class="t">ACL</td><td>標準・拡張</td><td>送信元だけで決めるので<b>標準で足りる</b></td></tr>
+      </table>
+      <div class="point"><b>なぜ access-class か：</b>インタフェースの ACL で守ると、インタフェースの数だけ書く必要があり、宛先アドレスもインタフェースごとにちがう。VTY に付ければ<b>どのインタフェースから来ても 1 か所</b>で効く。</div>
+      <div class="point warn">Cisco は「利用者はどの VTY にもつながりうるので、<b>全部の VTY に同じ制限</b>を」としている。line vty の範囲をすべて覆うように書く。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第4章</div>
-  <h1>編集と確認</h1>
-  <p>シーケンス番号で直し、一致数と付け先を確かめる。</p>
+  <div class="k">第6章</div>
+  <h1>名前付き ACL と編集</h1>
+  <p>シーケンス番号で、間に入れる・1 行消す・番号を付け直す。</p>
   <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
 </section>
 
 <section class="slide">
-  <h1>シーケンス番号で直す</h1>
+  <h1>番号付き ACL と名前付き ACL</h1>
   <div class="cols">
     <div>
-      <div class="cap">先頭に1行入れる（Cisco の例）</div>
+      <table class="mx f12">
+        <tr><th style="width:24%"></th><th class="l">番号付き（access-list）</th><th class="l">名前付き（ip access-list）</th></tr>
+        <tr><td class="t">作り方</td><td class="l">グローバルで 1 行ずつ<br>access-list 101 …</td><td class="l">ACL のモードに入って書く<br>ip access-list extended WEB</td></tr>
+        <tr><td class="t">種類の決まり方</td><td class="l">番号の範囲で決まる</td><td class="l">standard／extended と書いて決める</td></tr>
+        <tr><td class="t">行を足す</td><td class="l"><b>いつも最後</b>に付く</td><td class="l">番号を付けて<b>間に入れられる</b></td></tr>
+        <tr><td class="t">1 行だけ消す</td><td class="l">グローバルでは<b>できない</b>（ACL ごと消える）</td><td class="l"><b>できる</b>（no 20 など）</td></tr>
+        <tr><td class="t">読みやすさ</td><td class="l">番号では意味が分からない</td><td class="l">名前で役目が分かる（WEB-IN など）</td></tr>
+        <tr><td class="t">使える機能</td><td class="l">基本の機能</td><td class="l">TCP フラグ（match-all）・連続しないポート・IP オプションなど</td></tr>
+      </table>
+      <div class="mini">番号付きの ACL も <code>ip access-list extended 101</code> で ACL のモードに入れば、名前付きと同じように行ごとに直せる。</div>
+    </div>
+    <div>
+      <div class="cap">名前付き ACL の作り方とプロンプト</div>
+<pre class="cli small">R1(config)# ip access-list standard MGMT
+R1(config-std-nacl)# permit host 10.10.10.5
+R1(config-std-nacl)# exit
+R1(config)# ip access-list extended WEB-IN
+R1(config-ext-nacl)# remark --- web only ---
+R1(config-ext-nacl)# permit tcp any host 10.5.5.5 eq 443
+R1(config-ext-nacl)# deny   ip any any log
+R1(config-ext-nacl)# exit
+R1(config)# interface g0/1
+R1(config-if)# ip access-group WEB-IN in</pre>
+      <div class="point">付けるときの名前のつづりちがいは「<b>存在しない ACL</b>」になり、全部通ってしまう。</div>
+      <div class="point warn">名前付きでも、<b>新しく足した行は最後</b>に付く（番号を書かなければ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>シーケンス番号で間に入れる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">先頭に 1 行入れる（Cisco の例）</div>
 <pre class="cli small">Router# show access-list
 Extended IP access list 101
     10 permit tcp any any
@@ -498,90 +1431,746 @@ Extended IP access list 101
     10 permit tcp any any
     20 permit udp any any
     30 permit icmp any any</pre>
-      <div class="mini">番号を書かずに足した行は 10 ずつ増え、<b>最後</b>に付く。番号は 1〜32767（9300）。</div>
     </div>
     <div>
-      <div class="cap">直し方の早見表</div>
-      <table class="mx">
-        <tr><th style="width:34%">やりたいこと</th><th>コマンド</th></tr>
-        <tr><td class="t">間に入れる</td><td>ACL のモードで <b>15 permit …</b></td></tr>
-        <tr><td class="t">1行消す</td><td>ACL のモードで <b>no 20</b></td></tr>
-        <tr><td class="t">番号を付け直す</td><td><b>ip access-list resequence</b> 名前 100 15</td></tr>
-        <tr><td class="t">ACL を全部消す</td><td>no access-list 101</td></tr>
+      <div class="cap">番号のきまり</div>
+      <table class="mx f12">
+        <tr><th style="width:40%">きまり</th><th class="l">値</th></tr>
+        <tr><td class="t">最初の行の番号</td><td class="l"><b>10</b></td></tr>
+        <tr><td class="t">番号を書かずに足した行</td><td class="l">最後の番号＋<b>10</b>（最後に付く）</td></tr>
+        <tr><td class="t">番号の最大</td><td class="l">2147483647（IOS XE）</td></tr>
       </table>
-      <div class="point warn"><b>ひっかけ：</b>グローバル設定で <b>no access-list 101 deny icmp any any</b> と1行を書いても、<b>ACL 101 が丸ごと消える</b>。</div>
-      <div class="mini">resequence kmd1 100 15 → 100、115、130 … と付け直す（順番は変わらない）。</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>show access-lists で今の番号を見る</li>
+        <li><b>ip access-list extended 101</b>（番号付きでも名前付きのモードに入れる）</li>
+        <li>入れたい位置の<b>間の番号</b>で書く（5、15、25 …）</li>
+        <li>もう一度 show で順番を確かめる</li>
+      </ol>
+      <div class="point">10 ずつ空けてあるのは、<b>あとで間に入れるため</b>。間が足りなくなったら resequence で付け直す。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco Doc 23602</a>（The sequence numbers such as 10, 20, and 30／5 deny tcp any any eq telnet … added as the first entry／if you intend to delete a specific line from a numbered ACL …, the entire ACL is deleted）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-16/sec-data-acl-xe-16-book/sec-acl-seq-num.html">Security CG: ACLs（IOS XE）「IP Access List Entry Sequence Numbering」</a>（Use the no sequence-number command to delete an entry／ip access-list resequence kmd1 100 15）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（sequence number (1 to 32767)）</div>
 </section>
 
 <section class="slide">
-  <h1>確かめる：一致数と付け先</h1>
+  <h1>1 行消す・番号を付け直す（resequence）</h1>
   <div class="cols">
     <div>
-      <div class="cap">show ip access-lists（中身と一致数）</div>
-<pre class="cli small">Router# show ip access-lists interface FastEthernet0/0 in
-Extended IP access list 150 in
-    10 permit ip host 10.1.1.1 any
-    30 permit ip host 10.2.2.2 any <b>(15 matches)</b></pre>
-      <div class="mini">行の後ろの (15 matches) がその行に合ったパケットの数。合っていない行には出ない。show access-lists は IP 以外（MAC）の ACL も含めて出す。</div>
-      <div class="cap" style="margin-top:8px">remark と log</div>
+      <div class="cap">1 行消す：ACL のモードで no 番号</div>
+<pre class="cli small">R1(config)# ip access-list extended 101
+R1(config-ext-nacl)# <b>no 20</b>
+R1# show access-lists 101
+Extended IP access list 101
+    5 deny tcp any any eq telnet
+    10 permit tcp any any
+    30 permit icmp any any</pre>
+      <div class="cap" style="margin-top:8px">番号を付け直す（Cisco の例）</div>
+<pre class="cli small">Device(config)# ip access-list resequence 150 1 2
+<i>! 始めを 1、間を 2 にする → 1、3、5 … と付け直す</i>
+Device(config)# ip access-list resequence kmd1 100 15
+<i>! → 100、115、130、145 …（順番は変わらない）</i></pre>
+    </div>
+    <div>
+      <div class="cap">直し方の早見表</div>
+      <table class="mx f12">
+        <tr><th style="width:34%">やりたいこと</th><th class="l">コマンド</th></tr>
+        <tr><td class="t">間に入れる</td><td class="l">ACL のモードで <b>15 permit …</b></td></tr>
+        <tr><td class="t">1 行消す</td><td class="l">ACL のモードで <b>no 20</b></td></tr>
+        <tr><td class="t">1 行を書き換える</td><td class="l">no 20 → 20 permit …（同じ番号で入れ直す）</td></tr>
+        <tr><td class="t">番号を付け直す</td><td class="l"><b>ip access-list resequence</b> 名前 始め 間</td></tr>
+        <tr><td class="t">ACL を全部消す</td><td class="l">no ip access-list extended 名前 ／ no access-list 101</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>グローバル設定で <b>no access-list 101 deny icmp any any</b> と 1 行を書いても、<b>ACL 101 が丸ごと消える</b>。付いたままの ACL が消えると、そのインタフェースは<b>全部通す</b>状態になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>remark・log・log-input：説明を書き、合ったものを記録する</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">remark（説明の行）</div>
 <pre class="cli small">access-list 1 remark Permit only user1 workstation through
-access-list 101 deny ip any any log</pre>
-      <div class="mini">remark は説明（1行 100 文字まで、照合に使わない）。log は合ったパケットを informational のログに出す。</div>
+access-list 1 permit host 10.1.1.5
+ip access-list extended WEB-IN
+ remark --- block old telnet ---
+ deny tcp any any eq telnet log</pre>
+      <ul class="anno">
+        <li>照合には使わない。読む人への説明</li>
+        <li>1 行 <b>100 文字</b>まで（長い分は切られる）</li>
+        <li>permit／deny の前でも後でもよいが、<b>置き方をそろえる</b></li>
+      </ul>
+      <div class="cap" style="margin-top:6px">log と log-input</div>
+      <table class="mx f12">
+        <tr><th style="width:28%">キーワード</th><th class="l">ログに出るもの</th></tr>
+        <tr><td class="t">log</td><td class="l">ACL 番号・permit/deny・送信元（拡張は宛先・ポート）・パケット数</td></tr>
+        <tr><td class="t">log-input</td><td class="l">上に加えて<b>入ってきたインタフェース</b>と送信元 MAC</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">ログの出方（Cisco の例）</div>
+<pre class="cli small">%SEC-6-IPACCESSLOGS: list stan1 denied 10.1.1.15 1 packet</pre>
+      <ol class="steps" style="margin-top:6px">
+        <li>最初に合ったパケットで<b>すぐ</b>1 行出る</li>
+        <li>そのあとは <b>5 分ごと</b>にまとめて「何パケット」と出る</li>
+        <li>レベルは informational（6）。コンソールに出すかは logging console で決まる</li>
+      </ol>
+      <div class="point warn"><b>log の注意：</b>ログを作るのは CPU の仕事。たくさん合うと<b>全部は記録されない</b>。Cisco は「課金の道具には使わない」としている。数を正しく数えるのは <b>show access-lists の一致数</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>確認</h1>
+  <p>中身と一致数は show access-lists、付け先と向きは show ip interface。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>show ip access-lists の読み方：一致数（ヒット数）</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">Router# show ip access-lists
+<b>Standard IP access list</b> kmd1                  <i>←①</i>
+    100 permit 10.4.4.0, wildcard bits 0.0.0.255 <i>←②</i>
+    105 permit 10.5.5.5, wildcard bits 0.0.0.255
+<b>Extended IP access list</b> 150                   <i>←①</i>
+    10 permit ip host 10.1.1.1 any <span class="hl">(3 matches)</span>  <i>←③</i>
+    30 permit ip host 10.2.2.2 any <span class="hl">(27 matches)</span>
+Router# show ip access-lists interface FastEthernet0/1 in
+Extended IP access list 150 in                  <i>←④</i>
+    10 permit ip host 10.1.1.1 any (3 matches)
+    30 permit ip host 10.2.2.2 any (12 matches)
+Router# clear ip access-list counters 150       <i>←⑤</i></pre>
+      <div class="mini">出力の形は Cisco の資料の例どおり（kmd1 と 150 は別の例を並べたもの）。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:12%">#</th><th class="l">読むところ</th></tr>
+        <tr><td>①</td><td class="l">種類（Standard／Extended）と番号・名前</td></tr>
+        <tr><td>②</td><td class="l">標準は「<b>wildcard bits</b>」と書いて表示する。行頭はシーケンス番号</td></tr>
+        <tr><td>③</td><td class="l"><b>(N matches)</b>＝その行で決まったパケットの数。0 の行には出ない</td></tr>
+        <tr><td>④</td><td class="l">interface … in で、<b>そのインタフェースのその向きだけ</b>の数</td></tr>
+        <tr><td>⑤</td><td class="l">数を 0 に戻す。直したあと「今も合うか」を見るとき</td></tr>
+      </table>
+      <div class="point"><b>show access-lists</b> は IP 以外（MAC など）の ACL も含めて出す。<b>show ip access-lists</b> は IPv4 だけ。IPv6 は <b>show ipv6 access-list</b>。</div>
+      <div class="point warn">同じ ACL を複数のインタフェースや機能で使うと、全体の数とインタフェースごとの数の<b>合計が一致しない</b>ことがある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：一致数から読み取る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">R1# show access-lists SRV-IN
+Extended IP access list SRV-IN
+    10 permit tcp any host 10.0.0.10 eq www (1520 matches)
+    20 permit tcp any host 10.0.0.10 eq 443 (8833 matches)
+    30 permit tcp 10.1.1.0 0.0.0.255 host 10.0.0.10 eq 22
+    40 deny   tcp any host 10.0.0.10 eq 22 (41 matches)
+    50 permit ip any any (120577 matches)</pre>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問い</span>① 管理者（10.1.1.20）が SSH できないと言う。何が起きている？ ② 30 の数が 0 なのはなぜ？ ③ ACL の効きをよくするには？</div>
+    </div>
+    <div>
+      <div class="cap">読み方</div>
+      <ol class="steps">
+        <li><b>30 に数がない</b>＝管理者の SSH は 30 で決まっていない。<b>40 の 41 回</b>が怪しい</li>
+        <li>管理者の送信元を確かめる。NAT の後ろやちがう LAN（10.1.2.x など）から来ていれば 30 に合わない</li>
+        <li>直すなら 30 の範囲を直す（no 30 → 30 permit …）。<b>40 より上</b>にあることを確かめる</li>
+        <li>効き目：いちばん多い 50 と 20 を<b>上に</b>置くと比べる回数が減る（ただし結果が変わらない並べ方に限る）</li>
+      </ol>
+      <div class="point"><b>一致数のつかい道：</b>「その行が使われているか」「どの行で捨てられたか」を見る。<b>clear ip access-list counters</b> で 0 にしてから試すと、今の通信だけの数が分かる。</div>
+      <div class="point warn">暗黙の deny で捨てられた数は出ない。見たいなら最後に <b>deny ip any any</b> を書いておく。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>付け先と向きを確かめる：show ip interface</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Router# show ip interface GigabitEthernet1/0/1
+GigabitEthernet1/0/1 is up, line protocol is up
+  Internet address is 10.1.1.1/24
+  ...
+  Outgoing access list is not set         <i>←out には無し</i>
+  Inbound  access list is <span class="hl">WEB-IN</span>          <i>←in に WEB-IN</i>
+  ...</pre>
+      <div class="mini">「not set」なら付いていない。名前のつづりがちがえば、ここで分かる。</div>
+      <div class="cap" style="margin-top:8px">設定から確かめる</div>
+<pre class="cli small">Router# show running-config | section access-list
+Router# show running-config interface g1/0/1
+ ip access-group WEB-IN in</pre>
     </div>
     <div>
       <div class="cap">何で何が分かるか</div>
-      <table class="mx">
-        <tr><th style="width:42%">コマンド</th><th>分かること</th></tr>
-        <tr><td class="t">show access-lists</td><td>全部の ACL の中身と一致数</td></tr>
-        <tr><td class="t">show ip access-lists</td><td>IPv4 の ACL だけ</td></tr>
-        <tr><td class="t">show ip interface g0/1</td><td>そのインタフェースに<b>どの ACL がどの向き</b>で付いているか</td></tr>
-        <tr><td class="t">show running-config</td><td>ACL の設定と付け先の両方</td></tr>
+      <table class="mx f12">
+        <tr><th style="width:44%">コマンド</th><th class="l">分かること</th></tr>
+        <tr><td class="t">show access-lists</td><td class="l">全部の ACL の中身と一致数（MAC なども）</td></tr>
+        <tr><td class="t">show ip access-lists [名前]</td><td class="l">IPv4 の ACL だけ</td></tr>
+        <tr><td class="t">show ip access-lists interface g0/1 in</td><td class="l">そのインタフェース・向きの一致数</td></tr>
+        <tr><td class="t">show ip interface g0/1</td><td class="l"><b>どの ACL がどの向き</b>で付いているか</td></tr>
+        <tr><td class="t">show ipv6 access-list</td><td class="l">IPv6 の ACL と一致数</td></tr>
+        <tr><td class="t">show running-config</td><td class="l">ACL の設定と付け先の両方</td></tr>
       </table>
-      <div class="point warn"><b>log の注意：</b>ログはソフトウェアで作るので、たくさん合うと<b>全部は記録されない</b>。数を正確に数えるのは一致数（matches）で。</div>
+      <div class="point">Cisco の教材のまとめ：設定の確認は <b>show running-config</b> と <b>show access-lists</b>、インタフェースに付いたかは <b>show ip interface</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/security/s1/sec-s1-cr-book/sec-cr-s4.html">Cisco IOS Security Command Reference: Commands S to Z「show ip access-lists」</a>（出力例 30 permit ip host 10.2.2.2 any (15 matches)／identical to the show access-lists command, except that it is IP-specific）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Security CG 17.9（9300）「IPv4 ACLs」</a>（show ip interface … the access groups are included in the display／Each remark line is limited to 100 characters／informational logging message … not all packets will be logged）</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>IPv6 ACL</h1>
+  <p>名前付きだけ、ipv6 traffic-filter で付ける。最後には ND を通す見えない行がある。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>IPv4 ACL と IPv6 ACL を比べる</h1>
+  <table class="mx f12">
+    <tr><th style="width:20%"></th><th class="l">IPv4 ACL</th><th class="l">IPv6 ACL</th></tr>
+    <tr><td class="t">作り方</td><td class="l">番号付き・名前付き（access-list／ip access-list）</td><td class="l"><b>名前付きだけ</b>（ipv6 access-list 名前）</td></tr>
+    <tr><td class="t">標準と拡張</td><td class="l">分かれている</td><td class="l"><b>分かれていない</b>（1 種類で送信元・宛先・ポートまで書ける）</td></tr>
+    <tr><td class="t">アドレスの書き方</td><td class="l">アドレス＋ワイルドカード</td><td class="l"><b>プレフィックス／長さ</b>（2001:DB8:1::/64）。ワイルドカードは使わない</td></tr>
+    <tr><td class="t">インタフェースに付ける</td><td class="l">ip access-group 名前 {in|out}</td><td class="l"><b>ipv6 traffic-filter</b> 名前 {in|out}</td></tr>
+    <tr><td class="t">VTY に付ける</td><td class="l">access-class</td><td class="l"><b>ipv6 access-class</b></td></tr>
+    <tr><td class="t">最後の見えない行</td><td class="l">deny（すべて）</td><td class="l"><b>permit icmp any any nd-na／nd-ns</b>、そのあと <b>deny ipv6 any any</b></td></tr>
+    <tr><td class="t">シーケンス番号の表示</td><td class="l">行の<b>前</b>（10 permit …）</td><td class="l">行の<b>後ろ</b>（… sequence 10）</td></tr>
+    <tr><td class="t">確認</td><td class="l">show ip access-lists</td><td class="l">show ipv6 access-list</td></tr>
+  </table>
+  <div class="point">プロトコルは <b>ipv6</b>（全部）・tcp・udp・icmp。「ip any any」と書く癖で <b>permit ipv6 any any</b> を忘れない。3 つの P のとおり、IPv4 と IPv6 の ACL は同じインタフェースに<b>別々に 1 つずつ</b>付けられる。</div>
+</section>
+
+<section class="slide">
+  <h1>暗黙の ND 許可：IPv6 ACL の最後にある 3 行</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">書いた ACL と、実際に働く ACL</div>
+<pre class="cli small">ipv6 access-list V6-IN
+ permit tcp 2001:DB8:1::/64 any eq 443
+<i>! ↓ 書いていないが、こう働く</i>
+<span class="hl"> permit icmp any any nd-na</span>    <i>! 近隣広告</i>
+<span class="hl"> permit icmp any any nd-ns</span>    <i>! 近隣要請</i>
+<span class="hl"> deny   ipv6 any any</span></pre>
+      <div class="point"><b>なぜあるか：</b>IPv6 では、隣の機器の MAC アドレスを ICMPv6 の<b>近隣要請（NS）と近隣広告（NA）</b>で調べる（IPv4 の ARP にあたる）。これを止めると<b>隣とまったく通信できない</b>。IPv4 の ACL は ARP を見ない（ARP は IP ではない）ので、この行は要らない。</div>
+    </div>
+    <div>
+      <div class="cap">落とし穴：自分で deny ipv6 any any を書くと</div>
+<pre class="cli small">ipv6 access-list V6-IN
+ permit tcp 2001:DB8:1::/64 any eq 443
+ deny   ipv6 any any log    <i>! ← ここで全部決まる</i>
+<i>! 暗黙の nd-na／nd-ns には届かない</i></pre>
+      <ol class="steps" style="margin-top:6px">
+        <li>NS／NA も ICMPv6 なので、書いた deny に<b>先に合う</b></li>
+        <li>ND が止まり、隣のルーターや PC の MAC が分からない</li>
+        <li>直し方：deny の<b>前に</b> permit icmp any any nd-na と nd-ns を書く（RA などを使うなら router-advertisement 等も）</li>
+      </ol>
+      <div class="point warn">Cisco のコマンドリファレンスも「deny any any を書く ACL には、リンクローカルとマルチキャストへの permit を入れ、ND を止めないように」としている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IPv6 ACL の設定と show ipv6 access-list</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">設定</div>
+<pre class="cli small">ipv6 access-list inbound
+ permit tcp any any eq bgp
+ permit tcp any any eq telnet
+ permit udp any any
+interface g1/0/1
+ ipv6 traffic-filter inbound in
+!
+ipv6 access-list V6IN
+ deny   tcp any any gt 5000
+ permit icmp any any
+ permit ipv6 any any     <i>! 書かないと残りが止まる</i></pre>
+    </div>
+    <div>
+      <div class="cap">確認（Cisco の例）</div>
+<pre class="cli small">Router# show ipv6 access-list
+IPv6 access list inbound
+    permit tcp any any eq bgp <b>(8 matches)</b> sequence 10
+    permit tcp any any eq telnet <b>(15 matches)</b> sequence 20
+    permit udp any any sequence 30</pre>
+      <ul class="anno">
+        <li>一致数は IPv4 と同じく <b>(N matches)</b></li>
+        <li>シーケンス番号は<b>行の後ろ</b>に「sequence 10」と出る</li>
+        <li>間に入れるときは <code>sequence 15 permit …</code> のように書く（ACL のモードで）</li>
+      </ul>
+      <div class="point warn"><b>機種による制限：</b>Catalyst 9300 は IPv6 のリフレクシブ ACL（reflect）を使えない。ASR 1000 の IPv6 ACL には暗黙の ND 許可がなく、自分で書く必要がある。<b>機種の資料を確かめる</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第9章</div>
+  <h1>トラブルシューティング</h1>
+  <p>「ACL のせいか」を確かめ、どの行で決まったかを一致数で追う。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>切り分けの順番：付け先 → 中身 → 一致数 → ログ</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li><b>通り道を描く</b>：送信元 → 宛先、戻りも。通るインタフェースと向きを全部書き出す</li>
+        <li><b>付け先を見る</b>：<code>show ip interface</code> で各インタフェースの Inbound／Outgoing access list。名前のつづり、向き</li>
+        <li><b>中身を見る</b>：<code>show access-lists 名前</code>。順番・ワイルドカード・プロトコル・ポートの位置（送信元側か宛先側か）</li>
+        <li><b>一致数を見る</b>：<code>clear ip access-list counters</code> → もう一度試す → どの行の数が増えたか</li>
+        <li><b>ログを見る</b>：最後の deny ip any any log や log-input で、捨てられたパケットの送信元・ポートを知る</li>
+        <li><b>直して確かめる</b>：シーケンス番号で挿入・削除し、もう一度 1〜4</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">ACL を外して試すときの注意</div>
+<pre class="cli small">interface g0/1
+ no ip access-group WEB-IN in   <i>! いったん外す</i>
+<i>! 通るようになれば ACL が原因</i>
+ ip access-group WEB-IN in      <i>! すぐ戻す</i></pre>
+      <div class="point warn">外している間は<b>守りがない</b>。本番の網では、外すより<b>一致数とログ</b>で調べる方が安全。</div>
+      <div class="cap" style="margin-top:8px">debug で見る（Cisco の手順）</div>
+<pre class="cli small">access-list 199 permit ip any host 10.2.6.6
+debug ip packet 199
+<i>! 終わったら</i>
+no debug all</pre>
+      <div class="mini">debug の対象を ACL でしぼる使い方。忙しい機器では CPU を使いすぎるので注意して使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：症状 → 見る show → 原因 → 直し方</h1>
+  <table class="mx f12 tight">
+    <tr><th style="width:21%">症状</th><th style="width:22%">見る show</th><th class="l">原因</th><th class="l" style="width:26%">直し方</th></tr>
+    <tr><td class="t">ACL を付けたのに何も止まらない</td><td>show ip interface</td><td class="l">名前・番号のちがい（存在しない ACL）、向きのちがい、通り道でないインタフェース</td><td class="l">正しい名前・向き・場所に付け直す</td></tr>
+    <tr><td class="t">付けたら全部止まった</td><td>show access-lists</td><td class="l">permit が 1 行もない／最後の permit を忘れた（暗黙の deny）</td><td class="l">必要な permit を足す</td></tr>
+    <tr><td class="t">一部の端末だけ通らない</td><td>show access-lists（一致数）</td><td class="l">ワイルドカードの範囲ちがい（/27 に 0.0.0.32 など）、上の deny に先に合う</td><td class="l">範囲を計算し直す。行の順番を入れ替える</td></tr>
+    <tr><td class="t">行きは出るが返事が来ない</td><td>反対側の in の ACL</td><td class="l">戻りのパケットを許していない（ポートが入れ替わる）</td><td class="l">established か戻りの行を足す。またはステートフルな機能</td></tr>
+    <tr><td class="t">DHCP でアドレスがもらえない</td><td>show access-lists</td><td class="l">送信元 0.0.0.0・UDP 67/68 を許していない</td><td class="l">bootps の permit を上に足す</td></tr>
+    <tr><td class="t">ACL を付けたら OSPF の隣接が落ちた</td><td>show ip ospf neighbor</td><td class="l">OSPF（プロトコル 89）を in で捨てている</td><td class="l">permit ospf の行を足す</td></tr>
+    <tr><td class="t">IPv6 で隣と通信できない</td><td>show ipv6 access-list</td><td class="l">自分で書いた deny ipv6 any any が ND（NS／NA）を止めた</td><td class="l">deny の前に nd-na・nd-ns を permit</td></tr>
+    <tr><td class="t">SSH でログインできない</td><td>show running-config | section line</td><td class="l">access-class の ACL に管理端末が入っていない</td><td class="l">コンソールから ACL を直す</td></tr>
+    <tr><td class="t">1 行消したら ACL が全部消えた</td><td>show access-lists</td><td class="l">番号付き ACL をグローバルの no access-list で消した</td><td class="l">ACL のモードで no 番号を使う</td></tr>
+    <tr><td class="t">直したのに一致数が変わらない</td><td>show ip access-lists</td><td class="l">別の ACL を直している、上の行で先に決まっている</td><td class="l">付け先を確かめ、counters を消して試す</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第10章</div>
+  <h1>発展：ACL のその先</h1>
+  <p>戻りを覚える ACL、時間で切り替わる ACL、まとめて書く ACL。ファイアウォールとスイッチのハードウェアへ。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>5.6</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：リフレクシブ ACL ― 中から始めた通信の戻りだけを通す</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <defs><marker id="ar7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="60" width="80" height="40" rx="6" fill="#5b80bf"/><text x="44" y="84" fill="#fff">中の PC</text>
+          <rect x="150" y="30" width="120" height="110" rx="10" fill="#eef2f8" stroke="#1f3a68"/><text x="210" y="50" fill="#1f3a68" font-weight="700">ルーター</text>
+          <rect x="160" y="62" width="100" height="30" rx="4" fill="#1f3a68"/><text x="210" y="82" fill="#fff" font-size="10">一時的な行の表</text>
+          <rect x="336" y="60" width="80" height="40" rx="6" fill="#1f3a68"/><text x="376" y="84" fill="#fff">外</text>
+          <line x1="84" y1="70" x2="334" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar7)"/><text x="300" y="62" fill="#1f3a68">① 行き：reflect</text>
+          <line x1="334" y1="96" x2="86" y2="96" stroke="#b25000" stroke-width="2" marker-end="url(#ar7)"/><text x="300" y="112" fill="#b25000">② 戻り：evaluate</text>
+          <text x="210" y="160" fill="#1f3a68">行きのパケットを見て、反対向きの行を一時的に作る</text>
+        </g>
+      </svg>
+<pre class="cli small">ip reflexive-list timeout 120
+ip access-list extended OUTBOUND
+ permit tcp any any reflect tcptraffic
+ip access-list extended INBOUND
+ evaluate tcptraffic
+interface g0/0                 <i>! 外側</i>
+ ip access-group INBOUND in
+ ip access-group OUTBOUND out</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:26%"></th><th class="l">established</th><th class="l">リフレクシブ ACL</th></tr>
+        <tr><td class="t">見るもの</td><td class="l">ACK／RST のビットだけ</td><td class="l">上の層のセッション（アドレス・ポートの組）</td></tr>
+        <tr><td class="t">UDP</td><td class="l">使えない</td><td class="l">使える</td></tr>
+        <tr><td class="t">偽った ACK</td><td class="l">通ってしまう</td><td class="l">表にない組なので通らない</td></tr>
+        <tr><td class="t">条件</td><td class="l">番号付きでも可</td><td class="l"><b>名前付きの拡張 ACL</b>が必要</td></tr>
+      </table>
+      <div class="point">Cisco の説明：リフレクシブ ACL は「上の層のセッションの情報で IP パケットをしぼる」。中から始めたセッションの戻りを許すのに使う。</div>
+      <div class="point warn"><b>今は：</b>Catalyst 9300 は「リフレクシブ ACL とダイナミック ACL は使えない」。ルーターでも、状態を覚える仕事は<b>ゾーンベースファイアウォール</b>や専用のファイアウォールが受け持つのが主流。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：時間ベース ACL ― 曜日と時刻で行を有効にする</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IOS XE の例（平日の昼は HTTP を止め、週末は UDP を許す）</div>
+<pre class="cli small">time-range no-http
+ periodic weekdays 8:00 to 18:00
+time-range udp-yes
+ periodic weekend 12:00 to 20:00
+!
+ip access-list extended strict
+ deny   tcp any any eq http time-range no-http
+ permit udp any any time-range udp-yes
+!
+interface GigabitEthernet0/0/0
+ ip access-group strict in</pre>
+      <div class="mini">periodic＝くり返し（曜日と時刻）。absolute＝始めと終わりの日時を 1 回だけ（1 つの time-range に 1 つまで）。</div>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">きまり</th><th class="l">内容</th></tr>
+        <tr><td class="t">付ける行</td><td class="l"><b>拡張 ACL</b> の行に time-range 名前</td></tr>
+        <tr><td class="t">時間外</td><td class="l">その行は<b>ないものとして</b>次の行へ（show で <b>(inactive)</b> と出る）</td></tr>
+        <tr><td class="t">periodic</td><td class="l">いくつでも書ける</td></tr>
+        <tr><td class="t">absolute</td><td class="l">1 つの time-range に <b>1 つだけ</b></td></tr>
+        <tr><td class="t">時計</td><td class="l">ルーターの時計で判断。<b>NTP で合わせる</b>のが勧め</td></tr>
+        <tr><td class="t">確認</td><td class="l">show time-range、show access-lists</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>no-http の時間外は deny の行が無効になるので、下の行（ここでは無い → <b>暗黙の deny</b>）で決まる。上の例では時間外の HTTP も止まる。時間外に通したいなら permit ip any any などを足す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：オブジェクトグループ ACL ― まとめて名前を付ける</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ふつうの ACL：組み合わせの数だけ行が増える</div>
+<pre class="cli small">permit tcp host 10.1.1.1 host 10.9.9.9 eq 22
+permit tcp host 10.1.1.1 host 10.9.9.9 eq 443
+permit tcp host 10.1.1.2 host 10.9.9.9 eq 22
+permit tcp host 10.1.1.2 host 10.9.9.9 eq 443
+<i>! 送信元 2 × ポート 2 ＝ 4 行。10 × 5 なら 50 行</i></pre>
+      <div class="cap" style="margin-top:8px">オブジェクトグループ（Cisco の書き方）</div>
+<pre class="cli small">object-group network ADMINS
+ host 10.1.1.1
+ host 10.1.1.2
+object-group service MGMT-PORTS
+ tcp eq 22
+ tcp eq 443
+ip access-list extended my-ogacl-policy
+ permit object-group MGMT-PORTS object-group ADMINS host 10.9.9.9
+ deny   tcp any any</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:30%">部品</th><th class="l">中に書くもの</th></tr>
+        <tr><td class="t">object-group network</td><td class="l">ホスト・アドレスの範囲</td></tr>
+        <tr><td class="t">object-group service</td><td class="l">プロトコルとポート（tcp eq 22 など）</td></tr>
+      </table>
+      <ul class="anno" style="margin-top:6px">
+        <li>Cisco：「短く、読みやすく、設定と更新が簡単」</li>
+        <li>管理者が 1 人増えたら、<b>グループに 1 行足すだけ</b>。ACL は直さない</li>
+        <li>確かめる：<b>show object-group</b> 名前</li>
+      </ul>
+      <div class="point warn"><b>資源は減らない：</b>設定の行は減っても、ハードウェアの資源を使うことに変わりはない。Cisco も、使える数は「機種と <b>TCAM の空き</b>しだい」としている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ACL からゾーンベースファイアウォールへ</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <defs><marker id="ar8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="30" width="120" height="110" rx="10" fill="#eef2f8" stroke="#5b80bf"/><text x="64" y="50" fill="#1f3a68" font-weight="700">ゾーン INSIDE</text><text x="64" y="80" fill="#1f3a68" font-size="10">g0/1・g0/2</text>
+          <rect x="296" y="30" width="120" height="110" rx="10" fill="#eef2f8" stroke="#5b80bf"/><text x="356" y="50" fill="#1f3a68" font-weight="700">ゾーン OUTSIDE</text><text x="356" y="80" fill="#1f3a68" font-size="10">g0/0</text>
+          <rect x="160" y="20" width="100" height="40" rx="6" fill="#1f3a68"/><text x="210" y="38" fill="#fff" font-size="10">self ゾーン</text><text x="210" y="52" fill="#fff" font-size="9.5">（ルーター自身）</text>
+          <line x1="124" y1="100" x2="294" y2="100" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar8)"/><text x="210" y="92" fill="#1f3a68">zone-pair：inspect</text>
+          <line x1="294" y1="124" x2="126" y2="124" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#ar8)"/><text x="210" y="142" fill="#b25000">戻り：状態を見て通す</text>
+          <text x="210" y="165" fill="#1f3a68">ポリシーのないゾーンの間は<tspan font-weight="700">捨てる</tspan>のが既定</text>
+        </g>
+      </svg>
+<pre class="cli small">zone security INSIDE
+zone security OUTSIDE
+class-map type inspect match-any WEB
+ match protocol https
+policy-map type inspect IN-TO-OUT
+ class type inspect WEB
+  inspect
+zone-pair security IN-OUT source INSIDE destination OUTSIDE
+ service-policy type inspect IN-TO-OUT
+interface g0/1
+ zone-member security INSIDE</pre>
+    </div>
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:24%"></th><th class="l">ACL</th><th class="l">ゾーンベース FW</th></tr>
+        <tr><td class="t">単位</td><td class="l">インタフェースと向き</td><td class="l"><b>ゾーン</b>（似た役目のインタフェースの組）と向き</td></tr>
+        <tr><td class="t">状態</td><td class="l">覚えない（ステートレス）</td><td class="l"><b>inspect</b> で接続表を作り、状態を見る</td></tr>
+        <tr><td class="t">既定</td><td class="l">ACL がなければ全部通す</td><td class="l">ポリシーがなければ<b>捨てる</b></td></tr>
+        <tr><td class="t">戻り</td><td class="l">別に許す行が要る</td><td class="l">inspect なら戻りも調べて通す</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">3 つの動作</div>
+      <table class="mx f12">
+        <tr><th style="width:24%">動作</th><th class="l">意味</th></tr>
+        <tr><td class="t">inspect</td><td class="l">セッションを接続表に作り、中身を調べる</td></tr>
+        <tr><td class="t">pass</td><td class="l">調べずに通す。セッションは作らない（<b>戻りにも別のポリシー</b>が要る）</td></tr>
+        <tr><td class="t">drop</td><td class="l">捨てる</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ACL とハードウェア ― TCAM と SDM テンプレート</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">スイッチは ACL をハードウェアで処理する</div>
+      <svg width="420" height="130" viewBox="0 0 420 130">
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="20" width="120" height="60" rx="8" fill="#5b80bf"/><text x="64" y="46" fill="#fff">設定の ACL</text><text x="64" y="62" fill="#fff" font-size="10">（CPU が持つ）</text>
+          <line x1="124" y1="50" x2="170" y2="50" stroke="#1f3a68" stroke-width="2"/><text x="147" y="42" fill="#1f3a68" font-size="10">書き込む</text>
+          <rect x="172" y="10" width="244" height="80" rx="8" fill="#1f3a68"/><text x="294" y="34" fill="#fff">TCAM（ACE を入れる専用メモリー）</text>
+          <text x="294" y="54" fill="#fff" font-size="10">0・1・「何でもよい」の 3 値で 1 回で照合</text>
+          <text x="294" y="72" fill="#fff" font-size="10">＝ワイルドカードとそのまま対応</text>
+          <text x="210" y="116" fill="#b25000">入りきらないと… 9300 ではそのインタフェースのパケットを捨てる</text>
+        </g>
+      </svg>
+      <ul class="anno">
+        <li>Cisco：「ACL の処理はハードウェアで行う」</li>
+        <li>「ハードウェアの ACL の容量がいっぱいになると、そのインタフェースの<b>すべてのパケットが捨てられる</b>」</li>
+        <li>IPv6 の ACL もハードウェアで処理し、メモリーが足りないと捨ててログを出す</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">SDM テンプレートで配分を決める（9300 の例）</div>
+      <table class="mx f12">
+        <tr><th class="l">資源</th><th>Access</th><th>NAT</th></tr>
+        <tr><td class="l">Security ACE</td><td>5120</td><td>5120</td></tr>
+        <tr><td class="l">QoS ACE</td><td>5120</td><td>1024</td></tr>
+        <tr><td class="l">PBR ACE</td><td>1024</td><td>5120</td></tr>
+      </table>
+      <div class="mini">IPv6 のエントリーは IPv4 の<b>半分</b>しか作れない。数は機種・版で変わる（C9300-24UB などでは Security ACE 18432）。</div>
+      <div class="cap" style="margin-top:8px">確かめるコマンド</div>
+<pre class="cli small">show sdm prefer
+show platform software fed active acl info db summary
+show log | include ACL|OOR</pre>
+      <div class="point">オブジェクトグループで書いても TCAM は使う（数は TCAM の空きしだい）。<b>まとめられる行はまとめる</b>（ワイルドカードで集約する）のが資源の節約になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：スイッチの 3 つの ACL ― RACL・PACL・VACL</h1>
+  <div class="cols">
+    <div>
+      <table class="mx f12">
+        <tr><th style="width:18%"></th><th class="l">付け先</th><th class="l">見る通信</th><th class="l">付け方</th></tr>
+        <tr><td class="t">RACL</td><td class="l">L3 インタフェース（ルーテッドポート・SVI）</td><td class="l"><b>ルーティング</b>される通信</td><td class="l">ip access-group … in/out</td></tr>
+        <tr><td class="t">PACL</td><td class="l"><b>L2 インタフェース</b>（スイッチポート）</td><td class="l">そのポートに<b>入る</b>通信</td><td class="l">ip access-group … in／mac access-group</td></tr>
+        <tr><td class="t">VACL</td><td class="l"><b>VLAN</b> 全体（VLAN マップ）</td><td class="l">VLAN の中で<b>ブリッジ</b>される通信も</td><td class="l">vlan access-map → vlan filter</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">VLAN マップの例</div>
+<pre class="cli small">ip access-list extended SERVER1_ACL
+ permit ip any host 10.1.1.100
+vlan access-map SERVER1_MAP 10
+ match ip address SERVER1_ACL
+ action drop
+vlan access-map SERVER1_MAP 20
+ action forward
+vlan filter SERVER1_MAP vlan-list 10</pre>
+    </div>
+    <div>
+      <div class="cap">どの順に効くか（Catalyst 9300）</div>
+      <svg width="420" height="90" viewBox="0 0 420 90">
+        <defs><marker id="ar9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <text x="30" y="24" fill="#1f3a68" font-weight="700">入る</text>
+          <rect x="60" y="8" width="90" height="26" rx="4" fill="#1f3a68"/><text x="105" y="25" fill="#fff">① PACL</text>
+          <line x1="150" y1="21" x2="178" y2="21" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar9)"/>
+          <rect x="180" y="8" width="100" height="26" rx="4" fill="#5b80bf"/><text x="230" y="25" fill="#fff">② VLAN マップ</text>
+          <line x1="280" y1="21" x2="308" y2="21" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar9)"/>
+          <rect x="310" y="8" width="100" height="26" rx="4" fill="#b25000"/><text x="360" y="25" fill="#fff">③ RACL</text>
+          <text x="30" y="70" fill="#1f3a68" font-weight="700">出る</text>
+          <rect x="60" y="54" width="90" height="26" rx="4" fill="#b25000"/><text x="105" y="71" fill="#fff">① RACL</text>
+          <line x1="150" y1="67" x2="178" y2="67" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar9)"/>
+          <rect x="180" y="54" width="100" height="26" rx="4" fill="#5b80bf"/><text x="230" y="71" fill="#fff">② VLAN マップ</text>
+          <line x1="280" y1="67" x2="308" y2="67" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar9)"/>
+          <rect x="310" y="54" width="100" height="26" rx="4" fill="#1f3a68"/><text x="360" y="71" fill="#fff">③ PACL</text>
+        </g>
+      </svg>
+      <ul class="anno">
+        <li>VLAN マップは「VLAN の<b>中</b>の通信をしぼる<b>唯一の方法</b>」。<b>向きがない</b></li>
+        <li>VLAN マップで、どの match にも合わない種類のパケットは<b>転送</b>が既定</li>
+        <li>ACL の match に合ったパケットに action drop／forward を当てる。ACL の permit は「<b>選ぶ</b>」の意味</li>
+      </ul>
+      <div class="point warn">Cisco：VLAN マップをハードウェアに入れられないと、<b>その VLAN のパケットはすべて捨てられる</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：境界の ACL ― 送信元を偽ったパケットを落とす（BCP 38）</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="150" viewBox="0 0 420 150">
+        <defs><marker id="ar10" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="40" width="110" height="60" rx="8" fill="#5b80bf"/><text x="59" y="64" fill="#fff">自社 LAN</text><text x="59" y="82" fill="#fff" font-size="10">203.0.113.0/24</text>
+          <rect x="160" y="45" width="80" height="50" rx="8" fill="#1f3a68"/><text x="200" y="74" fill="#fff">境界ルーター</text>
+          <ellipse cx="350" cy="70" rx="64" ry="40" fill="#eef2f8" stroke="#5b80bf" stroke-dasharray="4 3"/><text x="350" y="74" fill="#1f3a68">インターネット</text>
+          <line x1="114" y1="70" x2="158" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar10)"/>
+          <line x1="240" y1="70" x2="284" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#ar10)"/>
+          <circle cx="150" cy="70" r="7" fill="#b25000"/><text x="120" y="24" fill="#b25000">① 中→外：送信元が自社以外なら捨てる</text>
+          <circle cx="250" cy="70" r="7" fill="#b25000"/><text x="290" y="132" fill="#b25000">② 外→中：送信元が自社・私用なら捨てる</text>
+        </g>
+      </svg>
+      <div class="point">RFC 2827（BCP 38）の考え方：「送信元が<b>そのネットワークの範囲内</b>なら転送、<b>それ以外</b>なら捨てる」。偽った送信元を使う DoS 攻撃を、出どころの近くで止める。捨てたパケットは<b>ログに残す</b>。</div>
+    </div>
+    <div>
+      <div class="cap">① 中から外へ（LAN 側の in）</div>
+<pre class="cli small">ip access-list extended EGRESS-OK
+ permit ip 203.0.113.0 0.0.0.255 any
+ deny   ip any any log</pre>
+      <div class="cap" style="margin-top:6px">② 外から中へ（インターネット側の in）</div>
+<pre class="cli small">ip access-list extended INGRESS-BLOCK
+ deny   ip 10.0.0.0 0.255.255.255 any
+ deny   ip 172.16.0.0 0.15.255.255 any
+ deny   ip 192.168.0.0 0.0.255.255 any
+ deny   ip 203.0.113.0 0.0.0.255 any   <i>! 自社を名乗る外</i>
+ permit ip any any</pre>
+      <div class="mini">172.16.0.0/12 のワイルドカードは 0.15.255.255（172.16〜172.31）。私用アドレスは RFC 1918 の 3 つ。</div>
+      <div class="point warn">Cisco の RV34x の勧めも「中のインタフェースからは中のアドレスだけ、外からは中あての通信だけを入れる」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：似たものを並べる</h1>
+  <table class="mx f12 tight">
+    <tr><th style="width:22%">比べるもの</th><th class="l">A</th><th class="l">B</th></tr>
+    <tr><td class="t">標準 ／ 拡張</td><td class="l">1〜99・1300〜1999。送信元だけ。宛先の近く</td><td class="l">100〜199・2000〜2699。プロトコル・宛先・ポート。送信元の近く</td></tr>
+    <tr><td class="t">番号付き ／ 名前付き</td><td class="l">access-list。足すと最後、no で全部消える</td><td class="l">ip access-list。番号で挿入、no 番号で 1 行削除</td></tr>
+    <tr><td class="t">in ／ out</td><td class="l">受け取った直後、ルーティングの前</td><td class="l">出口が決まった後、送り出す前</td></tr>
+    <tr><td class="t">ip access-group ／ access-class</td><td class="l">インタフェースを通る通信</td><td class="l">VTY（ルーター自身へのログイン）</td></tr>
+    <tr><td class="t">ip access-group ／ ipv6 traffic-filter</td><td class="l">IPv4 の ACL を付ける</td><td class="l">IPv6 の ACL を付ける</td></tr>
+    <tr><td class="t">サブネットマスク ／ ワイルドカード</td><td class="l">1＝ネットワーク部、連続した 1</td><td class="l">0＝一致が必要、1＝何でもよい。連続しなくてもよい</td></tr>
+    <tr><td class="t">any ／ host</td><td class="l">0.0.0.0 255.255.255.255</td><td class="l">アドレス 0.0.0.0</td></tr>
+    <tr><td class="t">gt 1023 ／ lt 1024</td><td class="l">1024〜65535</td><td class="l">0〜1023</td></tr>
+    <tr><td class="t">established ／ リフレクシブ</td><td class="l">ACK・RST を見るだけ。TCP だけ</td><td class="l">セッションを覚えて戻りの行を作る。UDP も</td></tr>
+    <tr><td class="t">暗黙の deny（IPv4 ／ IPv6）</td><td class="l">deny（すべて）だけ</td><td class="l">nd-na・nd-ns の permit のあとに deny ipv6 any any</td></tr>
+    <tr><td class="t">存在しない ACL ／ deny だけの ACL</td><td class="l">全部通る</td><td class="l">全部止まる</td></tr>
+    <tr><td class="t">log ／ 一致数</td><td class="l">最初の 1 個と 5 分ごと。全部は残らない</td><td class="l">行ごとの正確な数。clear で 0 に</td></tr>
+  </table>
 </section>
 
 <section class="slide">
   <h1>よくあるひっかけ</h1>
-  <table class="mx">
-    <tr><th style="width:42%">よくある思い込み</th><th>正しくは</th></tr>
-    <tr><td class="t">合った行が複数あれば、いちばん細かい行で決まる</td><td style="text-align:left"><b>上から最初に合った行</b>で決まる。下は見ない</td></tr>
-    <tr><td class="t">どの行にも合わなければ通る</td><td style="text-align:left">最後の<b>暗黙の deny</b> で捨てる</td></tr>
-    <tr><td class="t">/27 のワイルドカードは 0.0.0.32</td><td style="text-align:left"><b>0.0.0.31</b>（255.255.255.255 − 255.255.255.224）</td></tr>
-    <tr><td class="t">標準 ACL は 100〜199</td><td style="text-align:left">標準は <b>1〜99・1300〜1999</b>、拡張が 100〜199・2000〜2699</td></tr>
-    <tr><td class="t">標準 ACL は送信元の近くに置く</td><td style="text-align:left">標準は<b>宛先の近く</b>、拡張が<b>送信元の近く</b></td></tr>
-    <tr><td class="t">同じ向きに ACL を2つ付けられる</td><td style="text-align:left"><b>1つの向きに1つ</b>。新しい方と入れ替わる</td></tr>
-    <tr><td class="t">中身のない ACL を付けると全部止まる</td><td style="text-align:left">ACL がないのと同じで<b>全部通る</b></td></tr>
-    <tr><td class="t">no access-list 101 deny … で1行だけ消える</td><td style="text-align:left"><b>ACL 101 が丸ごと消える</b>。1行なら ACL のモードで no 番号</td></tr>
-    <tr><td class="t">VTY には ip access-group で付ける</td><td style="text-align:left">VTY は <b>access-class</b>。IPv6 のインタフェースは <b>ipv6 traffic-filter</b></td></tr>
+  <table class="mx f12">
+    <tr><th style="width:42%">よくある思い込み</th><th class="l">正しくは</th></tr>
+    <tr><td class="t">合った行が複数あれば、いちばん細かい行で決まる</td><td class="l"><b>上から最初に合った行</b>で決まる。下は見ない</td></tr>
+    <tr><td class="t">どの行にも合わなければ通る</td><td class="l">最後の<b>暗黙の deny</b> で捨てる</td></tr>
+    <tr><td class="t">/27 のワイルドカードは 0.0.0.32</td><td class="l"><b>0.0.0.31</b>（255.255.255.255 − 255.255.255.224）</td></tr>
+    <tr><td class="t">標準 ACL は 100〜199</td><td class="l">標準は <b>1〜99・1300〜1999</b>、拡張が 100〜199・2000〜2699</td></tr>
+    <tr><td class="t">標準 ACL は送信元の近くに置く</td><td class="l">標準は<b>宛先の近く</b>、拡張が<b>送信元の近く</b></td></tr>
+    <tr><td class="t">同じ向きに ACL を 2 つ付けられる</td><td class="l"><b>1 つの向きに 1 つ</b>。新しい方と入れ替わる</td></tr>
+    <tr><td class="t">中身のない ACL を付けると全部止まる</td><td class="l">ACL がないのと同じで<b>全部通る</b></td></tr>
+    <tr><td class="t">no access-list 101 deny … で 1 行だけ消える</td><td class="l"><b>ACL 101 が丸ごと消える</b>。1 行なら ACL のモードで no 番号</td></tr>
+    <tr><td class="t">range 80 443 は 80 と 443 だけ</td><td class="l"><b>80〜443 の全部</b>（両端を含む）</td></tr>
+    <tr><td class="t">out の ACL はルーター自身が出すパケットも止める</td><td class="l">ルーター<b>自身が出す</b>通信は対象外</td></tr>
+    <tr><td class="t">IPv6 で deny ipv6 any any を書いても ND は通る</td><td class="l">書いた deny が先に合い、<b>ND も止まる</b></td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <div class="cols">
+    <ol class="steps big">
+      <li><b>上から順・最初の一致・暗黙の deny</b>。permit が 1 行もなければ全部止まる</li>
+      <li><b>ワイルドカード＝255.255.255.255−マスク</b>。/27→0.0.0.31、/21→0.0.7.255</li>
+      <li><b>範囲を読む</b>：0 でも 255 でもないオクテット＋1 が幅。境界にないアドレスは 2 進数で</li>
+      <li><b>any＝0.0.0.0 255.255.255.255、host＝0.0.0.0</b></li>
+      <li><b>標準 1〜99（送信元だけ）、拡張 100〜199</b>（プロトコル・宛先・ポート）</li>
+    </ol>
+    <ol class="steps big" start="6" style="counter-reset: st 5">
+      <li><b>eq・neq・gt・lt・range</b>。gt／lt はその数を含まない、range は両端を含む</li>
+      <li><b>established＝ACK か RST</b>。最初の SYN は合わない。TCP だけ</li>
+      <li><b>拡張は送信元の近く、標準は宛先の近く</b>。in はルーティング前、out は後</li>
+      <li><b>名前付き ACL はシーケンス番号</b>で挿入・削除。resequence で付け直し</li>
+      <li><b>show access-lists の (N matches)</b>、<b>show ip interface</b> で付け先。VTY は access-class、IPv6 は ipv6 traffic-filter と暗黙の ND 許可</li>
+    </ol>
+  </div>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
-    <div class="stack">
-      <div class="box b1">ACL の基本<span>上から順に比べ、最初に合った行で決定。最後は暗黙の deny。ワイルドカードは 0＝一致・1＝無視、any と host</span></div>
-      <div class="box b2">標準と拡張<span>標準 1〜99（送信元だけ）、拡張 100〜199（プロトコル・宛先・ポート・established）。名前付きは1行ずつ直せる。IPv6 は名前付きだけ</span></div>
-      <div class="box b3">適用と置き場所<span>ip access-group in／out。1つの向きに1つ。拡張は送信元、標準は宛先の近く。VTY は access-class</span></div>
-      <div class="box b4">編集と確認<span>シーケンス番号で挿入・削除・resequence。remark・log。show access-lists（一致数）と show ip interface（付け先）</span></div>
+    <div class="stack" style="gap:5px">
+      <div class="box b1">ACL の基本・ワイルドカード<span>上から順に比べ、最初に合った行で決定。最後は暗黙の deny。0＝一致・1＝無視、範囲を表す・読む・まとめる・奇数だけ</span></div>
+      <div class="box b2">標準と拡張・判定<span>標準は送信元だけ、拡張はプロトコル・宛先・ポート・established。通り道の ACL を全部、順に当てる</span></div>
+      <div class="box b3">適用と置き場所<span>ip access-group in／out。1 つの向きに 1 つ。拡張は送信元、標準は宛先の近く。VTY は access-class</span></div>
+      <div class="box b4">編集・確認・IPv6<span>シーケンス番号で挿入・削除・resequence。一致数と付け先を show で。IPv6 は名前付き・traffic-filter・暗黙の ND 許可</span></div>
+      <div class="box b5">発展<span>リフレクシブ・時間ベース・オブジェクトグループ、ZBFW、TCAM、RACL／PACL／VACL、BCP 38</span></div>
     </div>
     <div>
       <div class="cap">確かめるコマンド（IOS）</div>
 <pre class="cli small">show access-lists
 show ip access-lists 101
+show ip access-lists interface g0/1 in
 show ip interface g0/1
-show running-config | section access-list</pre>
+show ipv6 access-list
+show running-config | section access-list
+clear ip access-list counters 101</pre>
       <div class="point"><b>次の分野：</b>#23 レイヤ2と無線のセキュリティで、DHCP スヌーピング・DAI・ポートセキュリティと WPA を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #22 ACL</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2">p.2</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-16/sec-data-acl-xe-16-book/sec-access-list-ov.html">Security CG: Access Control Lists, IOS XE「IP Access List Overview」</a><span class="pg" data-pages="4,7,8,12,15,18,31,34,38,39,40,45,59">p.4・7・8・12・15・18・31・34・38・39・40・45・59</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv4_acls.html">Catalyst 9300 Security CG 17.9「Configuring IPv4 ACLs」</a><span class="pg" data-pages="4,5,10,11,16,18,20,22,23,27,28,29,33,36,38,40,45,48,61,62,65,66">p.4・5・10・11・16・18・20・22・23・27・28・29・33・36・38・40・45・48・61・62・65・66</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/security/ios-firewall/23602-confaccesslists.html">Cisco 技術文書 23602「Configure IP Access Lists」</a><span class="pg" data-pages="5,8,10,11,12,13,14,19,34,35,41,45,46,47,51,58,59,61,62">p.5・8・10・11・12・13・14・19・34・35・41・45・46・47・51・58・59・61・62</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/access-lists/26448-ACLsamples.html">Cisco 技術文書 26448「Configure Commonly Used IP ACLs」</a><span class="pg" data-pages="6,21,23,24,26,35">p.6・21・23・24・26・35</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/security/a1/sec-a1-cr-book/sec-cr-a2.html">Cisco IOS Security Command Reference: Commands A to C「access-list」</a><span class="pg" data-pages="7,16,19,20,21,26,43,48">p.7・16・19・20・21・26・43・48</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/smb/routers/cisco-rv-series-small-business-routers/kmgmt-1338-best-practices-ACL-RV34x-router.html">Cisco 技術文書「ACL Best Practices on an RV34x Series Router」</a><span class="pg" data-pages="8,67">p.8・67</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml">IANA「Assigned Internet Protocol Numbers」</a><span class="pg" data-pages="21">p.21</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml">IANA「ICMP Type Numbers」</a><span class="pg" data-pages="21">p.21</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml">IANA「Service Name and Transport Protocol Port Number Registry」</a><span class="pg" data-pages="22">p.22</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9293">RFC 9293「Transmission Control Protocol (TCP)」</a><span class="pg" data-pages="24,25,26">p.24・25・26</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/security/acls/acls-configuration-guide/access-control-lists.html">Catalyst 9000 ACLs Configuration Guide, IOS XE 17「Access Control Lists」</a><span class="pg" data-pages="27,65,66">p.27・65・66</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-16/sec-data-acl-xe-16-book/sec-create-ip-al-filter.html">Security CG: Access Control Lists, IOS XE「Creating an IP Access List to Filter IP Options, TCP Flags, Noncontiguous Ports」</a><span class="pg" data-pages="28">p.28</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-16/sec-data-acl-xe-16-book/sec-refine-ip-al.html">Security CG: Access Control Lists, IOS XE「Refining an IP Access List」</a><span class="pg" data-pages="29,47,50,62">p.29・47・50・62</span></li>
+    <li><a class="src" href="https://netacad.fit.vutbr.cz/wp-content/uploads/ccna/ccna2/v50/lectures/CCNA2_Chapter9.pdf">Cisco Networking Academy「Routing and Switching Essentials」Chapter 9</a><span class="pg" data-pages="32,39,41,42,43,52">p.32・39・41・42・43・52</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-16/sec-data-acl-xe-16-book/ip6-acls-xe.html">Security CG: Access Control Lists, IOS XE「IPv6 Access Control Lists」</a><span class="pg" data-pages="43,55,56">p.43・55・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-16/sec-data-acl-xe-16-book/sec-acl-seq-num.html">Security CG: Access Control Lists, IOS XE「IP Access List Entry Sequence Numbering」</a><span class="pg" data-pages="46,47">p.46・47</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_acl/configuration/xe-16/sec-data-acl-xe-16-book/sec-dply-clr-ald-acl-xe.html">Security CG: Access Control Lists, IOS XE「Displaying and Clearing IP Access List Data Using ACL Manageability」</a><span class="pg" data-pages="50,51,58">p.50・51・58</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/security/s1/sec-s1-cr-book/sec-cr-s4.html">Cisco IOS Security Command Reference: Commands S to Z「show ip access-lists」</a><span class="pg" data-pages="50">p.50</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-13/command_reference/b_1713_9300_cr/interface_and_hardware_commands.html">Catalyst 9300 Command Reference 17.13「Interface and Hardware Commands」</a><span class="pg" data-pages="52">p.52</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv6_acls.html">Catalyst 9300 Security CG 17.9「Configuring IPv6 ACLs」</a><span class="pg" data-pages="54,56">p.54・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html">Cisco IOS IPv6 Command Reference「ipv6 access-list」</a><span class="pg" data-pages="54,55,59">p.54・55・59</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/security/acls/acls-configuration-guide/object-group-acl.html">Catalyst 9000 ACLs Configuration Guide, IOS XE 17「Object-group ACLs」</a><span class="pg" data-pages="63">p.63</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/sec_data_zbf/configuration/xe-16/sec-data-zbf-xe-16-book/sec-zone-pol-fw.html">Security CG: Zone-Based Policy Firewall, IOS XE「Zone-Based Policy Firewall」</a><span class="pg" data-pages="64">p.64</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sys_mgmt/b_179_sys_mgmt_9300_cg/configuring_sdm_templates.html">Catalyst 9300 System Management CG 17.9「Configuring SDM Templates」</a><span class="pg" data-pages="65">p.65</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2827">RFC 2827「Network Ingress Filtering」（BCP 38）</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1918">RFC 1918「Address Allocation for Private Internets」</a><span class="pg" data-pages="67">p.67</span></li>
+  </ol>
 </section>
 
 </body>
+</html>

@@ -116,7 +116,16 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx th.rowh { background: var(--navy2); }
 </style>
 <style>
+.mx.tight td { padding: 3px 5px; line-height: 1.32; }
+.mx.tight th { padding: 4px 5px; }
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -124,18 +133,19 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　1.0 ネットワークの基礎　#05</div>
   <h1>IPv6</h1>
-  <p>出題範囲 1.8・1.9 ― 128 ビットのアドレスの書き方と省略、プレフィックス、アドレスの種類（グローバルユニキャスト・ユニークローカル・リンクローカル・エニーキャスト・マルチキャスト）、修正 EUI-64、近隣探索と SLAAC、IOS での設定と確認</p>
-  <div class="refs-legend">各ページの下に、根拠にしたCiscoの資料やRFCを書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 1.8・1.9 ― 128 ビットのアドレスの書き方と省略、ヘッダー、アドレスの種類、サブネット設計、修正 EUI-64、近隣探索と SLAAC、IOS での設定と確認。発展として DHCPv6・RA ガード・NAT64／DNS64・Happy Eyeballs</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>1.8 は Configure and verify、1.9 は Describe</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 書き方と構造（1.8）<span>16 ビット×8 の 16 進、先頭の 0 と :: の省略、RFC 5952、プレフィックス長、/64</span></div>
-      <div class="box b2">2 アドレスの種類（1.9）<span>グローバルユニキャスト・ユニークローカル・リンクローカル、エニーキャスト、マルチキャスト</span></div>
-      <div class="box b3">3 インタフェース ID と自動設定（1.9）<span>修正 EUI-64、近隣探索（RS・RA・NS・NA）、SLAAC、DAD</span></div>
-      <div class="box b4">4 IOS での設定と確認（1.8）<span>ipv6 unicast-routing・ipv6 address（eui-64・link-local・autoconfig）・show ipv6 interface</span></div>
+      <div class="box b1">1 書き方とヘッダー（1.8）<span>16 ビット×8 の 16 進、:: の省略、RFC 5952、/64、40 バイトのヘッダー、拡張ヘッダー、ICMPv6</span></div>
+      <div class="box b2">2 アドレスの種類（1.9）<span>グローバル・ユニークローカル・リンクローカル、エニーキャスト、マルチキャストと 33:33 の MAC</span></div>
+      <div class="box b3">3 サブネット設計（1.8）<span>/48・/56・/64 の切り方、ニブル境界、/127</span></div>
+      <div class="box b3">4 インタフェース ID と自動設定（1.9）<span>修正 EUI-64、近隣探索（RS・RA・NS・NA）、SLAAC、DAD</span></div>
+      <div class="box b4">5〜7 DHCPv6・IOS・移行<span>M/O フラグ、RA ガード、設定と show、NAT64・DNS64・Happy Eyeballs</span></div>
     </div>
     <div>
       <div class="cap">IPv4 と IPv6 の主なちがい</div>
@@ -147,17 +157,49 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
         <tr><td class="t">全員あて</td><td>ブロードキャスト</td><td><b>なし</b>（マルチキャスト）</td></tr>
         <tr><td class="t">MAC を調べる</td><td>ARP</td><td><b>NS／NA</b>（近隣探索）</td></tr>
         <tr><td class="t">1 つの IF のアドレス</td><td>1 つ＋secondary</td><td><b>いくつでも</b>（リンクローカルは必ず 1 つ）</td></tr>
+        <tr><td class="t">断片化</td><td>ルーターもする</td><td><b>送信元だけ</b></td></tr>
       </table>
       <div class="point"><b>芯：</b>先頭のビットで<b>種類</b>が決まり、後ろ 64 ビットが<b>インタフェース ID</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（1.8 Configure and verify IPv6 addressing and prefix／1.9 Describe IPv6 address types）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-add-basic-conn-xe.html">IP Addressing CG IOS XE 17.x「IPv6 Addressing and Basic Connectivity」</a>（IPv6 quadruples the number of network address bits from 32 bits … to 128 bits）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2">RFC 4291 2</a>（There are no broadcast addresses in IPv6）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.1">2.1</a>（All interfaces are required to have at least one Link-Local unicast address）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4861#section-3.1">RFC 4861 3.1</a>（corresponds to a combination of the IPv4 protocols Address Resolution Protocol …）</div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>8 つの章と、各章の読み方</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">章立て</div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th><th style="width:16%">範囲</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">書き方：省略の<b>例題</b>、ニブル、<b>ヘッダーのビット位置</b>、拡張ヘッダー、ICMPv6</td><td>1.8</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">種類：見分けの例題、ULA、ゾーン、<b>要請ノードと 33:33</b></td><td>1.9</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">サブネット設計：<b>/48・/56 を切る例題</b>、/127</td><td>1.8</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">自動設定：<b>EUI-64 の例題</b>、ND の形と流れ、NUD、SLAAC</td><td>1.9</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">発展：DHCPv6（M/O）、RA ガード</td><td>外</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left">IOS：設定・show・静的ルート・トラブル</td><td>1.8</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left">発展：デュアルスタック・NAT64・6to4・Happy Eyeballs</td><td>外</td></tr>
+        <tr><td class="t">8</td><td style="text-align:left">まとめ：ひっかけ、比較、ポイント 10</td><td>全部</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つの話題の並び</div>
+      <ol class="steps">
+        <li><b>決まり</b>：RFC がどう決めているか（形・ビットの位置）</li>
+        <li><b>しくみ</b>：パケットが一歩ずつどう流れるか（番号つきの図）</li>
+        <li><b>例題</b>：省略・EUI-64・要請ノード・サブネットを手で計算</li>
+        <li><b>設定と出力</b>：IOS XE のコマンドと <span class="mono">show</span> の読み方</li>
+        <li><b>トラブル</b>：症状 → 見るコマンド → 原因 → 直し方</li>
+        <li><b>発展</b>：試験の外で実務に効く話（表題に「発展」）</li>
+      </ol>
+      <div class="point"><b>動詞に注意：</b>1.8 は <b>Configure and verify</b>（設定して確かめる）、1.9 は <b>Describe</b>（種類を説明できる）。DHCPv6 の細かい所は #17、静的ルートは #13 でも扱う。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>書き方と構造</h1>
-  <p>128 ビットを、短く正しく書く。</p>
+  <h1>書き方とヘッダー</h1>
+  <p>128 ビットを短く正しく書き、40 バイトのヘッダーと拡張ヘッダー、ICMPv6 を読む。</p>
   <div class="foot"><span>CCNA #05 IPv6</span><span>1.8</span></div>
 </section>
 
@@ -197,7 +239,6 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="mini">英字の A〜F は大文字でも小文字でもよい（IPv6 Basic CG）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.2">RFC 4291 2.2</a>（x:x:x:x:x:x:x:x, where the 'x's are one to four hexadecimal digits of the eight 16-bit pieces／it is not necessary to write the leading zeros in an individual field／The "::" can only appear once in an address／2001:DB8::8:800:200C:417A … FF01::101 … ::1 … ::）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.3">2.3</a>（may drop leading zeros, but not trailing zeros）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-add-basic-conn-xe.html">IPv6 Basic CG</a>（The hexadecimal letters in IPv6 addresses are not case-sensitive）</div>
 </section>
 
 <section class="slide">
@@ -229,7 +270,100 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="point"><b>プレフィックス長：</b>「アドレス/10 進」で、左から何ビットがプレフィックスかを表す。IPv4 のような点区切りのマスクは使わない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc5952#section-4">RFC 5952 4</a>（all implementations MUST accept and be able to handle any legitimate [RFC4291] format／4.1 Leading zeros MUST be suppressed／4.2.1 MUST be used to its maximum capability／4.2.2 MUST NOT be used to shorten just one 16-bit 0 field／4.2.3 the longest run … the first sequence of zero bits MUST be shortened／4.3 MUST be represented in lowercase）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.3">RFC 4291 2.3</a>（ipv6-address/prefix-length／the following are legal representations of the 60-bit prefix 20010DB80000CD3／The following are NOT legal representations）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：いちばん短く書く（RFC 5952 の形）</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>各フィールドの<b>先頭の 0</b> を消す（0000 → 0）</li>
+        <li>0 のフィールドが<b>2 つ以上</b>続く所を探す</li>
+        <li><b>一番長い</b>所を :: にする（同じ長さなら<b>前</b>）</li>
+        <li>英字は<b>小文字</b>にする</li>
+      </ol>
+      <div class="point warn"><b>よくあるまちがい：</b>0 が 1 つだけの所を :: にする／後ろの 0 を消す（0800 → 08）／:: を 2 回使う。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:52%">問題（省略なし）</th><th>答え</th></tr>
+        <tr><td style="text-align:left">① 2001:0DB8:0000:0000:0000:FF00:0042:8329</td><td class="t">2001:db8::ff00:42:8329</td></tr>
+        <tr><td style="text-align:left">② FE80:0000:0000:0000:0202:B3FF:FE1E:8329</td><td class="t">fe80::202:b3ff:fe1e:8329</td></tr>
+        <tr><td style="text-align:left">③ 2001:0DB8:0000:0001:0000:0000:0000:0001</td><td class="t">2001:db8:0:1::1</td></tr>
+        <tr><td style="text-align:left">④ 2001:0DB8:0000:0000:0001:0000:0000:0001</td><td class="t">2001:db8::1:0:0:1</td></tr>
+        <tr><td style="text-align:left">⑤ 2001:0DB8:ACAD:0001:0000:0000:0000:0000</td><td class="t">2001:db8:acad:1::</td></tr>
+        <tr><td style="text-align:left">⑥ FF02:0000:0000:0000:0000:0001:FF00:0200</td><td class="t">ff02::1:ff00:200</td></tr>
+        <tr><td style="text-align:left">⑦ 2001:0DB8:0001:0000:0001:0001:0001:0001</td><td class="t">2001:db8:1:0:1:1:1:1</td></tr>
+      </table>
+      <div class="mini">③ 0 の並びは「0（1 つ）」と「0:0:0（3 つ）」→ 長い後ろを ::。④ 2 つずつで同じ長さ → <b>前</b>を ::。⑦ 0 が 1 つだけなので :: は使わない。⑤ 末尾の :: も可。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：省略を戻す・まちがった書き方を見抜く</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">戻し方：:: に入る 0 のフィールドの数を数える</div>
+      <div class="formula">:: の中の 0 の数 ＝ 8 − 書いてあるフィールドの数</div>
+      <table class="mx">
+        <tr><th style="width:36%">省略形</th><th>書いてある数 → 0 の数 → 戻した形</th></tr>
+        <tr><td class="t">2001:db8::1</td><td style="text-align:left">3 → 5 → 2001:0db8:<b>0000:0000:0000:0000:0000</b>:0001</td></tr>
+        <tr><td class="t">fe80::1:2:3</td><td style="text-align:left">4 → 4 → fe80:<b>0000:0000:0000:0000</b>:0001:0002:0003</td></tr>
+        <tr><td class="t">::ffff:c000:221</td><td style="text-align:left">3 → 5 → <b>0000:0000:0000:0000:0000</b>:ffff:c000:0221</td></tr>
+        <tr><td class="t">2001:db8:a::</td><td style="text-align:left">3 → 5 → 2001:0db8:000a:<b>0000:0000:0000:0000:0000</b></td></tr>
+      </table>
+      <div class="mini">先頭の 0 は<b>左に</b>足して 4 けたにする（221 → 0221）。</div>
+    </div>
+    <div>
+      <div class="cap">正しい？まちがい？</div>
+      <table class="mx">
+        <tr><th style="width:46%">書き方</th><th>判定と理由</th></tr>
+        <tr><td style="text-align:left">2001:db8::1::5</td><td class="x">× :: が 2 回</td></tr>
+        <tr><td style="text-align:left">2001:db8:12345::1</td><td class="x">× 1 つのフィールドが 5 けた</td></tr>
+        <tr><td style="text-align:left">2001:db8:g::1</td><td class="x">× g は 16 進でない</td></tr>
+        <tr><td style="text-align:left">2001:db8:0:1:2:3:4:5:6</td><td class="x">× フィールドが 9 つ</td></tr>
+        <tr><td style="text-align:left">2001:db8:0:0:1::1</td><td class="t">○ 正しいが推奨形ではない（→ 2001:db8::1:0:0:1）</td></tr>
+        <tr><td style="text-align:left">2001:DB8::A</td><td class="t">○ 大文字も可（推奨は小文字）</td></tr>
+      </table>
+      <div class="point"><b>試験のコツ：</b>「同じアドレスはどれ」と聞かれたら、全部を 32 けたに<b>戻して比べる</b>のが確実。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>16 進と 2 進：ニブルとプレフィックスの境界</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">16 進の 1 けた＝4 ビット（ニブル）</div>
+      <table class="mx">
+        <tr><th>/n</th><th>どこまでがプレフィックスか</th><th>例：2001:0db8:acad:1234::</th></tr>
+        <tr><td class="t">/16</td><td>1 つ目のフィールド</td><td>2001::/16</td></tr>
+        <tr><td class="t">/32</td><td>2 つ目まで</td><td>2001:db8::/32</td></tr>
+        <tr><td class="t">/48</td><td>3 つ目まで</td><td>2001:db8:acad::/48</td></tr>
+        <tr><td class="t">/52</td><td>4 つ目の<b>1 けた</b>まで</td><td>2001:db8:acad:<b>1</b>000::/52</td></tr>
+        <tr><td class="t">/56</td><td>4 つ目の<b>2 けた</b>まで</td><td>2001:db8:acad:<b>12</b>00::/56</td></tr>
+        <tr><td class="t">/60</td><td>4 つ目の<b>3 けた</b>まで</td><td>2001:db8:acad:<b>123</b>0::/60</td></tr>
+        <tr><td class="t">/64</td><td>4 つ目まで全部</td><td>2001:db8:acad:1234::/64</td></tr>
+      </table>
+      <div class="mini">4 の倍数の /n は、16 進のけたでそのまま切れる。</div>
+    </div>
+    <div>
+      <div class="cap">例題：4 の倍数でない /62</div>
+      <div class="ex"><span class="lbl">問</span>2001:db8:acad:1236::1/62 のプレフィックスは？</div>
+      <ol class="steps">
+        <li>/62 ＝ /60（3 けた）＋ <b>2 ビット</b>。4 けた目の「6」を 2 進に：<b>0110</b></li>
+        <li>上の 2 ビット <b>01</b> を残し、下の 2 ビットを 0 に：<b>0100</b> ＝ 4</li>
+        <li>答え：<b>2001:db8:acad:1234::/62</b>（1234〜1237 の 4 つ分）</li>
+      </ol>
+      <table class="mx">
+        <tr><th>16 進</th><td>0</td><td>4</td><td>8</td><td>C</td></tr>
+        <tr><th>2 進</th><td>0000</td><td>0100</td><td>1000</td><td>1100</td></tr>
+      </table>
+      <div class="point warn"><b>境界で切らない設計が楽：</b>実務ではサブネットを /52・/56・/60・/64 の<b>ニブル境界</b>で分けると、16 進のまま読める。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -258,24 +392,178 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       </table>
     </div>
     <div>
-      <div class="cap">IPv6 ヘッダー（固定の長さ）</div>
-      <svg width="400" height="150" viewBox="0 0 400 150">
-        <g font-size="10" text-anchor="middle">
-          <rect x="10" y="6" width="50" height="24" fill="#5b80bf"/><text x="35" y="22" fill="#fff">Version</text>
-          <rect x="60" y="6" width="100" height="24" fill="#5b80bf"/><text x="110" y="22" fill="#fff">Traffic Class</text>
-          <rect x="160" y="6" width="230" height="24" fill="#5b80bf"/><text x="275" y="22" fill="#fff">Flow Label</text>
-          <rect x="10" y="30" width="190" height="24" fill="#1f3a68"/><text x="105" y="46" fill="#fff">Payload Length</text>
-          <rect x="200" y="30" width="95" height="24" fill="#1f3a68"/><text x="247" y="46" fill="#fff">Next Header</text>
-          <rect x="295" y="30" width="95" height="24" fill="#b25000"/><text x="342" y="46" fill="#fff">Hop Limit</text>
-          <rect x="10" y="54" width="380" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="200" y="78" fill="#1f3a68">送信元アドレス（128 ビット）</text>
-          <rect x="10" y="94" width="380" height="40" fill="#eef2f8" stroke="#5b80bf"/><text x="200" y="118" fill="#1f3a68">宛先アドレス（128 ビット）</text>
-          <text x="200" y="148" fill="#4a5a78" font-size="9.5">欄を足すと 32＋32＋128＋128 ビット＝40 バイト（Claude が図から計算）</text>
-        </g>
-      </svg>
-      <div class="point"><b>Hop Limit：</b>転送するたびに 1 減らし、0 で捨てる（IPv4 の TTL）。<b>Next Header：</b>次に続くヘッダーの種類（IPv4 の Protocol と同じ値）。</div>
+      <div class="cap">なぜ LAN は /64 で固定なのか</div>
+      <ol class="steps">
+        <li>SLAAC は「RA のプレフィックス長＋インタフェース ID の長さ＝<b>128</b>」でないと、そのプレフィックスを<b>無視</b>する</li>
+        <li>イーサネットのインタフェース ID は 64 ビット → RA は <b>/64</b> でないと SLAAC が動かない</li>
+        <li>修正 EUI-64・一時アドレス・RFC 7217 の ID も 64 ビットが前提</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>「アドレスがもったいないので LAN を /80 にする」→ SLAAC のホストがアドレスを作れない。IPv6 は<b>節約より /64 固定</b>。</div>
+      <div class="point">RFC 7421 は、64 ビットの境界を固定にする利点と、可変にしたときの問題を整理している。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.5.1">RFC 4291 2.5.1</a>（For all unicast addresses, except those that start with the binary value 000, Interface IDs are required to be 64 bits long）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3587#section-3">RFC 3587 3</a>（| 3 | 45 bits | 16 bits | 64 bits |）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-add-basic-conn-xe.html">IPv6 Basic CG</a>（2001:DB8:C18:1:260:3EFF:FE47:1530, subnet is 2001:DB8:C18:1::/64）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc8200#section-3">RFC 8200 3</a>（Hop Limit … Decremented by 1 by each node that forwards the packet／Next Header … Uses the same values as the IPv4 Protocol field）</div>
+</section>
+
+<section class="slide">
+  <h1>IPv6 ヘッダー：40 バイト・8 つの欄</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="380" height="300" viewBox="0 0 380 300">
+        <g font-size="10" text-anchor="middle">
+          <text x="10" y="12" fill="#4a5a78" text-anchor="start">ビット 0</text><text x="100" y="12" fill="#4a5a78">8</text><text x="190" y="12" fill="#4a5a78">16</text><text x="280" y="12" fill="#4a5a78">24</text><text x="370" y="12" fill="#4a5a78" text-anchor="end">31</text>
+          <rect x="10" y="18" width="45" height="30" fill="#b25000"/><text x="32" y="37" fill="#fff">Ver(4)</text>
+          <rect x="55" y="18" width="90" height="30" fill="#5b80bf"/><text x="100" y="37" fill="#fff">Traffic Class(8)</text>
+          <rect x="145" y="18" width="225" height="30" fill="#5b80bf"/><text x="257" y="37" fill="#fff">Flow Label（20）</text>
+          <rect x="10" y="48" width="180" height="30" fill="#1f3a68"/><text x="100" y="67" fill="#fff">Payload Length（16）</text>
+          <rect x="190" y="48" width="90" height="30" fill="#1f3a68"/><text x="235" y="67" fill="#fff">Next Header(8)</text>
+          <rect x="280" y="48" width="90" height="30" fill="#b25000"/><text x="325" y="67" fill="#fff">Hop Limit(8)</text>
+          <rect x="10" y="78" width="360" height="90" fill="#eef2f8" stroke="#5b80bf"/><text x="190" y="120" fill="#1f3a68" font-size="12">Source Address（128）</text><text x="190" y="138" fill="#4a5a78">32 ビット × 4 行</text>
+          <rect x="10" y="168" width="360" height="90" fill="#fff4e8" stroke="#b25000"/><text x="190" y="210" fill="#7a3a00" font-size="12">Destination Address（128）</text><text x="190" y="228" fill="#7a3a00">32 ビット × 4 行</text>
+          <text x="190" y="280" fill="#1f3a68" font-size="11">4＋8＋20＋16＋8＋8＋128＋128 ＝ 320 ビット ＝ <tspan font-weight="700">40 バイト</tspan></text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">欄</th><th>意味</th></tr>
+        <tr><td class="t">Version</td><td style="text-align:left">いつも <b>6</b></td></tr>
+        <tr><td class="t">Traffic Class</td><td style="text-align:left">優先度（DSCP と ECN、#21 の QoS）。IPv4 の ToS にあたる</td></tr>
+        <tr><td class="t">Flow Label</td><td style="text-align:left">送信元が「同じ流れ」の印を付ける 20 ビット</td></tr>
+        <tr><td class="t">Payload Length</td><td style="text-align:left">ヘッダーの<b>後ろ</b>の長さ（拡張ヘッダーも含む）。バイト単位</td></tr>
+        <tr><td class="t">Next Header</td><td style="text-align:left">次のヘッダーの種類。IPv4 の Protocol と同じ値（TCP＝6、UDP＝17、ICMPv6＝58）</td></tr>
+        <tr><td class="t">Hop Limit</td><td style="text-align:left">転送のたびに −1。0 で捨てる（IPv4 の TTL）</td></tr>
+      </table>
+      <div class="point"><b>長さが変わらない：</b>オプションは<b>拡張ヘッダー</b>として後ろにつなぐので、基本ヘッダーはいつも 40 バイト。ルーターの処理が速い。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IPv4 ヘッダーとの比べ：何が消え、何が残ったか</h1>
+  <div class="cols" style="grid-template-columns:1.25fr 0.75fr;gap:24px">
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:34%">IPv4 の欄</th><th style="width:30%">IPv6 では</th><th>なぜ</th></tr>
+        <tr><td class="t">Version</td><td>Version</td><td style="text-align:left">4 → 6</td></tr>
+        <tr><td class="t">IHL（ヘッダー長）</td><td class="x">なし</td><td style="text-align:left">いつも 40 バイトなので要らない</td></tr>
+        <tr><td class="t">ToS</td><td>Traffic Class</td><td style="text-align:left">同じ役目</td></tr>
+        <tr><td class="t">Total Length</td><td>Payload Length</td><td style="text-align:left">ヘッダーを<b>含まない</b>長さに</td></tr>
+        <tr><td class="t">Identification・Flags・Fragment Offset</td><td class="x">なし</td><td style="text-align:left">断片化は送信元だけ → 必要なときだけ Fragment ヘッダー</td></tr>
+        <tr><td class="t">TTL</td><td>Hop Limit</td><td style="text-align:left">名前を実態に合わせた</td></tr>
+        <tr><td class="t">Protocol</td><td>Next Header</td><td style="text-align:left">拡張ヘッダーもつなげる</td></tr>
+        <tr><td class="t">Header Checksum</td><td class="x">なし</td><td style="text-align:left">L2 と上の層で検査。ルーターが毎回計算し直さない</td></tr>
+        <tr><td class="t">Options</td><td class="x">なし</td><td style="text-align:left">拡張ヘッダーへ</td></tr>
+        <tr><td class="t">—</td><td>Flow Label</td><td style="text-align:left"><b>新しく足された</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="box b1">Cisco の説明<span>IPv6 では断片化を機器（ルーター）が扱わず、ネットワーク層のチェックサムも使わないので、欄を減らした。</span></div>
+      <div class="point warn"><b>チェックサムが消えた代わりに：</b>UDP のチェックサムは IPv4 では省けたが、IPv6 では<b>必須</b>。上の層のチェックサムは IPv6 のアドレスを含む疑似ヘッダーで計算する。</div>
+      <div class="point"><b>試験の言い方：</b>「IPv6 ヘッダーは簡単になった（simplified）」「固定長」「ブロードキャストがない」「ルーターは断片化しない」がよく並ぶ。</div>
+      <div class="mini">左の表は IPv4（RFC 791）と IPv6（RFC 8200）の図を並べたもの。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：拡張ヘッダーのつながり</h1>
+  <div class="cap">Next Header で「次は何か」を順にたどる</div>
+  <svg width="856" height="96" viewBox="0 0 856 96">
+    <g font-size="11" text-anchor="middle">
+      <rect x="4" y="10" width="150" height="46" fill="#1f3a68"/><text x="79" y="30" fill="#fff">IPv6 ヘッダー</text><text x="79" y="47" fill="#fff">Next Header ＝ <tspan font-weight="700">0</tspan></text>
+      <rect x="164" y="10" width="160" height="46" fill="#5b80bf"/><text x="244" y="30" fill="#fff">Hop-by-Hop Options</text><text x="244" y="47" fill="#fff">Next Header ＝ <tspan font-weight="700">44</tspan></text>
+      <rect x="334" y="10" width="150" height="46" fill="#5b80bf"/><text x="409" y="30" fill="#fff">Fragment</text><text x="409" y="47" fill="#fff">Next Header ＝ <tspan font-weight="700">6</tspan></text>
+      <rect x="494" y="10" width="150" height="46" fill="#b25000"/><text x="569" y="30" fill="#fff">TCP ヘッダー</text><text x="569" y="47" fill="#fff">上の層</text>
+      <rect x="654" y="10" width="196" height="46" fill="#8a9bb8"/><text x="752" y="37" fill="#fff">データ</text>
+      <text x="428" y="80" fill="#4a5a78">拡張ヘッダーがなければ、IPv6 ヘッダーの Next Header に直接 6（TCP）や 58（ICMPv6）が入る</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">値</th><th style="width:38%">ヘッダー</th><th>中身</th></tr>
+        <tr><td class="t">0</td><td>Hop-by-Hop Options</td><td style="text-align:left">途中の機器も見るオプション。<b>IPv6 ヘッダーのすぐ後ろだけ</b></td></tr>
+        <tr><td class="t">43</td><td>Routing</td><td style="text-align:left">通る道を送信元が指定</td></tr>
+        <tr><td class="t">44</td><td>Fragment</td><td style="text-align:left">送信元が分けたときだけ付ける</td></tr>
+        <tr><td class="t">50・51</td><td>ESP・AH</td><td style="text-align:left">IPsec（#24）</td></tr>
+        <tr><td class="t">60</td><td>Destination Options</td><td style="text-align:left">宛先だけが見るオプション</td></tr>
+        <tr><td class="t">59</td><td>No Next Header</td><td style="text-align:left">この後ろに何もない</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">推奨の順番</div>
+      <div class="mini" style="font-size:12.5px">IPv6 → Hop-by-Hop → Destination Options → Routing → Fragment → AH → ESP → Destination Options → 上の層</div>
+      <div class="point"><b>途中の機器は：</b>Hop-by-Hop 以外の拡張ヘッダーを処理・追加・削除しない。宛先に着いてから順に読む。</div>
+      <div class="point warn"><b>実務の注意：</b>拡張ヘッダーが長いと、ファイアウォールや ACL が TCP や UDP のポートまで読みにくい。Hop-by-Hop は、設定されたときだけ処理すればよいことになった。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>断片化と Path MTU：ルーターは分けない</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">大きすぎるパケットの流れ</div>
+      <svg width="400" height="220" viewBox="0 0 400 220">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="6" y="10" width="80" height="30" rx="6" fill="#1f3a68"/><text x="46" y="30" fill="#fff">PC-A</text>
+          <rect x="160" y="10" width="80" height="30" rx="6" fill="#5b80bf"/><text x="200" y="30" fill="#fff">R1</text>
+          <rect x="314" y="10" width="80" height="30" rx="6" fill="#b25000"/><text x="354" y="30" fill="#fff">サーバー</text>
+          <text x="123" y="54" fill="#4a5a78">MTU 1500</text><text x="277" y="54" fill="#7a3a00">MTU 1400</text>
+          <line x1="46" y1="40" x2="46" y2="214" stroke="#8a9bb8" stroke-dasharray="4 3"/><line x1="200" y1="40" x2="200" y2="214" stroke="#8a9bb8" stroke-dasharray="4 3"/><line x1="354" y1="40" x2="354" y2="214" stroke="#8a9bb8" stroke-dasharray="4 3"/>
+          <line x1="46" y1="80" x2="194" y2="80" stroke="#1f3a68" stroke-width="2"/><polygon points="190,75 200,80 190,85" fill="#1f3a68"/>
+          <text x="123" y="73" fill="#1f3a68">① 1500 バイトで送る</text>
+          <text x="280" y="96" fill="#b25000">② 1400 を超える → 捨てる</text>
+          <line x1="200" y1="120" x2="52" y2="120" stroke="#b25000" stroke-width="2"/><polygon points="56,115 46,120 56,125" fill="#b25000"/>
+          <text x="123" y="113" fill="#7a3a00">③ ICMPv6 Packet Too Big（MTU＝1400）</text>
+          <line x1="46" y1="160" x2="348" y2="160" stroke="#1f3a68" stroke-width="2"/><polygon points="344,155 354,160 344,165" fill="#1f3a68"/>
+          <text x="200" y="153" fill="#1f3a68">④ 1400 以下にして送り直す（Path MTU）</text>
+          <text x="200" y="196" fill="#4a5a78">分けるのはいつも送信元（Fragment ヘッダー）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">最小リンク MTU</td><td style="text-align:left">すべてのリンクで <b>1280 バイト</b>以上</td></tr>
+        <tr><td class="t">ルーター</td><td style="text-align:left">大きすぎるパケットは<b>分けずに捨て</b>、Packet Too Big を返す</td></tr>
+        <tr><td class="t">送信元</td><td style="text-align:left">Path MTU 探索で道の MTU を知り、合わせて送る。必要なら自分で分ける</td></tr>
+        <tr><td class="t">受け手</td><td style="text-align:left">組み立て後 <b>1500</b> バイトまでは受けられる</td></tr>
+      </table>
+      <div class="point warn"><b>トラブルの典型：</b>途中の FW が ICMPv6 を全部止めると、Packet Too Big が届かず、<b>小さいパケット（ping）は通るのに大きい通信だけ固まる</b>（ブラックホール）。</div>
+      <div class="point">IPv4 の DF ビット付きと同じ動きが、IPv6 では<b>いつも</b>起きると考える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ICMPv6：止めてはいけないメッセージ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ICMPv6 のタイプ（Next Header ＝ 58）</div>
+      <table class="mx">
+        <tr><th style="width:16%">タイプ</th><th style="width:40%">名前</th><th>使いどころ</th></tr>
+        <tr><td class="t">1</td><td>Destination Unreachable</td><td style="text-align:left">届けられない</td></tr>
+        <tr><td class="t">2</td><td>Packet Too Big</td><td style="text-align:left"><b>Path MTU</b>（IPv4 にない）</td></tr>
+        <tr><td class="t">3</td><td>Time Exceeded</td><td style="text-align:left">Hop Limit が 0（traceroute）</td></tr>
+        <tr><td class="t">4</td><td>Parameter Problem</td><td style="text-align:left">ヘッダーがおかしい</td></tr>
+        <tr><td class="t">128・129</td><td>Echo Request・Reply</td><td style="text-align:left">ping</td></tr>
+        <tr><td class="t">133〜137</td><td>RS・RA・NS・NA・Redirect</td><td style="text-align:left"><b>近隣探索</b>（第 4 章）</td></tr>
+      </table>
+      <div class="mini">1〜127 がエラー、128〜255 が情報のメッセージ。</div>
+    </div>
+    <div>
+      <div class="box b1">IPv4 との大きなちがい<span>IPv6 では ARP の代わり（NS・NA）も、ルーター探し（RS・RA）も <b>ICMPv6</b>。「ICMP を全部止める」と IPv6 が動かない。</span></div>
+      <div class="cap" style="margin-top:10px">ファイアウォールで落としてはいけないもの（RFC 4890）</div>
+      <table class="mx">
+        <tr><td class="t">Destination Unreachable</td><td>全コード</td></tr>
+        <tr><td class="t">Packet Too Big</td><td><b>必ず通す</b></td></tr>
+        <tr><td class="t">Time Exceeded</td><td>コード 0</td></tr>
+        <tr><td class="t">Parameter Problem</td><td>コード 1・2</td></tr>
+        <tr><td class="t">Echo Request・Reply</td><td>通してよい</td></tr>
+      </table>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
@@ -289,7 +577,7 @@ FF01:0:0:0:0:0:0:101         → FF01::101
   <h1>先頭を見れば種類がわかる</h1>
   <div class="cols wide-r">
     <div>
-      <div class="cap">届く範囲（Claude が作成）</div>
+      <div class="cap">届く範囲</div>
       <svg width="300" height="260" viewBox="0 0 300 260">
         <g font-size="11" text-anchor="middle">
           <rect x="6" y="6" width="288" height="248" rx="14" fill="#eef2f8" stroke="#5b80bf"/>
@@ -320,7 +608,40 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="point warn"><b>エニーキャストには専用の範囲がない。</b>ユニキャストの範囲から取るので、見た目では区別できない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.4">RFC 4291 2.4</a>（Unspecified ::/128／Loopback ::1/128／Multicast FF00::/8／Link-Local unicast FE80::/10／Anycast addresses are taken from the unicast address spaces … not syntactically distinguishable）／<a class="src" href="https://www.iana.org/assignments/ipv6-address-space/">IANA IPv6 Address Space</a>（2000::/3 Global Unicast … IANA unicast address assignments are currently limited to … 2000::/3／fc00::/7 Unique Local Unicast／fec0::/10 … Deprecated … Formerly a Site-Local scoped address prefix）</div>
+</section>
+
+<section class="slide">
+  <h1>例題：先頭を見て種類を当てる</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">見分け方の手順</div>
+      <ol class="steps">
+        <li><b>FF</b> で始まる → マルチキャスト（次のけたでフラグ、その次でスコープ）</li>
+        <li><b>FE8〜FEB</b> → リンクローカル（FE80::/10 は FE80〜FEBF）</li>
+        <li><b>FC・FD</b> → ユニークローカル（使うのは FD）</li>
+        <li><b>2・3</b> で始まる → グローバル（2000::/3）</li>
+        <li>:: や ::1、::ffff: は特別なアドレス</li>
+        <li>後ろ 64 ビットが<b>全部 0</b> → サブネットルーター・エニーキャストかも</li>
+      </ol>
+      <div class="point warn"><b>/10 の罠：</b>FE80::/10 は 2 進で 1111 1110 10。3 けた目の 8・9・A・B が全部入る。FEC0 からは別（廃止のサイトローカル）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:46%">アドレス</th><th>答え</th></tr>
+        <tr><td style="text-align:left">① 2001:db8:acad:1::10</td><td class="t">グローバル（文書用の範囲）</td></tr>
+        <tr><td style="text-align:left">② fe80::1</td><td class="t">リンクローカル</td></tr>
+        <tr><td style="text-align:left">③ febf::1</td><td class="t">リンクローカル（FE80::/10 の中）</td></tr>
+        <tr><td style="text-align:left">④ fec0::1</td><td class="t">サイトローカル（廃止）</td></tr>
+        <tr><td style="text-align:left">⑤ fd00:1234:5678:1::1</td><td class="t">ユニークローカル</td></tr>
+        <tr><td style="text-align:left">⑥ ff02::1:ff00:10</td><td class="t">要請ノードマルチキャスト</td></tr>
+        <tr><td style="text-align:left">⑦ ff05::2</td><td class="t">サイトの全ルーター</td></tr>
+        <tr><td style="text-align:left">⑧ ::ffff:192.0.2.10</td><td class="t">IPv4 射影アドレス</td></tr>
+        <tr><td style="text-align:left">⑨ 2001:db8:acad:1::</td><td class="t">サブネットルーター・エニーキャスト</td></tr>
+        <tr><td style="text-align:left">⑩ ::</td><td class="t">未指定（送信元にだけ使う）</td></tr>
+      </table>
+      <div class="mini">⑨ は /64 のとき。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -361,7 +682,7 @@ FF01:0:0:0:0:0:0:101         → FF01::101
           <tr><td class="t">範囲</td><td>インターネット</td><td>組織の中（BGP で外へ出さない）</td></tr>
           <tr><td class="t">例</td><td>2001:DB8:ACAD::/48</td><td>FD12:3456:789A::/48</td></tr>
         </table>
-        <div class="mini">例の値は Claude が作った（2001:DB8::/32 は文書用）。</div>
+        <div class="mini">2001:DB8::/32 は文書用のプレフィックス。</div>
       </div>
       <div>
         <div class="point"><b>IPv4 のプライベートに似ている</b>が、グローバル ID が乱数なので、2 つの組織が合併してもアドレスの重なりが起きにくい。</div>
@@ -369,7 +690,36 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       </div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc3587#section-3">RFC 3587 3</a>（|001|global routing prefix| subnet ID | interface ID|／The global routing prefix is designed to be structured hierarchically by the RIRs and ISPs. The subnet field is designed to be structured hierarchically by site administrators）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4193#section-3.1">RFC 4193 3.1</a>（| 7 bits |1| 40 bits | 16 bits | 64 bits |）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4193#section-3.2">3.2</a>（MUST NOT be assigned sequentially or with well-known numbers）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4193#section-4.1">4.1</a>（the default BGP configuration must filter out any Local IPv6 address prefixes）・4.2（When merging multiple sites … unlikely to need to be renumbered）</div>
+</section>
+
+<section class="slide">
+  <h1>発展：ユニークローカルのグローバル ID を作る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">RFC 4193 の作り方の例（疑似乱数）</div>
+      <ol class="steps">
+        <li>今の時刻（64 ビットの NTP 形式）を取る</li>
+        <li>その機器の EUI-64（なければ MAC から作る、シリアル番号など）を取る</li>
+        <li>1 と 2 をつなげて鍵にする</li>
+        <li>SHA-1 で 160 ビットのダイジェストを計算</li>
+        <li><b>下位 40 ビット</b>をグローバル ID にする</li>
+        <li>FC00::/7 ＋ L＝1 ＋ 40 ビット → <b>/48</b> のプレフィックス</li>
+      </ol>
+      <div class="ex"><span class="lbl">例</span>下位 40 ビットが 3a5b7c9d1e→ <b>fd3a:5b7c:9d1e::/48</b>。サブネット ID 16 ビットで fd3a:5b7c:9d1e:<b>0001</b>::/64 …</div>
+    </div>
+    <div>
+      <div class="cap">ULA と、IPv4 のプライベートアドレスのちがい</div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th>IPv4 プライベート</th><th>IPv6 ULA</th></tr>
+        <tr><td class="t">範囲</td><td>10/8 など固定</td><td>FD＋<b>乱数 40 ビット</b></td></tr>
+        <tr><td class="t">合併したとき</td><td>重なりやすい</td><td>重なる見込みがとても小さい</td></tr>
+        <tr><td class="t">外へ出るとき</td><td>NAT がふつう</td><td>外へはグローバルで出る（ULA は中だけ）</td></tr>
+        <tr><td class="t">経路</td><td>ISP が流さない</td><td>BGP の既定でフィルター</td></tr>
+      </table>
+      <div class="point warn"><b>ありがちなまちがい：</b>「fd00::/48 をそのまま使う」。グローバル ID は<b>順番や覚えやすい値で決めない</b>。0 にすると乱数の意味がなくなる。</div>
+      <div class="point"><b>実務：</b>ホストにグローバルと ULA の両方を持たせ、社内の通信は ULA、外は GUA にする使い方がある。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -405,14 +755,49 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="point warn"><b>上位が全部 0 の「IPv4 互換アドレス」は廃止。</b></div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.5.6">RFC 4291 2.5.6</a>（|1111111010| 0 | interface ID|／Routers must not forward any packets with Link-Local source or destination addresses to other links）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.5.2">2.5.2</a>・2.5.3・2.5.5（The "IPv4-Compatible IPv6 address" is now deprecated／::FFFF:129.144.52.38）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3849">RFC 3849</a>（2001:DB8::/32 … documentation-only prefix）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-add-basic-conn-xe.html">IPv6 Basic CG</a>（Multiple IPv6 link-local addresses on an interface are not supported／link-local address is FE80::260:3EFF:FE47:1530）</div>
+</section>
+
+<section class="slide">
+  <h1>リンクローカルは IF ごとに重なってよい：ゾーンとネクストホップ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">同じ FE80::1 が 2 本のリンクにある</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="150" y="54" width="100" height="40" rx="8" fill="#1f3a68"/><text x="200" y="79" fill="#fff">R1</text>
+          <line x1="150" y1="74" x2="70" y2="74" stroke="#5b80bf" stroke-width="3"/><line x1="250" y1="74" x2="330" y2="74" stroke="#5b80bf" stroke-width="3"/>
+          <rect x="10" y="54" width="60" height="40" rx="8" fill="#b25000"/><text x="40" y="79" fill="#fff">R2</text>
+          <rect x="330" y="54" width="60" height="40" rx="8" fill="#b25000"/><text x="360" y="79" fill="#fff">R3</text>
+          <text x="110" y="66" fill="#1f3a68">G0/0/0</text><text x="290" y="66" fill="#1f3a68">G0/0/1</text>
+          <text x="40" y="112" fill="#7a3a00">FE80::1</text><text x="360" y="112" fill="#7a3a00">FE80::1</text>
+          <text x="200" y="134" fill="#4a5a78">R1 から見ると「FE80::1」だけでは、どちらの口か決まらない</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:36%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">fe80::1%3</td><td>RFC 4007 のゾーン付き表記（PC の ping など）。% の後ろはリンクの番号</td></tr>
+        <tr><td class="t">OSPFv3</td><td>パケットの送信元はその IF のリンクローカル。隣のリンクローカルを覚えて次の転送先にする</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">静的ルートのネクストホップ</div>
+<pre class="cli small">R1(config)# ipv6 route 2001:DB8:2::/64 <b>GigabitEthernet0/0/1 FE80::1</b>
+R1(config)# ipv6 route ::/0 2001:DB8:F::2</pre>
+      <ol class="steps">
+        <li>リンクローカルをネクストホップにするときは<b>出口の IF も書く</b>（書かないと決まらない）</li>
+        <li>グローバルならそのまま書ける</li>
+        <li>動的ルーティングで学んだ経路も、ネクストホップは<b>リンクローカル</b>で出ることが多い（show ipv6 route の via FE80::…）</li>
+      </ol>
+      <div class="point"><b>RFC 4861 の考え方：</b>ルーターは隣のルーターのリンクローカルを知っていなければならず、静的ルートでもネクストホップはリンクローカルで指定するのがよい（Redirect で正しく指すため）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>ユニキャスト・エニーキャスト・マルチキャスト</h1>
   <div class="cols">
     <div>
-      <div class="cap">送り先の数（Claude が作成）</div>
+      <div class="cap">送り先の数</div>
       <svg width="400" height="250" viewBox="0 0 400 250">
         <g font-size="10.5" text-anchor="middle">
           <text x="60" y="16" fill="#1f3a68"><tspan font-weight="700">ユニキャスト</tspan></text>
@@ -440,7 +825,6 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="mini">下の 2 行は IOS IPv6 CR の例（1 行のコマンドを折り返した）。show ipv6 interface では [ANY] と出る。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.6">RFC 4291 2.6</a>（routed to the "nearest" interface having that address／the nodes to which the address is assigned must be explicitly configured）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.6.1">2.6.1</a>（| subnet prefix | 00000000000000 |／delivered to one router on the subnet. All routers are required to support）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4862#section-5.4">RFC 4862 5.4</a>（MUST NOT be performed on anycast addresses）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html">Cisco IOS IPv6 CR</a>「ipv6 address anycast」／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-8/command_reference/b_178_9300_cr/ip_addressing_services_commands.html">9300 CR 17.8</a>（ANY Anycast）</div>
 </section>
 
 <section class="slide">
@@ -480,7 +864,6 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="point warn"><b>決まり：</b>マルチキャストは<b>送信元に使えない</b>。ルーターは<b>スコープの外へ転送しない</b>。1 つの IF はいくつのグループにも入れる。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.7">RFC 4291 2.7</a>（|11111111|flgs|scop| group ID|／T = 0 indicates a permanently-assigned／1 Interface-Local 2 Link-Local 5 Site-Local 8 Organization-Local E Global／FF01 … FF02 … FF05 … FF0E:0:0:0:0:0:0:101／must not be used as source addresses／must not forward … beyond of the scope）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.7.1">2.7.1</a>（All Nodes FF02::1／All Routers FF02::2 FF05::2）／<a class="src" href="https://www.iana.org/assignments/ipv6-multicast-addresses/">IANA IPv6 Multicast Address Space</a>（FF02::5 OSPFIGP／FF02::6 OSPFIGP Designated Routers／FF02::9 RIP Routers／FF02::A EIGRP Routers／FF02::1:2 All_DHCP_Relay_Agents_and_Servers）</div>
 </section>
 
 <section class="slide">
@@ -512,14 +895,276 @@ FF01:0:0:0:0:0:0:101         → FF01::101
   FF02::2
   FF02::1:FF00:1        <i>2001::1 などの分</i>
   FF02::1:FF00:6700     <i>EUI-64 のアドレスの分</i></pre>
-      <div class="mini">9300 CR 17.8 の show ipv6 interface の出力から一部。注は Claude。</div>
+      <div class="mini">9300 CR 17.8 の show ipv6 interface の出力から一部。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.7.1">RFC 4291 2.7.1</a>（formed by taking the low-order 24 bits of an address (unicast or anycast) and appending those bits to the prefix FF02:0:0:0:0:1:FF00::/104／4037::01:800:200E:8C6C is FF02::1:FF0E:8C6C／addresses that differ only in the high-order bits … will map to the same Solicited-Node address／A node is required to compute and join）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4861#section-3">RFC 4861 3</a>（Neighbor Solicitation messages are multicast to the solicited-node multicast address of the target address）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-8/command_reference/b_178_9300_cr/ip_addressing_services_commands.html">9300 CR 17.8</a>「show ipv6 interface」</div>
+</section>
+
+<section class="slide">
+  <h1>マルチキャストの MAC：33:33 ＋ 下位 32 ビット</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">イーサネットに載せるときの宛先 MAC</div>
+      <svg width="400" height="140" viewBox="0 0 400 140">
+        <g font-size="11" text-anchor="middle" font-family="Menlo, monospace">
+          <text x="200" y="16" fill="#1f3a68">FF02:0000:0000:0000:0000:0001:<tspan fill="#b25000" font-weight="700">FF12:3456</tspan></text>
+          <line x1="330" y1="24" x2="330" y2="56" stroke="#b25000" stroke-width="2"/><polygon points="324,52 336,52 330,62" fill="#b25000"/>
+          <rect x="60" y="66" width="120" height="30" fill="#1f3a68"/><text x="120" y="86" fill="#fff">33:33</text>
+          <rect x="180" y="66" width="170" height="30" fill="#b25000"/><text x="265" y="86" fill="#fff">FF:12:34:56</text>
+          <text x="200" y="122" fill="#1f3a68" font-size="12"><tspan font-weight="700">33:33:ff:12:34:56</tspan>（3333.ff12.3456）</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th>IPv6 マルチキャスト</th><th>宛先 MAC</th></tr>
+        <tr><td>FF02::1（全ノード）</td><td class="t">33:33:00:00:00:01</td></tr>
+        <tr><td>FF02::2（全ルーター）</td><td class="t">33:33:00:00:00:02</td></tr>
+        <tr><td>FF02::1:FF00:1</td><td class="t">33:33:ff:00:00:01</td></tr>
+        <tr><td>FF02::1:2（DHCP）</td><td class="t">33:33:00:01:00:02</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>なぜ速いか：</b>NIC は自分が入っているグループの MAC だけを受け取る。要請ノード（FF..）なら下位 24 ビットが同じ機器の NIC しか CPU を起こさない。ARP のブロードキャストは全員の CPU が読む。</div>
+      <div class="box b3">IPv4 のマルチキャスト MAC との比べ<span>IPv4 は 01:00:5e ＋ 下位 23 ビット。IPv6 は <b>33:33 ＋ 下位 32 ビット</b>。</span></div>
+      <div class="point warn"><b>スイッチから見ると：</b>33:33 の宛先はマルチキャストのフレーム。MLD スヌーピングがなければ、VLAN の中に<b>フラッディング</b>される（スイッチは #06）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：要請ノードマルチキャストと宛先 MAC を出す</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">解き方の手順</div>
+      <ol class="steps">
+        <li>アドレスを<b>省略なし</b>の 32 けたに戻す（特に最後の 2 フィールド）</li>
+        <li>最後の <b>6 けた</b>（24 ビット）を取る</li>
+        <li><b>FF02::1:FF</b> の後ろにつける</li>
+        <li>MAC は <b>33:33</b> ＋ 要請ノードの<b>最後の 8 けた</b>（FF＋6 けた）</li>
+      </ol>
+      <div class="point warn"><b>落とし穴：</b>「a0b:c0d」を「a0bc0d」と読まない。先に 0a0b:0c0d に戻すと最後の 6 けたは <b>0b0c0d</b>。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">ユニキャスト</th><th>要請ノード</th><th>宛先 MAC</th></tr>
+        <tr><td style="text-align:left">① 2001:db8::1</td><td class="t">ff02::1:ff00:1</td><td>3333.ff00.0001</td></tr>
+        <tr><td style="text-align:left">② 2001:db8:acad:1::a0b:c0d</td><td class="t">ff02::1:ff0b:c0d</td><td>3333.ff0b.0c0d</td></tr>
+        <tr><td style="text-align:left">③ fe80::203:a0ff:fed6:141e</td><td class="t">ff02::1:ffd6:141e</td><td>3333.ffd6.141e</td></tr>
+        <tr><td style="text-align:left">④ 2001:db8:5::203:a0ff:fed6:141e</td><td class="t">ff02::1:ffd6:141e</td><td>3333.ffd6.141e</td></tr>
+        <tr><td style="text-align:left">⑤ 2001:db8::12:3456:789a</td><td class="t">ff02::1:ff56:789a</td><td>3333.ff56.789a</td></tr>
+      </table>
+      <div class="point"><b>③と④：</b>インタフェース ID が同じなら、リンクローカルとグローバルは<b>同じグループ</b>。だから入るグループの数が少なくてすむ。</div>
+      <div class="mini">⑤ 最後の 2 フィールドは 3456:789a → 6 けたは 56789a。③ は 9300 CR の show ipv6 neighbors の行のアドレス。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>1 つのインタフェースが受け取るアドレス</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">自分あてと認めるアドレス</th><th>ホスト</th><th>ルーター</th></tr>
+        <tr><td class="t">リンクローカル（IF ごと）</td><td>○</td><td>○</td></tr>
+        <tr><td class="t">付けたユニキャスト・エニーキャスト</td><td>○</td><td>○</td></tr>
+        <tr><td class="t">ループバック ::1</td><td>○</td><td>○</td></tr>
+        <tr><td class="t">全ノード FF02::1</td><td>○</td><td>○</td></tr>
+        <tr><td class="t">各ユニキャスト・エニーキャストの要請ノード</td><td>○</td><td>○</td></tr>
+        <tr><td class="t">入っている他のマルチキャスト</td><td>○</td><td>○</td></tr>
+        <tr><td class="t">サブネットルーター・エニーキャスト</td><td>—</td><td>○</td></tr>
+        <tr><td class="t">全ルーター FF02::2 など</td><td>—</td><td>○</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">IPv6 Basic CG の出力と対応させる</div>
+<pre class="cli small">IPv6 is enabled, link-local address is <b>FE80::260:3EFF:FE47:1530</b>
+Global unicast address(es):
+  <b>2001:DB8:C18:1:260:3EFF:FE47:1530</b>, subnet is 2001:DB8:C18:1::/64
+Joined group address(es):
+  FF02::1               <i>全ノード</i>
+  FF02::2               <i>全ルーター（ルーターだから）</i>
+  <span class="hl">FF02::1:FF47:1530</span>     <i>要請ノード（上の 2 つで共通）</i>
+  FF02::9               <i>RIPng のルーター</i></pre>
+      <div class="point"><b>読み方：</b>リンクローカルとグローバルの下位 24 ビットがどちらも 47:1530 なので、要請ノードは<b>1 つ</b>だけ。FF02::2 があれば ipv6 unicast-routing が入っている目印。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第3章</div>
+  <h1>サブネット設計</h1>
+  <p>/48 や /56 を受け取り、/64 に切り分ける。IPv4 とちがい「節約」より「わかりやすさ」。</p>
+  <div class="foot"><span>CCNA #05 IPv6</span><span>1.8</span></div>
+</section>
+
+<section class="slide">
+  <h1>割り当ての階層：/48・/56・/64・/128</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">上から下へ配られる</div>
+      <svg width="400" height="210" viewBox="0 0 400 210">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="6" width="380" height="34" rx="6" fill="#1f3a68"/><text x="200" y="28" fill="#fff">IANA → RIR → ISP（グローバルルーティングプレフィックス）</text>
+          <rect x="40" y="50" width="320" height="34" rx="6" fill="#2f5596"/><text x="200" y="72" fill="#fff">サイト（組織・家）：/48 や /56</text>
+          <rect x="80" y="94" width="240" height="34" rx="6" fill="#5b80bf"/><text x="200" y="116" fill="#fff">リンク（VLAN・LAN）：/64</text>
+          <rect x="120" y="138" width="160" height="34" rx="6" fill="#b25000"/><text x="200" y="160" fill="#fff">1 つの IF：/128</text>
+          <text x="200" y="196" fill="#4a5a78">サブネット ID はサイトの管理者が決める</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">長さ</th><th>使いどころ</th></tr>
+        <tr><td class="t">/48</td><td style="text-align:left">組織のサイト。/64 が <b>65,536</b> 個</td></tr>
+        <tr><td class="t">/56</td><td style="text-align:left">小さなサイト・家庭向けに多い。/64 が <b>256</b> 個</td></tr>
+        <tr><td class="t">/64</td><td style="text-align:left">ふつうの LAN 1 つ（SLAAC の前提）</td></tr>
+        <tr><td class="t">/127</td><td style="text-align:left">ルーター間の 1 対 1 リンク</td></tr>
+        <tr><td class="t">/128</td><td style="text-align:left">ループバックなど 1 つのアドレス</td></tr>
+      </table>
+      <div class="point"><b>RFC 6177：</b>「どのサイトにも /48」という昔の推奨（RFC 3177）は改め、大きさは運用側が決める。ただし<b>少なくとも /64、たいていはもっと多く</b>配るべき。足りなくて IPv6 の NAT を使わされるのは避ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：/48 から n 番目の /64 を出す</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">問</span>2001:db8:acad::/48 を受け取った。/64 に切るとき、(1) 作れる数、(2) 1 番目・10 番目・100 番目・256 番目・最後のサブネットは？</div>
+      <ol class="steps">
+        <li>サブネット ID ＝ 64 − 48 ＝ <b>16 ビット</b> ＝ 4 つ目のフィールド全部</li>
+        <li>数 ＝ 2<sup>16</sup> ＝ <b>65,536</b></li>
+        <li>n 番目の ID ＝ <b>n − 1 を 16 進</b>にした値（0 から数える）</li>
+      </ol>
+      <div class="point warn"><b>10 進と 16 進：</b>10 番目は「:10::」ではない。9 → <b>:9::</b>。100 番目は 99 → 16 進で <b>63</b>。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>何番目</th><th>n−1（10 進→16 進）</th><th>サブネット</th></tr>
+        <tr><td class="t">1</td><td>0 → 0</td><td>2001:db8:acad:<b>0</b>::/64</td></tr>
+        <tr><td class="t">2</td><td>1 → 1</td><td>2001:db8:acad:<b>1</b>::/64</td></tr>
+        <tr><td class="t">10</td><td>9 → 9</td><td>2001:db8:acad:<b>9</b>::/64</td></tr>
+        <tr><td class="t">17</td><td>16 → 10</td><td>2001:db8:acad:<b>10</b>::/64</td></tr>
+        <tr><td class="t">100</td><td>99 → 63</td><td>2001:db8:acad:<b>63</b>::/64</td></tr>
+        <tr><td class="t">256</td><td>255 → ff</td><td>2001:db8:acad:<b>ff</b>::/64</td></tr>
+        <tr><td class="t">最後</td><td>65535 → ffff</td><td>2001:db8:acad:<b>ffff</b>::/64</td></tr>
+      </table>
+      <div class="point"><b>1 つの /64 の中：</b>インタフェース ID は 2<sup>64</sup> ≒ 1.8×10<sup>19</sup> 通り。ホストの数で /64 を細かくする必要はない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：/56 を用途と階でわける（ニブルで設計）</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">問</span>ISP から 2001:db8:acad:4500::/56 を受け取った。社員・来客・サーバー・機器管理を、各階（0〜f）ごとに分けたい。</div>
+      <ol class="steps">
+        <li>サブネット ID ＝ 64 − 56 ＝ <b>8 ビット</b> ＝ 4 つ目のフィールドの<b>最後の 2 けた</b>（45<b>xx</b>）</li>
+        <li>1 けた目（4 ビット）＝ <b>用途</b>、2 けた目（4 ビット）＝ <b>階</b> と決める</li>
+        <li>16 用途 × 16 階 ＝ 256 個に収まる</li>
+      </ol>
+      <div class="point"><b>ニブルで分ける理由：</b>16 進の 1 けたが 1 つの意味になるので、アドレスを見ただけで用途と階が読める。ACL もまとめやすい（例：来客は 2001:db8:acad:4510::/60）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">用途（1 けた目）</th><th style="width:18%">階</th><th>サブネット</th></tr>
+        <tr><td class="t">0 社員</td><td>1 階</td><td>2001:db8:acad:45<b>01</b>::/64</td></tr>
+        <tr><td class="t">0 社員</td><td>3 階</td><td>2001:db8:acad:45<b>03</b>::/64</td></tr>
+        <tr><td class="t">1 来客</td><td>1 階</td><td>2001:db8:acad:45<b>11</b>::/64</td></tr>
+        <tr><td class="t">2 サーバー</td><td>—</td><td>2001:db8:acad:45<b>20</b>::/64</td></tr>
+        <tr><td class="t">f 機器管理</td><td>ループバック</td><td>2001:db8:acad:45<b>f0</b>::/64 から /128 を切る</td></tr>
+        <tr><td class="t">f 機器管理</td><td>ルーター間</td><td>2001:db8:acad:45<b>f1</b>::/64 から /127 を切る</td></tr>
+      </table>
+      <div class="point warn"><b>/60 でまとめる：</b>用途ごとに 16 個の /64 が 1 つの /60 になる（4500::/60＝社員、4510::/60＝来客）。経路の集約にも使える。</div>
+      <div class="mini">設計の決め方は一つの例（RFC の決まりではない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：アドレスからサブネットを求める・同じサブネットか</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">手順：/n の後ろのビットを全部 0 にする</div>
+      <table class="mx">
+        <tr><th style="width:52%">アドレス/長さ</th><th>サブネット（プレフィックス）</th></tr>
+        <tr><td style="text-align:left">① 2001:db8:acad:12:a1b2::9/64</td><td class="t">2001:db8:acad:12::/64</td></tr>
+        <tr><td style="text-align:left">② 2001:db8:acad:12ab::1/60</td><td class="t">2001:db8:acad:12a0::/60</td></tr>
+        <tr><td style="text-align:left">③ 2001:db8:acad:12ab::1/56</td><td class="t">2001:db8:acad:1200::/56</td></tr>
+        <tr><td style="text-align:left">④ 2001:db8:acad:12ab::1/62</td><td class="t">2001:db8:acad:12a8::/62</td></tr>
+        <tr><td style="text-align:left">⑤ 2001:db8:acad:12ab::1/48</td><td class="t">2001:db8:acad::/48</td></tr>
+      </table>
+      <div class="mini">④ b ＝ 1011 → 上の 2 ビット 10 を残す → 1000 ＝ 8。</div>
+    </div>
+    <div>
+      <div class="cap">同じサブネット？</div>
+      <table class="mx">
+        <tr><th style="width:58%">2 つのアドレス</th><th>答え</th></tr>
+        <tr><td style="text-align:left">2001:db8:acad:12a3::5/60 と 2001:db8:acad:12ac::9/60</td><td class="t">同じ（どちらも 12a0::/60）</td></tr>
+        <tr><td style="text-align:left">2001:db8:acad:12a3::5/64 と 2001:db8:acad:12ac::9/64</td><td class="x">ちがう（12a3 と 12ac）</td></tr>
+        <tr><td style="text-align:left">2001:db8:acad:1::1/64 と 2001:db8:acad:1:ffff::1/64</td><td class="t">同じ（前 64 ビットが同じ）</td></tr>
+        <tr><td style="text-align:left">fe80::1（G0/0）と fe80::2（G0/1）</td><td class="x">別のリンク（リンクローカルはリンクごと）</td></tr>
+      </table>
+      <div class="point"><b>/64 のときの早道：</b>前の 4 フィールドを比べるだけ。:: で省略されているときは、先に戻してから数える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：いくつに分けられるか・何ビット要るか</h1>
+  <div class="cols">
+    <div>
+      <div class="formula">作れる数 ＝ 2<sup>（新しい長さ − 元の長さ）</sup></div>
+      <table class="mx">
+        <tr><th>元</th><th>新しい</th><th>増えるビット</th><th>作れる数</th></tr>
+        <tr><td class="t">/32</td><td>/48</td><td>16</td><td>65,536</td></tr>
+        <tr><td class="t">/48</td><td>/56</td><td>8</td><td>256</td></tr>
+        <tr><td class="t">/48</td><td>/64</td><td>16</td><td>65,536</td></tr>
+        <tr><td class="t">/52</td><td>/64</td><td>12</td><td>4,096</td></tr>
+        <tr><td class="t">/56</td><td>/64</td><td>8</td><td>256</td></tr>
+        <tr><td class="t">/60</td><td>/64</td><td>4</td><td>16</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">問 1</span>/64 のサブネットが 300 個要る。受け取る長さは最低どれだけ短くないといけない？</div>
+      <ol class="steps">
+        <li>2<sup>8</sup>＝256 では足りない。2<sup>9</sup>＝512 ≧ 300 → <b>9 ビット</b>要る</li>
+        <li>64 − 9 ＝ <b>/55</b> 以上の大きさ。/56 では足りない</li>
+        <li>ニブル境界で考えると <b>/52</b>（4,096 個）を頼むのが実務的</li>
+      </ol>
+      <div class="ex"><span class="lbl">問 2</span>2001:db8:acad::/48 を 16 の拠点に同じ大きさで配る。各拠点の長さと 3 番目の拠点は？</div>
+      <div class="mini" style="font-size:12.5px">16 ＝ 2<sup>4</sup> → <b>/52</b>。4 つ目のフィールドの 1 けた目が拠点：0000・1000・<b>2000</b> → 3 番目は <b>2001:db8:acad:2000::/52</b>（各拠点に /64 が 4,096 個）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ルーター間リンクは /64 か /127 か、ループバックは /128</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>/64</th><th>/127</th></tr>
+        <tr><td class="t">アドレスの数</td><td>2<sup>64</sup></td><td><b>2 つ</b>（両端）</td></tr>
+        <tr><td class="t">IPv4 なら</td><td>—</td><td>/31</td></tr>
+        <tr><td class="t">SLAAC</td><td>使える</td><td>使えない（手で付ける）</td></tr>
+        <tr><td class="t">サブネットルーター・エニーキャスト</td><td>あり</td><td><b>止める</b></td></tr>
+        <tr><td class="t">ピンポン問題</td><td>ND を使わないリンクで起きうる</td><td>起きない</td></tr>
+        <tr><td class="t">ND を使った攻撃</td><td>使っていないアドレスへの大量送信で近隣キャッシュがあふれる</td><td>相手が 1 つだけなので小さい</td></tr>
+      </table>
+      <div class="mini">ピンポン問題：SONET など ND を使わない 1 対 1 のリンクで、存在しないアドレスあてのパケットが 2 台の間を行き来する。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例</span>2001:db8:acad:45f1::/64 から /127 を切る</div>
+<pre class="cli small">R1(config-if)# ipv6 address 2001:DB8:ACAD:45F1::2/127
+R2(config-if)# ipv6 address 2001:DB8:ACAD:45F1::3/127</pre>
+      <div class="point warn"><b>::0 は使わない：</b>1 つの /64 から /127 を何本も切るとき、右 64 ビットが全部 0（::0）は /64 のサブネットルーター・エニーキャストと重なるので、ユニキャストに使わない。右 64 ビットの最後の 128 個（…ff7f〜…ffff）も予約エニーキャストと重なるので避ける。</div>
+      <div class="point"><b>ループバック：</b>/128 で 1 つだけ付ける（ルーター ID や管理用）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
   <h1>インタフェース ID と自動設定</h1>
   <p>MAC から 64 ビットを作り、RA から住所を作る。</p>
   <div class="foot"><span>CCNA #05 IPv6</span><span>1.9</span></div>
@@ -535,7 +1180,7 @@ FF01:0:0:0:0:0:0:101         → FF01::101
         <li><b>反転：</b>先頭オクテットの<b>左から 7 ビット目</b>（U/L ビット）を反転</li>
         <li><b>つける：</b>プレフィックス（FE80:: や RA の /64）の後ろへ</li>
       </ol>
-      <div class="point warn"><b>反転の早わかり：</b>先頭オクテットの値に 2 を足すか引く。00→02、3C→3E、02→00、A8→AA（Claude の言い方）。</div>
+      <div class="point warn"><b>反転の早わかり：</b>先頭オクテットの値に 2 を足すか引く。00→02、3C→3E、02→00、A8→AA。</div>
       <div class="mini">U/L ビットは MAC では 0＝世界で 1 つ。修正 EUI-64 では反転するので 1＝世界で 1 つになる。</div>
     </div>
     <div>
@@ -560,7 +1205,84 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       </svg>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#appendix-A">RFC 4291 付録 A</a>（insert two octets, with hexadecimal values of 0xFF and 0xFE … in the middle of the 48-bit MAC (between the company_id and vendor-supplied id)／The only change is inverting the value of the universal/local bit）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4291#section-2.5.1">2.5.1</a>（the "u" bit is set to one (1) to indicate universal scope）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-8/command_reference/b_178_9300_cr/ip_addressing_services_commands.html">9300 CR 17.8</a>「show ipv6 neighbors」（FE80::203:A0FF:FED6:141E 0 0003.a0d6.141e REACH Ethernet2）。手順の計算は Claude</div>
+</section>
+
+<section class="slide">
+  <h1>例題：MAC から修正 EUI-64 のアドレスを作る</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">7 ビット目の反転表（先頭オクテットの 2 けた目）</div>
+      <table class="mx">
+        <tr><th>元</th><td>0</td><td>1</td><td>4</td><td>5</td><td>8</td><td>9</td><td>C</td><td>D</td></tr>
+        <tr><th>反転後</th><td class="t">2</td><td class="t">3</td><td class="t">6</td><td class="t">7</td><td class="t">A</td><td class="t">B</td><td class="t">E</td><td class="t">F</td></tr>
+      </table>
+      <div class="mini">逆向きも同じ（2→0、A→8、E→C …）。1 けた目は変わらない。</div>
+      <ol class="steps">
+        <li>MAC を 6 オクテットに分け、3 つ目の後に <b>ff:fe</b></li>
+        <li>先頭オクテットの 2 けた目を上の表で入れかえる</li>
+        <li>4 けたずつ区切り、先頭の 0 を消してプレフィックスへ</li>
+      </ol>
+      <div class="point warn"><b>⑤の罠：</b>02 で始まる MAC は反転で <b>00</b> になり、フィールドの先頭の 0 が消えて「5eff」から始まって見える。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">MAC</th><th style="width:30%">ff:fe を入れて反転</th><th>アドレス</th></tr>
+        <tr><td>① 0060.3e47.1530</td><td><b>02</b>60:3eff:fe47:1530</td><td class="t">2001:db8:c18:1:260:3eff:fe47:1530</td></tr>
+        <tr><td>② aabb.cc00.6700</td><td><b>a8</b>bb:ccff:fe00:6700</td><td class="t">fe80::a8bb:ccff:fe00:6700</td></tr>
+        <tr><td>③ 3c5a.b412.3456</td><td><b>3e</b>5a:b4ff:fe12:3456</td><td class="t">2001:db8:1:10:3e5a:b4ff:fe12:3456</td></tr>
+        <tr><td>④ 001b.d4e5.f607</td><td><b>02</b>1b:d4ff:fee5:f607</td><td class="t">fe80::21b:d4ff:fee5:f607</td></tr>
+        <tr><td>⑤ 0200.5e10.0001</td><td><b>00</b>00:5eff:fe10:0001</td><td class="t">fe80::5eff:fe10:1</td></tr>
+      </table>
+      <div class="point"><b>答え合わせ：</b>① は IPv6 Basic CG の出力（2001:DB8:C18:1:260:3EFF:FE47:1530）、② は 9300 CR の出力（FE80::A8BB:CCFF:FE00:6700）と同じになる。</div>
+      <div class="mini">① ② は Cisco の出力のアドレスから逆算。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：EUI-64 を見分けて MAC に戻す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">見分け方：インタフェース ID の真ん中が <b>xxff:fexx</b></div>
+      <table class="mx">
+        <tr><th style="width:50%">インタフェース ID</th><th>作り方</th></tr>
+        <tr><td style="text-align:left">fe80::21b:d4ff:fee5:f607</td><td class="t">EUI-64（ff:fe がある）</td></tr>
+        <tr><td style="text-align:left">fe80::1</td><td class="t">手で付けた</td></tr>
+        <tr><td style="text-align:left">2001:db8:1:10:8d3a:91c2:4e7f:b016</td><td class="t">乱数（一時・RFC 7217 など）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:10px">戻す手順</div>
+      <ol class="steps">
+        <li>インタフェース ID を 16 けたに戻す</li>
+        <li>真ん中の <b>ff fe</b> を取りのぞく</li>
+        <li>先頭オクテットの 2 けた目を反転（表で逆に引く）</li>
+      </ol>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">問 1</span>fe80::21b:d4ff:fee5:f607 の MAC は？</div>
+      <div class="mini" style="font-size:12.5px">021b:d4ff:fee5:f607 → 02 1b d4 | e5 f6 07 → 02 を反転して 00 → <b>001b.d4e5.f607</b></div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問 2</span>2001:db8::c801:2ff:fe3a:4b の MAC は？</div>
+      <div class="mini" style="font-size:12.5px">16 けたに：c801:<b>02</b>ff:fe3a:<b>00</b>4b → c8 01 02 | 3a 00 4b → c8 を反転して ca → <b>ca01.023a.004b</b></div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">問 3</span>show ipv6 interface に FE80::A8BB:CCFF:FE00:6700 [EUI]。MAC は？</div>
+      <div class="mini" style="font-size:12.5px">a8 → aa → <b>aabb.cc00.6700</b></div>
+      <div class="point warn"><b>問 2 の罠：</b>2ff は <b>02ff</b>、4b は <b>004b</b>。0 を左に戻さないと位置がずれる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>インタフェース ID の作り方の比べ</h1>
+  <table class="mx">
+    <tr><th style="width:17%">作り方</th><th style="width:27%">どう作るか</th><th style="width:20%">変わるか</th><th>使いどころ・注意</th></tr>
+    <tr><td class="t">修正 EUI-64</td><td style="text-align:left">MAC ＋ ff:fe ＋ U/L 反転</td><td>どのネットワークでも同じ</td><td style="text-align:left">IOS の自動リンクローカル・eui-64。<b>MAC が見え、どこへ行っても追跡されやすい</b></td></tr>
+    <tr><td class="t">安定した乱数（RFC 7217）</td><td style="text-align:left">プレフィックス・IF・秘密の鍵などからハッシュ</td><td>同じサブネットでは同じ、別のネットでは別</td><td style="text-align:left">今の SLAAC の推奨（RFC 8064）。サーバーの許可リストも作れる</td></tr>
+    <tr><td class="t">一時アドレス（RFC 8981）</td><td style="text-align:left">乱数</td><td>時間で取りかえる</td><td style="text-align:left">既定で優先 <b>1 日</b>・有効 <b>2 日</b>。外へ出る通信の送信元に使う</td></tr>
+    <tr><td class="t">DHCPv6（ステートフル）</td><td style="text-align:left">サーバーが配る</td><td>サーバーが管理</td><td style="text-align:left">だれに何を渡したか記録が残る（第 5 章）</td></tr>
+    <tr><td class="t">手で付ける</td><td style="text-align:left">::1・::a など</td><td>変わらない</td><td style="text-align:left">ルーター・サーバー・既定ゲートウェイ。覚えやすい</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point warn"><b>RFC 8064：</b>既定では、MAC のような<b>変わらないリンク層アドレスをインタフェース ID に埋め込まない</b>（EUI-64 を使わない）ことを勧める。試験は EUI-64 の計算を問うが、今の PC は乱数がふつう。</div>
+    <div class="point"><b>1 台が複数持つ：</b>PC は「安定（RFC 7217）＋一時（RFC 8981）」のように、同じプレフィックスで 2 つ以上のグローバルアドレスを持つことがある。</div>
+  </div>
 </section>
 
 <section class="slide">
@@ -578,7 +1300,7 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="point"><b>IPv4 なら：</b>ARP＋ICMP ルーター発見＋ICMP リダイレクト を 1 つにまとめたもの。</div>
     </div>
     <div>
-      <div class="cap">アドレス解決（Claude が作成）</div>
+      <div class="cap">アドレス解決</div>
       <svg width="400" height="200" viewBox="0 0 400 200">
         <g font-size="10.5" text-anchor="middle">
           <rect x="10" y="10" width="110" height="32" rx="6" fill="#1f3a68"/><text x="65" y="31" fill="#fff">PC-A</text>
@@ -593,17 +1315,189 @@ FF01:0:0:0:0:0:0:101         → FF01::101
           <text x="200" y="184" fill="#4a5a78">（NS に自分の MAC を入れて送るため）</text>
         </g>
       </svg>
-      <div class="mini">PC-B のアドレスは Claude の例（2001:DB8:1:10:3E5A:B4FF:FE12:3456）。</div>
+      <div class="mini">PC-B のアドレスは（2001:DB8:1:10:3E5A:B4FF:FE12:3456）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc4861#section-3">RFC 4861 3</a>（Neighbor Discovery defines five different ICMP packet types／Router Solicitation … request routers to generate Router Advertisements immediately／Router Advertisement … prefixes … a suggested hop limit value／Neighbor Solicitation … also used for Duplicate Address Detection／Redirect／A single request-response pair of packets is sufficient for both … the initiator includes its link-layer address）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4861#section-4.1">4.1〜4.5</a>（Type 133〜137）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4861#section-3.1">3.1</a></div>
+</section>
+
+<section class="slide">
+  <h1>RA の形：M・O フラグとプレフィックス情報</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Router Advertisement（タイプ 134）</div>
+      <svg width="400" height="140" viewBox="0 0 400 140">
+        <g font-size="10" text-anchor="middle">
+          <text x="10" y="10" fill="#4a5a78" text-anchor="start">0</text><text x="100" y="10" fill="#4a5a78">8</text><text x="190" y="10" fill="#4a5a78">16</text><text x="390" y="10" fill="#4a5a78" text-anchor="end">31</text>
+          <rect x="10" y="14" width="90" height="24" fill="#1f3a68"/><text x="55" y="30" fill="#fff">Type＝134</text>
+          <rect x="100" y="14" width="90" height="24" fill="#5b80bf"/><text x="145" y="30" fill="#fff">Code＝0</text>
+          <rect x="190" y="14" width="200" height="24" fill="#5b80bf"/><text x="290" y="30" fill="#fff">Checksum</text>
+          <rect x="10" y="38" width="90" height="24" fill="#1f3a68"/><text x="55" y="54" fill="#fff">Cur Hop Limit</text>
+          <rect x="100" y="38" width="12" height="24" fill="#b25000"/><text x="106" y="54" fill="#fff">M</text>
+          <rect x="112" y="38" width="12" height="24" fill="#b25000"/><text x="118" y="54" fill="#fff">O</text>
+          <rect x="124" y="38" width="66" height="24" fill="#8a9bb8"/><text x="157" y="54" fill="#fff">予約</text>
+          <rect x="190" y="38" width="200" height="24" fill="#1f3a68"/><text x="290" y="54" fill="#fff">Router Lifetime（秒）</text>
+          <rect x="10" y="62" width="380" height="22" fill="#5b80bf"/><text x="200" y="77" fill="#fff">Reachable Time（ミリ秒）</text>
+          <rect x="10" y="84" width="380" height="22" fill="#5b80bf"/><text x="200" y="99" fill="#fff">Retrans Timer（ミリ秒）</text>
+          <rect x="10" y="106" width="380" height="24" fill="#eef2f8" stroke="#5b80bf"/><text x="200" y="122" fill="#1f3a68">オプション：送信元 MAC・MTU・プレフィックス情報 …</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:30%">IP の欄</th><th>値</th></tr>
+        <tr><td class="t">送信元</td><td>ルーターの<b>リンクローカル</b>（必ず）</td></tr>
+        <tr><td class="t">宛先</td><td>FF02::1（定期）か、RS を送ったホスト</td></tr>
+        <tr><td class="t">Hop Limit</td><td><b>255</b>（受け手は 255 以外を捨てる）</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">欄・フラグ</th><th>意味</th></tr>
+        <tr><td class="t">M</td><td style="text-align:left"><b>アドレス</b>を DHCPv6 でもらえる</td></tr>
+        <tr><td class="t">O</td><td style="text-align:left">DNS など<b>その他の情報</b>を DHCPv6 でもらえる</td></tr>
+        <tr><td class="t">Router Lifetime</td><td style="text-align:left">既定ルーターとしての寿命。<b>0 なら既定ルーターにしない</b></td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">プレフィックス情報オプション</div>
+      <table class="mx">
+        <tr><td class="t">Prefix Length</td><td style="text-align:left">例：64</td></tr>
+        <tr><td class="t">L フラグ</td><td style="text-align:left">このプレフィックスは<b>リンク上</b>（直接届く）</td></tr>
+        <tr><td class="t">A フラグ</td><td style="text-align:left"><b>SLAAC に使ってよい</b></td></tr>
+        <tr><td class="t">Valid／Preferred</td><td style="text-align:left">有効・優先の寿命（秒）。全部 1 は無限</td></tr>
+      </table>
+      <div class="point warn"><b>Hop Limit 255 の意味：</b>ルーターを 1 つでも越えると 254 以下になる。だから ND は<b>同じリンクの中からしか</b>受け付けない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ND の流れ：アドレス解決を 1 歩ずつ</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="390" height="320" viewBox="0 0 390 320">
+        <g font-size="10" text-anchor="middle">
+          <rect x="4" y="4" width="110" height="40" rx="6" fill="#1f3a68"/><text x="59" y="20" fill="#fff">PC-A</text><text x="59" y="36" fill="#fff" font-size="9">2001:db8:1::10</text>
+          <rect x="276" y="4" width="110" height="40" rx="6" fill="#b25000"/><text x="331" y="20" fill="#fff">PC-B</text><text x="331" y="36" fill="#fff" font-size="9">2001:db8:1::20</text>
+          <line x1="59" y1="44" x2="59" y2="316" stroke="#8a9bb8" stroke-dasharray="4 3"/><line x1="331" y1="44" x2="331" y2="316" stroke="#8a9bb8" stroke-dasharray="4 3"/>
+          <circle cx="20" cy="66" r="9" fill="#1f3a68"/><text x="20" y="70" fill="#fff">1</text>
+          <text x="120" y="70" fill="#1f3a68">キャッシュになし → INCOMPLETE</text>
+          <circle cx="20" cy="104" r="9" fill="#1f3a68"/><text x="20" y="108" fill="#fff">2</text>
+          <line x1="59" y1="112" x2="324" y2="112" stroke="#1f3a68" stroke-width="2"/><polygon points="320,107 330,112 320,117" fill="#1f3a68"/>
+          <text x="195" y="104" fill="#1f3a68" font-weight="700">NS（マルチキャスト）</text>
+          <circle cx="20" cy="150" r="9" fill="#1f3a68"/><text x="20" y="154" fill="#fff">3</text>
+          <text x="195" y="146" fill="#7a3a00">PC-B の NIC だけが 3333.ff00.0020 を受け取る</text>
+          <text x="195" y="162" fill="#7a3a00">PC-B は A を STALE で登録</text>
+          <circle cx="20" cy="200" r="9" fill="#1f3a68"/><text x="20" y="204" fill="#fff">4</text>
+          <line x1="331" y1="208" x2="66" y2="208" stroke="#b25000" stroke-width="2"/><polygon points="70,203 60,208 70,213" fill="#b25000"/>
+          <text x="195" y="200" fill="#7a3a00" font-weight="700">NA（ユニキャスト）S＝1・O＝1</text>
+          <circle cx="20" cy="250" r="9" fill="#1f3a68"/><text x="20" y="254" fill="#fff">5</text>
+          <text x="195" y="254" fill="#1f3a68">A は B を REACHABLE で登録 → 待たせた</text>
+          <text x="195" y="270" fill="#1f3a68">パケットを B の MAC あてに送る</text>
+          <text x="195" y="304" fill="#4a5a78">MAC：A＝0050.56aa.0001、B＝0050.56bb.0002</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>② NS</th><th>④ NA</th></tr>
+        <tr><td class="t">送信元 MAC</td><td>0050.56aa.0001</td><td>0050.56bb.0002</td></tr>
+        <tr><td class="t">宛先 MAC</td><td><b>3333.ff00.0020</b></td><td>0050.56aa.0001</td></tr>
+        <tr><td class="t">送信元 IP</td><td>2001:db8:1::10</td><td>2001:db8:1::20</td></tr>
+        <tr><td class="t">宛先 IP</td><td><b>ff02::1:ff00:20</b></td><td>2001:db8:1::10</td></tr>
+        <tr><td class="t">Hop Limit</td><td>255</td><td>255</td></tr>
+        <tr><td class="t">Target</td><td>2001:db8:1::20</td><td>2001:db8:1::20</td></tr>
+        <tr><td class="t">オプション</td><td>送信元 MAC（A の MAC）</td><td>ターゲット MAC（B の MAC）</td></tr>
+      </table>
+      <div class="point"><b>1 往復で両方が覚える：</b>NS に A の MAC が入っているので、B は答える前に A を登録できる（③）。ARP と同じ発想を ICMPv6 で行う。</div>
+      <div class="mini">NA のフラグ：R＝送り手がルーター、S＝NS への答え、O＝キャッシュを上書き。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>近隣キャッシュの状態：NUD（到達不能の検出）</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="390" height="300" viewBox="0 0 390 300">
+        <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="130" y="6" width="130" height="34" rx="17" fill="#8a9bb8"/><text x="195" y="27" fill="#fff" font-weight="700">INCOMPLETE</text>
+          <rect x="130" y="86" width="130" height="34" rx="17" fill="#1f3a68"/><text x="195" y="107" fill="#fff" font-weight="700">REACHABLE</text>
+          <rect x="130" y="166" width="130" height="34" rx="17" fill="#5b80bf"/><text x="195" y="187" fill="#fff" font-weight="700">STALE</text>
+          <rect x="10" y="246" width="110" height="34" rx="17" fill="#b25000"/><text x="65" y="267" fill="#fff" font-weight="700">DELAY</text>
+          <rect x="270" y="246" width="110" height="34" rx="17" fill="#b25000"/><text x="325" y="267" fill="#fff" font-weight="700">PROBE</text>
+          <line x1="195" y1="40" x2="195" y2="84" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ah)"/><text x="255" y="66" fill="#1f3a68">NA が来た</text>
+          <line x1="195" y1="120" x2="195" y2="164" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ah)"/><text x="268" y="146" fill="#1f3a68">約 30 秒、確認なし</text>
+          <line x1="150" y1="200" x2="90" y2="244" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ah)"/><text x="80" y="220" fill="#1f3a68">パケットを送った</text>
+          <line x1="120" y1="263" x2="268" y2="263" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ah)"/><text x="195" y="256" fill="#1f3a68">5 秒、確認なし</text>
+          <path d="M325,246 C330,140 300,110 262,104" fill="none" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ah)"/><text x="340" y="160" fill="#1f3a68">NA が来た</text>
+          <path d="M40,246 C30,150 80,110 128,104" fill="none" stroke="#1f3a68" stroke-width="1.6" marker-end="url(#ah)"/><text x="40" y="150" fill="#1f3a68">上の層から</text><text x="40" y="164" fill="#1f3a68">確認</text>
+          <text x="325" y="296" fill="#7a3a00">NS 3 回だめ → 削除</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">状態</th><th>意味</th></tr>
+        <tr><td class="t">INCOMPLETE</td><td style="text-align:left">NS を送り、MAC を待っている（IOS は INCMP）</td></tr>
+        <tr><td class="t">REACHABLE</td><td style="text-align:left">少し前に届くのを確かめた（REACH）</td></tr>
+        <tr><td class="t">STALE</td><td style="text-align:left">確かめてから時間がたった。送るまで何もしない</td></tr>
+        <tr><td class="t">DELAY</td><td style="text-align:left">送ったので、TCP の応答などを少し待つ</td></tr>
+        <tr><td class="t">PROBE</td><td style="text-align:left">ユニキャストの NS で確かめている</td></tr>
+      </table>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>定数（RFC 4861）</th><th>値</th></tr>
+        <tr><td class="t">REACHABLE_TIME</td><td>30,000 ミリ秒（実際は 0.5〜1.5 倍の乱数）</td></tr>
+        <tr><td class="t">DELAY_FIRST_PROBE_TIME</td><td>5 秒</td></tr>
+        <tr><td class="t">RETRANS_TIMER</td><td>1,000 ミリ秒</td></tr>
+        <tr><td class="t">MAX_UNICAST／MULTICAST_SOLICIT</td><td>3 回</td></tr>
+      </table>
+      <div class="mini">IOS の出力にも「ND reachable time is 30000 milliseconds」と出る（IPv6 Basic CG）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SLAAC の流れ：電源を入れてから通信まで</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="390" height="320" viewBox="0 0 390 320">
+        <g font-size="10" text-anchor="middle">
+          <rect x="4" y="4" width="120" height="40" rx="6" fill="#1f3a68"/><text x="64" y="20" fill="#fff">PC</text><text x="64" y="36" fill="#fff" font-size="9">MAC 3c5a.b412.3456</text>
+          <rect x="266" y="4" width="120" height="40" rx="6" fill="#b25000"/><text x="326" y="20" fill="#fff">R1</text><text x="326" y="36" fill="#fff" font-size="9">fe80::1</text>
+          <line x1="64" y1="44" x2="64" y2="316" stroke="#8a9bb8" stroke-dasharray="4 3"/><line x1="326" y1="44" x2="326" y2="316" stroke="#8a9bb8" stroke-dasharray="4 3"/>
+          <circle cx="16" cy="66" r="9" fill="#1f3a68"/><text x="16" y="70" fill="#fff">1</text>
+          <text x="195" y="62" fill="#1f3a68">リンクローカル fe80::3e5a:b4ff:fe12:3456 を仮に作る</text>
+          <text x="195" y="76" fill="#1f3a68">DAD の NS：:: → ff02::1:ff12:3456。答えなし → 使う</text>
+          <circle cx="16" cy="112" r="9" fill="#1f3a68"/><text x="16" y="116" fill="#fff">2</text>
+          <line x1="64" y1="118" x2="319" y2="118" stroke="#1f3a68" stroke-width="2"/><polygon points="315,113 325,118 315,123" fill="#1f3a68"/>
+          <text x="195" y="110" fill="#1f3a68" font-weight="700">RS：fe80::3e5a:… → ff02::2</text>
+          <circle cx="16" cy="160" r="9" fill="#1f3a68"/><text x="16" y="164" fill="#fff">3</text>
+          <line x1="326" y1="166" x2="71" y2="166" stroke="#b25000" stroke-width="2"/><polygon points="75,161 65,166 75,171" fill="#b25000"/>
+          <text x="195" y="158" fill="#7a3a00" font-weight="700">RA：fe80::1 → ff02::1（または PC）</text>
+          <text x="195" y="182" fill="#7a3a00">M＝0 O＝0、寿命 1800 秒、2001:db8:1:10::/64 L＝1 A＝1</text>
+          <circle cx="16" cy="216" r="9" fill="#1f3a68"/><text x="16" y="220" fill="#fff">4</text>
+          <text x="195" y="212" fill="#1f3a68">2001:db8:1:10::/64 ＋ インタフェース ID</text>
+          <text x="195" y="226" fill="#1f3a68">→ 2001:db8:1:10:3e5a:b4ff:fe12:3456 を仮に作り DAD</text>
+          <circle cx="16" cy="266" r="9" fill="#1f3a68"/><text x="16" y="270" fill="#fff">5</text>
+          <text x="195" y="262" fill="#1f3a68">既定ルーター ＝ <tspan font-weight="700">fe80::1</tspan>（RA の送信元）</text>
+          <text x="195" y="276" fill="#1f3a68">外への通信を始める</text>
+          <text x="195" y="306" fill="#4a5a78">IID は EUI-64 で作った場合</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="point"><b>ポイント 1：</b>RS より<b>先に</b>リンクローカルを作る。RS・RA はリンクローカルどうしでやりとりする。</div>
+      <div class="point"><b>ポイント 2：</b>既定ゲートウェイは<b>ルーターのリンクローカル</b>。RA の送信元アドレスが既定ルーターのリストに入るので、PC の既定ゲートウェイは fe80:: の形で見える。</div>
+      <div class="point"><b>ポイント 3：</b>RA の A＝1 で、プレフィックス長 ＋ 64 ＝ 128 のときだけアドレスを作る。</div>
+      <div class="point warn"><b>RA が来ないと：</b>リンクローカルしか持てない（ルーターで ipv6 unicast-routing がない・ipv6 nd ra suppress・RA ガードで止まった など）。</div>
+      <div class="mini">RA が来なくても、DHCPv6 でアドレスをもらえるリンクはある（RFC 4862 5.5.2）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>SLAAC と DAD</h1>
   <div class="cols">
     <div>
-      <div class="cap">ホストがアドレスを作る流れ（Claude が作成）</div>
+      <div class="cap">ホストがアドレスを作る流れ</div>
       <ol class="steps">
         <li>リンクローカル（FE80::＋インタフェース ID）を作り、<b>DAD</b></li>
         <li><b>RS</b> を送る（FF02::2 へ）</li>
@@ -625,11 +1519,245 @@ FF01:0:0:0:0:0:0:101         → FF01::101
       <div class="point warn"><b>一時アドレス（RFC 8981）：</b>インタフェース ID を乱数で作り、時間がたつと取りかえる。MAC から作った ID で通信が結びつけられるのを防ぐ。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-statlss-auto-xe.html">IP Addressing CG IOS XE 17.x「IPv6 Stateless Autoconfiguration」</a>（appending its interface identifier (64 bits) to the prefixes (64 bits) included in the RA messages … subjected to duplicate address detection）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4862#section-1">RFC 4862 1</a>（DHCPv6 … is used when a site requires tighter control／Both … may be used simultaneously）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc4862#section-5.4">5.4</a>（MUST be performed on all unicast addresses … regardless of whether they are obtained through stateless autoconfiguration, DHCPv6, or manual configuration）・5.4.2（the IP source is set to the unspecified address, and the IP destination is set to the solicited-node multicast address）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc8981">RFC 8981</a>（temporary addresses with randomized interface identifiers）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4861#section-4.1">RFC 4861 4.1</a>（Typically the all-routers multicast address）</div>
+</section>
+
+<section class="slide">
+  <h1>RA の時間：ルーターの寿命とアドレスの寿命</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IOS の既定値と RFC の既定値</div>
+      <table class="mx">
+        <tr><th style="width:34%">値</th><th>IOS（ipv6 nd …）</th><th>RFC 4861 の既定</th></tr>
+        <tr><td class="t">RA を送る間かく</td><td><b>200 秒</b>（ra interval）</td><td>最大 600 秒</td></tr>
+        <tr><td class="t">Router Lifetime</td><td><b>1800 秒</b>（ra lifetime）</td><td>最大間かくの 3 倍</td></tr>
+        <tr><td class="t">プレフィックスの有効寿命</td><td><b>2,592,000 秒（30 日）</b></td><td>—</td></tr>
+        <tr><td class="t">プレフィックスの優先寿命</td><td><b>604,800 秒（7 日）</b></td><td>—</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">  ND router advertisements are sent every 200 seconds
+  ND router advertisements live for 1800 seconds</pre>
+      <div class="mini">show ipv6 interface の出力（IPv6 Basic CG）。</div>
+    </div>
+    <div>
+      <div class="cap">SLAAC で作ったアドレスの一生</div>
+      <svg width="400" height="96" viewBox="0 0 400 96">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="6" y="20" width="70" height="30" fill="#8a9bb8"/><text x="41" y="40" fill="#fff">仮（DAD）</text>
+          <rect x="76" y="20" width="170" height="30" fill="#1f3a68"/><text x="161" y="40" fill="#fff">優先（preferred）</text>
+          <rect x="246" y="20" width="100" height="30" fill="#b25000"/><text x="296" y="40" fill="#fff">非推奨</text>
+          <rect x="346" y="20" width="48" height="30" fill="#ddd"/><text x="370" y="40" fill="#4a5a78">無効</text>
+          <text x="246" y="68" fill="#1f3a68">↑ 優先寿命が切れた</text><text x="346" y="86" fill="#7a3a00">↑ 有効寿命が切れた</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><td class="t">優先</td><td style="text-align:left">新しい通信にも使える</td></tr>
+        <tr><td class="t">非推奨（deprecated）</td><td style="text-align:left">今の通信は続けるが、新しい通信には使わない</td></tr>
+        <tr><td class="t">無効</td><td style="text-align:left">インタフェースから外す</td></tr>
+      </table>
+      <div class="point warn"><b>2 時間ルール：</b>偽の RA で有効寿命を一気に短くされないよう、残りが 2 時間を超えるアドレスは、RA で 2 時間より短くはされない。</div>
+      <div class="point"><b>Router Lifetime 0：</b>「既定ルーターにしないで」の意味。ipv6 nd ra lifetime 0 で、プレフィックスだけ配るルーターにできる。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第4章</div>
+  <div class="k">第5章</div>
+  <h1>発展：DHCPv6 と第一ホップの守り</h1>
+  <p>RA のフラグで「どこから何をもらうか」が決まる。偽の RA は RA ガードで止める。</p>
+  <div class="foot"><span>CCNA #05 IPv6</span><span>範囲外（#17 とつながる）</span></div>
+</section>
+
+<section class="slide">
+  <h1>アドレスの配り方は 3 通り：A・M・O フラグ</h1>
+  <table class="mx">
+    <tr><th style="width:20%">方式</th><th style="width:15%">RA のフラグ</th><th>アドレス</th><th>DNS など</th><th>既定ルーター</th><th style="width:24%">IOS の設定（ルーター側）</th></tr>
+    <tr><td class="t">SLAAC だけ</td><td>A＝1、M＝0、O＝0</td><td>SLAAC</td><td>RA の RDNSS（RFC 8106）か手で</td><td><b>RA</b></td><td style="text-align:left">既定のまま</td></tr>
+    <tr><td class="t">SLAAC ＋ ステートレス DHCPv6</td><td>A＝1、<b>O＝1</b></td><td>SLAAC</td><td>DHCPv6（Information-request）</td><td><b>RA</b></td><td style="text-align:left">ipv6 nd other-config-flag</td></tr>
+    <tr><td class="t">ステートフル DHCPv6</td><td><b>M＝1</b>（A＝0 が多い）</td><td>DHCPv6（IA_NA）</td><td>DHCPv6</td><td><b>RA</b></td><td style="text-align:left">ipv6 nd managed-config-flag（＋ prefix … no-autoconfig）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+    <div>
+      <div class="point"><b>どの方式でも既定ルーターは RA から：</b>RA の Router Lifetime が 0 でないルーターが既定ルーターの候補になる。だから DHCPv6 を使うリンクでも <b>RA は要る</b>（IPv4 の DHCP のオプション 3 にあたるものを当てにしない）。</div>
+      <div class="point"><b>M＝1 なら O は見なくてよい：</b>DHCPv6 がアドレスもその他も全部返すため。</div>
+    </div>
+    <div>
+      <div class="point warn"><b>M＝1 なのに A＝1 のまま：</b>ホストは SLAAC のアドレスと DHCPv6 のアドレスを<b>両方</b>持つ。「DHCPv6 の記録にないアドレスで通信している」原因になる。</div>
+      <div class="point"><b>ステートレス DHCPv6：</b>サーバーはだれに何を渡したか覚えない。配るのは DNS サーバー・ドメイン名などだけ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DHCPv6 のメッセージの流れ</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="390" height="300" viewBox="0 0 390 300">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="4" y="4" width="120" height="36" rx="6" fill="#1f3a68"/><text x="64" y="20" fill="#fff">クライアント</text><text x="64" y="34" fill="#fff" font-size="9">fe80::…　UDP 546</text>
+          <rect x="266" y="4" width="120" height="36" rx="6" fill="#b25000"/><text x="326" y="20" fill="#fff">サーバー／リレー</text><text x="326" y="34" fill="#fff" font-size="9">UDP 547</text>
+          <line x1="64" y1="40" x2="64" y2="296" stroke="#8a9bb8" stroke-dasharray="4 3"/><line x1="326" y1="40" x2="326" y2="296" stroke="#8a9bb8" stroke-dasharray="4 3"/>
+          <text x="195" y="56" fill="#4a5a78">4 つのメッセージ（ステートフル）</text>
+          <line x1="64" y1="74" x2="319" y2="74" stroke="#1f3a68" stroke-width="2"/><polygon points="315,69 325,74 315,79" fill="#1f3a68"/><text x="195" y="70" fill="#1f3a68">① Solicit → ff02::1:2</text>
+          <line x1="326" y1="98" x2="71" y2="98" stroke="#b25000" stroke-width="2"/><polygon points="75,93 65,98 75,103" fill="#b25000"/><text x="195" y="94" fill="#7a3a00">② Advertise</text>
+          <line x1="64" y1="122" x2="319" y2="122" stroke="#1f3a68" stroke-width="2"/><polygon points="315,117 325,122 315,127" fill="#1f3a68"/><text x="195" y="118" fill="#1f3a68">③ Request</text>
+          <line x1="326" y1="146" x2="71" y2="146" stroke="#b25000" stroke-width="2"/><polygon points="75,141 65,146 75,151" fill="#b25000"/><text x="195" y="142" fill="#7a3a00">④ Reply（アドレス・DNS）</text>
+          <text x="195" y="180" fill="#4a5a78">Rapid Commit（2 つ）</text>
+          <line x1="64" y1="198" x2="319" y2="198" stroke="#1f3a68" stroke-width="2"/><polygon points="315,193 325,198 315,203" fill="#1f3a68"/><text x="195" y="194" fill="#1f3a68">Solicit ＋ Rapid Commit</text>
+          <line x1="326" y1="218" x2="71" y2="218" stroke="#b25000" stroke-width="2"/><polygon points="75,213 65,218 75,223" fill="#b25000"/><text x="195" y="214" fill="#7a3a00">Reply</text>
+          <text x="195" y="250" fill="#4a5a78">ステートレス（2 つ）</text>
+          <line x1="64" y1="268" x2="319" y2="268" stroke="#1f3a68" stroke-width="2"/><polygon points="315,263 325,268 315,273" fill="#1f3a68"/><text x="195" y="264" fill="#1f3a68">Information-request</text>
+          <line x1="326" y1="288" x2="71" y2="288" stroke="#b25000" stroke-width="2"/><polygon points="75,283 65,288 75,293" fill="#b25000"/><text x="195" y="284" fill="#7a3a00">Reply（DNS など）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th>DHCPv4</th><th>DHCPv6</th></tr>
+        <tr><td class="t">流れ</td><td>DORA</td><td><b>SARR</b>（Solicit・Advertise・Request・Reply）</td></tr>
+        <tr><td class="t">ポート</td><td>67／68</td><td>サーバー <b>547</b>／クライアント <b>546</b></td></tr>
+        <tr><td class="t">最初の宛先</td><td>ブロードキャスト</td><td><b>FF02::1:2</b>（リレーとサーバー全員）</td></tr>
+        <tr><td class="t">送信元</td><td>0.0.0.0</td><td>自分の<b>リンクローカル</b></td></tr>
+        <tr><td class="t">延長</td><td>REQUEST</td><td>Renew（だめなら Rebind）</td></tr>
+        <tr><td class="t">リレー</td><td>ip helper-address</td><td>ipv6 dhcp relay destination</td></tr>
+      </table>
+      <div class="point">FF05::1:3 はサイトの<b>全 DHCP サーバー</b>。リレーはクライアントの Solicit を Relay-Forward に包んでサーバーへ送る。</div>
+      <div class="mini">DHCPv4 は #17 で詳しく。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DUID・IA_NA・IA_PD（プレフィックス委任）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">用語</th><th>意味</th></tr>
+        <tr><td class="t">DUID</td><td style="text-align:left">クライアントとサーバーを見分ける ID。IPv4 の DHCP のように MAC では見分けない。種類は LLT（MAC＋時刻）・EN（企業番号）・LL（MAC）・UUID</td></tr>
+        <tr><td class="t">IA_NA</td><td style="text-align:left">配る<b>アドレス</b>を入れる入れ物（ステートフル DHCPv6）</td></tr>
+        <tr><td class="t">IA_PD</td><td style="text-align:left">配る<b>プレフィックス</b>を入れる入れ物（プレフィックス委任）</td></tr>
+        <tr><td class="t">IA_TA</td><td style="text-align:left">一時アドレス用。<b>RFC 9915 で廃止</b></td></tr>
+      </table>
+      <div class="point warn"><b>トラブルの種：</b>PC を作り直しても同じ DUID だと、DHCPv6 の予約が残る・重なる。予約は MAC でなく <b>DUID</b> で書く。</div>
+    </div>
+    <div>
+      <div class="cap">プレフィックス委任の例</div>
+      <svg width="400" height="120" viewBox="0 0 400 120">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="6" y="40" width="90" height="36" rx="6" fill="#1f3a68"/><text x="51" y="62" fill="#fff">ISP</text>
+          <rect x="156" y="40" width="100" height="36" rx="6" fill="#b25000"/><text x="206" y="62" fill="#fff">家・拠点のルーター</text>
+          <line x1="96" y1="58" x2="154" y2="58" stroke="#1f3a68" stroke-width="2"/>
+          <text x="126" y="34" fill="#1f3a68">IA_PD /56</text>
+          <rect x="300" y="6" width="94" height="28" rx="6" fill="#5b80bf"/><text x="347" y="24" fill="#fff">LAN1 …:4501::/64</text>
+          <rect x="300" y="44" width="94" height="28" rx="6" fill="#5b80bf"/><text x="347" y="62" fill="#fff">LAN2 …:4502::/64</text>
+          <rect x="300" y="82" width="94" height="28" rx="6" fill="#5b80bf"/><text x="347" y="100" fill="#fff">来客 …:4511::/64</text>
+          <line x1="256" y1="58" x2="298" y2="20" stroke="#5b80bf"/><line x1="256" y1="58" x2="298" y2="58" stroke="#5b80bf"/><line x1="256" y1="58" x2="298" y2="96" stroke="#5b80bf"/>
+        </g>
+      </svg>
+<pre class="cli small">R1(config-if)# ipv6 dhcp client pd PREFIX-FROM-ISP   <i>! WAN 側</i>
+R1(config-if)# ipv6 address PREFIX-FROM-ISP ::1:0:0:0:1/64  <i>! LAN 側</i></pre>
+      <div class="mini">2 行目は CR の書式（prefix-from-provider ::5:0:0:0:100/64）に合わせた例。もらった /56 の後ろに :1 の /64 を作る。</div>
+      <div class="point"><b>新しい動き：</b>RFC 9762 の P フラグで、1 台ごとに /64 を PD で配るやり方（RFC 9663）を RA で知らせられる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IOS で DHCPv6：サーバー・リレー・クライアント</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ステートレス DHCPv6 サーバー（ルーターが DNS だけ配る）</div>
+<pre class="cli small">ipv6 dhcp pool <b>dhcp-pool</b>
+ dns-server 2001:DB8:A:B::1
+ dns-server 2001:DB8:3000:3000::42
+ domain-name example.com
+!
+interface GigabitEthernet0/0/0
+ ipv6 address 2001:DB8:1234:42::1/64
+ <span class="hl">ipv6 nd other-config-flag</span>     <i>! O=1</i>
+ <span class="hl">ipv6 dhcp server dhcp-pool</span></pre>
+      <div class="cap" style="margin-top:8px">ステートフル（アドレスも配る）ならプールに 1 行</div>
+<pre class="cli small">Router(config)# ipv6 dhcp pool engineering
+Router(config-dhcpv6)# <b>address prefix 2001:1000::0/64 lifetime infinite</b>
+<i>! IF には ipv6 nd managed-config-flag（M=1）</i></pre>
+    </div>
+    <div>
+      <div class="cap">リレーとクライアント</div>
+      <table class="mx">
+        <tr><th style="width:42%">コマンド（IF）</th><th>はたらき</th></tr>
+        <tr><td class="t" style="text-align:left">ipv6 dhcp relay destination <i>アドレス</i> [IF]</td><td style="text-align:left">クライアントの Solicit を Relay-Forward に包んでサーバーへ（IPv4 の ip helper-address）</td></tr>
+        <tr><td class="t" style="text-align:left">ipv6 address autoconfig [default]</td><td style="text-align:left">RA から SLAAC でアドレスを作る。default で既定ルートも入れる</td></tr>
+        <tr><td class="t" style="text-align:left">ipv6 address dhcp [rapid-commit]</td><td style="text-align:left">DHCPv6 でアドレスをもらう（IA_NA）。rapid-commit で 2 メッセージ</td></tr>
+        <tr><td class="t" style="text-align:left">ipv6 dhcp client pd <i>名前</i></td><td style="text-align:left">プレフィックス委任を受ける（WAN 側）</td></tr>
+        <tr><td class="t" style="text-align:left">ipv6 enable</td><td style="text-align:left">リンクローカルだけ自動で付け、IPv6 を動かす</td></tr>
+      </table>
+      <div class="point warn"><b>よくある失敗：</b>プールを作ったのに <b>O／M フラグ</b>を立て忘れる → ホストは DHCPv6 に聞きに来ない。逆にフラグだけ立ててサーバーがないと、DNS をもらえない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：偽の RA と RA ガード</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">偽の RA が来ると</div>
+      <svg width="410" height="250" viewBox="0 0 410 250">
+        <g font-size="11" text-anchor="middle">
+          <rect x="150" y="8" width="110" height="34" rx="6" fill="#1f3a68"/><text x="205" y="30" fill="#fff">本物の R1</text>
+          <rect x="130" y="100" width="150" height="34" rx="6" fill="#5b80bf"/><text x="205" y="122" fill="#fff">L2 スイッチ（RA ガード）</text>
+          <rect x="10" y="196" width="110" height="34" rx="6" fill="#8a9bb8"/><text x="65" y="218" fill="#fff">PC</text>
+          <rect x="290" y="196" width="110" height="34" rx="6" fill="#b25000"/><text x="345" y="218" fill="#fff">偽ルーター</text>
+          <line x1="205" y1="42" x2="205" y2="100" stroke="#1f3a68" stroke-width="2"/>
+          <line x1="160" y1="134" x2="80" y2="196" stroke="#1f3a68" stroke-width="2"/>
+          <line x1="250" y1="134" x2="330" y2="196" stroke="#b25000" stroke-width="2"/>
+          <circle cx="225" cy="70" r="10" fill="#1f3a68"/><text x="225" y="74" fill="#fff" font-size="10">1</text>
+          <text x="305" y="74" fill="#1f3a68">RA（router ポート）→ 通す</text>
+          <circle cx="312" cy="180" r="10" fill="#b25000"/><text x="312" y="184" fill="#fff" font-size="10">2</text>
+          <text x="372" y="184" fill="#7a3a00" font-size="10">RA を出す</text>
+          <circle cx="270" cy="150" r="10" fill="#b25000"/><text x="270" y="154" fill="#fff" font-size="10">3</text>
+          <text x="352" y="154" fill="#7a3a00" font-weight="700">host ポートなので捨てる</text>
+          <circle cx="104" cy="170" r="10" fill="#1f3a68"/><text x="104" y="174" fill="#fff" font-size="10">4</text>
+          <text x="80" y="246" fill="#1f3a68" font-size="10">PC の既定ルーターは R1 のまま</text>
+        </g>
+      </svg>
+      <div class="mini">RA ガードがないと、PC は偽ルーターも既定ルーターにし、外への通信が偽ルーターを通る（中間者）か、届かなくなる。</div>
+    </div>
+    <div>
+      <div class="cap">Catalyst のポリシー（SISF）</div>
+<pre class="cli small">ipv6 nd raguard policy <b>HOSTS</b>
+ device-role host          <i>! 既定。RA を通さない</i>
+ipv6 nd raguard policy <b>ROUTER</b>
+ device-role router
+ managed-config-flag off   <i>! M=0 の RA だけ通す</i>
+!
+interface range Gi1/0/1 - 46
+ ipv6 nd raguard attach-policy HOSTS
+interface Gi1/0/48           <i>! R1 につながる</i>
+ ipv6 nd raguard attach-policy ROUTER
+!
+show ipv6 nd raguard policy ROUTER</pre>
+      <div class="point"><b>しくみ：</b>L2 スイッチが RA を調べ、ポートの役割（host／router）や M・O フラグ、Hop Limit、ルーター優先度の設定と照らして、合わないものを捨てる。</div>
+      <div class="point warn"><b>弱点：</b>拡張ヘッダーや断片化で RA を隠すと見逃す実装があった（RFC 7113）。偽 RA は悪意だけでなく、<b>誤って家庭用ルーターを差した</b>ときにも起きる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：IPv6 の第一ホップセキュリティ（FHS）の部品</h1>
+  <table class="mx">
+    <tr><th style="width:20%">機能</th><th style="width:34%">止めるもの</th><th style="width:28%">設定（ポリシー → IF に attach）</th><th>IPv4 で近いもの</th></tr>
+    <tr><td class="t">RA ガード</td><td style="text-align:left">許していないポートからの RA（偽ルーター）</td><td style="text-align:left">ipv6 nd raguard policy</td><td>—</td></tr>
+    <tr><td class="t">DHCPv6 ガード</td><td style="text-align:left">許していない DHCPv6 サーバー・リレーからの Reply・Advertise</td><td style="text-align:left">ipv6 dhcp guard policy（device-role client／server）</td><td>DHCP スヌーピング</td></tr>
+    <tr><td class="t">IPv6 スヌーピング（SISF）</td><td style="text-align:left">ND・DHCPv6 を見て「どのポートにどのアドレス」の表（バインディング表）を作る</td><td style="text-align:left">ipv6 snooping policy → show ipv6 neighbor binding</td><td>DHCP スヌーピングの表</td></tr>
+    <tr><td class="t">ソースガード</td><td style="text-align:left">表にない送信元アドレス（なりすまし）</td><td style="text-align:left">ipv6 source-guard policy</td><td>IP ソースガード</td></tr>
+    <tr><td class="t">デスティネーションガード</td><td style="text-align:left">リンクにいないアドレスあての ND（近隣キャッシュをあふれさせる攻撃）</td><td style="text-align:left">ipv6 destination-guard policy</td><td>—</td></tr>
+  </table>
+  <div class="cols" style="margin-top:6px">
+    <div class="point"><b>土台はバインディング表：</b>ソースガードなどは表を見て判断する。Cisco では「IPv6 Snooping」は廃止扱いで、同じ働きを <b>SISF</b>（Switch Integrated Security Features）が受けもつ。</div>
+    <div class="point warn"><b>CCNA の範囲：</b>1.x の IPv6 は種類と設定まで。FHS は 5.x のセキュリティ（DHCP スヌーピング・DAI）の IPv6 版として理解しておけば十分。</div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
   <h1>IOS での設定と確認</h1>
   <p>付け方は 4 通り、確かめるのは show ipv6 interface。</p>
   <div class="foot"><span>CCNA #05 IPv6</span><span>1.8</span></div>
@@ -648,7 +1776,7 @@ Router(config-if)# ipv6 address 2001:DB8:c18:2::1/64
 Router(config-if)# ip address 192.168.99.1 255.255.255.0
 Router(config-if)# interface gigabitethernet0/0/2
 Router(config-if)# ipv6 address autoconfig default</pre>
-      <div class="mini">各行は IPv6 Basic CG・IOS IPv6 CR の例をもとに Claude が 1 台分にまとめた。0/0/1 は IPv4 と IPv6 の<b>デュアルスタック</b>。</div>
+      <div class="mini">各行は IPv6 Basic CG・IOS IPv6 CR の例をもとに 1 台分にまとめた。0/0/1 は IPv4 と IPv6 の<b>デュアルスタック</b>。</div>
       <div class="point warn"><b>IPv4 とのちがい：</b>ipv6 address は何個でも足せる（secondary 不要）。リンクローカルは自動で 1 つ付き、link-local で付けると<b>置きかわる</b>。</div>
     </div>
     <div>
@@ -664,7 +1792,6 @@ Router(config-if)# ipv6 address autoconfig default</pre>
       <div class="point"><b>ipv6 unicast-routing を忘れると</b>、アドレスはあっても LAN の間で IPv6 を転送しない（RA も送らない）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-add-basic-conn-xe.html">IPv6 Basic CG</a>（By default, IPv6 addresses are not configured and IPv6 routing is disabled／ipv6 unicast-routing Enables the forwarding of IPv6 unicast datagrams／ipv6 address 2001:DB8:c18:1::/64 eui-64／ip address 192.168.99.1 255.255.255.0 ipv6 address 2001:DB8:c18:1::3/64）／<a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html">Cisco IOS IPv6 CR</a>（ipv6 address link-local … overrides the link-local address that is automatically generated／ipv6 enable … automatically configures an IPv6 link-local unicast address／ipv6 address autoconfig … the default keyword causes a default route to be installed）</div>
 </section>
 
 <section class="slide">
@@ -697,10 +1824,9 @@ Ethernet0/0 is up, line protocol is up
         <tr><td class="t">IPv6 is stalled</td><td><b>リンクローカル</b>が重なり、IPv6 の処理が止まった</td></tr>
         <tr><td class="t">FF02::2</td><td>全ルーターのグループに入っている</td></tr>
       </table>
-      <div class="point"><b>EUI の逆算（Claude）：</b>A8BB:CCFF:FE00:6700 → A8 を反転して AA → MAC は <b>aabb.cc00.6700</b>。</div>
+      <div class="point"><b>EUI の逆算：</b>A8BB:CCFF:FE00:6700 → A8 を反転して AA → MAC は <b>aabb.cc00.6700</b>。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-8/command_reference/b_178_9300_cr/ip_addressing_services_commands.html">Command Reference IOS XE 17.8.x（Catalyst 9300）「show ipv6 interface」</a>（出力例／DUP Duplicate … To re-attampt DAD, the user must use the shutdown or no shutdown command／EUI EUI-64 based／ANY Anycast／TEN Tentative／If duplicate address detection processing identified the link-local address of the interface as being a duplicate address, the processing of IPv6 packets is disabled on the interface and the interface is marked "stalled"）</div>
 </section>
 
 <section class="slide">
@@ -719,7 +1845,7 @@ FE80::203:A0FF:FED6:141E    0 0003.a0d6.141e  REACH Ethernet2
         <tr><td class="t">STALE</td><td>しばらく確かめていない（送るまで何もしない）</td></tr>
         <tr><td class="t">Age「-」</td><td>手で登録した静的な行</td></tr>
       </table>
-      <div class="mini">IPv4 の show ip arp にあたる（Claude の対比）。</div>
+      <div class="mini">IPv4 の show ip arp にあたる。</div>
     </div>
     <div>
 <pre class="cli small">Device# show ipv6 interface brief
@@ -732,11 +1858,270 @@ Ethernet5    [administratively down/down]
         <tr><th style="width:28%">リンク</th><th>プレフィックス</th></tr>
         <tr><td class="t">ふつうの LAN</td><td><b>/64</b>（SLAAC・EUI-64 は 64 ビットの ID が前提）</td></tr>
         <tr><td class="t">ルーター間 1 対 1</td><td><b>/127</b> も可（IPv4 の /31 にあたる）。サブネットルーター・エニーキャストは止める</td></tr>
-        <tr><td class="t">ループバック</td><td>/128（Claude の補足）</td></tr>
+        <tr><td class="t">ループバック</td><td>/128</td></tr>
       </table>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-8/command_reference/b_178_9300_cr/ip_addressing_services_commands.html">9300 CR 17.8</a>「show ipv6 neighbors」（出力例／Age … A hyphen (-) indicates a static entry／INCMP … A neighbor solicitation message has been sent … but the corresponding neighbor advertisement message has not yet been received／REACH／STALE）・「show ipv6 interface brief」の出力例／<a class="src" href="https://www.rfc-editor.org/rfc/rfc6164#section-6">RFC 6164 6</a>（Routers MUST support the assignment of /127 prefixes on point-to-point inter-router links. Routers MUST disable Subnet-Router anycast for the prefix when /127 prefixes are used）・Abstract（parallels the use of 31-bit prefixes in IPv4）</div>
+</section>
+
+<section class="slide">
+  <h1>IPv6 の静的ルートと show ipv6 route</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">3 台をつなぐ例（Cisco の構成例）</div>
+      <svg width="410" height="96" viewBox="0 0 410 96">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="6" y="20" width="80" height="32" rx="6" fill="#1f3a68"/><text x="46" y="40" fill="#fff">R1</text>
+          <rect x="165" y="20" width="80" height="32" rx="6" fill="#1f3a68"/><text x="205" y="40" fill="#fff">R2</text>
+          <rect x="324" y="20" width="80" height="32" rx="6" fill="#1f3a68"/><text x="364" y="40" fill="#fff">R3</text>
+          <line x1="86" y1="36" x2="165" y2="36" stroke="#5b80bf" stroke-width="3"/>
+          <line x1="245" y1="36" x2="324" y2="36" stroke="#5b80bf" stroke-width="3"/>
+          <text x="125" y="14" fill="#1f3a68">2000::/126</text><text x="285" y="14" fill="#1f3a68">2001::/126</text>
+          <text x="96" y="66" fill="#4a5a78" font-size="9.5">::1</text><text x="155" y="66" fill="#4a5a78" font-size="9.5">::2</text>
+          <text x="256" y="66" fill="#4a5a78" font-size="9.5">::1</text><text x="314" y="66" fill="#4a5a78" font-size="9.5">::2</text>
+          <text x="46" y="86" fill="#b25000">Lo 1010::1/128</text><text x="205" y="86" fill="#b25000">Lo 2020::1/128</text><text x="364" y="86" fill="#b25000">Lo 3030::1/128</text>
+        </g>
+      </svg>
+<pre class="cli small">R1(config)# ipv6 unicast-routing
+R1(config)# ipv6 route 2001::/126 2000::2
+R1(config)# ipv6 route 2020::1/128 2000::2
+R1(config)# ipv6 route 3030::1/128 2000::2</pre>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:36%">形</th><th>書き方の例</th></tr>
+        <tr><td class="t">次の転送先だけ</td><td style="text-align:left">ipv6 route 2001::/126 2000::2</td></tr>
+        <tr><td class="t">IF＋リンクローカル</td><td style="text-align:left">ipv6 route 2001:DB8:2::/64 Gi0/0/1 FE80::1</td></tr>
+        <tr><td class="t">既定ルート</td><td style="text-align:left">ipv6 route ::/0 2001:DB8:F::2</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">R1 の show ipv6 route static</div>
+<pre class="cli small">IPv6 Routing Table - 7 entries
+Codes: C - Connected, L - Local, <b>S - Static</b>, R - RIP, B - BGP
+       U - Per-user Static route, M - MIPv6
+       ...
+       D - EIGRP, EX - EIGRP external
+<span class="hl">S   2001::/126 [1/0]</span>
+     via 2000::2
+S   2020::1/128 [1/0]
+     via 2000::2
+S   3030::1/128 [1/0]
+     via 2000::2</pre>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:30%">部分</th><th>読み方</th></tr>
+        <tr><td class="t">S</td><td style="text-align:left">静的ルート（C＝直結、L＝自分のアドレス）</td></tr>
+        <tr><td class="t">[1/0]</td><td style="text-align:left">[AD／メトリック]。静的ルートの AD は 1</td></tr>
+        <tr><td class="t">via</td><td style="text-align:left">次の転送先。動的ルーティングではリンクローカルが並ぶことが多い</td></tr>
+      </table>
+      <div class="mini">ルーティングの詳しい話は #13（静的ルート）・#14（OSPF）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：show ipv6 interface を読む</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">Device# show ipv6 interface ethernet0/0
+Ethernet0/0 is up, line protocol is up
+  IPv6 is enabled, link-local address is FE80::A8BB:CCFF:FE00:6700
+  Global unicast address(es):
+    2001::1, subnet is 2001::/64 [DUP]
+    2001::A8BB:CCFF:FE00:6700, subnet is 2001::/64 [EUI]
+    2001:100::1, subnet is 2001:100::/64
+  Joined group address(es):
+    FF02::1
+    FF02::2
+    FF02::1:FF00:1
+    FF02::1:FF00:6700
+  ND DAD is enabled, number of DAD attempts: 1
+  ND router advertisements are sent every 200 seconds</pre>
+      <div class="mini">Catalyst 9300 のコマンドリファレンスの出力例から一部。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">問い</th><th>答えと理由</th></tr>
+        <tr><td class="t" style="text-align:left">① この機器の MAC は？</td><td style="text-align:left"><b>aabb.cc00.6700</b>。[EUI] の ID から FFFE を外し、A8 の 7 ビット目を戻して AA</td></tr>
+        <tr><td class="t" style="text-align:left">② 使えないアドレスは？</td><td style="text-align:left"><b>2001::1</b>。[DUP]＝DAD で重なりが見つかった</td></tr>
+        <tr><td class="t" style="text-align:left">③ ルーターとして動いている？</td><td style="text-align:left"><b>はい</b>。FF02::2 に入り、RA を 200 秒ごとに送っている</td></tr>
+        <tr><td class="t" style="text-align:left">④ FF02::1:FF00:1 はだれの分？</td><td style="text-align:left">2001::1 と 2001:100::1（下位 24 ビットが同じ）</td></tr>
+        <tr><td class="t" style="text-align:left">⑤ 要請ノードはなぜ 2 つ？</td><td style="text-align:left">下位 24 ビットが「00:0001」と「00:6700」の 2 種類だけ。リンクローカルと [EUI] は同じ 00:6700</td></tr>
+        <tr><td class="t" style="text-align:left">⑥ [DUP] を直すには？</td><td style="text-align:left">重なった相手を直してから <b>shutdown → no shutdown</b> で DAD をやり直す</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング：症状 → 見るもの → 原因 → 直し方</h1>
+  <table class="mx tight">
+    <tr><th style="width:21%">症状</th><th style="width:24%">見るコマンド</th><th style="width:28%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">PC がリンクローカルしか持たない</td><td style="text-align:left">ルーターで show ipv6 interface（RA の行）</td><td style="text-align:left">RA が出ていない（ipv6 unicast-routing なし）／RA ガードで止まった</td><td style="text-align:left">ipv6 unicast-routing／ルーター側ポートに device-role router</td></tr>
+    <tr><td style="text-align:left">SLAAC でアドレスができない</td><td style="text-align:left">show run interface</td><td style="text-align:left">LAN のプレフィックスが /64 でない</td><td style="text-align:left">LAN は /64 にする</td></tr>
+    <tr><td style="text-align:left">アドレスに [DUP]</td><td style="text-align:left">show ipv6 interface</td><td style="text-align:left">同じアドレスがリンクにある</td><td style="text-align:left">片方を直し shutdown／no shutdown</td></tr>
+    <tr><td style="text-align:left">IF が stalled</td><td style="text-align:left">show ipv6 interface</td><td style="text-align:left">リンクローカルが重なった</td><td style="text-align:left">ipv6 address … link-local で別の値に</td></tr>
+    <tr><td style="text-align:left">静的ルートが入らない</td><td style="text-align:left">show ipv6 route static</td><td style="text-align:left">リンクローカルのネクストホップに出口 IF がない</td><td style="text-align:left">ipv6 route … Gi0/0/1 FE80::1</td></tr>
+    <tr><td style="text-align:left">ping は通るが大きい通信が固まる</td><td style="text-align:left">ping（size を大きく）・FW のログ</td><td style="text-align:left">途中で ICMPv6 Packet Too Big が捨てられている</td><td style="text-align:left">ICMPv6 タイプ 2 を通す</td></tr>
+    <tr><td style="text-align:left">DNS がもらえない</td><td style="text-align:left">show ipv6 interface・show run</td><td style="text-align:left">O／M フラグがない、または DHCPv6 サーバーがない</td><td style="text-align:left">ipv6 nd other-config-flag ＋ ipv6 dhcp server</td></tr>
+    <tr><td style="text-align:left">隣と通信できない</td><td style="text-align:left">show ipv6 neighbors</td><td style="text-align:left">INCMP のまま＝NA が返らない</td><td style="text-align:left">ケーブル・VLAN・相手のアドレスを確かめる</td></tr>
+  </table>
+  <div class="point"><b>順番：</b>リンクローカルどうし → グローバルどうし → 遠くへ、と近い方から ping で確かめる。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>発展：IPv4 との共存と移行</h1>
+  <p>両方を動かす、包んで運ぶ、変換する。そしてアプリは速い方を選ぶ。</p>
+  <div class="foot"><span>CCNA #05 IPv6</span><span>範囲外</span></div>
+</section>
+
+<section class="slide">
+  <h1>発展：共存の 3 つの方法</h1>
+  <div class="cols3">
+    <div class="box b1">デュアルスタック<span>1 台の機器が IPv4 と IPv6 を<b>両方とも完全に</b>持つ。いちばん素直で、今のふつう。</span></div>
+    <div class="box b2">トンネル<span>IPv6 パケットを IPv4 ヘッダーで<b>包んで</b>、IPv4 だけの区間を運ぶ（IPv4 の Protocol＝<b>41</b>）。</span></div>
+    <div class="box b3">変換（NAT64）<span>IPv6 だけのホストが IPv4 だけのサーバーと話せるよう、ヘッダーを<b>付けかえる</b>（DNS64 と組む）。</span></div>
+  </div>
+  <div class="cols" style="margin-top:12px">
+    <div>
+      <div class="cap">デュアルスタックの IF（IPv6 Basic CG の例）</div>
+<pre class="cli small">interface GigabitEthernet0/0/1
+ ip address 192.168.99.1 255.255.255.0
+ ipv6 address 2001:DB8:c18:1::3/64</pre>
+      <table class="mx" style="margin-top:6px">
+        <tr><th></th><th>よい点</th><th>弱い点</th></tr>
+        <tr><td class="t">デュアル</td><td>変換なし・速い</td><td>IPv4 アドレスも要る。管理が 2 倍</td></tr>
+        <tr><td class="t">トンネル</td><td>途中を変えずに運べる</td><td>MTU が減る。FW で見えにくい</td></tr>
+        <tr><td class="t">NAT64</td><td>中を IPv6 だけにできる</td><td>状態を持つ。IPv4 の値を中に書くアプリは困る</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">昔のしくみ（試験の選択肢に出る名前）</div>
+      <table class="mx">
+        <tr><th style="width:30%">名前</th><th>中身と今</th></tr>
+        <tr><td class="t">6to4</td><td style="text-align:left">2002::/16 に IPv4 アドレスを埋めて自動でトンネル。<b>エニーキャストの 6to4 リレー（192.88.99.1）は廃止</b></td></tr>
+        <tr><td class="t">IPv4 互換アドレス</td><td style="text-align:left">::a.b.c.d。<b>廃止</b>（第 2 章）</td></tr>
+        <tr><td class="t">サイトローカル</td><td style="text-align:left">FEC0::/10。<b>廃止</b>。代わりは ULA</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「NAT で IPv6 と IPv4 をそのまま話させる」は NAT64（変換）。ふつうの NAT（PAT）は IPv4 どうしのしくみ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：NAT64 と DNS64 の流れ</h1>
+  <svg width="856" height="250" viewBox="0 0 856 250">
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="10" y="100" width="120" height="44" rx="8" fill="#1f3a68"/><text x="70" y="120" fill="#fff">PC</text><text x="70" y="136" fill="#c9daf2" font-size="10">IPv6 だけ</text>
+      <rect x="250" y="10" width="140" height="40" rx="8" fill="#5b80bf"/><text x="320" y="35" fill="#fff">DNS64</text>
+      <rect x="360" y="100" width="150" height="44" rx="8" fill="#b25000"/><text x="435" y="120" fill="#fff">NAT64</text><text x="435" y="136" fill="#fde7cf" font-size="10">64:ff9b::/96 を持つ</text>
+      <rect x="690" y="100" width="150" height="44" rx="8" fill="#8a9bb8"/><text x="765" y="120" fill="#fff">www.example</text><text x="765" y="136" fill="#fff" font-size="10">192.0.2.33（IPv4 だけ）</text>
+      <rect x="620" y="10" width="140" height="40" rx="8" fill="#8a9bb8"/><text x="690" y="35" fill="#fff">権威 DNS</text>
+      <line x1="110" y1="100" x2="260" y2="50" stroke="#1f3a68" stroke-width="2"/>
+      <line x1="390" y1="30" x2="620" y2="30" stroke="#5b80bf" stroke-width="2"/>
+      <line x1="130" y1="122" x2="360" y2="122" stroke="#1f3a68" stroke-width="2.5"/>
+      <line x1="510" y1="122" x2="690" y2="122" stroke="#8a9bb8" stroke-width="2.5"/>
+      <circle cx="160" cy="70" r="10" fill="#1f3a68"/><text x="160" y="74" fill="#fff" font-size="10">1</text><text x="160" y="94" fill="#1f3a68" font-size="10">AAAA を聞く</text>
+      <circle cx="505" cy="30" r="10" fill="#5b80bf"/><text x="505" y="34" fill="#fff" font-size="10">2</text><text x="505" y="62" fill="#1f3a68" font-size="10">AAAA なし → A を聞く＝192.0.2.33</text>
+      <circle cx="235" cy="104" r="10" fill="#b25000"/><text x="235" y="108" fill="#fff" font-size="10">3</text>
+      <text x="245" y="160" fill="#7a3a00" font-size="10.5">AAAA を合成：64:ff9b::192.0.2.33（＝64:ff9b::c000:221）</text>
+      <circle cx="245" cy="182" r="10" fill="#1f3a68"/><text x="245" y="186" fill="#fff" font-size="10">4</text>
+      <text x="245" y="206" fill="#1f3a68" font-size="10.5">PC は IPv6 で 64:ff9b::c000:221 あてに送る</text>
+      <circle cx="600" cy="104" r="10" fill="#b25000"/><text x="600" y="108" fill="#fff" font-size="10">5</text>
+      <text x="600" y="170" fill="#7a3a00" font-size="10.5">下位 32 ビットを IPv4 宛先にし、</text>
+      <text x="600" y="186" fill="#7a3a00" font-size="10.5">送信元は NAT64 の IPv4 アドレス（NAPT と同じ表）</text>
+      <circle cx="520" cy="210" r="10" fill="#1f3a68"/><text x="520" y="214" fill="#fff" font-size="10">6</text><text x="620" y="214" fill="#4a5a78" font-size="10.5">返事は表を逆に引いて IPv6 に戻す</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>役割分担：</b>DNS64 は「名前 → 合成した AAAA」、NAT64 は「パケットのヘッダーの付けかえ」。どちらか片方だけでは動かない。</div>
+    <div class="point warn"><b>弱点：</b>DNS64 は DNS の答えを作るしくみなので、IPv4 アドレスを直接書いた通信（DNS を通らない）は助けられない。DNSSEC の検証とも相性が悪い。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展・例題：IPv4 を埋め込んだ IPv6 アドレス</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">手順（/96 のプレフィックスのとき）</div>
+      <ol class="steps">
+        <li>IPv4 の 4 つの 10 進を、それぞれ <b>2 けたの 16 進</b>にする</li>
+        <li>2 つずつつないで <b>2 つのフィールド</b>（16 ビット×2）にする</li>
+        <li>プレフィックス（64:ff9b::/96 など）の<b>後ろ 32 ビット</b>に入れる</li>
+        <li>先頭の 0 を消す。点区切りのまま書いてもよい</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例</span>192.0.2.33 → c0・00・02・21 → <b>c000:0221</b> → <b>64:ff9b::c000:221</b>（＝64:ff9b::192.0.2.33）</div>
+      <div class="point warn"><b>/96 以外のプレフィックス：</b>/32〜/64 では IPv4 の 32 ビットが途中で分かれ、<b>ビット 64〜71（u）は 0</b> にして飛ばす。だから形がずれる（右の表）。</div>
+    </div>
+    <div>
+      <div class="cap">問題（IPv4 → 64:ff9b::/96）</div>
+      <table class="mx">
+        <tr><th>IPv4</th><th>16 進</th><th>IPv6</th></tr>
+        <tr><td>192.0.2.33</td><td>c0 00 02 21</td><td class="t">64:ff9b::c000:221</td></tr>
+        <tr><td>198.51.100.10</td><td>c6 33 64 0a</td><td class="t">64:ff9b::c633:640a</td></tr>
+        <tr><td>203.0.113.255</td><td>cb 00 71 ff</td><td class="t">64:ff9b::cb00:71ff</td></tr>
+        <tr><td>10.1.2.3</td><td>0a 01 02 03</td><td class="t">64:ff9b::a01:203</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">RFC 6052 の表（192.0.2.33 を埋める）</div>
+      <table class="mx mini">
+        <tr><th>プレフィックス</th><th>できるアドレス</th></tr>
+        <tr><td>2001:db8::/32</td><td>2001:db8:c000:221::</td></tr>
+        <tr><td>2001:db8:122::/48</td><td>2001:db8:122:c000:2:2100::</td></tr>
+        <tr><td>2001:db8:122:344::/64</td><td>2001:db8:122:344:c0:2:2100::</td></tr>
+        <tr><td>2001:db8:122:344::/96</td><td>2001:db8:122:344::192.0.2.33</td></tr>
+      </table>
+      <div class="mini">10.1.2.3 のようなプライベートアドレスは、64:ff9b::/96 では使わない決まり。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：Happy Eyeballs ― 速い方で、でも IPv6 を先に</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">名前を引いてから接続するまで（RFC 8305 の推奨値）</div>
+      <svg width="410" height="210" viewBox="0 0 410 210" style="margin-top:14px">
+        <g font-size="13">
+          <line x1="40" y1="20" x2="40" y2="200" stroke="#1f3a68" stroke-width="2"/>
+          <circle cx="40" cy="30" r="9" fill="#1f3a68"/><text x="36" y="34" fill="#fff" font-size="10">1</text>
+          <text x="56" y="34" fill="#1f3a68">AAAA と A を<tspan font-weight="700">同時に</tspan>聞く</text>
+          <circle cx="40" cy="70" r="9" fill="#1f3a68"/><text x="36" y="74" fill="#fff" font-size="10">2</text>
+          <text x="56" y="74" fill="#1f3a68">A が先に来たら AAAA を <tspan font-weight="700" fill="#b25000">50 ms</tspan> 待つ</text>
+          <circle cx="40" cy="110" r="9" fill="#1f3a68"/><text x="36" y="114" fill="#fff" font-size="10">3</text>
+          <text x="56" y="114" fill="#1f3a68">IPv6 アドレスへ TCP の SYN（1 つ目）</text>
+          <circle cx="40" cy="150" r="9" fill="#b25000"/><text x="36" y="154" fill="#fff" font-size="10">4</text>
+          <text x="56" y="154" fill="#7a3a00">返事がなければ <tspan font-weight="700">250 ms</tspan> 後に IPv4 へも SYN</text>
+          <circle cx="40" cy="190" r="9" fill="#1f3a68"/><text x="36" y="194" fill="#fff" font-size="10">5</text>
+          <text x="56" y="194" fill="#1f3a68">先につながった方を使い、残りはやめる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx tight">
+        <tr><th style="width:50%">値（RFC 8305）</th><th>推奨</th></tr>
+        <tr><td class="t">Resolution Delay</td><td>50 ms</td></tr>
+        <tr><td class="t">Connection Attempt Delay</td><td>250 ms</td></tr>
+        <tr><td class="t">最小（Minimum）</td><td>100 ms（10 ms 未満は禁止）</td></tr>
+        <tr><td class="t">最大（Maximum）</td><td>2 秒</td></tr>
+        <tr><td class="t">First Address Family Count</td><td>1（IPv6 を 1 つ試してから IPv4）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">どちらを先に試すか：RFC 6724 の既定の表（一部）</div>
+      <table class="mx mini tight">
+        <tr><th>プレフィックス</th><th>優先度</th><th>意味</th></tr>
+        <tr><td>::1/128</td><td>50</td><td>ループバック</td></tr>
+        <tr><td>::/0</td><td>40</td><td>ふつうの IPv6</td></tr>
+        <tr><td>::ffff:0:0/96</td><td>35</td><td>IPv4（射影）</td></tr>
+        <tr><td>fc00::/7</td><td>3</td><td>ULA</td></tr>
+      </table>
+      <div class="point"><b>なぜ要る：</b>IPv6 の道が壊れていても、並べて試せば利用者は長く待たされない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>まとめ</h1>
+  <p>ひっかけ、よく出る比較、試験で狙われやすいポイント。</p>
+  <div class="foot"><span>CCNA #05 IPv6</span><span>1.8・1.9</span></div>
 </section>
 
 <section class="slide">
@@ -752,7 +2137,78 @@ Ethernet5    [administratively down/down]
     <tr><td class="t">ルーターが IPv6 を転送しない</td><td style="text-align:left"><b>ipv6 unicast-routing</b> を確かめる</td></tr>
     <tr><td class="t">[DUP]・stalled</td><td style="text-align:left">DAD で重なり。stalled は<b>リンクローカル</b>が重なった</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>つまずきどころ・ひっかけ 10</h1>
+  <div class="cols">
+    <div>
+      <div class="point warn"><b>① :: は 1 回だけ。</b>0 が 1 つだけの所に :: は使わない（推奨形）。</div>
+      <div class="point warn"><b>② 消せるのは左の 0 だけ。</b>0db8 → db8 は○、0800 → 08 は×。</div>
+      <div class="point warn"><b>③ FE80::/10 は FE80〜FEBF。</b>FEC0 は廃止のサイトローカル、FC／FD は ULA。</div>
+      <div class="point warn"><b>④ エニーキャストは見た目で区別できない。</b>専用の範囲はなく、付けるときに anycast と書く。</div>
+      <div class="point warn"><b>⑤ EUI-64 の反転は 7 ビット目。</b>先頭オクテットの「2 の位」。00→02、02→00。真ん中は FFFE（FFFF ではない）。</div>
+    </div>
+    <div>
+      <div class="point warn"><b>⑥ 要請ノードは下位 24 ビット。</b>FF02::1:FF ＋ 6 けた。省略を戻してから 6 けたを取る。</div>
+      <div class="point warn"><b>⑦ マルチキャストの MAC は 33:33 ＋ 下位 32 ビット。</b>IPv4 の 01:00:5E（23 ビット）とまぜない。</div>
+      <div class="point warn"><b>⑧ 既定ゲートウェイはリンクローカル。</b>RA の送信元。DHCPv6 を使うリンクでも既定ルーターは RA から知る。</div>
+      <div class="point warn"><b>⑨ LAN は /64。</b>/64 より長いと SLAAC が動かない。ルーター間は /127 も可。</div>
+      <div class="point warn"><b>⑩ ipv6 unicast-routing。</b>ないとアドレスがあっても転送せず、RA も出ない（IPv6 のルーティングは初期は無効）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">IPv4 の道具 ↔ IPv6 の道具</div>
+      <table class="mx">
+        <tr><th>IPv4</th><th>IPv6</th></tr>
+        <tr><td>ARP（ブロードキャスト）</td><td class="t">NS／NA（要請ノード）</td></tr>
+        <tr><td>ブロードキャスト</td><td class="t">FF02::1（全ノード）</td></tr>
+        <tr><td>DHCP（DORA、67／68）</td><td class="t">SLAAC か DHCPv6（SARR、547／546）</td></tr>
+        <tr><td>プライベート 10/8 など</td><td class="t">ULA FD00::/8（FC00::/7）</td></tr>
+        <tr><td>169.254/16</td><td class="t">FE80::/10（必ず持つ）</td></tr>
+        <tr><td>127.0.0.1</td><td class="t">::1</td></tr>
+        <tr><td>TTL・Protocol</td><td class="t">Hop Limit・Next Header</td></tr>
+        <tr><td>/31（1 対 1）</td><td class="t">/127</td></tr>
+        <tr><td>ip helper-address</td><td class="t">ipv6 dhcp relay destination</td></tr>
+        <tr><td>DHCP スヌーピング</td><td class="t">DHCPv6 ガード・RA ガード</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">似ている IPv6 の言葉どうし</div>
+      <table class="mx">
+        <tr><th style="width:30%">ペア</th><th>見分け方</th></tr>
+        <tr><td class="t">GUA と ULA</td><td style="text-align:left">2000::/3（外へ出る）と FD（中だけ、乱数 40 ビット）</td></tr>
+        <tr><td class="t">エニーキャストとマルチキャスト</td><td style="text-align:left">近い 1 つに届く と グループ全員に届く</td></tr>
+        <tr><td class="t">RS と RA</td><td style="text-align:left">133 ホスト→FF02::2 と 134 ルーター→FF02::1</td></tr>
+        <tr><td class="t">NS と NA</td><td style="text-align:left">135 聞く（要請ノードへ）と 136 答える</td></tr>
+        <tr><td class="t">ステートレスとステートフル DHCPv6</td><td style="text-align:left">O＝1（DNS だけ）と M＝1（アドレスも、記録が残る）</td></tr>
+        <tr><td class="t">EUI-64 と RFC 7217・一時アドレス</td><td style="text-align:left">MAC から（いつも同じ）と 乱数（追跡されにくい）</td></tr>
+        <tr><td class="t">ipv6 enable と ipv6 address</td><td style="text-align:left">リンクローカルだけ と グローバルも</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10</h1>
+  <table class="mx">
+    <tr><th style="width:5%">#</th><th style="width:30%">テーマ</th><th>覚えること</th></tr>
+    <tr><td class="t">1</td><td class="t">省略</td><td style="text-align:left">先頭の 0 を消す・:: は一番長い 0 の並びに 1 回・同じ長さなら前</td></tr>
+    <tr><td class="t">2</td><td class="t">種類の見分け</td><td style="text-align:left">2・3＝GUA、FD＝ULA、FE80＝リンクローカル、FF＝マルチキャスト、::1、::</td></tr>
+    <tr><td class="t">3</td><td class="t">修正 EUI-64</td><td style="text-align:left">MAC を半分にして FFFE、先頭オクテットの 7 ビット目を反転</td></tr>
+    <tr><td class="t">4</td><td class="t">要請ノード</td><td style="text-align:left">FF02::1:FF ＋ 下位 24 ビット。NS の宛先。MAC は 33:33:FF:xx:xx:xx</td></tr>
+    <tr><td class="t">5</td><td class="t">よく見るマルチキャスト</td><td style="text-align:left">FF02::1 全ノード、::2 全ルーター、::5／::6 OSPF、::A EIGRP、::1:2 DHCP</td></tr>
+    <tr><td class="t">6</td><td class="t">NDP</td><td style="text-align:left">RS 133・RA 134・NS 135・NA 136・Redirect 137。Hop Limit 255</td></tr>
+    <tr><td class="t">7</td><td class="t">SLAAC と DAD</td><td style="text-align:left">リンクローカル → RS/RA → /64 ＋ ID → DAD。M・O フラグで DHCPv6 へ</td></tr>
+    <tr><td class="t">8</td><td class="t">プレフィックス</td><td style="text-align:left">/48 → /64 は 65,536 個、/56 → /64 は 256 個。LAN は /64</td></tr>
+    <tr><td class="t">9</td><td class="t">IOS の設定</td><td style="text-align:left">ipv6 unicast-routing、ipv6 address …/64 [eui-64｜link-local｜anycast]、autoconfig、ipv6 enable</td></tr>
+    <tr><td class="t">10</td><td class="t">確認</td><td style="text-align:left">show ipv6 interface（[EUI]・[DUP]・[TEN]・Joined group）、brief、neighbors、route</td></tr>
+  </table>
 </section>
 
 <section class="slide">
@@ -776,7 +2232,91 @@ Ethernet5    [administratively down/down]
       <div class="point"><b>次の分野：</b>#06 スイッチの動作で、MAC アドレスの学習とエージング、フレームの転送とフラッディング、MAC アドレステーブルを読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #05 IPv6</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/4）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2,3,54,71">p.2・3・54・71</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-add-basic-conn-xe.html">IP Addressing Configuration Guide, Cisco IOS XE 17.x「IPv6 Addressing and Basic Connectivity」</a><span class="pg" data-pages="2,5,10,11,12,13,21,28,38,44,56,61,63,69">p.2・5・10・11・12・13・21・28・38・44・56・61・63・69</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4291">RFC 4291 IP Version 6 Addressing Architecture</a><span class="pg" data-pages="2,5,6,7,8,9,10,17,18,21,23,24,25,26,27,28,31,33,34,37,38,39,60,65,69">p.2・5・6・7・8・9・10・17・18・21・23・24・25・26・27・28・31・33・34・37・38・39・60・65・69</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4861">RFC 4861 Neighbor Discovery for IP version 6 (IPv6)</a><span class="pg" data-pages="2,15,22,25,41,42,43,44,45,46,47,49,61,70,71">p.2・15・22・25・41・42・43・44・45・46・47・49・61・70・71</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8200">RFC 8200 Internet Protocol, Version 6 (IPv6) Specification</a><span class="pg" data-pages="2,11,12,13,14">p.2・11・12・13・14</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5952">RFC 5952 A Recommendation for IPv6 Address Text Representation</a><span class="pg" data-pages="6,7,8,69">p.6・7・8・69</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3587">RFC 3587 IPv6 Global Unicast Address Format</a><span class="pg" data-pages="10,19,30,31,32">p.10・19・30・31・32</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4862">RFC 4862 IPv6 Stateless Address Autoconfiguration</a><span class="pg" data-pages="10,23,45,46,47,61,69">p.10・23・45・46・47・61・69</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7421">RFC 7421 Analysis of the 64-bit Boundary in IPv6 Addressing</a><span class="pg" data-pages="10">p.10</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/protocol-numbers/">IANA Protocol Numbers</a><span class="pg" data-pages="11,13">p.11・13</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc791">RFC 791 Internet Protocol</a><span class="pg" data-pages="12">p.12</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-mtu-path-disc.html">IP Addressing Configuration Guide, Cisco IOS XE 17.x「IPv6 MTU Path Discovery」</a><span class="pg" data-pages="14">p.14</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4443">RFC 4443 Internet Control Message Protocol (ICMPv6) for IPv6</a><span class="pg" data-pages="15">p.15</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4890">RFC 4890 Recommendations for Filtering ICMPv6 Messages in Firewalls</a><span class="pg" data-pages="15,61">p.15・61</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/ipv6-address-space/">IANA IPv6 Address Space</a><span class="pg" data-pages="17,18">p.17・18</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4193">RFC 4193 Unique Local IPv6 Unicast Addresses</a><span class="pg" data-pages="18,19,20,70">p.18・19・20・70</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3849">RFC 3849 IPv6 Address Prefix Reserved for Documentation</a><span class="pg" data-pages="21">p.21</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/4）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4007">RFC 4007 IPv6 Scoped Address Architecture</a><span class="pg" data-pages="22">p.22</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i4.html">Cisco IOS IPv6 Command Reference「IPv6 Commands: ipv6 ospf de to ipv6 sp」</a><span class="pg" data-pages="22,59">p.22・59</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5340">RFC 5340 OSPF for IPv6</a><span class="pg" data-pages="22">p.22</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i1.html">Cisco IOS IPv6 Command Reference「IPv6 Commands: ipv6 a to ipv6 g」</a><span class="pg" data-pages="23,52,56">p.23・52・56</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-8/command_reference/b_178_9300_cr/ip_addressing_services_commands.html">Command Reference, Cisco IOS XE Cupertino 17.8.x（Catalyst 9300）「IP Addressing Services Commands」</a><span class="pg" data-pages="23,25,27,37,38,39,57,58,60,61">p.23・25・27・37・38・39・57・58・60・61</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/ipv6-multicast-addresses/">IANA IPv6 Multicast Address Space</a><span class="pg" data-pages="24,28">p.24・28</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2464">RFC 2464 Transmission of IPv6 Packets over Ethernet Networks</a><span class="pg" data-pages="26,27,43,69">p.26・27・43・69</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8415">RFC 8415 Dynamic Host Configuration Protocol for IPv6 (DHCPv6)</a><span class="pg" data-pages="26">p.26</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1112">RFC 1112 Host Extensions for IP Multicasting</a><span class="pg" data-pages="26">p.26</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4541">RFC 4541 IGMP and MLD Snooping Switches Considerations</a><span class="pg" data-pages="26">p.26</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6177">RFC 6177 IPv6 Address Assignment to End Sites</a><span class="pg" data-pages="30,32,34">p.30・32・34</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6164">RFC 6164 Using 127-Bit IPv6 Prefixes on Inter-Router Links</a><span class="pg" data-pages="30,32,35,58,70">p.30・32・35・58・70</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8064">RFC 8064 Recommendation on Stable IPv6 Interface Identifiers</a><span class="pg" data-pages="40">p.40</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7217">RFC 7217 A Method for Generating Semantically Opaque Interface Identifiers with IPv6 SLAAC</a><span class="pg" data-pages="40">p.40</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8981">RFC 8981 Temporary Address Extensions for Stateless Address Autoconfiguration in IPv6</a><span class="pg" data-pages="40,46">p.40・46</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-statlss-auto-xe.html">IP Addressing Configuration Guide, Cisco IOS XE 17.x「IPv6 Stateless Autoconfiguration」</a><span class="pg" data-pages="45,46">p.45・46</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-i3.html">Cisco IOS IPv6 Command Reference「IPv6 Commands: ipv6 mo to ipv6 ospf da」</a><span class="pg" data-pages="47,49">p.47・49</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/4）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8106">RFC 8106 IPv6 Router Advertisement Options for DNS Configuration</a><span class="pg" data-pages="49">p.49</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-dhcp-stateless-xe.html">IP Addressing Configuration Guide, Cisco IOS XE 17.x「IPv6 Access Services: Stateless DHCPv6」</a><span class="pg" data-pages="49,52">p.49・52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9915">RFC 9915 Dynamic Host Configuration Protocol for IPv6 (DHCPv6)</a><span class="pg" data-pages="50,51,70">p.50・51・70</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-dhcp-rel-agent-xe-1.html">IP Addressing Configuration Guide, Cisco IOS XE 17.x「DHCPv6 Relay Agent」</a><span class="pg" data-pages="50">p.50</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/routers/ios/config/17-x/ip-addressing/b-ip-addressing/m_ip6-dhcp-prefix-xe.html">IP Addressing Configuration Guide, Cisco IOS XE 17.x「DHCPv6 Prefix Delegation」</a><span class="pg" data-pages="51">p.51</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9762">RFC 9762 Using Router Advertisements to Signal the Availability of DHCPv6 Prefix Delegation to Clients</a><span class="pg" data-pages="51">p.51</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/ios-xml/ios/ipv6/command/ipv6-cr-book/ipv6-a1.html">Cisco IOS IPv6 Command Reference「IPv6 Commands: a to clear ipv6 mld」</a><span class="pg" data-pages="52">p.52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6105">RFC 6105 IPv6 Router Advertisement Guard</a><span class="pg" data-pages="53">p.53</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/17-9/configuration_guide/sec/b_179_sec_9300_cg/configuring_ipv6_first_hop_security.html">Security Configuration Guide, Cisco IOS XE Cupertino 17.9.x（Catalyst 9300）「Configuring IPv6 First Hop Security」</a><span class="pg" data-pages="53,54">p.53・54</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7113">RFC 7113 Implementation Advice for IPv6 Router Advertisement Guard (RA-Guard)</a><span class="pg" data-pages="53">p.53</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/ip-version-6-ipv6/113361-ipv6-static-routes.html">Cisco「Implement Static Routes for IPv6 Configuration Example」（Doc 113361）</a><span class="pg" data-pages="59">p.59</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4213">RFC 4213 Basic Transition Mechanisms for IPv6 Hosts and Routers</a><span class="pg" data-pages="63">p.63</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3056">RFC 3056 Connection of IPv6 Domains via IPv4 Clouds</a><span class="pg" data-pages="63">p.63</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7526">RFC 7526 Deprecating the Anycast Prefix for 6to4 Relay Routers</a><span class="pg" data-pages="63">p.63</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6146">RFC 6146 Stateful NAT64</a><span class="pg" data-pages="63,64">p.63・64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6147">RFC 6147 DNS64: DNS Extensions for Network Address Translation from IPv6 Clients to IPv4 Servers</a><span class="pg" data-pages="64">p.64</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6052">RFC 6052 IPv6 Addressing of IPv4/IPv6 Translators</a><span class="pg" data-pages="64,65">p.64・65</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（4/4）</h1>
+  <ol class="srcs" start="52">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8305">RFC 8305 Happy Eyeballs Version 2: Better Connectivity Using Concurrency</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6724">RFC 6724 Default Address Selection for Internet Protocol Version 6 (IPv6)</a><span class="pg" data-pages="66">p.66</span></li>
+  </ol>
 </section>
 
 </body>
+</html>

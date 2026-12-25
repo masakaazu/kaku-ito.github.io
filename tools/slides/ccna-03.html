@@ -116,7 +116,18 @@ a.ref.q, a.src { color: var(--blue, #0071e3); }
 .mx th.rowh { background: var(--navy2); }
 </style>
 <style>
+.cli .hl { padding: 0; border-radius: 0; }
+.cols.wide-l { grid-template-columns: 1.1fr 0.9fr; }
+</style>
+<style>
 div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
 </style>
 </head>
 <body>
@@ -124,27 +135,28 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
 <section class="slide title">
   <div class="k">CCNA（200-301 v1.1）　1.0 ネットワークの基礎　#03</div>
   <h1>TCP・UDP と端末の IP 設定</h1>
-  <p>出題範囲 1.5・1.10 ― TCP と UDP のちがい（つなぎ方・信頼性・ポート番号）、そして Windows・macOS・Linux で IP アドレス・マスク・ゲートウェイ・DNS を確かめる方法</p>
-  <div class="refs-legend">各ページの下に、根拠にしたRFCやOSのベンダーの資料を書いた（青い文字を押すと開く）</div>
+  <p>出題範囲 1.5・1.10 ― TCP と UDP のちがい（つなぎ方・信頼性・流れの制御・ポート番号）、そして Windows・macOS・Linux で IP アドレス・マスク・ゲートウェイ・DNS を確かめる方法</p>
+  <div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
 </section>
 
 <section class="slide">
   <h1>全体像<small>1.5 は Compare（比べる）、1.10 は Verify（確かめる）</small></h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">1 TCP のしくみ（1.5）<span>3 ウェイハンドシェイク、シーケンス番号と確認応答、再送、ウィンドウ、輻輳制御</span></div>
-      <div class="box b2">2 UDP のしくみ（1.5）<span>8 バイトのヘッダー、コネクションレス、ベストエフォート、RTP</span></div>
-      <div class="box b3">3 ポート番号（1.5）<span>範囲（0〜1023・1024〜49151・49152〜65535）と主なポート</span></div>
-      <div class="box b4">4 端末の IP 設定（1.10）<span>IP・マスク・ゲートウェイ・DNS、APIPA、ipconfig・ip・resolv.conf・macOS の設定画面</span></div>
+      <div class="box b1">1 TCP のしくみ（1.5）<span>ヘッダー、3 ウェイハンドシェイク、番号と確認応答、終わり方と状態遷移、再送と RTO</span></div>
+      <div class="box b2">2 流れの制御（1.5）<span>ウィンドウ（フロー制御）、スロースタートと輻輳回避、高速再送、MSS と MTU、CUBIC・BBR</span></div>
+      <div class="box b3">3 UDP（1.5）<span>8 バイトのヘッダー、チェックサム、使いどころ、QUIC</span></div>
+      <div class="box b4">4 ポート番号（1.5）<span>範囲、エフェメラルポート、5 タプル、主なポート、DNS の UDP と TCP</span></div>
+      <div class="box b5">5 端末の IP 設定（1.10）<span>4 つの設定、APIPA、ipconfig・ip・ss・netstat・macOS の画面、Wireshark</span></div>
     </div>
     <div>
-      <div class="cap">どの層が何を見分けるか（Claude が作成）</div>
+      <div class="cap">どの層が何を見分けるか</div>
       <svg width="400" height="210" viewBox="0 0 400 210">
         <g font-size="10.5" text-anchor="middle">
           <rect x="20" y="10" width="360" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
           <text x="200" y="27" fill="#1f3a68" font-weight="700">アプリケーション</text><text x="200" y="42" fill="#1f3a68" font-size="9.5">Web・SSH・DNS・DHCP・音声</text>
-          <rect x="20" y="58" width="175" height="40" rx="6" fill="#1f3a68"/><text x="107" y="75" fill="#fff" font-weight="700">TCP</text><text x="107" y="90" fill="#fff" font-size="9.5">確実・順番どおり</text>
-          <rect x="205" y="58" width="175" height="40" rx="6" fill="#b25000"/><text x="292" y="75" fill="#fff" font-weight="700">UDP</text><text x="292" y="90" fill="#fff" font-size="9.5">軽い・速い</text>
+          <rect x="20" y="58" width="175" height="40" rx="6" fill="#1f3a68"/><text x="107" y="75" fill="#fff" font-weight="700">TCP（プロトコル番号 6）</text><text x="107" y="90" fill="#fff" font-size="9.5">確実・順番どおり</text>
+          <rect x="205" y="58" width="175" height="40" rx="6" fill="#b25000"/><text x="292" y="75" fill="#fff" font-weight="700">UDP（プロトコル番号 17）</text><text x="292" y="90" fill="#fff" font-size="9.5">軽い・速い</text>
           <rect x="20" y="106" width="360" height="40" rx="6" fill="#5b80bf"/><text x="200" y="123" fill="#fff" font-weight="700">IP</text><text x="200" y="138" fill="#fff" font-size="9.5">どの機器へ（IP アドレス）</text>
           <text x="200" y="168" fill="#1f3a68" font-size="10">ポート番号 ＝ どのアプリへ　／　IP アドレス ＝ どの機器へ</text>
           <text x="200" y="190" fill="#7a3a00" font-size="10">端末は IP・マスク・ゲートウェイ・DNS の 4 つで外とつながる</text>
@@ -153,13 +165,42 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       <div class="point"><b>芯：</b>TCP は「確実さ」のために手間をかけ、UDP は手間を省いて「軽さ」を取る。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a>（1.5 Compare TCP to UDP／1.10 Verify IP parameters for Client OS (Windows, Mac OS, Linux)）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-2.2">RFC 9293 2.2</a>（TCP uses port numbers to identify application services）</div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>6 つの章と、各章の読み方</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">章立て</div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th><th style="width:16%">範囲</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">TCP：<b>ヘッダーのビット位置</b>、ハンドシェイクとオプション、番号の計算、<b>状態遷移と TIME-WAIT</b>、RTO</td><td>1.5</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">流れの制御：ウィンドウと<b>帯域遅延積</b>、<b>cwnd の動き</b>、高速再送、MSS、CUBIC・BBR・ECN</td><td>1.5</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">UDP：ヘッダーとチェックサム、RFC 8085 の決まり、<b>QUIC</b></td><td>1.5</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">ポート：範囲、エフェメラル、5 タプル、主なポート、DNS</td><td>1.5</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">端末：4 つの設定、DHCP と APIPA、<b>OS ごとのコマンドの出力</b>、Wireshark、トラブル</td><td>1.10</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left">まとめ：ひっかけ、よく出る比較、狙われやすいポイント 10</td><td>全体</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つの話題の並び</div>
+      <ol class="steps">
+        <li><b>しくみ</b>：セグメントが一歩ずつどう流れるか（番号つきの図）</li>
+        <li><b>フォーマット</b>：ヘッダーのどのビットに何が入るか</li>
+        <li><b>例題</b>：SEQ・ACK、RTO、帯域遅延積、cwnd、同じネットワークかの判定</li>
+        <li><b>出力を読む</b>：ipconfig /all・ip addr・ss・netstat・Wireshark</li>
+        <li><b>トラブル</b>：症状 → 見るもの → 原因 → 直し方</li>
+        <li><b>発展</b>：SACK・ウィンドウスケール・CUBIC・BBR・QUIC など（表題に「発展」）</li>
+      </ol>
+      <div class="point"><b>動詞に注意：</b>1.5 は <b>Compare</b>（違いを言える）、1.10 は <b>Verify</b>（OS で確かめられる）。ルーターの設定ではなく、<b>PC の側</b>を問う分野。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
   <div class="k">第1章</div>
-  <h1>TCP と UDP</h1>
-  <p>確実さを取るか、軽さを取るか。</p>
+  <h1>TCP のしくみ</h1>
+  <p>番号を付けて、確かめて、足りなければ送り直す。</p>
   <div class="foot"><span>CCNA #03 TCP・UDP と端末の IP 設定</span><span>1.5</span></div>
 </section>
 
@@ -188,7 +229,6 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
           <text x="300" y="90" fill="#7a3a00" font-size="9.5">番号・確認応答・ウィンドウは</text>
           <text x="300" y="104" fill="#7a3a00" font-size="9.5">ない</text>
           <text x="200" y="170" fill="#1f3a68" font-size="10">濃い紺の欄 ＝ TCP にだけある「確実さ」のための欄</text>
-          <text x="200" y="188" fill="#4a5a78" font-size="9.5">（図は RFC 9293 図 1・RFC 768 をもとに Claude が簡略化）</text>
         </g>
       </svg>
     </div>
@@ -199,50 +239,219 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
         <tr><td class="t">信頼性</td><td>順番どおり・再送</td><td>保証しない（ベストエフォート）</td></tr>
         <tr><td class="t">番号</td><td>シーケンス・確認応答</td><td>なし</td></tr>
         <tr><td class="t">流れの制御</td><td>ウィンドウ・輻輳制御</td><td>なし</td></tr>
-        <tr><td class="t">ヘッダー</td><td>20 バイト〜</td><td><b>8 バイト</b></td></tr>
+        <tr><td class="t">単位</td><td>バイトの流れ（セグメント）</td><td>メッセージ（データグラム）</td></tr>
+        <tr><td class="t">ヘッダー</td><td>20 バイト〜（最大 60）</td><td><b>8 バイト</b></td></tr>
         <tr><td class="t">共通</td><td colspan="2">ポート番号・チェックサム</td></tr>
       </table>
       <div class="point warn"><b>落とし穴：</b>チェックサムは<b>両方にある</b>。UDP は壊れたことは分かるが、<b>直さない</b>（再送しない）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-3.1">RFC 9293 3.1</a>（Figure 1: TCP Header Format／size(Options) == (DOffset-5)*32）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-2.2">2.2</a>（reliable, in-order, byte-stream service）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc768">RFC 768</a>（delivery and duplicate protection are not guaranteed／the minimum value of the length is eight）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc8085">RFC 8085</a>（minimal, unreliable, best-effort, message-passing transport）</div>
 </section>
 
 <section class="slide">
-  <h1>3 ウェイハンドシェイクと終わり方</h1>
+  <h1>1 本の通信を分解する：IP・TCP・ポート</h1>
   <div class="cols">
     <div>
-      <svg width="400" height="240" viewBox="0 0 400 240">
-        <g font-size="10.5" text-anchor="middle">
-          <rect x="10" y="6" width="90" height="26" rx="5" fill="#1f3a68"/><text x="55" y="23" fill="#fff">A（PC）</text>
-          <rect x="300" y="6" width="90" height="26" rx="5" fill="#1f3a68"/><text x="345" y="23" fill="#fff">B（サーバー）</text>
-          <line x1="55" y1="32" x2="55" y2="232" stroke="#9fb0cf" stroke-width="2"/>
-          <line x1="345" y1="32" x2="345" y2="232" stroke="#9fb0cf" stroke-width="2"/>
-          <line x1="55" y1="50" x2="343" y2="74" stroke="#1f3a68" stroke-width="2"/><polygon points="343,74 333,67 331,77" fill="#1f3a68"/>
-          <text x="200" y="52" fill="#1f3a68">① SYN　SEQ=100</text>
-          <line x1="345" y1="90" x2="57" y2="114" stroke="#b25000" stroke-width="2"/><polygon points="57,114 69,107 67,117" fill="#b25000"/>
-          <text x="200" y="92" fill="#7a3a00">② SYN＋ACK　SEQ=300・ACK=101</text>
-          <line x1="55" y1="130" x2="343" y2="154" stroke="#1f3a68" stroke-width="2"/><polygon points="343,154 333,147 331,157" fill="#1f3a68"/>
-          <text x="200" y="132" fill="#1f3a68">③ ACK　SEQ=101・ACK=301</text>
-          <rect x="120" y="170" width="160" height="24" rx="5" fill="#2e7d32"/><text x="200" y="186" fill="#fff">両方 ESTABLISHED</text>
-          <text x="200" y="214" fill="#1f3a68" font-size="10">SYN は番号を 1 つ使うので、ACK は＋1</text>
-          <text x="200" y="230" fill="#4a5a78" font-size="9.5">（RFC 9293 図 6 の番号を使った）</text>
+      <div class="cap">PC がブラウザで HTTPS のページを開くとき</div>
+      <svg width="410" height="190" viewBox="0 0 410 190">
+        <g font-size="10" text-anchor="middle">
+          <rect x="4" y="14" width="62" height="44" fill="#9fb0cf"/><text x="35" y="33" fill="#fff" font-weight="700">Ethernet</text><text x="35" y="47" fill="#fff" font-size="9">MAC</text>
+          <rect x="66" y="14" width="110" height="44" fill="#5b80bf"/><text x="121" y="30" fill="#fff" font-weight="700">IPv4 ヘッダー</text><text x="121" y="43" fill="#fff" font-size="9">192.168.1.23 → 203.0.113.10</text><text x="121" y="54" fill="#fff" font-size="9">Protocol＝<tspan font-weight="700">6</tspan>（TCP）</text>
+          <rect x="176" y="14" width="110" height="44" fill="#1f3a68"/><text x="231" y="30" fill="#fff" font-weight="700">TCP ヘッダー</text><text x="231" y="43" fill="#fff" font-size="9">50123 → 443</text><text x="231" y="54" fill="#fff" font-size="9">SEQ・ACK・フラグ</text>
+          <rect x="286" y="14" width="120" height="44" fill="#eef2f8" stroke="#5b80bf"/><text x="346" y="33" fill="#1f3a68" font-weight="700">データ</text><text x="346" y="47" fill="#1f3a68" font-size="9">TLS で暗号化した HTTP</text>
+          <text x="121" y="78" fill="#1f3a68">どの機器へ</text><text x="231" y="78" fill="#1f3a68">どのアプリへ</text>
+          <rect x="20" y="96" width="370" height="84" rx="8" fill="#fff" stroke="#1f3a68"/>
+          <text x="205" y="114" fill="#1f3a68" font-weight="700">1 つの通信を決める 5 つ（5 タプル）</text>
+          <text x="205" y="134" fill="#1d1d1f">送信元 IP・宛先 IP・プロトコル（6／17）</text>
+          <text x="205" y="152" fill="#1d1d1f">送信元ポート・宛先ポート</text>
+          <text x="205" y="170" fill="#b25000">どれか 1 つでも違えば別の通信</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>アプリ（ブラウザ）が OS に「203.0.113.10 の 443 へつなぐ」と頼む</li>
+        <li>OS は空いている<b>一時的なポート</b>（例 50123）を送信元に選ぶ</li>
+        <li>TCP ヘッダーを付ける。IP ヘッダーの <b>Protocol 欄を 6</b> にする（UDP なら 17）</li>
+        <li>受け手の OS は Protocol 欄で TCP か UDP かを見て、<b>宛先ポート</b>でアプリに渡す</li>
+        <li>TCP の接続は「<b>2 つのソケット</b>（IP＋ポート）の組」で決まる</li>
+      </ol>
+      <div class="point"><b>だから：</b>同じサーバーの 443 に 100 人がつないでも、送信元 IP・ポートが違うので混ざらない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>TCP ヘッダーのフォーマット<small>RFC 9293 図 1</small></h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="500" height="250" viewBox="0 0 500 250">
+        <g font-size="10" text-anchor="middle">
+          <text x="10" y="12" fill="#4a5a78" text-anchor="start" font-size="9">ビット</text>
+          <text x="38" y="12" fill="#4a5a78" font-size="9">0</text><text x="158" y="12" fill="#4a5a78" font-size="9">8</text><text x="278" y="12" fill="#4a5a78" font-size="9">16</text><text x="398" y="12" fill="#4a5a78" font-size="9">24</text><text x="497" y="12" fill="#4a5a78" font-size="9" text-anchor="end">31</text>
+          <rect x="30" y="18" width="240" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="150" y="35" fill="#1f3a68">送信元ポート（16）</text>
+          <rect x="270" y="18" width="230" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="385" y="35" fill="#1f3a68">宛先ポート（16）</text>
+          <rect x="30" y="44" width="470" height="26" fill="#1f3a68"/><text x="265" y="61" fill="#fff">シーケンス番号（32）</text>
+          <rect x="30" y="70" width="470" height="26" fill="#1f3a68"/><text x="265" y="87" fill="#fff">確認応答番号（32）</text>
+          <rect x="30" y="96" width="60" height="34" fill="#5b80bf"/><text x="60" y="110" fill="#fff" font-size="9">Data</text><text x="60" y="123" fill="#fff" font-size="9">Offset 4</text>
+          <rect x="90" y="96" width="60" height="34" fill="#dde5f2"/><text x="120" y="117" fill="#4a5a78" font-size="9">予約 4</text>
+          <rect x="150" y="96" width="120" height="34" fill="#b25000"/>
+          <g fill="#fff" font-size="8.5"><text x="157" y="117">C</text><text x="172" y="117">E</text><text x="187" y="117">U</text><text x="202" y="117">A</text><text x="217" y="117">P</text><text x="232" y="117">R</text><text x="247" y="117">S</text><text x="262" y="117">F</text></g>
+          <rect x="270" y="96" width="230" height="34" fill="#1f3a68"/><text x="385" y="117" fill="#fff">ウィンドウ（16）</text>
+          <rect x="30" y="130" width="240" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="150" y="147" fill="#1f3a68">チェックサム（16）</text>
+          <rect x="270" y="130" width="230" height="26" fill="#eef2f8" stroke="#5b80bf"/><text x="385" y="147" fill="#1f3a68">緊急ポインタ（16）</text>
+          <rect x="30" y="156" width="470" height="24" fill="#fff" stroke="#9fb0cf" stroke-dasharray="4 3"/><text x="265" y="172" fill="#4a5a78">オプション（0〜40 バイト。32 ビットの倍数になるまで 0 で埋める）</text>
+          <rect x="30" y="180" width="470" height="24" fill="#fff" stroke="#5b80bf"/><text x="265" y="196" fill="#1f3a68">データ</text>
+          <text x="265" y="222" fill="#1f3a68">固定部分 ＝ 5 行 × 32 ビット ＝ <tspan font-weight="700">20 バイト</tspan></text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:22%">フラグ</th><th>意味</th><th>使う場面</th></tr>
-        <tr><td class="t">SYN</td><td>番号を合わせる</td><td>始めるとき</td></tr>
-        <tr><td class="t">ACK</td><td>確認応答の欄が有効</td><td>接続後はいつも</td></tr>
-        <tr><td class="t">FIN</td><td>もう送るデータはない</td><td>ふつうの終わり</td></tr>
-        <tr><td class="t">RST</td><td>コネクションをリセット</td><td>打ち切り・異常</td></tr>
+        <tr><th style="width:34%">欄</th><th>中身</th></tr>
+        <tr><td class="t">シーケンス番号</td><td style="text-align:left">このセグメントの<b>最初のバイト</b>の番号（SYN のときは ISN）</td></tr>
+        <tr><td class="t">確認応答番号</td><td style="text-align:left">ACK が 1 のとき有効。<b>次にほしい</b>番号</td></tr>
+        <tr><td class="t">Data Offset</td><td style="text-align:left">ヘッダーの長さを <b>32 ビット単位</b>で。データの始まり</td></tr>
+        <tr><td class="t">ウィンドウ</td><td style="text-align:left">受け取れるバイト数（ウィンドウスケールで拡大）</td></tr>
+        <tr><td class="t">チェックサム</td><td style="text-align:left"><b>疑似ヘッダー</b>（IP アドレス等）も含めて計算。<b>省略不可</b></td></tr>
+        <tr><td class="t">緊急ポインタ</td><td style="text-align:left">URG が 1 のときだけ意味がある</td></tr>
       </table>
-      <div class="point"><b>ふつうの終わり方：</b>片方が FIN →相手が ACK。相手も送り終えたら FIN →ACK。閉じるのは<b>片方向ずつ</b>で、FIN を送った側も相手が閉じるまで受け取れる。</div>
+      <div class="point warn"><b>試験の型：</b>「TCP にあって UDP にない欄」は<b>番号 2 つ・フラグ・ウィンドウ・緊急ポインタ</b>。ポートとチェックサムは両方。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>8 つのフラグと Data Offset の読み方</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:14%">フラグ</th><th style="width:34%">RFC の意味</th><th>どんなとき 1 か</th></tr>
+        <tr><td class="t">CWR</td><td>Congestion Window Reduced</td><td style="text-align:left">ECN：送り手が「減らした」と知らせる</td></tr>
+        <tr><td class="t">ECE</td><td>ECN-Echo</td><td style="text-align:left">ECN：受け手が「混雑の印を見た」と返す</td></tr>
+        <tr><td class="t">URG</td><td>緊急ポインタが有効</td><td style="text-align:left">今はほぼ使われない</td></tr>
+        <tr><td class="t">ACK</td><td>確認応答の欄が有効</td><td style="text-align:left">最初の SYN 以外の<b>ほぼ全部</b></td></tr>
+        <tr><td class="t">PSH</td><td>Push 機能</td><td style="text-align:left">ためずにアプリへ渡してほしい</td></tr>
+        <tr><td class="t">RST</td><td>接続をリセット</td><td style="text-align:left">打ち切り、閉じたポートへの SYN</td></tr>
+        <tr><td class="t">SYN</td><td>番号を合わせる</td><td style="text-align:left">接続の最初の 2 つ</td></tr>
+        <tr><td class="t">FIN</td><td>送るデータはもうない</td><td style="text-align:left">ふつうの終わり</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>キャプチャで TCP ヘッダーの先頭から 13 バイト目の上位 4 ビットが <b>8</b>（2 進 1000）だった。ヘッダーの長さとオプションの長さは？</div>
+      <ol class="steps" style="margin-top:8px">
+        <li>Data Offset は <b>32 ビット（4 バイト）単位</b>の数</li>
+        <li>8 × 4 ＝ <b>32 バイト</b>がヘッダー</li>
+        <li>固定部分は 5 × 4 ＝ 20 バイト。残り <b>12 バイト</b>がオプション（式：(DOffset−5)×32 ビット）</li>
+      </ol>
+      <div class="formula" style="font-size:15px">最小 5（20 B）〜 最大 15（60 B）</div>
+      <div class="mini">13 バイト目：ポート 4＋SEQ 4＋ACK 4 のあと。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>3 ウェイハンドシェイク：一歩ずつ</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="270" viewBox="0 0 400 270">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="6" width="90" height="26" rx="5" fill="#1f3a68"/><text x="55" y="23" fill="#fff">A（クライアント）</text>
+          <rect x="300" y="6" width="90" height="26" rx="5" fill="#1f3a68"/><text x="345" y="23" fill="#fff">B（サーバー）</text>
+          <line x1="55" y1="32" x2="55" y2="262" stroke="#9fb0cf" stroke-width="2"/>
+          <line x1="345" y1="32" x2="345" y2="262" stroke="#9fb0cf" stroke-width="2"/>
+          <text x="55" y="48" fill="#4a5a78" font-size="9.5">CLOSED</text><text x="345" y="48" fill="#4a5a78" font-size="9.5">LISTEN</text>
+          <line x1="55" y1="60" x2="343" y2="84" stroke="#1f3a68" stroke-width="2"/><polygon points="343,84 333,77 331,87" fill="#1f3a68"/>
+          <text x="200" y="62" fill="#1f3a68">① SYN　SEQ=100</text>
+          <text x="55" y="92" fill="#4a5a78" font-size="9.5">SYN-SENT</text>
+          <line x1="345" y1="104" x2="57" y2="128" stroke="#b25000" stroke-width="2"/><polygon points="57,128 69,121 67,131" fill="#b25000"/>
+          <text x="200" y="106" fill="#7a3a00">② SYN＋ACK　SEQ=300・ACK=101</text>
+          <text x="345" y="122" fill="#4a5a78" font-size="9.5">SYN-RECEIVED</text>
+          <line x1="55" y1="144" x2="343" y2="168" stroke="#1f3a68" stroke-width="2"/><polygon points="343,168 333,161 331,171" fill="#1f3a68"/>
+          <text x="200" y="146" fill="#1f3a68">③ ACK　SEQ=101・ACK=301</text>
+          <text x="55" y="168" fill="#2e7d32" font-size="9.5" font-weight="700">ESTABLISHED</text>
+          <text x="345" y="186" fill="#2e7d32" font-size="9.5" font-weight="700">ESTABLISHED</text>
+          <line x1="55" y1="200" x2="343" y2="224" stroke="#1f3a68" stroke-width="2" stroke-dasharray="5 3"/><polygon points="343,224 333,217 331,227" fill="#1f3a68"/>
+          <text x="200" y="202" fill="#1f3a68">④ データ　SEQ=101・ACK=301</text>
+          <text x="200" y="246" fill="#1f3a68" font-size="10">SYN は番号を 1 つ使うので、ACK は ISN＋1</text>
+          <text x="200" y="262" fill="#4a5a78" font-size="9.5">（RFC 9293 図 6 の番号と状態を使った）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>B はあらかじめ <b>LISTEN</b>（受け身の OPEN）で待つ</li>
+        <li>A は自分の最初の番号（ISN＝100）を SYN で知らせる → <b>SYN-SENT</b></li>
+        <li>B は自分の ISN（300）を SYN で知らせ、同時に A の SYN を ACK=101 で受ける → <b>SYN-RECEIVED</b></li>
+        <li>A が ACK=301 を返す。これで<b>両方向の番号がそろう</b></li>
+        <li>③の ACK のあとからデータを流す（③にデータを載せてもよい）</li>
+      </ol>
+      <div class="point"><b>なぜ 3 回？</b>両方が「自分の番号を送り、相手に受けてもらう」必要がある。②が「受けた」と「自分の番号」を兼ねるので 4 回が 3 回になる。</div>
       <div class="point warn"><b>UDP には</b>この手順がない。いきなりデータを送る。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-3.5">RFC 9293 3.5</a>（The "three-way handshake" is the procedure used to establish a connection／Figure 6: Basic Three-Way Handshake）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-3.6">3.6</a>（We have chosen to treat CLOSE in a simplex fashion. The user who CLOSEs may continue to RECEIVE until … the remote peer has CLOSED also）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-3.1">3.1</a>（ACK: Acknowledgment field is significant／RST: Reset the connection／SYN: Synchronize sequence numbers／FIN: No more data from sender）</div>
+</section>
+
+<section class="slide">
+  <h1>SYN で決めること：MSS・ウィンドウスケール・SACK</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:10%">Kind</th><th style="width:12%">長さ</th><th style="width:30%">オプション</th><th>決まり</th></tr>
+        <tr><td class="t">0</td><td>―</td><td>End of Option List</td><td style="text-align:left">必ず実装（RFC 9293）</td></tr>
+        <tr><td class="t">1</td><td>―</td><td>No-Operation</td><td style="text-align:left">位置合わせの詰め物</td></tr>
+        <tr><td class="t">2</td><td>4</td><td><b>MSS</b></td><td style="text-align:left">受け取れる最大のセグメント。<b>SYN でだけ</b></td></tr>
+        <tr><td class="t">3</td><td>3</td><td><b>Window Scale</b></td><td style="text-align:left">SYN でだけ。シフト数は<b>最大 14</b>（RFC 7323）</td></tr>
+        <tr><td class="t">4</td><td>2</td><td>SACK-Permitted</td><td style="text-align:left">SYN でだけ（RFC 2018）</td></tr>
+        <tr><td class="t">5</td><td>8n＋2</td><td>SACK</td><td style="text-align:left">受け取った飛び飛びの範囲を知らせる</td></tr>
+        <tr><td class="t">8</td><td>10</td><td>Timestamps</td><td style="text-align:left">RTT の測定、番号の一周対策（PAWS）</td></tr>
+      </table>
+      <div class="mini">オプションは 1 バイトの Kind、1 バイトの長さ、中身の順（0 と 1 は Kind だけ）。</div>
+    </div>
+    <div>
+      <div class="cap">SYN に入るオプションの例</div>
+<pre class="cli small">SYN      MSS=1460 SACK_PERM TSval=… WS=256
+SYN,ACK  MSS=1460 SACK_PERM TSval=… WS=128</pre>
+      <ol class="steps" style="margin-top:6px">
+        <li><b>MSS</b> は「<b>自分が受け取れる</b>大きさ」を相手に知らせる。届かなければ IPv4 は <b>536</b>、IPv6 は <b>1220</b> とみなす</li>
+        <li><b>ウィンドウスケール</b>は両方が SYN に入れたときだけ有効（SYN,ACK で返すのは SYN で受けたときだけ）</li>
+        <li><b>SACK</b> も SYN で「使える」と伝えた相手にだけ使う</li>
+      </ol>
+      <div class="point warn"><b>あとから変えられない：</b>ウィンドウスケールは SYN のない セグメントに入っていても<b>無視</b>する。途中で機器がオプションを消すと、速さが出なくなる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>最初の番号（ISN）はなぜ 0 からでないのか</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:17px">ISN ＝ M ＋ F（自 IP, 自ポート, 相手 IP, 相手ポート, 秘密鍵）</div>
+      <table class="mx">
+        <tr><th style="width:22%">部分</th><th>役割</th></tr>
+        <tr><td class="t">M</td><td style="text-align:left"><b>約 4 マイクロ秒ごと</b>に 1 増える 32 ビットの時計。約 <b>4.55 時間</b>で一周</td></tr>
+        <tr><td class="t">F( )</td><td style="text-align:left">接続ごとに違う<b>疑似乱数</b>。外から計算できてはいけない（MUST）</td></tr>
+      </table>
+      <div class="point"><b>2 つの理由：</b>① 前の接続（同じ 4 つの組）の<b>遅れて届いた古いセグメント</b>と混ざらないように。② 外の攻撃者に<b>番号を当てられて</b>偽のセグメントを入れられないように。</div>
+    </div>
+    <div>
+      <div class="cap">番号の空間</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10" text-anchor="middle">
+          <circle cx="90" cy="75" r="60" fill="none" stroke="#5b80bf" stroke-width="10"/>
+          <path d="M90,15 A60,60 0 0,1 150,75" fill="none" stroke="#b25000" stroke-width="10"/>
+          <text x="90" y="72" fill="#1f3a68" font-weight="700">0 〜 2³²−1</text>
+          <text x="90" y="88" fill="#1f3a68" font-size="9">一周したら 0 に戻る</text>
+          <text x="280" y="40" fill="#1f3a68">計算はすべて <tspan font-weight="700">2³² で割った余り</tspan></text>
+          <text x="280" y="64" fill="#7a3a00">速い回線では MSL の間に</text>
+          <text x="280" y="80" fill="#7a3a00">番号が一周しうる</text>
+          <text x="280" y="104" fill="#1f3a68">→ Timestamps（PAWS）で</text>
+          <text x="280" y="120" fill="#1f3a68">古いセグメントを見分ける</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>試験の型：</b>「シーケンス番号は 0 または 1 から始まる」は<b>誤り</b>。始まりは ISN で、接続ごとに違う。Wireshark が 0 から表示するのは<b>相対番号</b>に直しているだけ（第 5 章）。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -255,60 +464,810 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
         <li>A が SEQ=101 で <b>500 バイト</b>送る（101〜600 番）</li>
         <li>B は 600 番まで受けたので <b>ACK=601</b>（次は 601 がほしい）</li>
         <li>A は次に SEQ=601 から送る</li>
-        <li>601 のセグメントが失われると、B は ACK=601 のまま → A は時間切れ（RTO）で<b>再送</b></li>
+        <li>601 のセグメントが失われると、B は ACK=601 のまま → A は時間切れ（RTO）か重複 ACK で<b>再送</b></li>
       </ol>
-      <div class="mini">数字は計算の例として Claude が作った。</div>
     </div>
     <div>
-      <svg width="400" height="150" viewBox="0 0 400 150">
+      <svg width="400" height="140" viewBox="0 0 400 140">
         <g font-size="10" text-anchor="middle">
           <text x="200" y="14" fill="#1f3a68" font-weight="700">バイトの番号の流れ</text>
           <rect x="10" y="24" width="180" height="30" fill="#5b80bf"/><text x="100" y="43" fill="#fff">SEQ=101〜600（500 B）</text>
           <rect x="190" y="24" width="120" height="30" fill="#8fa8d6"/><text x="250" y="43" fill="#fff">601〜</text>
           <line x1="190" y1="62" x2="190" y2="80" stroke="#b25000" stroke-width="2"/>
           <text x="190" y="94" fill="#7a3a00" font-weight="700">ACK=601 ＝ ここから先がほしい</text>
-          <text x="200" y="124" fill="#1f3a68">SYN を送ると番号を 1 つ使う（ISN、データは ISN＋1 から）</text>
+          <text x="200" y="124" fill="#1f3a68">SYN と FIN は番号を 1 つずつ使う（データは ISN＋1 から）</text>
         </g>
       </svg>
-      <div class="point"><b>番号はバイトの数：</b>セグメントの数ではなく、送ったバイトの位置を表す。だから受け手は抜け・重複・順番の入れ替わりが分かる。</div>
+      <div class="point"><b>累積 ACK：</b>ACK=X は「X の<b>手前まで全部</b>受けた」という意味。だから 1 つの ACK で前の ACK が失われた分も取り戻せる。</div>
       <div class="point warn"><b>落とし穴：</b>ACK は「受け取った最後の番号」ではなく<b>その次</b>。600 ではなく 601。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-3.1">RFC 9293 3.1</a>（Sequence Number: The sequence number of the first data octet in this segment … If SYN is set, the sequence number is the initial sequence number (ISN) and the first data octet is ISN+1／Acknowledgment Number: … the value of the next sequence number the sender of the segment is expecting to receive）・<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-3.8.1">3.8.1</a>（the retransmission timeout (RTO) must be dynamically determined）</div>
 </section>
 
 <section class="slide">
-  <h1>ウィンドウと輻輳制御</h1>
+  <h1>例題：つなぐ → 送る → 切るの番号を全部埋める</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>A の ISN＝100、B の ISN＝300。3 ウェイハンドシェイクのあと、A が 200 バイト、B が 500 バイトを送り、A から閉じる。空欄の SEQ・ACK は？</div>
+      <div class="cap" style="margin-top:10px">解き方</div>
+      <ol class="steps">
+        <li>SYN・FIN は<b>1 つ</b>、データは<b>バイト数</b>だけ番号を進める</li>
+        <li>ACK は相手の「SEQ＋使った数」</li>
+        <li>ただの ACK（データなし）は番号を進めない</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>#5 で B の SEQ は 301（自分の ISN＋1）、ACK も 301（A の 101＋200）。<b>同じ数でも意味は別</b>。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:8%">#</th><th style="width:20%">向き</th><th style="width:22%">フラグ</th><th>SEQ</th><th>ACK</th><th style="width:22%">メモ</th></tr>
+        <tr><td class="t">1</td><td>A→B</td><td>SYN</td><td>100</td><td>―</td><td>ISN</td></tr>
+        <tr><td class="t">2</td><td>B→A</td><td>SYN,ACK</td><td>300</td><td><b>101</b></td><td>SYN で＋1</td></tr>
+        <tr><td class="t">3</td><td>A→B</td><td>ACK</td><td><b>101</b></td><td><b>301</b></td><td></td></tr>
+        <tr><td class="t">4</td><td>A→B</td><td>ACK・200 B</td><td>101</td><td>301</td><td>101〜300</td></tr>
+        <tr><td class="t">5</td><td>B→A</td><td>ACK・500 B</td><td><b>301</b></td><td><b>301</b></td><td>301〜800</td></tr>
+        <tr><td class="t">6</td><td>A→B</td><td>ACK</td><td><b>301</b></td><td><b>801</b></td><td></td></tr>
+        <tr><td class="t">7</td><td>A→B</td><td>FIN,ACK</td><td>301</td><td>801</td><td>FIN で＋1</td></tr>
+        <tr><td class="t">8</td><td>B→A</td><td>ACK</td><td>801</td><td><b>302</b></td><td></td></tr>
+        <tr><td class="t">9</td><td>B→A</td><td>FIN,ACK</td><td><b>801</b></td><td>302</td><td></td></tr>
+        <tr><td class="t">10</td><td>A→B</td><td>ACK</td><td><b>302</b></td><td><b>802</b></td><td>A は TIME-WAIT へ</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ふつうの終わり方：FIN は片方向ずつ</h1>
   <div class="cols">
     <div>
-      <div class="cap">ウィンドウ ＝ 受け手が今受け取れる量（Claude が作成）</div>
-      <svg width="400" height="170" viewBox="0 0 400 170">
+      <svg width="410" height="250" viewBox="0 0 410 250">
         <g font-size="10" text-anchor="middle">
-          <rect x="10" y="30" width="80" height="30" fill="#2e7d32"/><text x="50" y="49" fill="#fff">ACK 済み</text>
-          <rect x="90" y="30" width="200" height="30" fill="#5b80bf" stroke="#1f3a68" stroke-width="2"/><text x="190" y="49" fill="#fff">ACK を待たずに送れる範囲</text>
-          <rect x="290" y="30" width="100" height="30" fill="#dde5f2"/><text x="340" y="49" fill="#4a5a78">まだ送れない</text>
-          <text x="190" y="22" fill="#1f3a68" font-weight="700">← ウィンドウ（受け手が知らせる）→</text>
-          <line x1="110" y1="74" x2="170" y2="74" stroke="#2e7d32" stroke-width="2"/><polygon points="170,69 180,74 170,79" fill="#2e7d32"/>
-          <text x="190" y="94" fill="#2e7d32">ACK が来るたびに右へずれる（スライディング）</text>
-          <rect x="10" y="112" width="380" height="46" rx="8" fill="#fff4e8" stroke="#b25000"/>
-          <text x="200" y="132" fill="#7a3a00">受け手が 0 を知らせると、送り手は止まる</text>
-          <text x="200" y="149" fill="#7a3a00" font-size="9.5">（RFC 9293 3.8.6.1 Zero-Window Probing）</text>
+          <rect x="10" y="4" width="90" height="24" rx="5" fill="#1f3a68"/><text x="55" y="20" fill="#fff">A（先に閉じる）</text>
+          <rect x="310" y="4" width="90" height="24" rx="5" fill="#1f3a68"/><text x="355" y="20" fill="#fff">B</text>
+          <line x1="55" y1="28" x2="55" y2="244" stroke="#9fb0cf" stroke-width="2"/><line x1="355" y1="28" x2="355" y2="244" stroke="#9fb0cf" stroke-width="2"/>
+          <line x1="55" y1="50" x2="353" y2="72" stroke="#b25000" stroke-width="2"/><polygon points="353,72 343,65 341,75" fill="#b25000"/>
+          <text x="205" y="52" fill="#7a3a00">① FIN,ACK　SEQ=100</text>
+          <text x="26" y="62" fill="#4a5a78" font-size="9" text-anchor="start">FIN-WAIT-1</text><text x="355" y="88" fill="#4a5a78" font-size="9">CLOSE-WAIT</text>
+          <line x1="355" y1="98" x2="57" y2="120" stroke="#1f3a68" stroke-width="2"/><polygon points="57,120 69,113 67,123" fill="#1f3a68"/>
+          <text x="205" y="100" fill="#1f3a68">② ACK　ACK=101</text>
+          <text x="55" y="136" fill="#4a5a78" font-size="9">FIN-WAIT-2</text>
+          <text x="355" y="128" fill="#2e7d32" font-size="9">B はまだ送れる（半クローズ）</text>
+          <line x1="355" y1="150" x2="57" y2="172" stroke="#b25000" stroke-width="2"/><polygon points="57,172 69,165 67,175" fill="#b25000"/>
+          <text x="205" y="152" fill="#7a3a00">③ FIN,ACK　SEQ=300</text>
+          <text x="355" y="168" fill="#4a5a78" font-size="9">LAST-ACK</text>
+          <line x1="55" y1="190" x2="353" y2="212" stroke="#1f3a68" stroke-width="2"/><polygon points="353,212 343,205 341,215" fill="#1f3a68"/>
+          <text x="205" y="192" fill="#1f3a68">④ ACK　ACK=301</text>
+          <text x="55" y="210" fill="#b25000" font-size="9" font-weight="700">TIME-WAIT</text><text x="355" y="230" fill="#4a5a78" font-size="9">CLOSED</text>
+          <text x="55" y="236" fill="#4a5a78" font-size="9">2MSL 後 CLOSED</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>A のアプリが CLOSE → A は FIN を送る。<b>受け取りはまだ続けられる</b></li>
+        <li>B は FIN に ACK を返し、アプリに「相手は閉じた」と知らせる（<b>CLOSE-WAIT</b>）</li>
+        <li>B のアプリが送り終えて CLOSE すると、B も FIN を送る</li>
+        <li>A が最後の ACK を返し、<b>TIME-WAIT</b> で 2MSL 待つ。B は ACK を受けて CLOSED</li>
+      </ol>
+      <div class="point"><b>4 回になる理由：</b>2 つの向きを<b>別々に</b>閉じるから。②と③は B のアプリしだいで間が空く（同時なら 1 つにまとまることもある）。</div>
+      <div class="point warn"><b>現場の目安：</b>サーバーに <b>CLOSE-WAIT</b> がたまる ＝ アプリが close を呼んでいない（アプリの不具合）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>TCP の状態遷移<small>RFC 9293 図 5 を簡略化</small></h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="330" viewBox="0 0 480 330">
+        <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker>
+        <marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="10" text-anchor="middle">
+          <rect x="190" y="4" width="100" height="24" rx="5" fill="#9fb0cf"/><text x="240" y="20" fill="#fff" font-weight="700">CLOSED</text>
+          <rect x="190" y="56" width="100" height="24" rx="5" fill="#5b80bf"/><text x="240" y="72" fill="#fff" font-weight="700">LISTEN</text>
+          <rect x="20" y="106" width="110" height="24" rx="5" fill="#5b80bf"/><text x="75" y="122" fill="#fff" font-weight="700">SYN-RECEIVED</text>
+          <rect x="350" y="106" width="110" height="24" rx="5" fill="#5b80bf"/><text x="405" y="122" fill="#fff" font-weight="700">SYN-SENT</text>
+          <rect x="180" y="152" width="120" height="26" rx="5" fill="#2e7d32"/><text x="240" y="169" fill="#fff" font-weight="700">ESTABLISHED</text>
+          <rect x="20" y="204" width="100" height="24" rx="5" fill="#b25000"/><text x="70" y="220" fill="#fff" font-weight="700">FIN-WAIT-1</text>
+          <rect x="360" y="204" width="100" height="24" rx="5" fill="#1f3a68"/><text x="410" y="220" fill="#fff" font-weight="700">CLOSE-WAIT</text>
+          <rect x="20" y="256" width="100" height="24" rx="5" fill="#b25000"/><text x="70" y="272" fill="#fff" font-weight="700">FIN-WAIT-2</text>
+          <rect x="140" y="230" width="90" height="24" rx="5" fill="#b25000"/><text x="185" y="246" fill="#fff" font-weight="700">CLOSING</text>
+          <rect x="360" y="256" width="100" height="24" rx="5" fill="#1f3a68"/><text x="410" y="272" fill="#fff" font-weight="700">LAST-ACK</text>
+          <rect x="150" y="300" width="110" height="24" rx="5" fill="#7a3a00"/><text x="205" y="316" fill="#fff" font-weight="700">TIME-WAIT</text>
+          <path d="M240,28 L240,54" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a1)"/><text x="282" y="45" fill="#1f3a68" font-size="9">受け身の OPEN</text>
+          <path d="M290,18 C390,20 405,60 405,104" stroke="#1f3a68" stroke-width="1.5" fill="none" marker-end="url(#a1)"/><text x="400" y="48" fill="#1f3a68" font-size="9">能動 OPEN／SYN 送信</text>
+          <path d="M200,80 L100,104" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a1)"/><text x="118" y="86" fill="#1f3a68" font-size="9">SYN 受信／SYN,ACK 送信</text>
+          <path d="M75,130 L190,156" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a1)"/><text x="100" y="152" fill="#1f3a68" font-size="9">ACK 受信</text>
+          <path d="M405,130 L292,156" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a1)"/><text x="388" y="152" fill="#1f3a68" font-size="9">SYN,ACK 受信／ACK</text>
+          <path d="M190,178 L90,202" stroke="#b25000" stroke-width="1.5" marker-end="url(#a2)"/><text x="122" y="186" fill="#b25000" font-size="9">CLOSE／FIN 送信</text>
+          <path d="M290,178 L390,202" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a1)"/><text x="365" y="186" fill="#1f3a68" font-size="9">FIN 受信／ACK</text>
+          <path d="M70,228 L70,254" stroke="#b25000" stroke-width="1.5" marker-end="url(#a2)"/><text x="44" y="245" fill="#b25000" font-size="9">ACK</text>
+          <path d="M120,220 L150,232" stroke="#b25000" stroke-width="1.5" marker-end="url(#a2)"/>
+          <path d="M410,228 L410,254" stroke="#1f3a68" stroke-width="1.5" marker-end="url(#a1)"/><text x="450" y="245" fill="#1f3a68" font-size="9">CLOSE／FIN</text>
+          <path d="M100,280 L160,300" stroke="#b25000" stroke-width="1.5" marker-end="url(#a2)"/><text x="98" y="300" fill="#b25000" font-size="9">FIN 受信／ACK</text>
+          <path d="M190,254 L200,298" stroke="#b25000" stroke-width="1.5" marker-end="url(#a2)"/>
+          <path d="M260,312 C340,312 330,40 292,20" stroke="#7a3a00" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#a2)"/><text x="322" y="300" fill="#7a3a00" font-size="9">2MSL 経過</text>
+          <text x="410" y="296" fill="#1f3a68" font-size="9">ACK 受信 → CLOSED</text>
+          <text x="152" y="222" fill="#b25000" font-size="9">FIN 受信</text>
+          <text x="214" y="282" fill="#b25000" font-size="9">ACK</text>
         </g>
       </svg>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:24%"></th><th>フロー制御</th><th>輻輳制御</th></tr>
-        <tr><td class="t">合わせる相手</td><td><b>受け手</b>のバッファー</td><td><b>ネットワーク</b>の混み具合</td></tr>
-        <tr><td class="t">しくみ</td><td>ウィンドウの欄（16 ビット）</td><td>スロースタート・輻輳回避・高速再送・高速回復</td></tr>
-        <tr><td class="t">決まり</td><td>RFC 9293</td><td>RFC 5681</td></tr>
-        <tr><td class="t">UDP</td><td>なし</td><td>なし</td></tr>
+        <tr><th style="width:42%">状態</th><th>意味</th></tr>
+        <tr><td class="t">LISTEN</td><td style="text-align:left">接続を待つ（サーバー）</td></tr>
+        <tr><td class="t">SYN-SENT</td><td style="text-align:left">SYN を送り、返事待ち</td></tr>
+        <tr><td class="t">SYN-RECEIVED</td><td style="text-align:left">SYN を受け SYN,ACK を返した</td></tr>
+        <tr><td class="t">ESTABLISHED</td><td style="text-align:left">データを送れる</td></tr>
+        <tr><td class="t">FIN-WAIT-1/2</td><td style="text-align:left">自分は FIN 済み。相手の FIN 待ち</td></tr>
+        <tr><td class="t">CLOSE-WAIT</td><td style="text-align:left">相手が FIN。自分のアプリの CLOSE 待ち</td></tr>
+        <tr><td class="t">LAST-ACK</td><td style="text-align:left">自分の FIN の ACK 待ち</td></tr>
+        <tr><td class="t">CLOSING</td><td style="text-align:left">同時に閉じた</td></tr>
+        <tr><td class="t">TIME-WAIT</td><td style="text-align:left">先に閉じた側が 2MSL 待つ</td></tr>
       </table>
-      <div class="point"><b>なぜ速い？</b>1 つ送るたびに ACK を待つと遅い。ウィンドウの範囲までは続けて送り、まとめて ACK を受ける。</div>
-      <div class="mini">UDP は輻輳制御を持たないので、アプリが線の速さで送り続けると経路を混ませる（RFC 8085）。</div>
+      <div class="point"><b>左側</b>＝先に閉じる側（能動クローズ）、<b>右側</b>＝閉じられる側。図は要約で、全部の動きではない（RFC も同じ注意）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-3.8.6">RFC 9293 3.8.6</a>（The window sent in each segment indicates the range of sequence numbers the sender of the window (the data receiver) is currently prepared to accept … related to the data buffer space）・3.1（Window: 16 bits）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5681">RFC 5681</a>（slow start, congestion avoidance, fast retransmit, and fast recovery）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc8085">RFC 8085</a>（UDP … provides no inherent congestion control mechanisms）</div>
+</section>
+
+<section class="slide">
+  <h1>TIME-WAIT と 2MSL：なぜすぐ消さないのか</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:16px">TIME-WAIT の長さ ＝ 2 × MSL（RFC は MSL ＝ 2 分）</div>
+      <ol class="steps">
+        <li><b>最後の ACK が失われたとき</b>のため。相手は FIN を再送してくるので、TIME-WAIT の側がもう一度 ACK を返せる</li>
+        <li><b>古いセグメントを消し切る</b>ため。同じ 4 つの組（IP・ポート×2）ですぐ次の接続を作ると、前の接続の遅れたセグメントが混ざりうる。ネットワークに残れる最長時間（MSL）の 2 倍待てば、往きも帰りも消える</li>
+      </ol>
+      <div class="point"><b>誰が持つ？</b>先に FIN を出した側（能動クローズ）。Web ならふつうはサーバー側でもクライアント側でもなりうる。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:40%">よくある疑問</th><th>答え</th></tr>
+        <tr><td class="t">MSL は何秒？</td><td style="text-align:left">RFC 9293 では <b>2 分</b>とみなす（「技術的な選択」で変えてよい）</td></tr>
+        <tr><td class="t">TIME-WAIT が多いのは故障？</td><td style="text-align:left">ふつうは<b>正しい動き</b>。短い接続を大量に作るとたまる</td></tr>
+        <tr><td class="t">すぐ同じ組で再接続できる？</td><td style="text-align:left">新しい ISN が前より大きいなど条件を満たせば、TIME-WAIT から直接開いてよい（MAY）</td></tr>
+        <tr><td class="t">Linux の tcp_fin_timeout は？</td><td style="text-align:left"><b>FIN-WAIT-2</b> で最後の FIN を待つ秒数（既定 60）。TIME-WAIT の長さとは別物</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>TIME-WAIT は「相手を待つ」状態ではない。<b>自分が</b>最後の ACK を送ったあと、念のため残っている状態。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>RST：いつ返ってくるか（UDP なら ICMP）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">開いていないポートへつないだとき</div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10" text-anchor="middle">
+          <rect x="10" y="4" width="80" height="22" rx="5" fill="#1f3a68"/><text x="50" y="19" fill="#fff">PC</text>
+          <rect x="310" y="4" width="80" height="22" rx="5" fill="#1f3a68"/><text x="350" y="19" fill="#fff">サーバー</text>
+          <line x1="50" y1="26" x2="50" y2="146" stroke="#9fb0cf" stroke-width="2"/><line x1="350" y1="26" x2="350" y2="146" stroke="#9fb0cf" stroke-width="2"/>
+          <line x1="50" y1="40" x2="348" y2="56" stroke="#1f3a68" stroke-width="2"/><polygon points="348,56 338,50 336,59" fill="#1f3a68"/><text x="200" y="40" fill="#1f3a68">TCP SYN → 8080（待っていない）</text>
+          <line x1="350" y1="66" x2="52" y2="82" stroke="#b25000" stroke-width="2"/><polygon points="52,82 63,76 62,86" fill="#b25000"/><text x="200" y="66" fill="#7a3a00">RST,ACK　→「接続が拒否された」</text>
+          <line x1="50" y1="104" x2="348" y2="120" stroke="#1f3a68" stroke-width="2" stroke-dasharray="5 3"/><polygon points="348,120 338,114 336,123" fill="#1f3a68"/><text x="200" y="104" fill="#1f3a68">UDP → 9999（待っていない）</text>
+          <line x1="350" y1="128" x2="52" y2="144" stroke="#b25000" stroke-width="2" stroke-dasharray="5 3"/><polygon points="52,144 63,138 62,148" fill="#b25000"/><text x="200" y="140" fill="#7a3a00">ICMP Port Unreachable</text>
+        </g>
+      </svg>
+      <div class="point"><b>原則：</b>「今の接続あてではない」と分かるセグメントが来たら RST。接続がない（CLOSED）なら、RST 以外の何にでも RST を返す。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">見えたもの</th><th>考えられること</th></tr>
+        <tr><td class="t">SYN に RST がすぐ返る</td><td style="text-align:left">相手には届いた。<b>そのポートで待つアプリがない</b></td></tr>
+        <tr><td class="t">SYN に何も返らない</td><td style="text-align:left">途中で<b>捨てられた</b>（FW・経路・相手が落ちている）。SYN を再送し続ける</td></tr>
+        <tr><td class="t">通信中に突然 RST</td><td style="text-align:left">アプリが打ち切った、FW や IPS が切った、相手が再起動して接続を覚えていない</td></tr>
+        <tr><td class="t">UDP に ICMP Port Unreachable</td><td style="text-align:left">UDP にはRST がないので ICMP で知らせる（SHOULD）</td></tr>
+      </table>
+      <div class="point warn"><b>FIN と RST：</b>FIN はデータを送り切ってから<b>穏やかに</b>閉じる。RST は状態を<b>すぐ捨てる</b>（送りかけのデータは捨てられる）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>再送のタイマー RTO：どう決めるか</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">RFC 6298 の計算（K＝4、α＝1/8、β＝1/4）</div>
+<pre class="cli">最初の測定 R：
+  SRTT   = R
+  RTTVAR = R / 2
+2 回目以降 R'：（この順で）
+  RTTVAR = (1-β)·RTTVAR + β·|SRTT - R'|
+  SRTT   = (1-α)·SRTT   + α·R'
+いつも：
+  RTO = SRTT + max(G, K·RTTVAR)</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>決まり</th><th>値</th></tr>
+        <tr><td class="t">測る前の RTO</td><td><b>1 秒</b>（SHOULD。昔は 3 秒）</td></tr>
+        <tr><td class="t">下限</td><td>1 秒未満なら <b>1 秒に切り上げ</b>（SHOULD）</td></tr>
+        <tr><td class="t">上限を置くなら</td><td><b>60 秒以上</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>データを送ったらタイマーを動かす</li>
+        <li>新しいデータの ACK が来たらタイマーをやり直す。全部 ACK されたら止める</li>
+        <li>時間切れ → <b>まだ ACK されていない最初のセグメント</b>を再送</li>
+        <li><b>RTO を 2 倍</b>にする（バックオフ）：1 → 2 → 4 → 8 秒…</li>
+      </ol>
+      <div class="point"><b>カーンのアルゴリズム：</b>再送したセグメントの ACK では RTT を測らない（最初の送信と再送のどちらへの ACK か分からないから）。Timestamps を使えば測れる。</div>
+      <div class="point warn"><b>なぜ平均＋ばらつき：</b>平均だけだと、少し遅れただけで再送してしまう（むだな再送）。ばらつきが大きい経路ほど RTO を長くする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：RTO を計算する</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>衛星回線で、最初の RTT の測定が <b>600 ms</b>、次が <b>500 ms</b> だった。それぞれのあとの RTO は？（G は無視できるほど小さい）</div>
+      <div class="cap" style="margin-top:10px">1 回目（R＝600）</div>
+      <ol class="steps">
+        <li>SRTT ＝ 600、RTTVAR ＝ 600 ÷ 2 ＝ 300</li>
+        <li>RTO ＝ 600 ＋ 4 × 300 ＝ <b>1800 ms</b></li>
+      </ol>
+      <div class="cap" style="margin-top:8px">2 回目（R'＝500）</div>
+      <ol class="steps">
+        <li>RTTVAR ＝ ¾×300 ＋ ¼×|600−500| ＝ 225＋25 ＝ <b>250</b>（古い SRTT を使う）</li>
+        <li>SRTT ＝ ⅞×600 ＋ ⅛×500 ＝ 525＋62.5 ＝ <b>587.5</b></li>
+        <li>RTO ＝ 587.5 ＋ 4×250 ＝ <b>1587.5 ms</b>（約 1.6 秒）</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th>場面</th><th>RTO</th><th style="width:40%">メモ</th></tr>
+        <tr><td class="t">LAN で R＝2 ms</td><td>2＋4×1＝6 ms → <b>1 秒</b></td><td style="text-align:left">下限に切り上げ</td></tr>
+        <tr><td class="t">衛星 1 回目</td><td><b>1.8 秒</b></td><td style="text-align:left">ばらつきが大きく見積もられる</td></tr>
+        <tr><td class="t">衛星 2 回目</td><td><b>約 1.59 秒</b></td><td style="text-align:left">測るほど落ち着く</td></tr>
+        <tr><td class="t">そこで 2 回続けて時間切れ</td><td>1.59→3.2→<b>6.4 秒</b></td><td style="text-align:left">毎回 2 倍（指数バックオフ）</td></tr>
+      </table>
+      <div class="point warn"><b>順番に注意：</b>RTTVAR を先に、<b>古い SRTT</b> で計算してから SRTT を更新する（MUST）。逆にすると答えがずれる。</div>
+      <div class="mini">Linux では ss -ti の rto: 欄で今の RTO（ミリ秒）を見られる（第 5 章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>高速再送：重複 ACK 3 つで待たずに送る</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="270" viewBox="0 0 400 270">
+        <g font-size="10" text-anchor="middle">
+          <rect x="10" y="2" width="80" height="22" rx="5" fill="#1f3a68"/><text x="50" y="17" fill="#fff">送り手</text>
+          <rect x="310" y="2" width="80" height="22" rx="5" fill="#1f3a68"/><text x="350" y="17" fill="#fff">受け手</text>
+          <line x1="50" y1="24" x2="50" y2="266" stroke="#9fb0cf" stroke-width="2"/><line x1="350" y1="24" x2="350" y2="266" stroke="#9fb0cf" stroke-width="2"/>
+          <line x1="50" y1="34" x2="348" y2="46" stroke="#1f3a68" stroke-width="1.5"/><text x="120" y="34" fill="#1f3a68">#1 SEQ 1</text>
+          <line x1="50" y1="50" x2="200" y2="56" stroke="#b25000" stroke-width="1.5"/><text x="210" y="60" fill="#b25000" font-weight="700">✕</text><text x="120" y="52" fill="#b25000">#2 SEQ 1001（失う）</text>
+          <line x1="50" y1="66" x2="348" y2="78" stroke="#1f3a68" stroke-width="1.5"/><text x="120" y="68" fill="#1f3a68">#3 SEQ 2001</text>
+          <line x1="50" y1="82" x2="348" y2="94" stroke="#1f3a68" stroke-width="1.5"/><text x="120" y="84" fill="#1f3a68">#4 SEQ 3001</text>
+          <line x1="50" y1="98" x2="348" y2="110" stroke="#1f3a68" stroke-width="1.5"/><text x="120" y="100" fill="#1f3a68">#5 SEQ 4001</text>
+          <line x1="350" y1="120" x2="52" y2="132" stroke="#2e7d32" stroke-width="1.5"/><text x="280" y="120" fill="#2e7d32">ACK 1001（#1 の分）</text>
+          <line x1="350" y1="140" x2="52" y2="152" stroke="#b25000" stroke-width="1.5"/><text x="280" y="140" fill="#b25000">ACK 1001 重複①</text>
+          <line x1="350" y1="160" x2="52" y2="172" stroke="#b25000" stroke-width="1.5"/><text x="280" y="160" fill="#b25000">ACK 1001 重複②</text>
+          <line x1="350" y1="180" x2="52" y2="192" stroke="#b25000" stroke-width="1.5"/><text x="280" y="180" fill="#b25000">ACK 1001 重複③</text>
+          <line x1="50" y1="206" x2="348" y2="218" stroke="#1f3a68" stroke-width="2.5"/><text x="150" y="206" fill="#1f3a68" font-weight="700">すぐ #2 を再送</text>
+          <line x1="350" y1="232" x2="52" y2="244" stroke="#2e7d32" stroke-width="1.5"/><text x="260" y="232" fill="#2e7d32" font-weight="700">ACK 5001（全部そろった）</text>
+          <text x="200" y="264" fill="#4a5a78" font-size="9">1 セグメント＝1000 バイトの例</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>#2 が失われると、受け手は #3・#4・#5 を受けるたびに「まだ 1001 がほしい」と<b>同じ ACK</b>を返す</li>
+        <li>送り手は<b>重複 ACK を 3 つ</b>受けたら、RTO を待たずに 1001 を再送（高速再送）</li>
+        <li>受け手は飛び越えて届いた分をバッファーに持っているので、穴が埋まると <b>ACK 5001</b> にまとめて進む</li>
+      </ol>
+      <table class="mx">
+        <tr><th></th><th>RTO による再送</th><th>高速再送</th></tr>
+        <tr><td class="t">きっかけ</td><td>時間切れ</td><td>重複 ACK 3 つ</td></tr>
+        <tr><td class="t">速さ</td><td>遅い（1 秒以上）</td><td>約 1 RTT</td></tr>
+        <tr><td class="t">そのあと</td><td>cwnd＝1 からスロースタート</td><td>高速回復（cwnd は半分ほど）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：SACK で「どこが抜けたか」を伝える</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">累積 ACK だけの弱点</div>
+      <svg width="400" height="110" viewBox="0 0 400 110">
+        <g font-size="10" text-anchor="middle">
+          <rect x="10" y="20" width="76" height="28" fill="#2e7d32"/><text x="48" y="38" fill="#fff">1〜1000</text>
+          <rect x="86" y="20" width="76" height="28" fill="#fff" stroke="#b25000" stroke-dasharray="4 3"/><text x="124" y="38" fill="#b25000">1001〜2000</text>
+          <rect x="162" y="20" width="76" height="28" fill="#5b80bf"/><text x="200" y="38" fill="#fff">2001〜3000</text>
+          <rect x="238" y="20" width="76" height="28" fill="#fff" stroke="#b25000" stroke-dasharray="4 3"/><text x="276" y="38" fill="#b25000">3001〜4000</text>
+          <rect x="314" y="20" width="76" height="28" fill="#5b80bf"/><text x="352" y="38" fill="#fff">4001〜5000</text>
+          <text x="200" y="70" fill="#1f3a68">ACK＝1001 だけでは、2 つ目の穴（3001〜）が分からない</text>
+          <text x="200" y="90" fill="#1f3a68">SACK：<tspan font-weight="700">2001-3001</tspan>、<tspan font-weight="700">4001-5001</tspan> を受け取り済み</text>
+        </g>
+      </svg>
+      <ol class="steps">
+        <li>SYN で SACK-Permitted（Kind 4）を出し合う</li>
+        <li>受け手は ACK に SACK（Kind 5）を付け、受けた塊の<b>左端</b>と<b>右端の次</b>を並べる</li>
+        <li>送り手は<b>穴の分だけ</b>再送する（受け取り済みは送らない）</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:40%">項目</th><th>値</th></tr>
+        <tr><td class="t">1 ブロック</td><td>32 ビット × 2 ＝ 8 バイト</td></tr>
+        <tr><td class="t">オプションの長さ</td><td>8n ＋ 2 バイト</td></tr>
+        <tr><td class="t">ブロックの数</td><td>最大 <b>4</b>（Timestamps と一緒なら <b>3</b>）</td></tr>
+        <tr><td class="t">扱い</td><td>助言（advisory）。最後は累積 ACK で確定</td></tr>
+      </table>
+      <div class="point"><b>なぜ要る：</b>1 つのウィンドウで何個も失われると、累積 ACK だけでは 1 RTT に 1 つずつしか穴が分からない（または受け取り済みまで再送する）。</div>
+      <div class="point warn"><b>40 バイトの壁：</b>オプションは最大 40 バイト。SACK のブロックが 4 つまでなのはこのため。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>遅延 ACK・Nagle・キープアライブ</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">遅延 ACK（受け手）</div>
+      <ul class="anno" style="font-size:13.5px;line-height:1.65">
+        <li>1 セグメントごとに ACK せず、<b>まとめて</b>返してよい（SHOULD 実装）</li>
+        <li>ただし遅らせるのは <b>0.5 秒未満</b>（MUST）</li>
+        <li>少なくとも<b>満杯のセグメント 2 つごと</b>に 1 回 ACK（SHOULD）</li>
+        <li>順番が乱れたら、すぐ ACK して回復を早める</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">Nagle（送り手）</div>
+      <ul class="anno" style="font-size:13.5px;line-height:1.65">
+        <li>ACK 待ちのデータがあるあいだ、小さなデータは<b>ためて</b>1 つにまとめる</li>
+        <li>満杯（MSS）になるか、ACK が来たら送る</li>
+        <li>アプリが接続ごとに<b>無効にできる</b>こと（MUST）。ソケットの TCP_NODELAY</li>
+        <li>遅延 ACK と組むと待ちが重なることがある</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">キープアライブ</div>
+      <ul class="anno" style="font-size:13.5px;line-height:1.65">
+        <li>しばらく何も流れない接続が<b>生きているか</b>確かめる探り</li>
+        <li>実装は任意（MAY）。使うなら<b>既定はオフ</b>（MUST）</li>
+        <li>間隔は変えられて、既定は <b>2 時間以上</b>（MUST）</li>
+        <li>Linux の tcp_keepalive_time の既定も 7200 秒</li>
+      </ul>
+    </div>
+  </div>
+  <div class="point"><b>まとめ：</b>どれも「小さなパケットを減らす」「むだを減らす」工夫。小さなデータを<b>すぐ</b>送りたいアプリは、TCP_NODELAY で Nagle を切れる。キープアライブは 2 時間以上と長いので、もっと早く相手の故障に気づきたいアプリは、アプリ自身が確認のメッセージを送る作りにする方法もある。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>流れの制御：フロー制御と輻輳制御</h1>
+  <p>受け手があふれないように、ネットワークが詰まらないように。</p>
+  <div class="foot"><span>CCNA #03 TCP・UDP と端末の IP 設定</span><span>1.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>ウィンドウ：ACK を待たずに送れる量</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">送り手から見た番号の列</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="10" text-anchor="middle">
+          <rect x="10" y="30" width="80" height="30" fill="#2e7d32"/><text x="50" y="49" fill="#fff">ACK 済み</text>
+          <rect x="90" y="30" width="110" height="30" fill="#5b80bf"/><text x="145" y="44" fill="#fff">送った・</text><text x="145" y="56" fill="#fff">ACK 待ち</text>
+          <rect x="200" y="30" width="90" height="30" fill="#8fa8d6" stroke="#1f3a68" stroke-width="2"/><text x="245" y="44" fill="#fff">まだだが</text><text x="245" y="56" fill="#fff">今すぐ送れる</text>
+          <rect x="290" y="30" width="100" height="30" fill="#dde5f2"/><text x="340" y="49" fill="#4a5a78">まだ送れない</text>
+          <line x1="90" y1="22" x2="290" y2="22" stroke="#1f3a68" stroke-width="1.5"/><line x1="90" y1="16" x2="90" y2="28" stroke="#1f3a68"/><line x1="290" y1="16" x2="290" y2="28" stroke="#1f3a68"/>
+          <text x="190" y="14" fill="#1f3a68" font-weight="700">ウィンドウ（受け手が知らせた量）</text>
+          <text x="90" y="76" fill="#1f3a68" font-size="9">SND.UNA</text><text x="200" y="76" fill="#1f3a68" font-size="9">SND.NXT</text>
+          <line x1="110" y1="96" x2="170" y2="96" stroke="#2e7d32" stroke-width="2"/><polygon points="170,91 180,96 170,101" fill="#2e7d32"/>
+          <text x="200" y="116" fill="#2e7d32">ACK が来るたびに右へずれる（スライディング）</text>
+          <rect x="10" y="126" width="380" height="38" rx="8" fill="#fff4e8" stroke="#b25000"/>
+          <text x="200" y="149" fill="#7a3a00">受け手のバッファーが空くと、ウィンドウが開く</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>受け手は毎回の ACK に「ACK 番号から先、<b>あと何バイト受けられるか</b>」（Window 欄）を書く</li>
+        <li>送り手はその範囲までは ACK を待たずに<b>続けて送る</b></li>
+        <li>受け手のアプリが読み出すとバッファーが空き、次の ACK でウィンドウが広がる</li>
+        <li>アプリが読まないとウィンドウは縮み、<b>0</b> になると送り手は止まる</li>
+      </ol>
+      <div class="point"><b>なぜ速い？</b>1 つ送るたびに ACK を待つと、1 往復（RTT）に 1 セグメントしか送れない。ウィンドウ分を続けて送れば、1 RTT にウィンドウ分送れる。</div>
+      <div class="mini">Window 欄は 16 ビットで<b>符号なし</b>として扱う（MUST）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ゼロウィンドウと「ばかなウィンドウ症候群」</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ゼロウィンドウ（受け手がいっぱい）</div>
+      <ol class="steps">
+        <li>受け手が Window＝0 を返す → 送り手は新しいデータを止める</li>
+        <li>送り手は<b>ゼロウィンドウプローブ</b>（1 バイトなど）を時々送る。最初は RTO のあと、間隔は指数的に広げる（SHOULD）</li>
+        <li>受け手は 0 のままでも ACK を返す。ACK が返る限り送り手は<b>接続を切ってはいけない</b>（MUST）</li>
+        <li>ウィンドウが開いたことがプローブへの ACK で確実に伝わる</li>
+      </ol>
+      <div class="mini">RFC は「プリンターの紙切れ」のように、長く止まる場面を例に挙げている。</div>
+    </div>
+    <div>
+      <div class="cap">SWS（Silly Window Syndrome）</div>
+      <table class="mx">
+        <tr><th style="width:24%">側</th><th>悪い動き</th><th>防ぎ方</th></tr>
+        <tr><td class="t">受け手</td><td style="text-align:left">数バイト空くたびに小さなウィンドウを知らせる</td><td style="text-align:left">バッファーの<b>半分か MSS</b> 分空くまで右端を進めない</td></tr>
+        <tr><td class="t">送り手</td><td style="text-align:left">小さなウィンドウに合わせて小さく送る</td><td style="text-align:left">十分な量がたまるまで待つ（Nagle も同じ向き）</td></tr>
+      </table>
+      <div class="point warn"><b>現場で：</b>Wireshark に <b>TCP ZeroWindow</b> が出たら、受け手のバッファーがいっぱい＝<b>受け手のアプリの読み出しが追いついていない</b>印。ネットワークの混雑とは別の原因。</div>
+      <div class="point">SWS の回避は送り手・受け手とも<b>必ず実装</b>（MUST）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：帯域遅延積とウィンドウの上限</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:16px">1 接続の最大スループット ≒ ウィンドウ ÷ RTT</div>
+      <div class="formula" style="font-size:16px">必要なウィンドウ ＝ 帯域 × RTT（帯域遅延積 BDP）</div>
+      <div class="ex"><span class="lbl">例題</span>東京と米国東部（RTT 100 ms）を 1 Gbps の回線で結ぶ。① ウィンドウスケールなし（最大 65,535 バイト）で 1 本の TCP は最大何 Mbps？ ② 回線を使い切るのに必要なウィンドウは？</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>① 65,535 B × 8 ＝ 524,280 ビット。÷ 0.1 秒 ＝ <b>約 5.2 Mbps</b>。1 Gbps の 0.5％ しか使えない</li>
+        <li>② 1,000,000,000 × 0.1 ＝ 100,000,000 ビット ＝ <b>12.5 MB</b></li>
+        <li>16 ビットでは足りない → <b>ウィンドウスケール</b>：12.5 MB ÷ 65,535 ≒ 191 → 2⁸＝256 倍（シフト 8）で約 16.7 MB まで</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>回線を速くしても 1 本の TCP は速くならないことがある。遠い（RTT が大きい）ほど、<b>ウィンドウ</b>が上限を決める。RFC 7323 はこのような道を「長くて太いネットワーク（LFN）」と呼ぶ。</div>
+      <div class="mini">ヘッダーの分は無視した。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ウィンドウスケール（RFC 7323）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">オプションの形（Kind 3、3 バイト）</div>
+      <svg width="400" height="80" viewBox="0 0 400 80">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="40" y="10" width="100" height="30" fill="#1f3a68"/><text x="90" y="29" fill="#fff">Kind＝3</text>
+          <rect x="140" y="10" width="100" height="30" fill="#5b80bf"/><text x="190" y="29" fill="#fff">Length＝3</text>
+          <rect x="240" y="10" width="120" height="30" fill="#b25000"/><text x="300" y="29" fill="#fff">shift.cnt（0〜14）</text>
+          <text x="200" y="64" fill="#1f3a68">本当のウィンドウ ＝ Window 欄 × 2^shift.cnt</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:40%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">送るとき</td><td style="text-align:left"><b>SYN</b> だけ。SYN,ACK は相手が SYN で出したときだけ</td></tr>
+        <tr><td class="t">シフトの上限</td><td style="text-align:left"><b>14</b>（ウィンドウは最大 2³⁰ ＝ <b>1 GiB</b>）。15 以上が来たら 14 として扱う</td></tr>
+        <tr><td class="t">SYN の Window 欄</td><td style="text-align:left"><b>拡大しない</b>（MUST NOT be scaled）</td></tr>
+        <tr><td class="t">向き</td><td style="text-align:left">送り用・受け用で別々のシフト数</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">読み方</span>SYN で WS＝256（シフト 8）を出した相手から、あとで Window＝501 のセグメントが来た。<br>本当のウィンドウ ＝ 501 × 256 ＝ <b>128,256 バイト</b>。</div>
+      <div class="point warn"><b>キャプチャの落とし穴：</b>ハンドシェイクの途中から取り始めると、シフト数が分からず <b>Window＝501</b> のまま表示され「ウィンドウが小さすぎる」と誤解する。Wireshark はシフト数が分かると拡大後の値も表示する。</div>
+      <div class="point"><b>中継機器の問題：</b>途中の古い FW やロードバランサーがオプションを消したり書き換えたりすると、両端は 64 KiB のまま動き、遠距離で極端に遅くなる。</div>
+      <div class="mini">Linux では net.ipv4.tcp_window_scaling（既定で有効）で切り替える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>輻輳制御の 3 つの変数：cwnd・rwnd・ssthresh</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:17px">送れる量 ＝ min（cwnd, rwnd）</div>
+      <table class="mx">
+        <tr><th style="width:22%">変数</th><th>誰が決める</th><th>意味</th></tr>
+        <tr><td class="t">rwnd</td><td>受け手（Window 欄）</td><td style="text-align:left">受け手のバッファーの空き（<b>フロー制御</b>）</td></tr>
+        <tr><td class="t">cwnd</td><td>送り手が自分で</td><td style="text-align:left">ネットワークに出してよい量の見積もり（<b>輻輳制御</b>）</td></tr>
+        <tr><td class="t">ssthresh</td><td>送り手</td><td style="text-align:left">スロースタートと輻輳回避の切り替え点</td></tr>
+        <tr><td class="t">FlightSize</td><td>送り手</td><td style="text-align:left">送ったがまだ ACK されていない量</td></tr>
+      </table>
+      <div class="point"><b>cwnd は相手に送らない：</b>ヘッダーに cwnd の欄はない。送り手が ACK の届き方と損失から<b>推測</b>する。</div>
+    </div>
+    <div>
+      <div class="cap">最初の cwnd（IW）の上限</div>
+      <table class="mx">
+        <tr><th>SMSS</th><th>IW の上限</th></tr>
+        <tr><td class="t">2190 バイト超</td><td>2 × SMSS（2 セグメント）</td></tr>
+        <tr><td class="t">1095 超〜2190</td><td><b>3 × SMSS</b>（イーサネットの 1460 はここ）</td></tr>
+        <tr><td class="t">1095 以下</td><td>4 × SMSS</td></tr>
+      </table>
+      <ul class="anno">
+        <li>ssthresh の初期値は<b>十分大きく</b>してよい。輻輳が起きたら下げる（MUST）</li>
+        <li>cwnd &lt; ssthresh なら<b>スロースタート</b>、cwnd &gt; ssthresh なら<b>輻輳回避</b></li>
+        <li>4 つの部品：スロースタート・輻輳回避・高速再送・高速回復</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>スロースタートと輻輳回避：cwnd の形</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="290" viewBox="0 0 480 290">
+        <g font-size="10" text-anchor="middle">
+          <line x1="40" y1="250" x2="470" y2="250" stroke="#1f3a68" stroke-width="1.5"/><line x1="40" y1="250" x2="40" y2="20" stroke="#1f3a68" stroke-width="1.5"/>
+          <text x="255" y="280" fill="#1f3a68">時間（RTT の回数）</text>
+          <text x="20" y="130" fill="#1f3a68" transform="rotate(-90 20 130)">cwnd（セグメント）</text>
+          <line x1="40" y1="130" x2="200" y2="130" stroke="#b25000" stroke-dasharray="4 3"/><text x="110" y="124" fill="#b25000">ssthresh＝24</text>
+          <line x1="200" y1="190" x2="470" y2="190" stroke="#b25000" stroke-dasharray="4 3"/><text x="430" y="184" fill="#b25000">新 ssthresh＝14</text>
+          <polyline points="40,235 70,220 100,190 130,130 160,125 190,120 220,110 220,180 250,175 280,170 310,165 340,160 340,245 370,240 400,230 430,210 460,205" fill="none" stroke="#1f3a68" stroke-width="2.5"/>
+          <g fill="#1f3a68"><circle cx="40" cy="235" r="3"/><circle cx="70" cy="220" r="3"/><circle cx="100" cy="190" r="3"/><circle cx="130" cy="130" r="3"/><circle cx="220" cy="110" r="3"/><circle cx="220" cy="180" r="3"/><circle cx="340" cy="160" r="3"/><circle cx="340" cy="245" r="3"/></g>
+          <text x="78" y="248" fill="#2e7d32" font-size="9">①スロースタート</text>
+          <text x="165" y="104" fill="#2e7d32" font-size="9">②輻輳回避（＋1/RTT）</text>
+          <text x="262" y="102" fill="#b25000" font-size="9" font-weight="700">③重複 ACK×3：半分へ</text>
+          <text x="282" y="156" fill="#2e7d32" font-size="9">④輻輳回避</text>
+          <text x="395" y="150" fill="#b25000" font-size="9" font-weight="700">⑤タイムアウト：1 へ</text>
+          <text x="410" y="262" fill="#2e7d32" font-size="9">⑥もう一度スロースタート</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">段階</th><th>cwnd の増え方</th></tr>
+        <tr><td class="t">スロースタート</td><td style="text-align:left">新しいデータの ACK ごとに<b>最大 1 SMSS</b>増やす → 1 RTT で<b>ほぼ 2 倍</b></td></tr>
+        <tr><td class="t">輻輳回避</td><td style="text-align:left">1 RTT で<b>約 1 SMSS</b>（ACK ごとに SMSS²/cwnd）</td></tr>
+        <tr><td class="t">重複 ACK×3</td><td style="text-align:left">ssthresh ＝ max(FlightSize/2, 2·SMSS)。高速回復へ</td></tr>
+        <tr><td class="t">タイムアウト</td><td style="text-align:left">ssthresh を同じ式で下げ、<b>cwnd ＝ 1 SMSS</b></td></tr>
+      </table>
+      <div class="point warn"><b>名前のひっかけ：</b>「スロー」スタートなのに増え方は<b>指数的</b>で速い。「ゆっくり」なのは、昔の「いきなりウィンドウ分を送る」方式とくらべて 1 から始めるから。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：cwnd の変化を追う</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>MSS 1460 で接続した。IW は RFC 5681 の上限、ssthresh＝24 セグメント。ACK は毎セグメント返り、cwnd が 28 のとき重複 ACK が 3 つ来た（FlightSize＝28）。<br>① IW は？ ② 何 RTT 目で 24 に届く？ ③ 重複 ACK のあとの ssthresh と cwnd は？ ④ もしタイムアウトだったら？</div>
+      <div class="mini">セグメント単位で考える。</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>① 1460 は 1095〜2190 → <b>IW＝3</b> セグメント</li>
+        <li>② 3 → 6 → 12 → 24：<b>3 RTT</b> で ssthresh に届き、輻輳回避へ</li>
+        <li>24 → 25 → 26 → 27 → 28（1 RTT に 1 ずつ）</li>
+        <li>③ ssthresh ＝ max(28/2, 2) ＝ <b>14</b>。再送して cwnd ＝ 14＋3 ＝ <b>17</b>（3 つ分ふくらませる）。新しい ACK が来たら cwnd ＝ <b>14</b> に戻して輻輳回避</li>
+        <li>④ ssthresh ＝ 14、cwnd ＝ <b>1</b>。1 → 2 → 4 → 8 → 14 とスロースタートでやり直す</li>
+      </ol>
+      <div class="point"><b>要点：</b>重複 ACK は「後ろのセグメントは届いている」＝まだ流れている印なので<b>半分</b>で済ませる。タイムアウトは何も届いていないかもしれないので<b>1 から</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>高速回復の手順（RFC 5681 3.2）</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>重複 ACK 1 つ目・2 つ目：受け手のウィンドウが許せば、<b>まだ送っていない</b>データを 1 つずつ送ってよい（Limited Transmit）。cwnd は変えない</li>
+        <li>3 つ目：<b>ssthresh ＝ max(FlightSize/2, 2·SMSS)</b></li>
+        <li>失われたセグメント（SND.UNA から）を<b>再送</b>し、cwnd ＝ ssthresh ＋ 3·SMSS</li>
+        <li>さらに重複 ACK が来るたび cwnd ＋＝ SMSS（出ていった分を補う）</li>
+        <li>cwnd とウィンドウが許せば、新しいデータを送る</li>
+        <li>新しいデータを認める ACK が来たら <b>cwnd ＝ ssthresh</b>（しぼませる）</li>
+      </ol>
+    </div>
+    <div>
+      <div class="cap">なぜスロースタートに戻らない？</div>
+      <div class="box b5" style="text-align:left;font-weight:400">重複 ACK は、受け手に<b>何かが届いた</b>ときにしか出ない。つまりセグメントはネットワークから出ていっていて、「ACK の時計」は止まっていない。だから送る量を減らしつつ、流し続けてよい。</div>
+      <table class="mx" style="margin-top:10px">
+        <tr><th>改良</th><th>何を直した</th></tr>
+        <tr><td class="t">NewReno（RFC 6582）</td><td style="text-align:left">1 つのウィンドウで<b>複数</b>失われたとき、部分的な ACK で次の穴も続けて再送</td></tr>
+        <tr><td class="t">SACK を使う回復</td><td style="text-align:left">穴の位置が分かるので、穴だけを送る</td></tr>
+      </table>
+      <div class="point warn">基本の手順は、1 つのウィンドウで<b>複数</b>失われると効率よく回復できない（RFC 5681 自身の注意）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較：フロー制御と輻輳制御</h1>
+  <table class="mx vs">
+    <tr><th style="width:18%"></th><th>フロー制御</th><th>輻輳制御</th></tr>
+    <tr><td class="t">守るもの</td><td><b>受け手</b>のバッファーがあふれないように</td><td><b>ネットワーク</b>（途中のルーターのキュー）が詰まらないように</td></tr>
+    <tr><td class="t">値</td><td>rwnd（受け手が Window 欄で<b>知らせる</b>）</td><td>cwnd（送り手が<b>推測</b>する。ヘッダーにない）</td></tr>
+    <tr><td class="t">合図</td><td>Window 欄の値、ゼロウィンドウ</td><td>パケットの損失（重複 ACK・タイムアウト）、ECN の印、遅延の増え方</td></tr>
+    <tr><td class="t">しくみ</td><td>スライディングウィンドウ、ウィンドウスケール、SWS の回避</td><td>スロースタート・輻輳回避・高速再送・高速回復、CUBIC、BBR</td></tr>
+    <tr><td class="t">決まり</td><td>RFC 9293・RFC 7323</td><td>RFC 5681・RFC 9438（CUBIC）・RFC 3168（ECN）</td></tr>
+    <tr><td class="t">UDP</td><td colspan="2">どちらもない。必要ならアプリ（または QUIC）が自分で持つ</td></tr>
+  </table>
+  <div class="point warn"><b>試験の型：</b>「受け手が送り手の速度を抑える」＝フロー制御（ウィンドウ）。「ネットワークの混雑に合わせて送り手が自分で抑える」＝輻輳制御。逆の説明の選択肢が出やすい。</div>
+</section>
+
+<section class="slide">
+  <h1>MSS と MTU：セグメントの大きさはどう決まるか</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="110" viewBox="0 0 400 110">
+        <g font-size="10" text-anchor="middle">
+          <rect x="10" y="20" width="56" height="34" fill="#5b80bf"/><text x="38" y="35" fill="#fff">IPv4</text><text x="38" y="48" fill="#fff" font-size="9">20</text>
+          <rect x="66" y="20" width="56" height="34" fill="#1f3a68"/><text x="94" y="35" fill="#fff">TCP</text><text x="94" y="48" fill="#fff" font-size="9">20</text>
+          <rect x="122" y="20" width="268" height="34" fill="#eef2f8" stroke="#5b80bf"/><text x="256" y="42" fill="#1f3a68" font-weight="700">データ ＝ MSS 1460</text>
+          <line x1="10" y1="68" x2="390" y2="68" stroke="#b25000"/><text x="200" y="84" fill="#b25000" font-weight="700">MTU 1500（イーサネット）</text>
+          <text x="200" y="102" fill="#4a5a78" font-size="9">オプションがあれば、その分データは減る</text>
+        </g>
+      </svg>
+      <div class="formula" style="font-size:15px">MSS ＝ MTU − 40（IPv4 と TCP の固定ヘッダー）</div>
+      <ul class="anno">
+        <li>MSS は SYN のオプションで<b>知らせるだけ</b>（交渉ではない）。小さいほうに合わせて送る</li>
+        <li>オプションが来なければ IPv4 は <b>536</b>（576−40）、IPv6 は <b>1220</b>（1280−60）</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">経路の途中で MTU が小さいとき（PMTUD）</div>
+      <ol class="steps">
+        <li>送り手は <b>DF ビット</b>（分割禁止）を立てて最初のホップの MTU で送る</li>
+        <li>MTU の小さいルーターは分割できないので<b>捨て</b>、ICMP「fragmentation needed and DF set」（<b>タイプ 3・コード 4</b>）を返す</li>
+        <li>送り手は経路の MTU の見積もりを下げ、小さく送り直す</li>
+      </ol>
+      <div class="point warn"><b>ブラックホール：</b>途中の FW が ICMP を全部捨てると、②が届かない。ping（小さい）や SSH のログインは通るのに、<b>大きなページやファイルだけ止まる</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実務：ルーターで MSS を書き換える（ip tcp adjust-mss）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">R1(config)# <b>interface Tunnel0</b>
+R1(config-if)# ip address 172.16.0.1 255.255.255.252
+R1(config-if)# <b>ip mtu 1400</b>            <i>! GRE+IPsec の推奨</i>
+R1(config-if)# <b>ip tcp adjust-mss 1360</b> <i>! 1400 - 40</i>
+R1(config-if)# tunnel source Gi0/0
+R1(config-if)# tunnel destination 198.51.100.2</pre>
+      <div class="mini">adjust-mss の範囲は 500〜1460。1360 ＝ 推奨 MTU 1400 − 40。</div>
+      <div class="cap" style="margin-top:10px">何が起きるか</div>
+      <ol class="steps">
+        <li>PC 同士が SYN で MSS 1460 を知らせ合う</li>
+        <li>トンネルを<b>通り抜ける SYN</b> の MSS をルーターが 1360 に下げる</li>
+        <li>両端は最初から小さく送るので、分割も ICMP も要らない</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">トンネル</th><th>推奨 MTU（Cisco）</th></tr>
+        <tr><td class="t">GRE＋IPsec（トランスポートモード）</td><td>1400</td></tr>
+        <tr><td class="t">GRE＋IPsec（トンネルモード）</td><td>1400</td></tr>
+      </table>
+      <div class="point"><b>効く範囲：</b>ルーターを<b>通過する</b> TCP の SYN だけ。UDP や、すでに張られた接続には効かない。インタフェースの入り・出の両方の SYN に効く。</div>
+      <div class="point warn"><b>症状と結び付ける：</b>「VPN をつないだら Web の一部だけ開かない」「小さい ping は通る」→ MTU・MSS を疑い、まず adjust-mss と ip mtu を見る。</div>
+      <div class="mini">ip tcp adjust-mss は CCNA の範囲外。VPN（#21）や WAN の実務で必ず出会う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：ECN ― 捨てずに「混んでいる」と知らせる</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="180" viewBox="0 0 400 180">
+        <defs><marker id="e1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker>
+        <marker id="e2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="10" text-anchor="middle">
+          <rect x="4" y="20" width="70" height="30" rx="5" fill="#1f3a68"/><text x="39" y="39" fill="#fff">送り手</text>
+          <rect x="165" y="20" width="70" height="30" rx="15" fill="#5b80bf"/><text x="200" y="39" fill="#fff">ルーター</text>
+          <rect x="326" y="20" width="70" height="30" rx="5" fill="#1f3a68"/><text x="361" y="39" fill="#fff">受け手</text>
+          <path d="M76,35 L161,35" stroke="#1f3a68" stroke-width="2" marker-end="url(#e1)"/><text x="118" y="16" fill="#1f3a68" font-size="9">① ECT 付き</text>
+          <path d="M237,35 L322,35" stroke="#b25000" stroke-width="2" marker-end="url(#e2)"/><text x="280" y="16" fill="#b25000" font-size="9">② CE に書き換え</text>
+          <path d="M361,52 C361,110 39,110 39,54" stroke="#b25000" stroke-width="2" fill="none" marker-end="url(#e2)"/><text x="200" y="100" fill="#b25000">③ ACK に ECE を立てて返す</text>
+          <path d="M39,130 L322,130" stroke="#1f3a68" stroke-width="2" marker-end="url(#e1)"/><text x="200" y="124" fill="#1f3a68">④ cwnd を下げ、CWR を立てる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">どこ</th><th>中身</th></tr>
+        <tr><td class="t">IP ヘッダー</td><td style="text-align:left">ECN の 2 ビット。<b>ECT(0)・ECT(1)</b>＝ECN が使える、<b>CE</b>＝混雑を経験した</td></tr>
+        <tr><td class="t">TCP ヘッダー</td><td style="text-align:left"><b>ECE</b>（受け手→送り手：CE を見た）、<b>CWR</b>（送り手：減らした）</td></tr>
+        <tr><td class="t">ルーター</td><td style="text-align:left">キューが伸び始めたら（AQM）、捨てる代わりに <b>CE の印</b>を付ける</td></tr>
+      </table>
+      <div class="point"><b>うれしい点：</b>捨てないので再送が要らず、遅れが減る。RFC 9293 は ECN の実装をすすめる（SHOULD）。</div>
+      <div class="point warn"><b>QoS とのつながり：</b>ECN の 2 ビットは、DSCP（#19 QoS）と同じ 1 バイト（旧 ToS）の下位 2 ビット。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：CUBIC ― 今いちばん使われている輻輳制御</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:16px">W(t) ＝ C ×（t − K）³ ＋ W<sub>max</sub></div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="10" text-anchor="middle">
+          <line x1="30" y1="130" x2="390" y2="130" stroke="#1f3a68"/><line x1="30" y1="130" x2="30" y2="10" stroke="#1f3a68"/>
+          <line x1="30" y1="50" x2="390" y2="50" stroke="#b25000" stroke-dasharray="4 3"/><text x="360" y="44" fill="#b25000">W_max</text>
+          <path d="M40,90 C120,52 170,51 210,50 C250,49 300,48 380,12" fill="none" stroke="#1f3a68" stroke-width="2.5"/>
+          <text x="90" y="92" fill="#2e7d32" font-size="9">急いで戻る</text><text x="210" y="66" fill="#2e7d32" font-size="9">W_max の近くは慎重</text><text x="330" y="30" fill="#2e7d32" font-size="9">越えたら探りに行く</text>
+          <line x1="210" y1="50" x2="210" y2="130" stroke="#9fb0cf" stroke-dasharray="2 3"/><text x="210" y="144" fill="#1f3a68">K</text>
+          <text x="40" y="144" fill="#1f3a68">損失</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">項目</th><th>CUBIC（RFC 9438）</th></tr>
+        <tr><td class="t">増やし方</td><td style="text-align:left">RTT ごとではなく<b>経過時間</b>の 3 次関数</td></tr>
+        <tr><td class="t">減らし方</td><td style="text-align:left">損失で <b>0.7 倍</b>（Reno は 0.5 倍）</td></tr>
+        <tr><td class="t">C</td><td style="text-align:left"><b>0.4</b>（SHOULD）</td></tr>
+        <tr><td class="t">使われ方</td><td style="text-align:left"><b>Linux・Windows・Apple</b> の既定。QUIC でも使える</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">計算</span>W<sub>max</sub>＝100、損失で cwnd＝70 に下げた。K ＝ ∛((100−70)/0.4) ＝ ∛75 ≒ <b>4.2 秒</b>で元の 100 に戻る。</div>
+      <div class="point"><b>なぜ生まれた：</b>Reno は 1 RTT に 1 しか増えないので、帯域遅延積の大きい道では戻るのに時間がかかりすぎる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：BBR ― 損失ではなく「帯域と RTT のモデル」で送る</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>損失ベース（Reno・CUBIC）</th><th>モデルベース（BBR）</th></tr>
+        <tr><td class="t">合図</td><td>パケットが<b>失われたら</b>減らす</td><td>配達の速さ・RTT・損失率を<b>測って</b>道のモデルを作る</td></tr>
+        <tr><td class="t">決めるもの</td><td>cwnd</td><td><b>送る速さ（ペーシング）</b>と、出してよい量の上限</td></tr>
+        <tr><td class="t">深いバッファー</td><td>キューを満たすまで増やす → 遅延が伸びる（バッファーブロート）</td><td>キューをためにくく、遅延が小さい</td></tr>
+        <tr><td class="t">浅いバッファー・ランダム損失</td><td>損失のたびに減らし、速さが出ない</td><td>高いスループットを保ちやすい</td></tr>
+      </table>
+      <div class="formula" style="font-size:15px">BDP ＝ 推定帯域（BBR.bw）× 最小 RTT（BBR.min_rtt）</div>
+    </div>
+    <div>
+      <div class="cap">4 つの状態</div>
+      <div class="flow"><div class="box b1">Startup<span>急いで帯域を探る</span></div><div class="to">→</div><div class="box b2">Drain<span>できたキューを抜く</span></div></div>
+      <div class="flow" style="margin-top:6px"><div class="box b3">ProbeBW<span>ふだん。ときどき速く・遅く</span></div><div class="to">⇄</div><div class="box b4">ProbeRTT<span>たまに減らして最小 RTT を測る</span></div></div>
+      <div class="point"><b>今の状況：</b>IETF の CCWG で BBRv3 の Internet-Draft（Experimental を目指す）として議論中。TCP と QUIC のオープンソースの実装がある。</div>
+      <div class="point warn"><b>試験では：</b>CCNA に BBR・CUBIC は出ない。出るのは「TCP は輻輳制御を持ち、UDP は持たない」まで。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>UDP</h1>
+  <p>最小限のしくみで、メッセージを 1 つずつ送る。</p>
+  <div class="foot"><span>CCNA #03 TCP・UDP と端末の IP 設定</span><span>1.5</span></div>
+</section>
+
+<section class="slide">
+  <h1>UDP ヘッダーとチェックサム<small>RFC 768</small></h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="230" viewBox="0 0 400 230">
+        <g font-size="10" text-anchor="middle">
+          <text x="20" y="12" fill="#4a5a78" font-size="9">0</text><text x="110" y="12" fill="#4a5a78" font-size="9">8</text><text x="200" y="12" fill="#4a5a78" font-size="9">16</text><text x="290" y="12" fill="#4a5a78" font-size="9">24</text><text x="378" y="12" fill="#4a5a78" font-size="9">31</text>
+          <rect x="20" y="18" width="180" height="30" fill="#eef2f8" stroke="#b25000"/><text x="110" y="37" fill="#7a3a00">送信元ポート（16）</text>
+          <rect x="200" y="18" width="180" height="30" fill="#eef2f8" stroke="#b25000"/><text x="290" y="37" fill="#7a3a00">宛先ポート（16）</text>
+          <rect x="20" y="48" width="180" height="30" fill="#eef2f8" stroke="#b25000"/><text x="110" y="67" fill="#7a3a00">長さ（16）</text>
+          <rect x="200" y="48" width="180" height="30" fill="#eef2f8" stroke="#b25000"/><text x="290" y="67" fill="#7a3a00">チェックサム（16）</text>
+          <rect x="20" y="78" width="360" height="26" fill="#fff" stroke="#b25000" stroke-dasharray="4 3"/><text x="200" y="95" fill="#7a3a00">データ</text>
+          <text x="200" y="124" fill="#1f3a68" font-weight="700">疑似ヘッダー（IPv4、計算のときだけ前に置く）</text>
+          <rect x="20" y="132" width="360" height="22" fill="#dde5f2"/><text x="200" y="147" fill="#1f3a68">送信元 IP アドレス</text>
+          <rect x="20" y="154" width="360" height="22" fill="#dde5f2"/><text x="200" y="169" fill="#1f3a68">宛先 IP アドレス</text>
+          <rect x="20" y="176" width="90" height="22" fill="#dde5f2"/><text x="65" y="191" fill="#1f3a68">0</text>
+          <rect x="110" y="176" width="90" height="22" fill="#dde5f2"/><text x="155" y="191" fill="#1f3a68">プロトコル 17</text>
+          <rect x="200" y="176" width="180" height="22" fill="#dde5f2"/><text x="290" y="191" fill="#1f3a68">UDP の長さ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">欄</th><th>決まり</th></tr>
+        <tr><td class="t">送信元ポート</td><td style="text-align:left"><b>省略可</b>（使わないなら 0）。返事の宛先になる</td></tr>
+        <tr><td class="t">長さ</td><td style="text-align:left">ヘッダー＋データ。最小 <b>8</b></td></tr>
+        <tr><td class="t">チェックサム</td><td style="text-align:left">疑似ヘッダー＋ヘッダー＋データの 1 の補数和。<b>まちがった宛先</b>に届いたものも見つかる</td></tr>
+        <tr><td class="t">IPv4 で 0</td><td style="text-align:left">「計算していない」の意味（省略できる）</td></tr>
+        <tr><td class="t">IPv6</td><td style="text-align:left"><b>省略できない</b>（IPv6 ヘッダーにチェックサムがないから）</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>TCP のチェックサムは IPv4 でも<b>省略不可</b>。UDP だけが IPv4 で省略できる。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
@@ -321,20 +1280,132 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
         <tr><td class="t">再送</td><td>失ったら失ったまま。遅れが増えない</td></tr>
         <tr><td class="t">重複・順番の処理</td><td>必要ならアプリが自分で作る</td></tr>
         <tr><td class="t">輻輳制御</td><td>送る量はアプリしだい</td></tr>
+        <tr><td class="t">バイトの流れ</td><td>1 回の送信 ＝ 1 つのデータグラム（区切りが保たれる）</td></tr>
       </table>
       <div class="point"><b>RFC 8085：</b>確実な配達がいるアプリは、その仕組みを<b>自分で作らなければならない（MUST）</b>。順番がいるなら自分で並べ直す。</div>
     </div>
     <div>
       <div class="box b2">音声・動画（RTP）<span>遅れて届いた音は役に立たない。再送して待つより、次を流す。RTP はふつう UDP の上で動き、UDP のポート番号とチェックサムを使う。</span></div>
       <div class="box b1" style="margin-top:8px">1 往復で済むやりとり<span>DNS の問い合わせ、DHCP、TFTP、SNMP、syslog、NTP。接続をつくる手間のほうが大きい。</span></div>
+      <div class="box b3" style="margin-top:8px">ブロードキャスト・マルチキャスト<span>TCP は 1 対 1（ユニキャスト）だけ。DHCP の Discover のように「全員へ」送るなら UDP。</span></div>
       <div class="point warn"><b>落とし穴：</b>「UDP は信頼性がない＝役に立たない」ではない。<b>軽さ・速さ</b>のために選ぶ。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc8085">RFC 8085</a> 1（they do not establish end-to-end connections … does not incur connection establishment and teardown overheads）・3.3（UDP does not provide any reliability … Applications that do require reliable message delivery MUST implement an appropriate mechanism themselves／does not protect against datagram duplication／Applications that require ordered delivery MUST reestablish datagram ordering themselves）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3550">RFC 3550</a>（Applications typically run RTP on top of UDP to make use of its multiplexing and checksum services）</div>
+</section>
+
+<section class="slide">
+  <h1>UDP の上のアプリは自分で何をするか：DNS の例</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">DNS の問い合わせ（UDP 53）</div>
+      <ol class="steps">
+        <li>PC は一時的なポートから DNS サーバーの <b>UDP 53</b> へ問い合わせを 1 つ送る</li>
+        <li>答えが返れば終わり（<b>1 往復</b>）。接続をつくる・切る手間がない</li>
+        <li>返らなければ、<b>アプリ（リゾルバー）が</b>別のサーバーへ、または時間をおいて送り直す。間隔は最小 <b>2〜5 秒</b>がすすめ</li>
+        <li>答えが 512 バイトを超えると切り詰めて <b>TC ビット</b>を立てる → TCP 53 で聞き直す</li>
+      </ol>
+      <div class="point"><b>要点：</b>再送も順番の扱いも <b>DNS 自身</b>が決めている。UDP は何もしない。</div>
+    </div>
+    <div>
+      <div class="cap">RFC 8085 が UDP のアプリに求めること（抜粋）</div>
+      <table class="mx">
+        <tr><th style="width:30%">項目</th><th>決まり</th></tr>
+        <tr><td class="t">信頼性・順番</td><td style="text-align:left">要るなら<b>自分で</b>作る（MUST）</td></tr>
+        <tr><td class="t">輻輳</td><td style="text-align:left">UDP 自体は輻輳制御を持たない。アプリが送る量に気をつける</td></tr>
+        <tr><td class="t">チェックサム</td><td style="text-align:left">有効にする（SHOULD）。IPv6 では必須</td></tr>
+        <tr><td class="t">NAT を越える</td><td style="text-align:left">NAT の UDP の状態は <b>2 分以上</b>保つことが求められるが、もっと短い機器も多い。キープアライブを送るなら<b>15 秒より短くしない</b></td></tr>
+      </table>
+      <div class="point warn"><b>現場で：</b>VoIP や VPN（IPsec NAT-T）が「しばらく黙っていると切れる」→ 途中の NAT・FW の UDP のタイムアウトを疑う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>TCP か UDP か：アプリごとの選び方</h1>
+  <table class="mx">
+    <tr><th style="width:20%">アプリ</th><th style="width:12%">使うもの</th><th>理由</th></tr>
+    <tr><td class="t">Web（HTTP/1.1・2）</td><td>TCP</td><td style="text-align:left">ページやファイルが 1 バイトでも欠けると困る</td></tr>
+    <tr><td class="t">SSH・Telnet</td><td>TCP</td><td style="text-align:left">打った文字が抜けたり入れ替わったりしては困る</td></tr>
+    <tr><td class="t">メール（SMTP）</td><td>TCP</td><td style="text-align:left">本文を欠けなく渡す</td></tr>
+    <tr><td class="t">FTP ⇔ TFTP</td><td>TCP ⇔ UDP</td><td style="text-align:left">TFTP は小さく作るため UDP の上で自分で ACK と再送をする（ブロックごとに ACK）</td></tr>
+    <tr><td class="t">DNS</td><td>UDP（＋TCP）</td><td style="text-align:left">問い合わせは 1 往復で済む。大きな答え・ゾーン転送は TCP</td></tr>
+    <tr><td class="t">DHCP</td><td>UDP</td><td style="text-align:left">まだ IP アドレスがない端末が<b>ブロードキャスト</b>で探す（TCP では無理）</td></tr>
+    <tr><td class="t">音声・動画（RTP）</td><td>UDP</td><td style="text-align:left">遅れて届いても使えない。失ったら飛ばす</td></tr>
+    <tr><td class="t">SNMP・syslog・NTP</td><td>UDP</td><td style="text-align:left">小さなメッセージ、たくさんの機器。軽さ優先</td></tr>
+    <tr><td class="t">HTTP/3</td><td>UDP（QUIC）</td><td style="text-align:left">QUIC が UDP の上で信頼性・暗号化・輻輳制御を持つ</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>発展：QUIC ― UDP の上に作った新しいトランスポート</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">層の比較</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="10.5" text-anchor="middle">
+          <text x="100" y="14" fill="#1f3a68" font-weight="700">これまで（HTTPS）</text>
+          <rect x="20" y="22" width="160" height="28" fill="#eef2f8" stroke="#5b80bf"/><text x="100" y="40" fill="#1f3a68">HTTP/1.1・HTTP/2</text>
+          <rect x="20" y="50" width="160" height="28" fill="#5b80bf"/><text x="100" y="68" fill="#fff">TLS（暗号化）</text>
+          <rect x="20" y="78" width="160" height="28" fill="#1f3a68"/><text x="100" y="96" fill="#fff">TCP（信頼性・輻輳制御）</text>
+          <rect x="20" y="106" width="160" height="28" fill="#9fb0cf"/><text x="100" y="124" fill="#fff">IP</text>
+          <text x="300" y="14" fill="#b25000" font-weight="700">QUIC（HTTP/3）</text>
+          <rect x="220" y="22" width="160" height="28" fill="#eef2f8" stroke="#b25000"/><text x="300" y="40" fill="#7a3a00">HTTP/3</text>
+          <rect x="220" y="50" width="160" height="56" fill="#b25000"/><text x="300" y="72" fill="#fff">QUIC</text><text x="300" y="88" fill="#fff" font-size="9.5">TLS 1.3 を組み込み・信頼性</text><text x="300" y="100" fill="#fff" font-size="9.5">輻輳制御・ストリーム</text>
+          <rect x="220" y="106" width="160" height="14" fill="#e08a2c"/><text x="300" y="117" fill="#fff" font-size="9.5">UDP</text>
+          <rect x="220" y="120" width="160" height="14" fill="#9fb0cf"/><text x="300" y="131" fill="#fff" font-size="9.5">IP</text>
+          <text x="200" y="158" fill="#1f3a68">中身の大半は暗号化。途中の機器から見えるのは UDP のヘッダーまで</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">QUIC の特徴</th><th>RFC 9000 の説明</th></tr>
+        <tr><td class="t">コネクション型</td><td style="text-align:left">クライアントとサーバーが状態を持つ。<b>UDP の上</b>なのに接続がある</td></tr>
+        <tr><td class="t">暗号の一体化</td><td style="text-align:left">ハンドシェイクで暗号とトランスポートの設定を<b>同時に</b>決める。条件が合えば <b>0-RTT</b> でデータを送れる</td></tr>
+        <tr><td class="t">ストリーム</td><td style="text-align:left">1 つの接続に<b>複数の流れ</b>。1 つが失われても他は止まらない</td></tr>
+        <tr><td class="t">接続の移動</td><td style="text-align:left"><b>コネクション ID</b> で、Wi-Fi から携帯回線に変わっても続けられる（今の版はクライアントだけ）</td></tr>
+      </table>
+      <div class="point"><b>なぜ UDP の上：</b>今あるネットワーク・機器をそのまま通るように。新しいトランスポート（IP のプロトコル番号）を作っても、途中の NAT や FW が通さない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：QUIC と TCP のちがい（再送と先頭の詰まり）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">1 つのパケットが失われたとき</div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="10" text-anchor="middle">
+          <text x="200" y="14" fill="#1f3a68" font-weight="700">TCP：1 本のバイトの流れ</text>
+          <rect x="20" y="22" width="60" height="24" fill="#5b80bf"/><text x="50" y="38" fill="#fff">画像 A</text>
+          <rect x="80" y="22" width="60" height="24" fill="#fff" stroke="#b25000" stroke-dasharray="4 3"/><text x="110" y="38" fill="#b25000">CSS（失）</text>
+          <rect x="140" y="22" width="60" height="24" fill="#dde5f2"/><text x="170" y="38" fill="#4a5a78">画像 B 待ち</text>
+          <rect x="200" y="22" width="60" height="24" fill="#dde5f2"/><text x="230" y="38" fill="#4a5a78">JS 待ち</text>
+          <text x="330" y="38" fill="#b25000">後ろが全部止まる</text>
+          <text x="200" y="80" fill="#b25000" font-weight="700">QUIC：ストリームごとに独立</text>
+          <rect x="20" y="88" width="80" height="20" fill="#5b80bf"/><text x="60" y="102" fill="#fff">画像 A 流れる</text>
+          <rect x="20" y="110" width="80" height="20" fill="#fff" stroke="#b25000" stroke-dasharray="4 3"/><text x="60" y="124" fill="#b25000">CSS 再送待ち</text>
+          <rect x="20" y="132" width="80" height="20" fill="#5b80bf"/><text x="60" y="146" fill="#fff">画像 B 流れる</text>
+          <text x="250" y="124" fill="#1f3a68">止まるのは失われたデータを含むストリームだけ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th>TCP（＋TLS）</th><th>QUIC</th></tr>
+        <tr><td class="t">番号</td><td>バイトの番号。再送も<b>同じ番号</b></td><td>パケット番号は<b>増える一方</b>（再送も新しい番号）</td></tr>
+        <tr><td class="t">RTT の測定</td><td>再送の ACK はあいまい（カーン）</td><td>あいまいさがない</td></tr>
+        <tr><td class="t">先頭の詰まり</td><td>1 つ失うと後ろが全部待つ</td><td>そのストリームだけ待つ</td></tr>
+        <tr><td class="t">暗号化</td><td>TLS は上に別の層。TCP ヘッダーは見える</td><td>ほぼ全部を暗号化・認証</td></tr>
+      </table>
+      <div class="point warn"><b>運用の注意：</b>中身がほぼ暗号化されるので、Wireshark や FW から TCP のように SEQ・ACK・フラグを読み取って調べることはできない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第2章</div>
+  <div class="k">第4章</div>
   <h1>ポート番号</h1>
   <p>どの機器の、どのアプリへ届けるか。</p>
   <div class="foot"><span>CCNA #03 TCP・UDP と端末の IP 設定</span><span>1.5</span></div>
@@ -358,13 +1429,13 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
       </svg>
       <table class="mx">
         <tr><th style="width:30%">範囲</th><th>RFC 6335 の名前</th><th>使い方</th></tr>
-        <tr><td class="t">0〜1023</td><td>System（Well Known）</td><td>サーバーの待ち受け</td></tr>
-        <tr><td class="t">1024〜49151</td><td>User（Registered）</td><td>IANA に登録</td></tr>
-        <tr><td class="t">49152〜65535</td><td>Dynamic（Private・Ephemeral）</td><td>割り当てない。一時的に使う</td></tr>
+        <tr><td class="t">0〜1023</td><td>System（Well Known）</td><td>IANA が割り当て。サーバーの待ち受け</td></tr>
+        <tr><td class="t">1024〜49151</td><td>User（Registered）</td><td>IANA が割り当て</td></tr>
+        <tr><td class="t">49152〜65535</td><td>Dynamic（Private・Ephemeral）</td><td><b>割り当てない</b>。一時的に使う</td></tr>
       </table>
     </div>
     <div>
-      <div class="cap">PC が Web サーバーにつなぐとき（Claude が作成）</div>
+      <div class="cap">PC が Web サーバーにつなぐとき</div>
       <svg width="400" height="140" viewBox="0 0 400 140">
         <g font-size="10" text-anchor="middle">
           <rect x="10" y="20" width="110" height="50" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="65" y="40" fill="#1f3a68">PC</text><text x="65" y="56" fill="#1f3a68" font-size="9.5">192.168.1.23</text>
@@ -378,13 +1449,66 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
         </g>
       </svg>
       <div class="point"><b>覚え方：</b>サーバーは<b>決まった番号</b>で待ち、クライアントは<b>一時的な番号</b>から送る。返事は番号を入れ替えて戻る。</div>
+      <div class="point warn"><b>TCP と UDP は別の番号空間：</b>TCP 53 と UDP 53 は別物。IANA は多くのサービスを両方に登録している。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc6335#section-6">RFC 6335 6</a>（the System Ports, also known as the Well Known Ports, from 0-1023／the User Ports, also known as the Registered Ports, from 1024-49151／the Dynamic Ports, also known as the Private or Ephemeral Ports, from 49152-65535 (never assigned)）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc9293#section-2.2">RFC 9293 2.2</a>（TCP uses port numbers to identify application services and to multiplex distinct flows between hosts）</div>
 </section>
 
 <section class="slide">
-  <h1>主なポート番号</h1>
+  <h1>エフェメラルポート：OS はどこから選ぶか</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">決まり・OS</th><th>範囲</th></tr>
+        <tr><td class="t">RFC 6335</td><td style="text-align:left">Dynamic Ports ＝ <b>49152〜65535</b></td></tr>
+        <tr><td class="t">RFC 6056</td><td style="text-align:left">選ぶアルゴリズムは <b>1024〜65535 全体</b>を使うべき（予測されにくくするため）</td></tr>
+        <tr><td class="t">Windows（Vista・2008 以降）</td><td style="text-align:left">既定 <b>49152〜65535</b>。それより前は 1025〜5000</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">C:\&gt; <b>netsh int ipv4 show dynamicport tcp</b>
+C:\&gt; <b>netsh int ipv4 show dynamicport udp</b>
+C:\&gt; netsh int ipv4 set dynamicport tcp start=10000 num=1000</pre>
+      <div class="mini">範囲は TCP と UDP で別々に設定する。最小の幅は 255、開始は 1025 以上（Microsoft）。</div>
+    </div>
+    <div>
+      <div class="cap">なぜ「ランダムに」選ぶのか</div>
+      <ol class="steps">
+        <li>攻撃者が接続の 4 つの組（IP・ポート×2）を当てられると、<b>偽の RST やデータ</b>を差し込みやすくなる</li>
+        <li>IP とサーバーのポートは分かりやすいので、残る<b>送信元ポート</b>を予測しにくくする</li>
+        <li>ISN の乱数と合わせて、外から接続をのっとりにくくする</li>
+      </ol>
+      <div class="point warn"><b>FW の設計で：</b>戻りの通信を ACL で許すとき、宛先ポートは「1024 以上」や「49152 以上」と<b>広く</b>取る必要がある（ステートフルな FW なら自動で許す）。Windows のサーバー間の RPC も 49152〜65535 を使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：5 タプルで通信を見分ける</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>Web サーバー 203.0.113.10 で次の 4 つの TCP の接続が見えた。<b>別々の接続</b>はいくつか？ また、同じ PC が 2 つのタブで同じサーバーを開くと、何が変わるか？</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>#</th><th>相手 IP</th><th>相手ポート</th><th>自ポート</th></tr>
+        <tr><td class="t">1</td><td>198.51.100.5</td><td>50123</td><td>443</td></tr>
+        <tr><td class="t">2</td><td>198.51.100.5</td><td>50124</td><td>443</td></tr>
+        <tr><td class="t">3</td><td>192.0.2.77</td><td>50123</td><td>443</td></tr>
+        <tr><td class="t">4</td><td>198.51.100.5</td><td>50123</td><td>80</td></tr>
+      </table>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>プロトコル（TCP）とサーバーの IP は全部同じ。残りの 3 つを比べる</li>
+        <li>#1 と #2：相手ポートが違う → 別</li>
+        <li>#1 と #3：相手ポートは同じでも相手 IP が違う → 別</li>
+        <li>#1 と #4：サーバー側のポートが違う → 別</li>
+        <li>答え：<b>4 つとも別の接続</b>。2 つのタブは、OS が<b>別の送信元ポート</b>を選ぶので別の接続になる</li>
+      </ol>
+      <div class="point"><b>つながり：</b>NAT（#16）の PAT は、この「送信元ポートで見分ける」しくみを使って、1 つのグローバル IP を大勢で共有する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>主なポート番号（試験の中心）</h1>
   <div class="cols">
     <div>
       <div class="cap">TCP を使う</div>
@@ -404,176 +1528,929 @@ div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5;
         <tr><th style="width:30%">ポート</th><th>プロトコル</th><th>根拠</th></tr>
         <tr><td class="t">67・68</td><td>DHCP（サーバー・クライアント）</td><td>RFC 2131</td></tr>
         <tr><td class="t">69</td><td>TFTP</td><td>RFC 1350</td></tr>
-        <tr><td class="t">123</td><td>NTP</td><td>RFC 5905（#16）</td></tr>
-        <tr><td class="t">161・162</td><td>SNMP・トラップ</td><td>RFC 3417（#18）</td></tr>
+        <tr><td class="t">123</td><td>NTP</td><td>IANA（#16）</td></tr>
+        <tr><td class="t">161・162</td><td>SNMP・トラップ</td><td>IANA（#18）</td></tr>
         <tr><td class="t">514</td><td>syslog</td><td>IANA（#18）</td></tr>
       </table>
       <div class="point warn"><b>取り違えやすい組：</b>FTP（TCP 20・21）⇔ TFTP（UDP 69）／DHCP の 67（サーバー）⇔ 68（クライアント）／SNMP の 161（問い合わせ）⇔ 162（トラップ）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml">IANA Service Name and Transport Protocol Port Number Registry</a>（ftp-data 20, ftp 21, telnet 23, http 80, https 443, ntp 123, snmp 161, snmptrap 162, syslog 514/udp）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc4253#section-4.1">RFC 4253 4.1</a>（the server normally listens for connections on port 22）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc854">RFC 854</a>（A TELNET connection is a Transmission Control Protocol (TCP) connection）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321</a>（port 25）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc2131#section-4.1">RFC 2131 4.1</a>（DHCP uses UDP … port (67) … port (68)）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc1350">RFC 1350</a>（known TID 69）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc1035#section-4.2">RFC 1035 4.2</a>（restricted to 512 bytes … TC bit／UDP is not acceptable for zone transfers）</div>
+</section>
+
+<section class="slide">
+  <h1>ほかの分野で出るポート番号（IANA で確認）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">ポート</th><th>サービス名</th><th style="width:20%">主に</th><th>CCNA の分野</th></tr>
+        <tr><td class="t">49</td><td>tacacs</td><td>TCP</td><td>#20 AAA</td></tr>
+        <tr><td class="t">179</td><td>bgp</td><td>TCP</td><td>WAN（範囲外）</td></tr>
+        <tr><td class="t">389・636</td><td>ldap・ldaps</td><td>TCP</td><td>認証</td></tr>
+        <tr><td class="t">500・4500</td><td>isakmp・ipsec-nat-t</td><td>UDP</td><td>#21 VPN</td></tr>
+        <tr><td class="t">1812・1813</td><td>radius・radius-acct</td><td>UDP</td><td>#20 AAA</td></tr>
+        <tr><td class="t">1985</td><td>hsrp</td><td>UDP</td><td>#15 FHRP</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">ポート</th><th>サービス名</th><th style="width:20%">主に</th><th>CCNA の分野</th></tr>
+        <tr><td class="t">3389</td><td>ms-wbt-server（RDP）</td><td>TCP</td><td>端末の管理</td></tr>
+        <tr><td class="t">4789</td><td>vxlan</td><td>UDP</td><td>#01 DC</td></tr>
+        <tr><td class="t">5060・5061</td><td>sip・sips</td><td>両方</td><td>音声</td></tr>
+        <tr><td class="t">5246・5247</td><td>capwap-control・data</td><td>UDP</td><td>#01・#10 無線</td></tr>
+        <tr><td class="t">853</td><td>domain-s（DNS over TLS）</td><td>TCP</td><td>DNS（発展）</td></tr>
+        <tr><td class="t">587</td><td>submission</td><td>TCP</td><td>メール</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="point"><b>読み方：</b>IANA の表は 1 つの番号を TCP と UDP の両方に登録していることが多い。「主に」は実際に使う側（RFC やサービスの決まりから）。CCNA で番号そのものが問われやすいのは前のページの表。</div>
+  <div class="point warn"><b>覚えなくてよいが知っておく：</b>FW のログで 4500/udp を見たら IPsec の NAT 越え、5246/udp なら AP と WLC の CAPWAP、というように<b>番号からアプリを当てる</b>力が現場で効く。</div>
+</section>
+
+<section class="slide">
+  <h1>DNS は UDP と TCP の両方</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>ふつうの問い合わせは <b>UDP 53</b>（すすめられる方法）</li>
+        <li>UDP の DNS メッセージは <b>512 バイト</b>まで（IP・UDP ヘッダーは数えない）。長い答えは切り詰めて <b>TC ビット</b>を立てる</li>
+        <li>TC を見たクライアントは <b>TCP 53</b> で聞き直す。TCP では先頭に <b>2 バイトの長さ</b>を付ける</li>
+        <li><b>ゾーン転送</b>（プライマリ → セカンダリ）は UDP では不可。TCP 53</li>
+      </ol>
+      <div class="point warn"><b>FW の設定ミス：</b>「DNS は UDP 53 だけ許可」にすると、大きな答え（DNSSEC など）が返せず<b>名前解決がときどき失敗</b>する。RFC 7766 は DNS の実装に <b>TCP の対応を必須</b>にしている。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">場面</th><th>トランスポート</th></tr>
+        <tr><td class="t">PC → DNS サーバー（ふつう）</td><td>UDP 53</td></tr>
+        <tr><td class="t">答えが大きい（TC）</td><td>TCP 53 で聞き直し</td></tr>
+        <tr><td class="t">ゾーン転送（AXFR）</td><td>TCP 53</td></tr>
+        <tr><td class="t">DNS over TLS（発展）</td><td>TCP 853</td></tr>
+        <tr><td class="t">DNS over DTLS・QUIC（発展）</td><td>UDP 853（IANA の登録）</td></tr>
+      </table>
+      <div class="point"><b>試験の型：</b>「DNS は UDP だけを使う」「ゾーン転送は UDP」は<b>誤り</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ACL のポートから通信を当てる</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>社内の FW に次の許可ルールがある。それぞれ何のための通信か。また、1 つだけ設定ミスがある。どれか。</div>
+<pre class="cli small" style="margin-top:8px">permit udp any host 10.0.0.53 eq 53
+permit tcp any host 10.0.0.53 eq 53
+permit udp any any eq 67
+permit tcp 10.0.9.0 0.0.0.255 any eq 22
+permit udp host 10.0.0.20 any eq 161
+permit tcp any host 10.0.0.69 eq 69
+permit udp any host 10.0.0.123 eq 123</pre>
+      <div class="mini">ACL の書き方は #22 で読む。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">行</th><th>意味</th></tr>
+        <tr><td class="t">1・2</td><td style="text-align:left">社内 DNS サーバーへの問い合わせ（UDP）と、大きな答え・ゾーン転送（TCP）</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">DHCP のクライアント → サーバー（67）</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">管理用の 10.0.9.0/24 から機器へ <b>SSH</b></td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">監視サーバーから機器へ <b>SNMP</b> の問い合わせ</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left" class="x"><b>ミス</b>：TFTP は <b>UDP</b> 69。tcp では通らない</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left">NTP サーバーへの時刻合わせ（UDP 123）</td></tr>
+      </table>
+      <div class="point warn"><b>考え方：</b>番号だけでなく <b>TCP か UDP か</b>まで合っているかを見る。プロトコルを取り違えると、ポート番号が正しくても通らない。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide chapter">
-  <div class="k">第3章</div>
+  <div class="k">第5章</div>
   <h1>端末の IP 設定を確かめる</h1>
-  <p>4 つの設定と、OS ごとの見方。</p>
+  <p>4 つの設定のしくみと、Windows・macOS・Linux での見方。</p>
   <div class="foot"><span>CCNA #03 TCP・UDP と端末の IP 設定</span><span>1.10</span></div>
 </section>
 
 <section class="slide">
-  <h1>4 つの設定と「同じネットワーク？」の判断</h1>
+  <h1>4 つの設定：それぞれ何に使うか</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="230" viewBox="0 0 410 230">
+        <g font-size="11" text-anchor="middle">
+          <rect x="4" y="4" width="296" height="182" rx="10" fill="none" stroke="#b25000" stroke-dasharray="5 4"/>
+          <rect x="10" y="90" width="92" height="56" rx="8" fill="#1f3a68"/><text x="56" y="112" fill="#fff" font-weight="700">PC</text><text x="56" y="128" fill="#fff" font-size="10">192.168.10.25/24</text>
+          <rect x="150" y="100" width="70" height="36" rx="6" fill="#9fb0cf"/><text x="185" y="122" fill="#fff" font-weight="700">L2 SW</text>
+          <rect x="268" y="96" width="132" height="44" rx="22" fill="#5b80bf"/><text x="334" y="116" fill="#fff" font-weight="700">ルーター（GW）</text><text x="334" y="131" fill="#fff" font-size="10">192.168.10.1</text>
+          <rect x="140" y="10" width="92" height="44" rx="6" fill="#b25000"/><text x="186" y="29" fill="#fff" font-weight="700">DNS サーバー</text><text x="186" y="45" fill="#fff" font-size="10">192.168.10.53</text>
+          <rect x="268" y="194" width="132" height="32" rx="16" fill="#eef2f8" stroke="#5b80bf"/><text x="334" y="214" fill="#1f3a68">ほかのネットワーク</text>
+          <line x1="102" y1="118" x2="150" y2="118" stroke="#1f3a68" stroke-width="2"/><line x1="220" y1="118" x2="268" y2="118" stroke="#1f3a68" stroke-width="2"/>
+          <line x1="185" y1="100" x2="185" y2="54" stroke="#1f3a68" stroke-width="2"/><line x1="334" y1="140" x2="334" y2="194" stroke="#1f3a68" stroke-width="2"/>
+          <text x="14" y="168" fill="#1f3a68" font-size="10" text-anchor="start">① IP：自分の住所</text>
+          <text x="14" y="184" fill="#1f3a68" font-size="10" text-anchor="start">② マスク：同じ LAN の範囲</text>
+          <text x="200" y="168" fill="#1f3a68" font-size="10">③ GW：外への出口</text>
+          <text x="80" y="40" fill="#7a3a00" font-size="10">④ DNS：名前 → IP</text>
+          <rect x="6" y="196" width="200" height="28" rx="6" fill="#fff4e8" stroke="#b25000"/><text x="101" y="214" fill="#7a3a00" font-size="10">点線の内側 ＝ 同じネットワーク</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">設定</th><th>使う場面</th><th style="width:30%">まちがえると</th></tr>
+        <tr><td class="t">IP アドレス</td><td style="text-align:left">送るパケットの送信元。返事の宛先</td><td style="text-align:left">重複・別の LAN の番号で通じない</td></tr>
+        <tr><td class="t">サブネットマスク</td><td style="text-align:left">宛先が同じネットワークかの判定</td><td style="text-align:left">一部の相手だけ通じない</td></tr>
+        <tr><td class="t">デフォルトゲートウェイ</td><td style="text-align:left">ほかのネットワークへ送るときの次の機器</td><td style="text-align:left">LAN の中だけ通じる</td></tr>
+        <tr><td class="t">DNS サーバー</td><td style="text-align:left">名前を IP アドレスに変える問い合わせ先</td><td style="text-align:left">IP なら通じ、名前では通じない</td></tr>
+      </table>
+      <div class="point"><b>決まり：</b>宛先が同じネットワークなら<b>直接</b>、違えば<b>同じネットワークの中にある</b>ゲートウェイへ送る。だから GW は自分と同じサブネットの番号でなければ使えない。</div>
+      <div class="point warn"><b>DHCP なら 4 つまとめて：</b>マスク（オプション 1）・ルーター（3）・DNS（6）が IP アドレスと一緒に届く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Web を開くまでに 4 つの設定をどう使うか：一歩ずつ</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="300" viewBox="0 0 480 300">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="6" y="4" width="84" height="26" rx="5" fill="#1f3a68"/><text x="48" y="21" fill="#fff">PC</text>
+          <rect x="140" y="4" width="84" height="26" rx="5" fill="#b25000"/><text x="182" y="21" fill="#fff">DNS</text>
+          <rect x="260" y="4" width="84" height="26" rx="5" fill="#5b80bf"/><text x="302" y="21" fill="#fff">GW</text>
+          <rect x="384" y="4" width="90" height="26" rx="5" fill="#2f5596"/><text x="429" y="21" fill="#fff">Web サーバー</text>
+          <g stroke="#9fb0cf" stroke-width="2"><line x1="48" y1="30" x2="48" y2="296"/><line x1="182" y1="30" x2="182" y2="296"/><line x1="302" y1="30" x2="302" y2="296"/><line x1="429" y1="30" x2="429" y2="296"/></g>
+          <line x1="48" y1="50" x2="180" y2="62" stroke="#b25000" stroke-width="2"/><polygon points="180,62 170,56 169,66" fill="#b25000"/><text x="118" y="48" fill="#7a3a00">① A？www.example.com</text>
+          <line x1="182" y1="76" x2="50" y2="88" stroke="#b25000" stroke-width="2"/><polygon points="50,88 61,82 61,92" fill="#b25000"/><text x="118" y="98" fill="#7a3a00">② 203.0.113.10</text>
+          <rect x="54" y="108" width="210" height="40" rx="6" fill="#fff4e8" stroke="#b25000"/>
+          <text x="159" y="124" fill="#7a3a00">③ マスクで比べる：192.168.10.0</text><text x="159" y="140" fill="#7a3a00">≠ 203.0.113.0 → GW へ</text>
+          <line x1="48" y1="166" x2="300" y2="178" stroke="#1f3a68" stroke-width="2" stroke-dasharray="5 3"/><polygon points="300,178 290,172 289,182" fill="#1f3a68"/><text x="175" y="164" fill="#1f3a68">④ ARP：192.168.10.1 の MAC は？</text>
+          <line x1="302" y1="190" x2="50" y2="202" stroke="#1f3a68" stroke-width="2" stroke-dasharray="5 3"/><polygon points="50,202 61,196 61,206" fill="#1f3a68"/><text x="175" y="212" fill="#1f3a68">④ ARP の返事（GW の MAC）</text>
+          <line x1="48" y1="232" x2="300" y2="244" stroke="#1f3a68" stroke-width="2.5"/><polygon points="300,244 290,238 289,248" fill="#1f3a68"/><text x="175" y="230" fill="#1f3a68" font-weight="700">⑤ TCP SYN（宛先 MAC＝GW）</text>
+          <line x1="302" y1="256" x2="427" y2="268" stroke="#1f3a68" stroke-width="2.5"/><polygon points="427,268 417,262 416,272" fill="#1f3a68"/><text x="366" y="254" fill="#1f3a68" font-weight="700">⑥ 転送</text>
+          <text x="240" y="292" fill="#4a5a78" font-size="10">DNS は同じ LAN にあるので①②は直接（GW を通らない）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>DNS サーバー</b>の設定を使って名前を問い合わせる（UDP 53）</li>
+        <li>答えの IP アドレスを受け取る</li>
+        <li><b>マスク</b>で自分と宛先のネットワークの部分を比べる。違う → ゲートウェイへ</li>
+        <li><b>ゲートウェイ</b>の MAC アドレスを ARP で聞き、返事をもらう（キャッシュがあれば省く）</li>
+        <li>フレームの宛先 MAC は <b>GW</b>、IP の宛先は <b>Web サーバー</b>のまま</li>
+        <li>GW が次のネットワークへ転送する</li>
+      </ol>
+      <div class="point warn"><b>ひっかけ：</b>外へ送るとき、PC が ARP で聞くのは<b>宛先ではなく GW</b> の MAC。宛先 IP は最後まで変わらない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：同じネットワークか、どこへ送るか</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>PC の設定は IP 172.16.5.20、マスク 255.255.252.0（/22）、GW 172.16.4.1。次の宛先へは<b>直接</b>送るか、<b>GW</b> へ送るか。<br>① 172.16.7.200　② 172.16.8.10　③ 172.16.4.1</div>
+      <div class="cap" style="margin-top:10px">解き方</div>
+      <ol class="steps">
+        <li>マスクが 255 でない第 3 オクテットだけ見る。252 → <b>4 ずつ</b>の区切り（256−252）</li>
+        <li>自分の 5 は 4〜7 の範囲 → 自分のネットワークは <b>172.16.4.0/22</b>（.4.0〜.7.255）</li>
+        <li>宛先の第 3 オクテットが 4〜7 に入るかで決める</li>
+      </ol>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">宛先</th><th>第 3 オクテット</th><th>答え</th></tr>
+        <tr><td class="t">① 172.16.7.200</td><td>7（4〜7 の中）</td><td><b>直接</b>（ARP で相手の MAC）</td></tr>
+        <tr><td class="t">② 172.16.8.10</td><td>8（8〜11 の別の区切り）</td><td><b>GW へ</b></td></tr>
+        <tr><td class="t">③ 172.16.4.1</td><td>4（中）</td><td>直接（GW そのもの）</td></tr>
+      </table>
+      <div class="point warn"><b>よくあるまちがい：</b>「第 3 オクテットが 5 と 7 で違うから別のネットワーク」と /24 のつもりで考えてしまう。<b>マスクを必ず確かめる</b>。</div>
+      <div class="point"><b>マスクがずれると：</b>この PC のマスクを誤って /24 にすると、①（172.16.7.200）を「外」と判断して GW へ送る。GW が転送してくれれば通じるが、遠回りやリダイレクトの原因になる。逆にマスクが広すぎると、外の相手に直接 ARP して<b>通じない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>DHCP でもらう・手で入れる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">DHCP の流れ（DORA）とリースの更新</div>
+      <svg width="400" height="190" viewBox="0 0 400 190">
+        <g font-size="10.5" text-anchor="middle">
+          <rect x="10" y="4" width="90" height="24" rx="5" fill="#1f3a68"/><text x="55" y="21" fill="#fff">PC</text>
+          <rect x="300" y="4" width="90" height="24" rx="5" fill="#b25000"/><text x="345" y="21" fill="#fff">DHCP サーバー</text>
+          <line x1="55" y1="28" x2="55" y2="150" stroke="#9fb0cf" stroke-width="2"/><line x1="345" y1="28" x2="345" y2="150" stroke="#9fb0cf" stroke-width="2"/>
+          <line x1="55" y1="42" x2="343" y2="52" stroke="#1f3a68" stroke-width="2"/><polygon points="343,52 333,46 332,56" fill="#1f3a68"/><text x="200" y="42" fill="#1f3a68">① Discover（ブロードキャスト）</text>
+          <line x1="345" y1="66" x2="57" y2="76" stroke="#b25000" stroke-width="2"/><polygon points="57,76 68,70 68,80" fill="#b25000"/><text x="200" y="66" fill="#7a3a00">② Offer（IP・マスク・GW・DNS）</text>
+          <line x1="55" y1="90" x2="343" y2="100" stroke="#1f3a68" stroke-width="2"/><polygon points="343,100 333,94 332,104" fill="#1f3a68"/><text x="200" y="90" fill="#1f3a68">③ Request</text>
+          <line x1="345" y1="114" x2="57" y2="124" stroke="#b25000" stroke-width="2"/><polygon points="57,124 68,118 68,128" fill="#b25000"/><text x="200" y="114" fill="#7a3a00">④ Ack → 設定して使い始める</text>
+          <rect x="10" y="156" width="380" height="30" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="200" y="176" fill="#1f3a68">リースの 50％（T1）で更新、87.5％（T2）で誰にでも聞く</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>DHCP（自動）</th><th>手動（静的）</th></tr>
+        <tr><td class="t">向く機器</td><td>PC・スマホなど多数</td><td>サーバー・プリンター・機器の管理用</td></tr>
+        <tr><td class="t">Windows</td><td>ipconfig /renew で取り直し</td><td>netsh … source=static</td></tr>
+        <tr><td class="t">macOS</td><td>Using DHCP／Renew DHCP Lease</td><td>Manually</td></tr>
+        <tr><td class="t">Linux</td><td>ipv4.method auto（nmcli）</td><td>ipv4.method manual</td></tr>
+        <tr><td class="t">もらえないと</td><td>APIPA（169.254/16）</td><td>―</td></tr>
+      </table>
+      <div class="point"><b>ポート：</b>DHCP はすべて UDP の <b>67</b>（サーバー）と <b>68</b>（クライアント）。別のサブネットのサーバーへは、ルーターの<b>リレーエージェント</b>（IP ヘルパー）が中継する。くわしくは #17。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>APIPA（169.254.0.0/16）：もらえなかったときの自分で付ける番号</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>DHCP の Discover に返事がない</li>
+        <li><b>169.254.1.0〜169.254.254.255</b> から疑似乱数で 1 つ選ぶ（最初と最後の 256 個は使わない）</li>
+        <li><b>ARP Probe</b>（送信元 IP＝0.0.0.0）を <b>3 回</b>送り、だれも使っていないか確かめる</li>
+        <li>返事がなければ ARP Announce を 2 回送って使い始める。ぶつかったら選び直す</li>
+        <li>マスクは <b>255.255.0.0</b>、ゲートウェイはない</li>
+      </ol>
+      <div class="point warn"><b>外へ出られない：</b>ルーターは送信元・宛先が 169.254/16 のパケットを<b>転送してはいけない</b>（MUST NOT）。通じるのは同じリンクの相手だけ。</div>
+    </div>
+    <div>
+      <div class="cap">Windows での見え方（Microsoft の説明）</div>
+      <table class="mx">
+        <tr><th style="width:42%">ipconfig /all の行</th><th>読み方</th></tr>
+        <tr><td class="t">Autoconfiguration Enabled : Yes</td><td style="text-align:left">APIPA が有効（既定）</td></tr>
+        <tr><td class="t">Autoconfiguration IP Address : 169.254.x.y</td><td style="text-align:left"><b>今 APIPA を使っている</b></td></tr>
+        <tr><td class="t">その後</td><td style="text-align:left">Discover を<b>3 分ごと</b>に送り続け、サーバーが見つかれば DHCP のアドレスに戻る</td></tr>
+      </table>
+      <div class="point"><b>169.254 を見たら：</b>DHCP サーバーまで届いていない。ケーブル・VLAN・スイッチのポート・<b>リレー（ip helper-address）</b>・サーバーの空きを順に疑う。</div>
+      <div class="point warn"><b>ひっかけ：</b>APIPA は<b>プライベートアドレス（RFC 1918）ではない</b>。リンクローカルという別のブロック。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Windows：ipconfig /all の出力を読む</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">PS C:\&gt; <b>ipconfig /all</b>
+Windows IP Configuration
+   Host Name . . . . . . . . . . . . : myVM
+   IP Routing Enabled. . . . . . . . : No
+Ethernet adapter Ethernet:
+   Description . . . . . . . . . . . : Microsoft Hyper-V Network Adapter
+   Physical Address. . . . . . . . . : <span class="hl">00-0D-3A-E6-CE-A3</span>
+   DHCP Enabled. . . . . . . . . . . : <span class="hl">No</span>
+   Autoconfiguration Enabled . . . . : Yes
+   Link-local IPv6 Address . . . . . : fe80::a8d1:11d5:3ab2:6a51%5(Preferred)
+   IPv4 Address. . . . . . . . . . . : <span class="hl">10.1.0.4</span>(Preferred)
+   Subnet Mask . . . . . . . . . . . : <span class="hl">255.255.255.0</span>
+   Default Gateway . . . . . . . . . : <span class="hl">10.1.0.1</span>
+   DNS Servers . . . . . . . . . . . : <span class="hl">168.63.129.16</span>
+   NetBIOS over Tcpip. . . . . . . . : Enabled</pre>
+      <div class="cap" style="margin-top:8px">DHCP のときに増える行（Microsoft の例）</div>
+<pre class="cli small">DHCP Enabled. . . . . . . . : Yes
+DHCP Server . . . . . . . . : 172.16.48.03
+Lease Obtained. . . . . . . : Sunday, May 2, 1999 11:43:01 PM
+Lease Expires . . . . . . . : Wednesday, May 5, 1999 11:43:01 PM</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">行</th><th>読み方</th></tr>
+        <tr><td class="t">Physical Address</td><td style="text-align:left">MAC アドレス（ハイフン区切り）</td></tr>
+        <tr><td class="t">DHCP Enabled</td><td style="text-align:left">No ＝ 手動（静的）。Yes ＝ DHCP</td></tr>
+        <tr><td class="t">IPv4 Address</td><td style="text-align:left">(Preferred) ＝ 使える状態</td></tr>
+        <tr><td class="t">Subnet Mask</td><td style="text-align:left">ドット 10 進で表示（/24 ではない）</td></tr>
+        <tr><td class="t">Default Gateway</td><td style="text-align:left">IP・マスクと同じネットワークか確かめる</td></tr>
+        <tr><td class="t">DNS Servers</td><td style="text-align:left"><b>/all のときだけ</b>出る</td></tr>
+        <tr><td class="t">DHCP Server・Lease</td><td style="text-align:left">どのサーバーから、いつまで借りたか</td></tr>
+      </table>
+      <div class="point"><b>見る順番：</b>IPv4 Address とマスク → 同じネットワークに Default Gateway があるか → DNS Servers → DHCP Enabled と DHCP Server。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Windows：ipconfig のオプションと使う場面</h1>
   <div class="cols">
     <div>
       <table class="mx">
-        <tr><th style="width:32%">設定</th><th>役割</th><th>例</th></tr>
-        <tr><td class="t">IP アドレス</td><td>自分の住所</td><td>192.168.10.25</td></tr>
-        <tr><td class="t">サブネットマスク</td><td>どこまでが同じネットワークか</td><td>255.255.255.0</td></tr>
-        <tr><td class="t">デフォルトゲートウェイ</td><td>外への出口（同じネットワークの中）</td><td>192.168.10.1</td></tr>
-        <tr><td class="t">DNS サーバー</td><td>名前 → IP アドレス</td><td>192.168.10.53</td></tr>
+        <tr><th style="width:36%">コマンド</th><th>すること</th></tr>
+        <tr><td class="t">ipconfig</td><td style="text-align:left">全アダプターの IPv4・IPv6 アドレス、マスク、デフォルトゲートウェイ</td></tr>
+        <tr><td class="t">ipconfig /all</td><td style="text-align:left">くわしい設定（MAC・DHCP・DNS サーバーなど）</td></tr>
+        <tr><td class="t">ipconfig /release</td><td style="text-align:left">DHCPRELEASE を送り、IPv4 の設定を手放す</td></tr>
+        <tr><td class="t">ipconfig /renew</td><td style="text-align:left">DHCP の設定を取り直す（<b>自動のアダプターだけ</b>）</td></tr>
+        <tr><td class="t">/release6・/renew6</td><td style="text-align:left">DHCPv6 の版</td></tr>
+        <tr><td class="t">ipconfig /displaydns</td><td style="text-align:left">DNS クライアントのキャッシュを表示（hosts ファイルの分も）</td></tr>
+        <tr><td class="t">ipconfig /flushdns</td><td style="text-align:left">DNS のキャッシュを消す（失敗の記録＝否定キャッシュも）</td></tr>
+        <tr><td class="t">ipconfig /registerdns</td><td style="text-align:left">自分の名前と IP を DNS に登録し直す</td></tr>
       </table>
-      <div class="point"><b>もらい方：</b>DHCP で 4 つまとめて自動、または手で入れる。もらえないと <b>169.254.0.0/16</b>（リンクローカル、APIPA）が付き、同じリンクの中しか通じない。</div>
     </div>
     <div>
-      <div class="cap">送る前の判断（RFC 1122 3.3.1.1）</div>
+      <div class="cap">場面ごとの使い方</div>
       <ol class="steps">
-        <li>自分のアドレスと宛先を、<b>同じマスク</b>でネットワークの部分だけ取り出す</li>
-        <li>同じ → 同じネットワーク：<b>宛先へ直接</b>送る</li>
-        <li>違う → <b>ゲートウェイ</b>へ送る</li>
+        <li><b>169.254 が付いた</b>：原因（ケーブル・VLAN・リレー）を直してから <b>/release → /renew</b></li>
+        <li><b>サーバーの IP を変えたのに古い IP へ行く</b>：<b>/flushdns</b>（DNS の答えのキャッシュ）</li>
+        <li><b>名前が引けない</b>：まず <b>/all</b> で DNS Servers を見る</li>
+        <li>アダプター名にスペースがあれば <b>"…"</b> で囲む。* で名前の一部を指定できる</li>
       </ol>
-      <div class="formula" style="font-size:15px">192.168.10.25／24 → 192.168.10.0<br>宛先 192.168.20.7 → 192.168.20.0 → 違う → GW へ</div>
-      <div class="mini">アドレスの例は Claude が作った。マスクの計算のくわしい方法は #04。</div>
+      <div class="point warn"><b>ひっかけ：</b>/flushdns は <b>IP アドレスを変えない</b>。/renew は手動（静的）のアダプターには使えない。DNS サーバーを見るのは /all（何も付けない ipconfig では出ない）。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1122#section-3.3.1.1">RFC 1122 3.3.1.1</a>（If the IP destination address bits extracted by the address mask match the IP source address bits extracted by the same mask, then the destination is on the corresponding connected network … If not, then the destination is accessible only through a gateway）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3927">RFC 3927</a>（an IPv4 address within the 169.254/16 prefix that is valid for communication with other devices connected to the same physical (or logical) link）／<a class="src" href="https://support.apple.com/guide/mac-help/use-tcp-ip-settings-on-mac-mchlp2718/mac">Apple Support</a>（Using DHCP／Manually … subnet mask and router／DNS）</div>
 </section>
 
 <section class="slide">
-  <h1>症状から、まちがった設定を当てる</h1>
-  <table class="mx">
-    <tr><th style="width:36%">症状</th><th style="width:26%">疑う設定</th><th>理由</th></tr>
-    <tr><td class="t">同じ LAN とは通じるが、外と通じない</td><td><b>デフォルトゲートウェイ</b></td><td style="text-align:left">外あての通信は出口へ送る。出口がまちがっていると届かない</td></tr>
-    <tr><td class="t">IP アドレスなら通じるが、名前では通じない</td><td><b>DNS サーバー</b></td><td style="text-align:left">経路は正しい。名前を IP に変えられていない</td></tr>
-    <tr><td class="t">IPv4 アドレスが 169.254.x.x</td><td><b>DHCP</b>（届いていない）</td><td style="text-align:left">ほかに設定の方法がないときに付くリンクローカルのアドレス</td></tr>
-    <tr><td class="t">同じ LAN の一部の相手と通じない</td><td><b>サブネットマスク</b></td><td style="text-align:left">同じネットワークの相手を外だと思い（またはその逆）、送り先をまちがえる</td></tr>
-    <tr><td class="t">ゲートウェイが別のネットワークの番号</td><td><b>ゲートウェイの値</b></td><td style="text-align:left">ゲートウェイは自分と<b>同じネットワーク</b>の中になければならない</td></tr>
-  </table>
-  <div class="point"><b>確かめる順番の例：</b>①自分の IP・マスク → ②ゲートウェイ → ③DNS。設定を見るのは次のページのコマンドや画面で。</div>
-  <div class="cite">出典：<a class="src" href="https://www.rfc-editor.org/rfc/rfc1122#section-3.3.1">RFC 1122 3.3.1</a>（destination is accessible only through a gateway／selects the correct first hop on the connected network）／<a class="src" href="https://man7.org/linux/man-pages/man5/resolv.conf.5.html">resolv.conf(5)</a>（nameserver … that the resolver should query）／<a class="src" href="https://www.rfc-editor.org/rfc/rfc3927">RFC 3927</a>（where no other configuration mechanism is available）。表の整理は Claude</div>
-</section>
-
-<section class="slide">
-  <h1>Windows：ipconfig</h1>
+  <h1>Windows：netsh と PowerShell で設定・確認する</h1>
   <div class="cols">
     <div>
-<pre class="cli small">C:\&gt; ipconfig /all
-Ethernet adapter Ethernet:
-   Physical Address. . . . . : 00-0D-3A-E6-CE-A3
-   DHCP Enabled. . . . . . . : No
-   IPv4 Address. . . . . . . : 10.1.0.4(Preferred)
-   Subnet Mask . . . . . . . : 255.255.255.0
-   Default Gateway . . . . . : 10.1.0.1
-   DNS Servers . . . . . . . : 168.63.129.16</pre>
-      <div class="mini">Microsoft Learn（Azure の手順）にある出力例から一部をとった。</div>
+      <div class="cap">netsh：アドレスを変える（Microsoft の例）</div>
+<pre class="cli small">C:\&gt; <b>netsh interface ipv4 set address</b>
+       <b>name="LAN1" source=static address=10.0.0.2</b>
+       <b>mask=255.255.255.0 gateway=10.0.0.1 store=persistent</b>
+C:\&gt; <b>netsh interface ipv4 set address</b>
+       <b>name="Wi-Fi" source=dhcp</b></pre>
+      <ul class="anno">
+        <li>source=<b>static</b>：DHCP を止めて手で入れる。<b>dhcp</b>：自動に戻す</li>
+        <li>DNS は <b>set dnsservers</b> name=… source=static address=…</li>
+        <li>エフェメラルポートの範囲も netsh（set dynamicportrange）</li>
+      </ul>
+      <div class="cap" style="margin-top:8px">PowerShell：確認のコマンド</div>
+      <table class="mx">
+        <tr><th style="width:44%">コマンドレット</th><th>すること</th></tr>
+        <tr><td class="t">Get-NetIPConfiguration</td><td style="text-align:left">つながっているアダプターの IP の設定</td></tr>
+        <tr><td class="t">Test-NetConnection</td><td style="text-align:left">ping や TCP の接続を試す</td></tr>
+        <tr><td class="t">Resolve-DnsName</td><td style="text-align:left">名前解決を試す（nslookup に当たる）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">PS C:\&gt; <b>Test-NetConnection -Port 80 -InformationLevel "Detailed"</b>
+ComputerName            : internetbeacon.msedge.net
+RemoteAddress           : 2a01:111:2003::52
+RemotePort              : 80
+NameResolutionResults   : 2a01:111:2003::52
+                          13.107.4.52
+InterfaceAlias          : Ethernet
+SourceAddress           : 2001:4898:d8:33:81e8:7b49:8bf5:8710
+NetRoute (NextHop)      : fe80::200:5eff:fe00:203
+<span class="hl">TcpTestSucceeded        : True</span></pre>
+      <div class="point"><b>読み方：</b>名前解決（NameResolutionResults）→ 使う送信元（SourceAddress）→ 次のホップ（NextHop＝ゲートウェイ）→ <b>TCP の 3 ウェイハンドシェイクが成功したか</b>（TcpTestSucceeded）を 1 回で確かめられる。</div>
+      <div class="point warn"><b>ping が通らなくても：</b>FW が ICMP だけ止めていることがある。<b>-Port</b> で TCP を試すと、アプリのポートまで届くかが分かる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Windows：ping・tracert・route print・netstat</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">C:\&gt; <b>ping example.microsoft.com</b>
+    pinging example.microsoft.com [192.168.239.132] with 32 bytes of data:
+    Reply from 192.168.239.132: bytes=32 time=101ms <span class="hl">TTL=124</span>
+    Reply from 192.168.239.132: bytes=32 time=100ms TTL=124
+    Reply from 192.168.239.132: bytes=32 time=120ms TTL=124
+    Reply from 192.168.239.132: bytes=32 time=120ms TTL=124</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:30%">ping の既定</th><th>値</th></tr>
+        <tr><td class="t">回数（/n）</td><td><b>4</b> 回（/t で止めるまで）</td></tr>
+        <tr><td class="t">データ（/l）</td><td><b>32</b> バイト（最大 65,500）</td></tr>
+        <tr><td class="t">待ち時間（/w）</td><td><b>4000</b> ms</td></tr>
+        <tr><td class="t">/f</td><td>DF ビットを立てる（PMTU の調査）</td></tr>
+      </table>
     </div>
     <div>
       <table class="mx">
         <tr><th style="width:34%">コマンド</th><th>すること</th></tr>
-        <tr><td class="t">ipconfig</td><td>IPv4・IPv6 アドレス、マスク、ゲートウェイ</td></tr>
-        <tr><td class="t">ipconfig /all</td><td>くわしい設定（MAC・DHCP の有無・DNS サーバーなど）</td></tr>
-        <tr><td class="t">ipconfig /release</td><td>DHCPRELEASE を送り、アドレスを手放す</td></tr>
-        <tr><td class="t">ipconfig /renew</td><td>DHCP の設定をもらい直す（自動のときだけ）</td></tr>
-        <tr><td class="t">ipconfig /flushdns</td><td>DNS のキャッシュを消す</td></tr>
-        <tr><td class="t">ipconfig /displaydns</td><td>DNS のキャッシュを表示</td></tr>
+        <tr><td class="t">tracert</td><td style="text-align:left">途中のルーターを表示（ICMP Time Exceeded を使う）。最大 <b>30</b> ホップ</td></tr>
+        <tr><td class="t">route print</td><td style="text-align:left">ルーティングテーブル。0.0.0.0 mask 0.0.0.0 の行がデフォルトルート</td></tr>
+        <tr><td class="t">netstat -ano</td><td style="text-align:left">全部の TCP 接続と待ち受け（-a）、数字のまま（-n）、プロセス ID（-o）</td></tr>
+        <tr><td class="t">arp -a</td><td style="text-align:left">ARP キャッシュ（IP と MAC の対応）</td></tr>
+        <tr><td class="t">nslookup</td><td style="text-align:left">DNS サーバーに直接聞く（2 つ目の引数でサーバー指定）</td></tr>
       </table>
-      <div class="point warn"><b>落とし穴：</b>何も付けない <b>ipconfig は DNS サーバーを出さない</b>。DNS を見るなら /all。/flushdns は IP の設定を変えない。</div>
+      <div class="point"><b>netstat の State 列：</b>LISTEN・ESTABLISHED・CLOSE_WAIT・FIN_WAIT_2 など、第 1 章の状態がそのまま見える。CLOSE_WAIT がたまる → アプリが閉じていない。</div>
+      <div class="point warn"><b>tracert で * が出ても：</b>Time Exceeded を返さないルーターは見えないだけで、壊れているとは限らない。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig">Microsoft Learn「ipconfig」</a>（Used without parameters, ipconfig displays … IPv4 and IPv6 addresses, subnet mask, and default gateway for all adapters／/all: Displays the full TCP/IP configuration／/release: Sends a DHCPRELEASE message／/renew … available only on computers with adapters that are configured to obtain an IP address automatically／/flushdns: Flushes and resets the contents of the DNS client resolver cache）／<a class="src" href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/virtual-network-multiple-ip-addresses-cli">Microsoft Learn「Assign multiple IP addresses to VMs - Azure CLI」</a>（ipconfig /all の出力例）</div>
 </section>
 
 <section class="slide">
-  <h1>macOS と Linux</h1>
+  <h1>例題：ping /f /l で経路の MTU を探る</h1>
   <div class="cols">
     <div>
-      <div class="cap">macOS（Apple の手順）</div>
+      <div class="ex"><span class="lbl">例題</span>VPN の向こうの 10.20.0.5 に対して、Windows で次の結果になった。経路の MTU と、TCP の MSS の目安は？<br>
+      ping /f /l 1472 → 応答なし<br>
+      ping /f /l 1372 → 応答あり<br>
+      ping /f /l 1373 → 応答なし</div>
+      <div class="cap" style="margin-top:10px">解き方</div>
       <ol class="steps">
-        <li>アップルメニュー › システム設定 › <b>ネットワーク</b></li>
-        <li>使う接続を選び <b>詳細（Details）</b> › <b>TCP/IP</b></li>
-        <li>Configure IPv4 で <b>Using DHCP</b> か <b>Manually</b>（手動なら IP・マスク・ルーター）</li>
-        <li>DNS サーバーは <b>DNS</b> で追加</li>
+        <li>/l は ICMP の<b>データの長さ</b>。IP パケットは データ ＋ ICMP 8 ＋ IPv4 20 バイト</li>
+        <li>通る最大のデータは 1372 → 1372 ＋ 28 ＝ <b>MTU 1400</b></li>
+        <li>MSS ＝ 1400 − 40 ＝ <b>1360</b>（第 2 章の ip tcp adjust-mss と同じ値）</li>
       </ol>
-<pre class="cli small">$ netstat -nr      <i># ルーティングテーブル（default の行）</i></pre>
-      <div class="mini">Apple は Network Utility の Netstat の説明で、ターミナルの netstat を案内している。</div>
     </div>
     <div>
-      <div class="cap">Linux（man ページ）</div>
-<pre class="cli small">$ ip address show          <i># ip addr / ip a</i>
-2: eth0: ...
-    inet 192.168.1.23/24 ... eth0
-$ ip route show
-default via 192.168.1.1 dev eth0
-$ cat /etc/resolv.conf
-nameserver 192.168.1.53</pre>
-      <div class="point"><b>読み方：</b>inet の行＝自分の IP（/24 がマスク）、<b>default via</b>＝ゲートウェイ、<b>nameserver</b>＝DNS サーバー（上から順に問い合わせる）。</div>
-      <div class="mini">出力は Claude が作った例。</div>
+      <table class="mx">
+        <tr><th style="width:30%">経路の MTU</th><th>/f で通る最大の /l</th><th>MSS</th></tr>
+        <tr><td class="t">1500（イーサネット）</td><td><b>1472</b></td><td>1460</td></tr>
+        <tr><td class="t">1492（PPPoE）</td><td>1464</td><td>1452</td></tr>
+        <tr><td class="t">1400（GRE＋IPsec の推奨）</td><td>1372</td><td>1360</td></tr>
+      </table>
+      <div class="formula" style="font-size:15px">最大の /l ＝ MTU − 28（IPv4 20 ＋ ICMP 8）</div>
+      <div class="point warn"><b>ひっかけ：</b>/f を付けないと、途中で<b>分割（フラグメント）されて通ってしまい</b>、MTU が小さいことに気づけない。/l 1472 は「1500 − 28」で、1460（MSS）とは引く数が違う。</div>
     </div>
   </div>
-  <div class="cite">出典：<a class="src" href="https://support.apple.com/guide/mac-help/use-tcp-ip-settings-on-mac-mchlp2718/mac">Apple Support「Use DHCP or a manual IP address on Mac」</a>（click Details. Click TCP/IP. Click the Configure IPv4 pop-up menu … Using DHCP … Manually … subnet mask and router … click DNS）／<a class="src" href="https://support.apple.com/guide/mac-help/mchlp1002/10.15/mac/10.15">Apple Support「View routing tables and statistics using Network Utility」</a>（open Terminal … then type netstat）／<a class="src" href="https://man7.org/linux/man-pages/man8/ip-address.8.html">ip-address(8)</a>（ip address show - look at protocol addresses）／<a class="src" href="https://man7.org/linux/man-pages/man8/ip-route.8.html">ip-route(8)</a>（ip route add default via 192.168.1.1 dev eth0）／<a class="src" href="https://man7.org/linux/man-pages/man5/resolv.conf.5.html">resolv.conf(5)</a>（nameserver … queries them in the order listed）</div>
+</section>
+
+<section class="slide">
+  <h1>macOS：システム設定の TCP/IP とターミナル</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">画面でたどる（Apple の手順）</div>
+      <ol class="steps">
+        <li>アップルメニュー › システム設定 › サイドバーの<b>ネットワーク</b></li>
+        <li>使う接続（Wi-Fi・Ethernet）を選び、<b>詳細</b> › <b>TCP/IP</b></li>
+        <li>DNS サーバーは同じ画面の <b>DNS</b> で追加</li>
+      </ol>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:44%">Configure IPv4 の選択肢</th><th>意味</th></tr>
+        <tr><td class="t">Using DHCP</td><td style="text-align:left">自動でもらう</td></tr>
+        <tr><td class="t">Using DHCP with manual address</td><td style="text-align:left">IP だけ手で、残りは DHCP</td></tr>
+        <tr><td class="t">Manually</td><td style="text-align:left">IP・マスク・<b>ルーター</b>を手で入れる</td></tr>
+        <tr><td class="t">Off</td><td style="text-align:left">IPv4 を使わない</td></tr>
+        <tr><td class="t">Renew DHCP Lease</td><td style="text-align:left">DHCP をやり直す（DHCP のときだけ）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">ターミナル：networksetup（Apple の例）</div>
+<pre class="cli small">$ <b>networksetup -listallnetworkservices</b>
+$ <b>networksetup -setmanual "Ethernet" 192.168.100.100 255.255.255.0 192.168.100.1</b>
+$ <b>networksetup -setdhcp "Ethernet"</b>
+$ <b>networksetup -setdnsservers "Ethernet" 192.168.100.100 192.168.100.12</b>
+$ <b>netstat -nr</b>       <i># ルーティングテーブル</i></pre>
+      <ul class="anno">
+        <li>-setmanual の引数は <b>IP・マスク・ルーター</b>の順</li>
+        <li>-setdnsservers に empty で DNS の設定を消す</li>
+        <li>Configure IPv6 は Automatically・Manually・Link-local only</li>
+      </ul>
+      <div class="point warn"><b>呼び名のちがい：</b>macOS の画面ではデフォルトゲートウェイを「<b>ルーター</b>（Router）」と書く。Windows は Default Gateway、Linux は default via。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Linux：ip address と ip route の出力を読む</h1>
+  <div class="cols" style="grid-template-columns:1.35fr 0.9fr;gap:24px">
+    <div>
+<pre class="cli small">$ <b>ip address show</b>
+4: eth0: &lt;BROADCAST,MULTICAST,<span class="hl">UP,LOWER_UP</span>&gt; <span class="hl">mtu 1400</span> ... state UP ...
+    link/ether <span class="hl">02:fc:00:00:00:01</span> brd ff:ff:ff:ff:ff:ff
+    inet <span class="hl">192.0.2.2/24</span> brd 192.0.2.255 scope global eth0
+       valid_lft forever preferred_lft forever
+$ <b>ip route show</b>
+<span class="hl">default via 192.0.2.1 dev eth0</span>
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.2
+$ <b>ip -br address</b>
+lo               UNKNOWN        127.0.0.1/8
+eth0             UP             192.0.2.2/24
+$ <b>ip route get 8.8.8.8</b>
+8.8.8.8 via 192.0.2.1 dev eth0 src 192.0.2.2 uid 0</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">出力</th><th>読み方</th></tr>
+        <tr><td class="t">UP,LOWER_UP</td><td style="text-align:left">インタフェースが有効で、リンクもつながっている</td></tr>
+        <tr><td class="t">mtu 1400</td><td style="text-align:left">このインタフェースの MTU</td></tr>
+        <tr><td class="t">link/ether</td><td style="text-align:left">MAC アドレス（コロン区切り）</td></tr>
+        <tr><td class="t">inet …/24</td><td style="text-align:left">IP と<b>プレフィックス長</b>（マスク 255.255.255.0）</td></tr>
+        <tr><td class="t">default via</td><td style="text-align:left"><b>デフォルトゲートウェイ</b></td></tr>
+        <tr><td class="t">proto kernel scope link</td><td style="text-align:left">アドレスを付けると自動でできる直結の経路</td></tr>
+        <tr><td class="t">ip route get</td><td style="text-align:left">その宛先に<b>実際に使う</b>経路と送信元</td></tr>
+      </table>
+      <div class="point warn"><b>Windows とのちがい：</b>マスクは <b>/24</b>（プレフィックス長）、MAC は<b>コロン</b>区切り（Windows は 255.255.255.0 とハイフン）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Linux：DNS の設定と NetworkManager（nmcli）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">/etc/resolv.conf</div>
+<pre class="cli small">nameserver 192.0.2.53      <i># 上から順に問い合わせる</i>
+nameserver 198.51.100.53
+search example.com         <i># 短い名前の後ろに付けて探す</i>
+options timeout:2 attempts:3</pre>
+      <ul class="anno">
+        <li>nameserver は最大 <b>3</b> つ（MAXNS）</li>
+        <li><b>systemd-resolved</b> を使う環境では、ここに <b>127.0.0.53</b>（自分の中のスタブ）しか書かれていない → 本当の DNS サーバーは <b>resolvectl status</b> で見る</li>
+      </ul>
+      <div class="point warn"><b>ひっかけ：</b>resolv.conf に 127.0.0.53 とあっても「DNS の設定ミス」ではない。自分の中の resolved に聞き、resolved が外のサーバーへ問い合わせる。</div>
+    </div>
+    <div>
+      <div class="cap">nmcli：設定を変える（NetworkManager の例）</div>
+<pre class="cli small">$ <b>nmcli device show</b>
+$ <b>nmcli con mod em1-1 ipv4.method manual</b> \
+    <b>ipv4.addr "192.168.1.23/24 192.168.1.1"</b>
+$ <b>nmcli con mod my-con-em1 ipv4.dns "8.8.8.8 8.8.4.4"</b>
+$ <b>nmcli con mod my-con-em1 +ipv4.dns 1.2.3.4</b></pre>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:38%">ipv4.method</th><th>意味</th></tr>
+        <tr><td class="t">auto</td><td style="text-align:left">DHCP でもらう</td></tr>
+        <tr><td class="t">manual</td><td style="text-align:left">手で入れる（ipv4.addresses・ipv4.gateway）</td></tr>
+        <tr><td class="t">link-local</td><td style="text-align:left">169.254/16 だけ</td></tr>
+        <tr><td class="t">shared・disabled</td><td style="text-align:left">ほかの機器と共有・IPv4 を使わない</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Linux：ss で TCP の中を見る（第 1・2 章の値が見える）</h1>
+  <div class="cols wide-l">
+    <div>
+<pre class="cli small">$ <b>ss -ltn</b>                    <i># 待ち受け（LISTEN）の TCP</i>
+State  Recv-Q Send-Q Local Address:Port  Peer Address:Port
+LISTEN 0      128          0.0.0.0:2024       0.0.0.0:*
+$ <b>ss -tn</b>                     <i># つながっている TCP</i>
+State Recv-Q Send-Q Local Address:Port   Peer Address:Port
+ESTAB 0      0          192.0.2.2:45814  203.0.113.10:443
+$ <b>ss -tni</b>
+ESTAB 0      0          192.0.2.2:45814  203.0.113.10:443
+   <span class="hl">bbr</span> <span class="hl">wscale:6,10</span> <span class="hl">rto:208</span> <span class="hl">rtt:7.711/13.636</span> ato:40
+   <span class="hl">mss:1348</span> <span class="hl">pmtu:1400</span> rcvmss:1348 advmss:1348 <span class="hl">cwnd:335</span> ...
+$ <b>cat /proc/sys/net/ipv4/ip_local_port_range</b>
+32768   60999</pre>
+      <div class="mini">-t TCP、-u UDP、-l 待ち受け、-n 数字のまま、-a 全部、-p プロセス、-i 内部の情報。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">欄</th><th>意味（つながる章）</th></tr>
+        <tr><td class="t">bbr</td><td style="text-align:left">輻輳制御のアルゴリズム（第 2 章）</td></tr>
+        <tr><td class="t">wscale</td><td style="text-align:left">送り・受けのウィンドウスケール</td></tr>
+        <tr><td class="t">rto:208</td><td style="text-align:left">今の RTO（ms）。Linux の下限の既定は <b>200 ms</b>（RFC 6298 の 1 秒より短い）</td></tr>
+        <tr><td class="t">rtt:平均/ばらつき</td><td style="text-align:left">SRTT と RTTVAR（ms）</td></tr>
+        <tr><td class="t">mss・pmtu</td><td style="text-align:left">使っている MSS と経路の MTU（第 2 章）</td></tr>
+        <tr><td class="t">cwnd</td><td style="text-align:left">輻輳ウィンドウ（セグメント数）</td></tr>
+        <tr><td class="t">ip_local_port_range</td><td style="text-align:left">Linux のエフェメラルポート（既定 32768〜60999）</td></tr>
+      </table>
+      <div class="point warn"><b>OS で違う：</b>Windows は 49152〜65535、Linux は 32768〜60999。RFC 6335 の Dynamic（49152〜）と<b>一致しない OS もある</b>。</div>
+    </div>
+  </div>
 </section>
 
 <section class="slide">
   <h1>OS ごとの早見表</h1>
   <table class="mx">
-    <tr><th style="width:18%">見たいもの</th><th>Windows</th><th>macOS</th><th>Linux</th></tr>
-    <tr><td class="t">IP・マスク</td><td>ipconfig</td><td>システム設定 › ネットワーク › 詳細 › TCP/IP</td><td>ip address show</td></tr>
-    <tr><td class="t">ゲートウェイ</td><td>ipconfig（Default Gateway）</td><td>同じ画面の Router、netstat -nr</td><td>ip route show（default via）</td></tr>
-    <tr><td class="t">DNS サーバー</td><td>ipconfig /all（DNS Servers）</td><td>詳細 › DNS</td><td>/etc/resolv.conf（nameserver）</td></tr>
-    <tr><td class="t">MAC アドレス</td><td>ipconfig /all（Physical Address）</td><td>―</td><td>―</td></tr>
-    <tr><td class="t">DHCP</td><td>ipconfig /release・/renew</td><td>Configure IPv4：Using DHCP</td><td>（ディストリビューションによる）</td></tr>
+    <tr><th style="width:17%">見たいもの・すること</th><th>Windows</th><th>macOS</th><th>Linux</th></tr>
+    <tr><td class="t">IP・マスク</td><td>ipconfig</td><td>システム設定 › ネットワーク › 詳細 › TCP/IP</td><td>ip address show（/24 で表示）</td></tr>
+    <tr><td class="t">ゲートウェイ</td><td>ipconfig（Default Gateway）、route print</td><td>同じ画面の「ルーター」、netstat -nr</td><td>ip route show（default via）</td></tr>
+    <tr><td class="t">DNS サーバー</td><td>ipconfig /all（DNS Servers）</td><td>詳細 › DNS</td><td>/etc/resolv.conf、resolvectl status</td></tr>
+    <tr><td class="t">MAC アドレス</td><td>ipconfig /all（Physical Address）</td><td>―</td><td>ip link・ip address（link/ether）</td></tr>
+    <tr><td class="t">DHCP をやり直す</td><td>ipconfig /release → /renew</td><td>Renew DHCP Lease</td><td>nmcli（ipv4.method auto）など</td></tr>
+    <tr><td class="t">手で設定する</td><td>netsh interface ipv4 set address</td><td>Manually、networksetup -setmanual</td><td>nmcli（ipv4.method manual）、ip address add</td></tr>
+    <tr><td class="t">TCP の接続を見る</td><td>netstat -ano、Get-NetTCPConnection</td><td>netstat</td><td>ss -tan</td></tr>
+    <tr><td class="t">DNS を試す</td><td>nslookup、Resolve-DnsName</td><td>nslookup など</td><td>resolvectl query など</td></tr>
   </table>
-  <div class="point warn"><b>取り違えやすい：</b>Cisco の機器は 「show ip interface brief」、PC は OS ごとのコマンド。<b>ipconfig は Windows</b>、<b>ip は Linux</b>。</div>
-  <div class="cite">出典：<a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig">Microsoft Learn「ipconfig」</a>／<a class="src" href="https://support.apple.com/guide/mac-help/use-tcp-ip-settings-on-mac-mchlp2718/mac">Apple Support</a>／<a class="src" href="https://man7.org/linux/man-pages/man8/ip-address.8.html">ip-address(8)</a>／<a class="src" href="https://man7.org/linux/man-pages/man8/ip-route.8.html">ip-route(8)</a>／<a class="src" href="https://man7.org/linux/man-pages/man5/resolv.conf.5.html">resolv.conf(5)</a></div>
+  <div class="point warn"><b>取り違えやすい：</b>Cisco の機器は show ip interface brief・show ip route、PC は OS ごとのコマンド。<b>ipconfig は Windows</b>、<b>ip・ss は Linux</b>。マスクは Windows・macOS の画面が 255.255.255.0、Linux の ip が /24。</div>
 </section>
 
 <section class="slide">
-  <h1>問われ方とまちがえやすい点</h1>
+  <h1>Wireshark で TCP を確かめる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">相対番号：0 から見えるのは表示だけ</div>
+      <ul class="anno" style="font-size:12.5px">
+        <li>Wireshark は既定で SEQ・ACK を<b>その会話の最初からの差</b>に直して表示する（相対番号）。本当の番号（ISN）は乱数</li>
+        <li>SYN をとらえていれば、ウィンドウスケールの値も覚えて<b>拡大後のウィンドウ</b>を計算する。SYN を逃すと倍率は「不明（−1）」</li>
+      </ul>
+      <div class="cap" style="margin-top:8px">よく使う表示フィルター</div>
+<pre class="cli small">tcp.flags.syn == 1               <i># SYN を含むセグメント</i>
+tcp.port in {80, 443, 8080}      <i># どれかのポート</i>
+ip.src==10.0.0.5 and tcp.flags.fin
+tcp.analysis.flags               <i># 解析で印が付いたもの</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">解析の印</th><th>付く条件（要約）と読み方</th></tr>
+        <tr><td class="t">TCP Retransmission</td><td style="text-align:left">次に来るはずの番号より前の番号のデータ → <b>再送</b></td></tr>
+        <tr><td class="t">TCP Dup ACK</td><td style="text-align:left">データなし・ウィンドウ同じで同じ ACK → <b>穴がある</b></td></tr>
+        <tr><td class="t">TCP Fast Retransmission</td><td style="text-align:left">重複 ACK のあとすぐの再送（高速再送）</td></tr>
+        <tr><td class="t">Previous segment not captured</td><td style="text-align:left">番号が飛んだ。<b>とり逃し</b>か、途中で失われた</td></tr>
+        <tr><td class="t">TCP ZeroWindow</td><td style="text-align:left">受け手のウィンドウ 0 → <b>受け手のアプリ</b>が遅い</td></tr>
+        <tr><td class="t">TCP Window Full</td><td style="text-align:left">相手のウィンドウいっぱいまで送った</td></tr>
+      </table>
+      <div class="point warn"><b>どこでとるか：</b>送り手の近くでとると「Retransmission」、受け手の近くでとると「Previous segment not captured」と、同じ損失でも見え方が変わる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング：近いところから順に確かめる</h1>
+  <div class="cols wide-l">
+    <div>
+      <svg width="480" height="290" viewBox="0 0 480 290">
+        <g font-size="11" text-anchor="middle">
+          <rect x="10" y="6" width="300" height="34" rx="6" fill="#1f3a68"/><text x="160" y="28" fill="#fff">① 設定を見る：ipconfig /all・ip a・TCP/IP 画面</text>
+          <rect x="10" y="54" width="300" height="34" rx="6" fill="#2f5596"/><text x="160" y="76" fill="#fff">② 自分のスタック：ping 127.0.0.1</text>
+          <rect x="10" y="102" width="300" height="34" rx="6" fill="#5b80bf"/><text x="160" y="124" fill="#fff">③ 同じ LAN：ping ゲートウェイ</text>
+          <rect x="10" y="150" width="300" height="34" rx="6" fill="#8fa8d6"/><text x="160" y="172" fill="#fff">④ 外：ping 外の IP、tracert・traceroute</text>
+          <rect x="10" y="198" width="300" height="34" rx="6" fill="#b25000"/><text x="160" y="220" fill="#fff">⑤ 名前：nslookup・resolvectl query</text>
+          <rect x="10" y="246" width="300" height="34" rx="6" fill="#7a3a00"/><text x="160" y="268" fill="#fff">⑥ アプリのポート：Test-NetConnection -Port</text>
+          <g fill="#1f3a68" font-size="10.5" text-anchor="start">
+            <text x="322" y="22">169.254 → DHCP</text><text x="322" y="36">GW が別のネットワーク</text>
+            <text x="322" y="76">失敗 → OS の TCP/IP</text>
+            <text x="322" y="118">失敗 → ケーブル・VLAN・</text><text x="322" y="132">IP・マスク・ARP</text>
+            <text x="322" y="166">失敗 → GW の設定・経路・</text><text x="322" y="180">途中の FW</text>
+            <text x="322" y="214">IP は OK・名前だけ NG</text><text x="322" y="228">→ DNS サーバーの設定</text>
+            <text x="322" y="262">ping OK・TCP NG</text><text x="322" y="276">→ FW・サーバーのアプリ</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="point"><b>考え方：</b>どこまで届くかを<b>近いところから</b>順に試すと、壊れている場所が「最後に成功した所と最初に失敗した所の間」に絞れる。</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:42%">ping の結果</th><th>読み方</th></tr>
+        <tr><td class="t">Reply from 宛先</td><td style="text-align:left">往きも帰りも届いた</td></tr>
+        <tr><td class="t">Request timed out</td><td style="text-align:left">待ち時間内に返事なし（失われた・FW が止めた・帰り道がない）</td></tr>
+        <tr><td class="t">ping 127.0.0.1 だけ OK</td><td style="text-align:left">OS の TCP/IP は動いている。外へ出る所を疑う</td></tr>
+      </table>
+      <div class="point warn"><b>帰り道も見る：</b>ping が通らないとき、往きではなく<b>相手側のゲートウェイや経路</b>が原因のこともある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブルシューティング：症状 → 見るもの → 原因 → 直し方</h1>
   <table class="mx">
-    <tr><th style="width:40%">こう聞かれたら</th><th>答えの考え方</th></tr>
-    <tr><td class="t">3 ウェイハンドシェイクの順番</td><td style="text-align:left"><b>SYN → SYN＋ACK → ACK</b></td></tr>
-    <tr><td class="t">SEQ=1001 で 500 バイト、ACK は？</td><td style="text-align:left">1001＋500＝<b>1501</b>（最後の番号＋1）</td></tr>
-    <tr><td class="t">TCP にあって UDP にないもの</td><td style="text-align:left">シーケンス番号・確認応答・ウィンドウ（ポートとチェックサムは両方）</td></tr>
-    <tr><td class="t">音声に UDP を使う理由</td><td style="text-align:left">再送で遅れるより、<b>遅れずに</b>届くことが大事</td></tr>
-    <tr><td class="t">DNS のトランスポート</td><td style="text-align:left">問い合わせは <b>UDP 53</b>、ゾーン転送は <b>TCP 53</b></td></tr>
-    <tr><td class="t">LAN は通じるが外へ出られない</td><td style="text-align:left"><b>デフォルトゲートウェイ</b></td></tr>
-    <tr><td class="t">IP で通じて名前で通じない</td><td style="text-align:left"><b>DNS サーバー</b></td></tr>
-    <tr><td class="t">169.254.x.x が付いた</td><td style="text-align:left"><b>DHCP サーバーに届いていない</b>（リンクローカル）</td></tr>
+    <tr><th style="width:22%">症状</th><th style="width:24%">見るもの</th><th style="width:26%">原因</th><th>直し方</th></tr>
+    <tr><td class="t">LAN は通じるが外へ出られない</td><td>Default Gateway・default via</td><td style="text-align:left">GW がない・まちがい・別のネットワーク</td><td style="text-align:left">正しい GW を入れる。DHCP のルーターオプション（3）を確かめる</td></tr>
+    <tr><td class="t">IP では通じ、名前で通じない</td><td>DNS Servers・resolv.conf</td><td style="text-align:left">DNS サーバーがない・届かない</td><td style="text-align:left">正しい DNS を入れる。nslookup でサーバーを指定して試す</td></tr>
+    <tr><td class="t">169.254.x.x が付いた</td><td>ipconfig /all（Autoconfiguration）</td><td style="text-align:left">DHCP に届かない（ケーブル・VLAN・リレー・プールの空き）</td><td style="text-align:left">原因を直して /renew。ルーターに ip helper-address</td></tr>
+    <tr><td class="t">一部の相手とだけ通じない</td><td>マスク</td><td style="text-align:left">マスクが広すぎ・狭すぎ</td><td style="text-align:left">ネットワークの正しいマスクに直す</td></tr>
+    <tr><td class="t">ときどき通じない・相手が入れ替わる</td><td>arp -a・ip neigh、OS の警告</td><td style="text-align:left">IP アドレスの重複</td><td style="text-align:left">静的の割り当てを DHCP の範囲から外す</td></tr>
+    <tr><td class="t">小さい通信は OK、大きいファイルだけ止まる</td><td>ping /f /l、ss -ti の pmtu</td><td style="text-align:left">MTU が小さい経路と ICMP の遮断</td><td style="text-align:left">MSS の調整（adjust-mss）、ICMP タイプ 3 コード 4 を通す</td></tr>
+    <tr><td class="t">ping は通るが Web は開かない</td><td>Test-NetConnection -Port、ss -tan</td><td style="text-align:left">FW がポートを止めている・サーバーで LISTEN していない</td><td style="text-align:left">許可ルール・サービスを確かめる。RST なら待ち受けがない</td></tr>
+    <tr><td class="t">IP を変えたのに古いサーバーへ行く</td><td>ipconfig /displaydns</td><td style="text-align:left">DNS のキャッシュ</td><td style="text-align:left">ipconfig /flushdns・resolvectl flush-caches</td></tr>
   </table>
-  <div class="cite">出典：このPDFの各ページの資料</div>
+</section>
+
+<section class="slide">
+  <h1>例題：出力から原因を当てる</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題</span>ユーザーから「社内のファイルサーバー（同じ LAN）は使えるが、インターネットにつながらない」と連絡があった。PC の出力の一部は次のとおり。原因と直し方は？</div>
+<pre class="cli small" style="margin-top:8px">   DHCP Enabled. . . . . . . . . . . : No
+   IPv4 Address. . . . . . . . . . . : 192.168.20.45(Preferred)
+   Subnet Mask . . . . . . . . . . . : 255.255.255.0
+   Default Gateway . . . . . . . . . : <span class="hl">192.168.2.1</span>
+   DNS Servers . . . . . . . . . . . : 192.168.20.53</pre>
+      <div class="mini">形は Microsoft Learn の ipconfig /all の出力例に合わせた。</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>自分のネットワーク：192.168.20.45 /24 → <b>192.168.20.0</b></li>
+        <li>GW：192.168.2.1 → <b>192.168.2.0</b>。自分と<b>違うネットワーク</b></li>
+        <li>GW は同じネットワークの中でなければ使えない → 外あてのパケットを送れない</li>
+        <li>同じ LAN のファイルサーバーは直接送るので使える（症状と合う）</li>
+        <li>答え：<b>デフォルトゲートウェイの打ちまちがい</b>（おそらく 192.168.20.1）。DHCP Enabled が No なので<b>手動の設定</b>を直す</li>
+      </ol>
+      <div class="point warn"><b>同じ症状の別の答え：</b>GW の値が正しくても、GW のルーター側のインタフェースが落ちている・ARP が返らないと同じことが起きる。<b>ping ゲートウェイ</b>で切り分ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>まとめと本番対策</h1>
+  <p>ひっかけ、よく出る比較、狙われやすいポイント。</p>
+  <div class="foot"><span>CCNA #03 TCP・UDP と端末の IP 設定</span><span>1.5・1.10</span></div>
+</section>
+
+<section class="slide">
+  <h1>よくあるひっかけ</h1>
+  <table class="mx">
+    <tr><th style="width:38%">ひっかけ</th><th>正しくは</th></tr>
+    <tr><td class="t">「UDP にはチェックサムがない」</td><td style="text-align:left">ある（IPv4 では省略可、IPv6 では必須）。ないのは番号・ACK・ウィンドウ</td></tr>
+    <tr><td class="t">「ACK ＝ 受け取った最後の番号」</td><td style="text-align:left"><b>次にほしい番号</b>（最後＋1）。SYN・FIN も 1 つ使う</td></tr>
+    <tr><td class="t">「シーケンス番号は 0 から」</td><td style="text-align:left">ISN は接続ごとの乱数。0 は Wireshark の<b>相対番号</b></td></tr>
+    <tr><td class="t">「ウィンドウ ＝ 輻輳制御」</td><td style="text-align:left">Window 欄は<b>受け手</b>のフロー制御。輻輳制御の cwnd はヘッダーにない</td></tr>
+    <tr><td class="t">「TIME-WAIT が多い ＝ 故障」</td><td style="text-align:left">先に閉じた側の正しい動き（2MSL）。CLOSE-WAIT の山はアプリの不具合を疑う</td></tr>
+    <tr><td class="t">「DNS は UDP だけ」「TFTP は TCP」</td><td style="text-align:left">DNS は <b>TCP 53 も</b>（大きな答え・ゾーン転送）。TFTP は <b>UDP 69</b></td></tr>
+    <tr><td class="t">「エフェメラルは必ず 49152〜」</td><td style="text-align:left">RFC 6335 の Dynamic はそうだが、Linux の既定は 32768〜60999</td></tr>
+    <tr><td class="t">「169.254 ＝ プライベートアドレス」</td><td style="text-align:left">リンクローカル（APIPA）。<b>DHCP に届いていない</b>印。ルーターを越えない</td></tr>
+    <tr><td class="t">「ipconfig で DNS サーバーが見える」</td><td style="text-align:left">DNS Servers は <b>ipconfig /all</b>。/flushdns は IP を変えない</td></tr>
+    <tr><td class="t">「GW はどのアドレスでもよい」</td><td style="text-align:left">自分と<b>同じネットワーク</b>の中のアドレスでなければ使えない</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>よく出る比較</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">TCP と UDP（もう一度）</div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th>TCP</th><th>UDP</th></tr>
+        <tr><td class="t">接続</td><td>3 ウェイ・FIN</td><td>なし</td></tr>
+        <tr><td class="t">信頼性</td><td>ACK・再送・順番</td><td>なし（アプリ任せ）</td></tr>
+        <tr><td class="t">流れの制御</td><td>ウィンドウ・cwnd</td><td>なし</td></tr>
+        <tr><td class="t">ヘッダー</td><td>20〜60 B</td><td>8 B</td></tr>
+        <tr><td class="t">代表</td><td>HTTP・SSH・SMTP・FTP</td><td>DNS・DHCP・TFTP・SNMP・RTP</td></tr>
+      </table>
+      <div class="cap" style="margin-top:10px">FIN と RST、RTO と高速再送</div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th>FIN</th><th>RST</th></tr>
+        <tr><td class="t">閉じ方</td><td>穏やか（送り切る）</td><td>すぐ打ち切る</td></tr>
+        <tr><td class="t">残る状態</td><td>TIME-WAIT など</td><td>すぐ消える</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">似た値・似た言葉</div>
+      <table class="mx">
+        <tr><th style="width:30%">組</th><th>ちがい</th></tr>
+        <tr><td class="t">MTU と MSS</td><td style="text-align:left">MTU は IP パケットの最大、MSS は TCP のデータの最大（MTU − 40）</td></tr>
+        <tr><td class="t">rwnd と cwnd</td><td style="text-align:left">受け手が知らせる量／送り手が推測する量。送れるのは小さいほう</td></tr>
+        <tr><td class="t">RTO と高速再送</td><td style="text-align:left">時間切れ → cwnd 1／重複 ACK 3 つ → 半分</td></tr>
+        <tr><td class="t">ポート 67 と 68</td><td style="text-align:left">DHCP のサーバー／クライアント</td></tr>
+        <tr><td class="t">161 と 162</td><td style="text-align:left">SNMP の問い合わせ／トラップ</td></tr>
+        <tr><td class="t">ipconfig・ip・画面</td><td style="text-align:left">Windows／Linux／macOS（システム設定 › ネットワーク）</td></tr>
+        <tr><td class="t">GW の呼び名</td><td style="text-align:left">Default Gateway／default via／ルーター（Router）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>問われ方と答えの考え方</h1>
+  <table class="mx">
+    <tr><th style="width:38%">こう聞かれたら</th><th>答えの考え方</th></tr>
+    <tr><td class="t">3 ウェイハンドシェイクの順番</td><td style="text-align:left"><b>SYN → SYN＋ACK → ACK</b>。終わりは FIN と ACK を片方向ずつ（4 回）</td></tr>
+    <tr><td class="t">SEQ=1001 で 500 バイト、ACK は？</td><td style="text-align:left">1001＋500＝<b>1501</b>（最後の番号＋1）</td></tr>
+    <tr><td class="t">TCP にあって UDP にないもの</td><td style="text-align:left">シーケンス番号・確認応答・ウィンドウ・フラグ（ポートとチェックサムは両方）</td></tr>
+    <tr><td class="t">音声・動画に UDP を使う理由</td><td style="text-align:left">再送で遅れるより、<b>遅れずに</b>届くことが大事</td></tr>
+    <tr><td class="t">受け手があふれないようにする</td><td style="text-align:left"><b>ウィンドウ（フロー制御）</b>。ネットワークの混雑なら輻輳制御</td></tr>
+    <tr><td class="t">ポートの範囲の名前</td><td style="text-align:left">0〜1023 System（Well Known）、1024〜49151 User（Registered）、49152〜 Dynamic</td></tr>
+    <tr><td class="t">LAN は通じるが外へ出られない</td><td style="text-align:left"><b>デフォルトゲートウェイ</b>（値・同じネットワークか）</td></tr>
+    <tr><td class="t">IP で通じて名前で通じない</td><td style="text-align:left"><b>DNS サーバー</b></td></tr>
+    <tr><td class="t">169.254.x.x が付いた</td><td style="text-align:left"><b>DHCP サーバーに届いていない</b>（APIPA・リンクローカル）</td></tr>
+    <tr><td class="t">Linux／Windows で GW を確かめる</td><td style="text-align:left"><b>ip route</b>（default via）／<b>ipconfig</b>（Default Gateway）</td></tr>
+  </table>
 </section>
 
 <section class="slide">
   <h1>まとめ</h1>
   <div class="cols">
     <div class="stack">
-      <div class="box b1">TCP（1.5）<span>コネクション型。SYN→SYN＋ACK→ACK。番号はバイト単位、ACK は次にほしい番号。ウィンドウ＝受け手、輻輳制御＝ネットワーク</span></div>
-      <div class="box b2">UDP（1.5）<span>コネクションレス・8 バイト・再送なし。音声（RTP）・DHCP・TFTP・SNMP・DNS の問い合わせ</span></div>
-      <div class="box b3">ポート（1.5）<span>0〜1023 System、1024〜49151 User、49152〜65535 Dynamic。サーバーは決まった番号で待つ</span></div>
-      <div class="box b4">端末の設定（1.10）<span>IP・マスク・ゲートウェイ・DNS。ipconfig（/all）、ip address・ip route・resolv.conf、macOS の TCP/IP 画面</span></div>
+      <div class="box b1">TCP のしくみ（1.5）<span>3 ウェイ、バイト単位の番号と累積 ACK、FIN と RST、状態遷移と TIME-WAIT（2MSL）、RTO と高速再送、SACK</span></div>
+      <div class="box b2">流れの制御（1.5）<span>ウィンドウ＝受け手、cwnd＝ネットワーク。スロースタート・輻輳回避・高速回復、MSS と MTU、CUBIC・BBR・ECN</span></div>
+      <div class="box b3">UDP（1.5）<span>8 バイト・コネクションレス。信頼性はアプリ（DNS・TFTP）、QUIC は UDP の上の新しいトランスポート</span></div>
+      <div class="box b4">ポート（1.5）<span>System・User・Dynamic、エフェメラル、5 タプル、主なポートと TCP／UDP の別</span></div>
+      <div class="box b5">端末の設定（1.10）<span>IP・マスク・GW・DNS、DHCP と APIPA、ipconfig・ip・ss・macOS の画面、近いところから順のトラブル対応</span></div>
     </div>
     <div>
       <table class="mx">
-        <tr><th style="width:48%">数字</th><th>中身</th></tr>
-        <tr><td class="t">TCP／UDP ヘッダー</td><td><b>20 B〜／8 B</b></td></tr>
-        <tr><td class="t">DNS の UDP</td><td><b>512 バイト</b>まで</td></tr>
-        <tr><td class="t">DHCP</td><td><b>67</b>（サーバー）・<b>68</b>（クライアント）</td></tr>
-        <tr><td class="t">FTP／TFTP</td><td><b>TCP 20・21／UDP 69</b></td></tr>
+        <tr><th style="width:50%">数字</th><th>中身</th></tr>
+        <tr><td class="t">TCP／UDP ヘッダー</td><td><b>20〜60 B／8 B</b></td></tr>
+        <tr><td class="t">MSS（イーサネット）</td><td><b>1460</b>（1500 − 40）</td></tr>
+        <tr><td class="t">ウィンドウスケール</td><td>シフト最大 <b>14</b>（1 GiB）</td></tr>
+        <tr><td class="t">RTO の初期値・下限</td><td><b>1 秒</b>（RFC 6298）</td></tr>
+        <tr><td class="t">MSL・TIME-WAIT</td><td>2 分・<b>2MSL</b></td></tr>
+        <tr><td class="t">DNS の UDP</td><td><b>512 バイト</b>まで（超えたら TC → TCP）</td></tr>
         <tr><td class="t">リンクローカル</td><td><b>169.254.0.0/16</b></td></tr>
       </table>
       <div class="point"><b>次の分野：</b>#04 IPv4 アドレスとサブネットで、マスクの計算、プライベートアドレス、サブネットの切り方を読む。</div>
     </div>
   </div>
-  <div class="cite">出典：このPDFの各ページの資料</div>
 </section>
 
-</body>
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（1/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:32%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>TCP と UDP の比較</b></td><td style="text-align:left">1.5 の中心。コネクション・信頼性・流れの制御・ヘッダーの大きさの 4 点で並べる。チェックサムとポートは両方</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left"><b>3 ウェイハンドシェイク</b>と終わり方</td><td style="text-align:left">SYN → SYN,ACK → ACK。FIN は片方向ずつ。RST は打ち切り・閉じたポート</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>SEQ と ACK の計算</b></td><td style="text-align:left">ACK ＝ SEQ ＋ バイト数。SYN・FIN は 1 つ使う。累積 ACK</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>ウィンドウ</b>と輻輳制御のちがい</td><td style="text-align:left">受け手を守る＝ウィンドウ、ネットワークを守る＝輻輳制御。損失で送る量を減らす</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>アプリと TCP／UDP の組</b></td><td style="text-align:left">音声・DHCP・TFTP・SNMP・syslog は UDP、Web・SSH・メール・FTP は TCP、DNS は両方</td></tr>
+  </table>
+  <div class="formula" style="font-size:15px;margin-top:14px">確実さ ＝ 番号 ＋ ACK ＋ 再送 ＋ ウィンドウ　／　軽さ ＝ 8 バイトだけ</div>
+</section>
+
+<section class="slide">
+  <h1>試験で狙われやすいポイント 10（2/2）</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:32%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">6</td><td style="text-align:left"><b>ポートの範囲</b>とエフェメラル</td><td style="text-align:left">0〜1023・1024〜49151・49152〜65535。クライアントは一時的なポートから送る</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>主なポート番号</b></td><td style="text-align:left">20・21・22・23・25・53・67・68・69・80・123・161・162・443・514。TCP か UDP かまで</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left"><b>4 つの設定</b>と症状</td><td style="text-align:left">外だけ NG → GW、名前だけ NG → DNS、一部だけ NG → マスク、169.254 → DHCP</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>OS ごとのコマンド</b></td><td style="text-align:left">ipconfig（/all・/release・/renew・/flushdns）、ip address・ip route・resolv.conf、macOS の TCP/IP 画面</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>出力を読んで</b>原因を当てる</td><td style="text-align:left">IP とマスクで自分のネットワークを出し、GW が中にあるか、DNS があるか、DHCP か手動かを順に見る</td></tr>
+  </table>
+  <div class="formula" style="font-size:15px;margin-top:14px">IP・マスク → GW は同じネットワーク？ → DNS → DHCP か手動か</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>CCNA #03 TCP・UDP と端末の IP 設定</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/5）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://learningcontent.cisco.com/documents/marketing/exam-topics/200-301-CCNA-v1.1.pdf">Cisco CCNA Exam v1.1 (200-301) Exam Topics</a><span class="pg" data-pages="2,3">p.2・3</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/protocol-numbers/protocol-numbers.xhtml">IANA Assigned Internet Protocol Numbers</a><span class="pg" data-pages="2,6">p.2・6</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9293">RFC 9293 Transmission Control Protocol (TCP)</a><span class="pg" data-pages="5,6,7,8,9,10,11,12,13,14,15,16,17,22,24,25,32,33,35,39,40,48">p.5・6・7・8・9・10・11・12・13・14・15・16・17・22・24・25・32・33・35・39・40・48</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc768">RFC 768 User Datagram Protocol</a><span class="pg" data-pages="5,6,39">p.5・6・39</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc8085">RFC 8085 UDP Usage Guidelines</a><span class="pg" data-pages="5,32,39,40,41">p.5・32・39・40・41</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7323">RFC 7323 TCP Extensions for High Performance</a><span class="pg" data-pages="10,11,26,27">p.10・11・26・27</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2018">RFC 2018 TCP Selective Acknowledgment Options</a><span class="pg" data-pages="10,21">p.10・21</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man7/tcp.7.html">Linux man-pages「tcp(7)」</a><span class="pg" data-pages="16,22,27">p.16・22・27</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1122">RFC 1122 Requirements for Internet Hosts -- Communication Layers</a><span class="pg" data-pages="17,54,55,56,70,71,72">p.17・54・55・56・70・71・72</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6298">RFC 6298 Computing TCP's Retransmission Timer</a><span class="pg" data-pages="18,19">p.18・19</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/ss.8.html">Linux man-pages「ss(8)」</a><span class="pg" data-pages="19,67">p.19・67</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5681">RFC 5681 TCP Congestion Control</a><span class="pg" data-pages="20,28,29,30,31,32">p.20・28・29・30・31・32</span></li>
+    <li><a class="src" href="https://www.wireshark.org/docs/wsug_html_chunked/ChAdvTCPAnalysis.html">Wireshark User's Guide「TCP Analysis」</a><span class="pg" data-pages="25,69">p.25・69</span></li>
+    <li><a class="src" href="https://wiki.wireshark.org/TCP_Relative_Sequence_Numbers">Wireshark Wiki「TCP Relative Sequence Numbers」</a><span class="pg" data-pages="27,69">p.27・69</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6582">RFC 6582 The NewReno Modification to TCP's Fast Recovery Algorithm</a><span class="pg" data-pages="31">p.31</span></li>
+    <li><a class="src" href="https://www.cisco.com/c/en/us/support/docs/ip/generic-routing-encapsulation-gre/25885-pmtud-ipfrag.html">Cisco「Resolve IPv4 Fragmentation, MTU, MSS, and PMTUD Issues with GRE and IPsec」</a><span class="pg" data-pages="33,34,63">p.33・34・63</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1191">RFC 1191 Path MTU Discovery</a><span class="pg" data-pages="33,71">p.33・71</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/5）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3168">RFC 3168 The Addition of Explicit Congestion Notification (ECN) to IP</a><span class="pg" data-pages="35">p.35</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9438">RFC 9438 CUBIC for Fast and Long-Distance Networks</a><span class="pg" data-pages="36">p.36</span></li>
+    <li><a class="src" href="https://www.ietf.org/archive/id/draft-ietf-ccwg-bbr-07.txt">IETF draft-ietf-ccwg-bbr-07「BBR Congestion Control」</a><span class="pg" data-pages="37">p.37</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3550">RFC 3550 RTP: A Transport Protocol for Real-Time Applications</a><span class="pg" data-pages="40,42">p.40・42</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2131">RFC 2131 Dynamic Host Configuration Protocol</a><span class="pg" data-pages="40,42,49,52,57">p.40・42・49・52・57</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1035">RFC 1035 Domain Names - Implementation and Specification</a><span class="pg" data-pages="41,42,49,51">p.41・42・49・51</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1350">RFC 1350 The TFTP Protocol (Revision 2)</a><span class="pg" data-pages="42,49,52">p.42・49・52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9000">RFC 9000 QUIC: A UDP-Based Multiplexed and Secure Transport</a><span class="pg" data-pages="42,43,44">p.42・43・44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc9002">RFC 9002 QUIC Loss Detection and Congestion Control</a><span class="pg" data-pages="44">p.44</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6335">RFC 6335 IANA Procedures for the Management of the Service Name and Transport Protocol Port Number Registry</a><span class="pg" data-pages="46">p.46</span></li>
+    <li><a class="src" href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml">IANA Service Name and Transport Protocol Port Number Registry</a><span class="pg" data-pages="46,49,50,51,52">p.46・49・50・51・52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc6056">RFC 6056 Recommendations for Transport-Protocol Port Randomization</a><span class="pg" data-pages="47">p.47</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/default-dynamic-port-range-tcpip-chang">Microsoft Learn「The default dynamic port range for TCP/IP has changed」</a><span class="pg" data-pages="47">p.47</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc4253">RFC 4253 The Secure Shell (SSH) Transport Layer Protocol</a><span class="pg" data-pages="49,52">p.49・52</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc854">RFC 854 Telnet Protocol Specification</a><span class="pg" data-pages="49">p.49</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321 Simple Mail Transfer Protocol</a><span class="pg" data-pages="49">p.49</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc7766">RFC 7766 DNS Transport over TCP - Implementation Requirements</a><span class="pg" data-pages="51">p.51</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/5）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2132">RFC 2132 DHCP Options and BOOTP Vendor Extensions</a><span class="pg" data-pages="54">p.54</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc826">RFC 826 An Ethernet Address Resolution Protocol</a><span class="pg" data-pages="55">p.55</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5737">RFC 5737 IPv4 Address Blocks Reserved for Documentation</a><span class="pg" data-pages="55">p.55</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc1878">RFC 1878 Variable Length Subnet Table For IPv4</a><span class="pg" data-pages="56">p.56</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/troubleshoot/troubleshoot-dhcp-issue">Microsoft Learn「Troubleshooting guide for Dynamic Host Configuration Protocol (DHCP)」</a><span class="pg" data-pages="57,71">p.57・71</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc3927">RFC 3927 Dynamic Configuration of IPv4 Link-Local Addresses</a><span class="pg" data-pages="58">p.58</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/troubleshoot/how-to-use-automatic-tcpip-addressing-without-a-dh">Microsoft「How to use automatic TCP/IP addressing without a DHCP server」</a><span class="pg" data-pages="58,71">p.58・71</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/virtual-network-multiple-ip-addresses-cli">Microsoft Learn「Assign multiple IP addresses to virtual machines using the Azure CLI」</a><span class="pg" data-pages="59,72">p.59・72</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-2000-server/cc940116(v=technet.10)">Microsoft Learn「Check Configuration with IPConfig」</a><span class="pg" data-pages="59,70">p.59・70</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ipconfig">Microsoft Learn「ipconfig」</a><span class="pg" data-pages="59,60,68,71">p.59・60・68・71</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-interface">Microsoft Learn「netsh interface」</a><span class="pg" data-pages="61,68">p.61・68</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-netipconfiguration">Microsoft Learn「Get-NetIPConfiguration」</a><span class="pg" data-pages="61">p.61</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/test-netconnection">Microsoft Learn「Test-NetConnection」</a><span class="pg" data-pages="61,70">p.61・70</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/powershell/module/dnsclient/resolve-dnsname">Microsoft Learn「Resolve-DnsName」</a><span class="pg" data-pages="61">p.61</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ping">Microsoft Learn「ping」</a><span class="pg" data-pages="62,63,70">p.62・63・70</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/tracert">Microsoft Learn「tracert」</a><span class="pg" data-pages="62">p.62</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/route_ws2008">Microsoft Learn「route」</a><span class="pg" data-pages="62">p.62</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（4/5）</h1>
+  <ol class="srcs" start="52">
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netstat">Microsoft Learn「netstat」</a><span class="pg" data-pages="62">p.62</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/arp">Microsoft Learn「arp」</a><span class="pg" data-pages="62">p.62</span></li>
+    <li><a class="src" href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/nslookup">Microsoft Learn「nslookup」</a><span class="pg" data-pages="62">p.62</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc792">RFC 792 Internet Control Message Protocol</a><span class="pg" data-pages="63">p.63</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc2516">RFC 2516 A Method for Transmitting PPP Over Ethernet (PPPoE)</a><span class="pg" data-pages="63">p.63</span></li>
+    <li><a class="src" href="https://support.apple.com/guide/mac-help/use-tcp-ip-settings-on-mac-mchlp2718/mac">Apple Support「Use DHCP or a manual IP address on Mac」</a><span class="pg" data-pages="64">p.64</span></li>
+    <li><a class="src" href="https://support.apple.com/guide/mac-help/mh14129/mac">Apple Support「Change TCP/IP settings on Mac」</a><span class="pg" data-pages="64,68">p.64・68</span></li>
+    <li><a class="src" href="https://support.apple.com/guide/remote-desktop/apdd0c5a2d5/mac">Apple Support「About networksetup in Remote Desktop」</a><span class="pg" data-pages="64,68">p.64・68</span></li>
+    <li><a class="src" href="https://support.apple.com/guide/mac-help/mchlp1002/10.15/mac/10.15">Apple Support「View routing tables and statistics using Network Utility on Mac」</a><span class="pg" data-pages="64">p.64</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/ip-address.8.html">Linux man-pages「ip-address(8)」</a><span class="pg" data-pages="65,68">p.65・68</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/ip-route.8.html">Linux man-pages「ip-route(8)」</a><span class="pg" data-pages="65">p.65</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/resolv.conf.5.html">Linux man-pages「resolv.conf(5)」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/systemd-resolved.service.8.html">Linux man-pages「systemd-resolved.service(8)」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/resolvectl.1.html">Linux man-pages「resolvectl(1)」</a><span class="pg" data-pages="66,68">p.66・68</span></li>
+    <li><a class="src" href="https://networkmanager.dev/docs/api/latest/nmcli.html">NetworkManager「nmcli」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://networkmanager.dev/docs/api/latest/nmcli-examples.html">NetworkManager「nmcli-examples」</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://docs.kernel.org/networking/ip-sysctl.html">Linux kernel documentation「IP Sysctl」</a><span class="pg" data-pages="67">p.67</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（5/5）</h1>
+  <ol class="srcs" start="69">
+    <li><a class="src" href="https://learn.microsoft.com/en-us/powershell/module/nettcpip/get-nettcpconnection">Microsoft Learn「Get-NetTCPConnection」</a><span class="pg" data-pages="68">p.68</span></li>
+    <li><a class="src" href="https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html">Wireshark User's Guide「Building Display Filter Expressions」</a><span class="pg" data-pages="69">p.69</span></li>
+  </ol>
+</section>
+
+</body></html>
