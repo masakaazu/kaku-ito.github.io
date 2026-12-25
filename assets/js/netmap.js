@@ -531,7 +531,7 @@
     gWorld.setAttribute("transform", t.toString());
     state.k = t.k;
     state.t = t;
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); updateMini(); });
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); updateMini(); moveBubble(); });
   };
 
   const refresh = () => {
@@ -901,8 +901,32 @@
   let packetPos = null;
   let packetAnim = 0;
 
+  /* 封筒の吹き出し：今の手順の最初の一文を、封筒の少し上に出す（画面の外にはみ出さないよう寄せる） */
+  const bubble = root.querySelector(".nm-bubble");
+  const setBubble = (s) => {
+    if (!bubble) return;
+    if (!s) { bubble.hidden = true; return; }
+    const first = (s.t || "").split(/(?<=。)/)[0];
+    bubble.textContent = first.length > 60 ? `${first.slice(0, 60)}…` : first;
+    bubble.classList.toggle("is-bad", !!s.bad);
+    bubble.hidden = false;
+    moveBubble();
+  };
+  const moveBubble = () => {
+    if (!bubble || bubble.hidden || !packetPos || !state.t) return;
+    const { w, h } = viewSize();
+    const x = state.t.applyX(packetPos.x), y = state.t.applyY(packetPos.y);
+    if (x < -20 || x > w + 20 || y < -20 || y > h + 20) { bubble.style.visibility = "hidden"; return; }
+    bubble.style.visibility = "visible";
+    const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+    let left = Math.max(8, Math.min(w - bw - 8, x - bw / 2));
+    let top = y - bh - 30;
+    if (top < 8) top = y + 30; // 上に入らないときは封筒の下に出す
+    bubble.style.left = `${left}px`; bubble.style.top = `${Math.min(top, h - bh - 8)}px`;
+  };
   const placePacket = (p) => {
     packetPos = p;
+    moveBubble();
     const s = 1 / state.k;
     gPacket.setAttribute("transform", `translate(${p.x} ${p.y}) scale(${s})`);
     if (miniDot && !mini.hasAttribute("hidden")) { miniDot.setAttribute("visibility", "visible"); miniDot.setAttribute("cx", p.x); miniDot.setAttribute("cy", p.y); }
@@ -1038,6 +1062,7 @@
       stepText.textContent = "「次へ」で、通信の手順を1つずつ進めます。";
       gPacket.setAttribute("visibility", "hidden");
       packetPos = null;
+      setBubble(null);
       renderPkt(null);
       checkBox.hidden = true;
       stepText.classList.remove("is-bad");
@@ -1066,6 +1091,7 @@
     if (!checkBox.hidden) checkBox.innerHTML = `<b>切り分け</b>${esc(f.check)}`;
     gPacket.classList.toggle("is-bad", !!s.bad);
     const onHop = renderPkt(s);
+    setBubble(s);
     const on = s.on.map((id) => state.byId.get(id)).filter(Boolean);
     on.forEach((n) => n.el.classList.add("is-on"));
     s.path.forEach((id) => state.byId.get(id)?.el.classList.add("is-on"));
@@ -1083,12 +1109,14 @@
       const minX = Math.min(...px), maxX = Math.max(...px), minY = Math.min(...py), maxY = Math.max(...py);
       const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
       const MAX_K = kOf(2) * 0.9;
-      const fit = Math.min(w / ((maxX - minX) * 1.25 + 260), h / ((maxY - minY) * 1.3 + 220));
+      // 右端の段ボタン（約110px）に機器が隠れないよう、その分を除いた幅に収めて、真ん中も左へずらす
+      const side = Math.min(110, w * 0.2);
+      const fit = Math.min((w - side) / ((maxX - minX) * 1.25 + 260), h / ((maxY - minY) * 1.3 + 220));
       const k = Math.max(Math.min(fit, MAX_K), 0.004);
       const t = state.t || d3.zoomIdentity;
-      const inView = ps.every((p) => { const x = t.applyX(p.x), y = t.applyY(p.y); return x > 40 && x < w - 40 && y > 40 && y < h - 40; });
+      const inView = ps.every((p) => { const x = t.applyX(p.x), y = t.applyY(p.y); return x > 40 && x < w - side - 20 && y > 40 && y < h - 40; });
       if (inView && t.k <= MAX_K * 1.05 && t.k >= k * 0.55) { runPacket(s.path, onHop); return; }
-      zoomTo(k, cx, cy, 700);
+      zoomTo(k, cx + side / 2 / k, cy, 700);
       setTimeout(() => runPacket(s.path, onHop), 720);
     } else {
       runPacket(s.path, onHop);
