@@ -210,7 +210,9 @@ const build = async (id) => {
   fs.writeFileSync(path.join(OUT, `${id}.json`), JSON.stringify(json));
   console.log(`${id}: ${words}語（ヘッダー図 ${Object.keys(src.headers).length}）・手順 ${src.steps.length}・中身つき ${src.steps.filter((s) => s.pk).length}・障害 ${(src.faults || []).length}`);
   if (missing.length) console.log(`  用語集に意味がなく、d もない語: ${missing.join("、")}`);
-  return { id: src.id, title: src.title, lead: src.lead, order: src.order };
+  // 一覧のカード用：語の数・手順の数（IPv4 の版）・障害の数・地図の地点
+  const places = ((src.geo && src.geo.places) || []).map((p) => p.label.replace(/・.*$/, ""));
+  return { id: src.id, title: src.title, lead: src.lead, order: src.order, words, steps: src.steps.filter((s) => !s.ip || s.ip === 4).length, faults: (src.faults || []).length, places };
 };
 
 const TERM_INDEX = {};

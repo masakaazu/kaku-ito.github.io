@@ -844,6 +844,7 @@
     el("path", { d: `M${x - r * 0.45} ${y - r * 0.45}L${x + r * 0.45} ${y + r * 0.45}M${x + r * 0.45} ${y - r * 0.45}L${x - r * 0.45} ${y + r * 0.45}` }, g);
   };
   faultSel.addEventListener("change", () => {
+    stopPlay();
     state.fault = faultSel.value;
     markBroken();
     const f = curFault();
@@ -942,11 +943,22 @@
      今の手順の並び（障害・層の絞り込みも反映）を、機器の縦線と矢印で描いてパネルに出す。行を押すとその手順へ移る */
   const renderLadder = (open = true) => {
     const f = curFault();
-    const svgText = window.NetmapLadder ? window.NetmapLadder.svg({ devices: state.data.devices, zones: state.data.zones, steps: steps(), at: f ? f.at : "", cur: state.step, colW: 30 }) : "";
+    const L = window.NetmapLadder;
+    const list = steps();
+    const time = L && state.data.geo ? L.timing(state.data) : null;
+    const svgText = L ? L.svg({ devices: state.data.devices, zones: state.data.zones, steps: list, at: f ? f.at : "", cur: state.step, colW: 30, time }) : "";
+    let sumText = "";
+    if (time) {
+      const all = list.map((s) => time.step(s));
+      const ms = all.reduce((a, t) => a + t.ms, 0), far = all.reduce((a, t) => a + t.far, 0);
+      sumText = `<p class="nm-ld-total">伝わる時間の目安：全体で約 <b>${L.fmtMs(ms)} ms</b>。遠い地点の間を <b>${far}</b> 回わたります。</p>
+        <p class="nm-src">光ファイバーの中を光が進む時間だけの見積もりです（1 km あたり 5 マイクロ秒、道のりは2地点の直線距離の1.5倍）。機器の処理や混雑、サーバーの計算の時間は入れていないので、実際はもっとかかります。右の数字は、その手順で増える時間と、ここまでの合計です。</p>`;
+    }
     panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
       <p class="nm-kana">はしご図・${esc(state.data.title)}${f ? `・障害「${esc(f.l)}」` : ""}</p>
       <h2>手順の流れ</h2>
       <p class="nm-src">縦の線が機器、上から下へ時間が進みます。矢印は1区間ずつの通り道です。行を押すと、その手順へ移ります。${f ? "赤は障害の手順、✕は止まった所です。" : ""}</p>
+      ${sumText}
       <div class="nm-ld-wrap">${svgText}</div>`;
     const cur = panel.querySelector(".nm-ld-row.is-cur");
     if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -989,6 +1001,17 @@
     stepCount.textContent = `${state.step + 1}／${list.length}`;
     if (state.step === list.length - 1 && !curFault() && !state.lyf) progSet(state.data.id, { done: true });
     stepText.textContent = s.t;
+    if (state.data.geo && window.NetmapLadder) {
+      // 手順の時間の目安（伝わる時間だけ）。遠い地点をまたぐ手順だけ出す
+      const time = window.NetmapLadder.timing(state.data), t = time.step(s);
+      if (t.far) {
+        const upto = list.slice(0, state.step + 1).reduce((a, x) => a + time.step(x).ms, 0);
+        const m = document.createElement("span");
+        m.className = "nm-ms";
+        m.textContent = `⏱ この手順 約${window.NetmapLadder.fmtMs(t.ms)} ms（ここまで約${window.NetmapLadder.fmtMs(upto)} ms）`;
+        stepText.append(" ", m);
+      }
+    }
     stepText.classList.toggle("is-bad", !!s.bad);
     const f = curFault();
     checkBox.hidden = !(s.last && f && f.check);
@@ -1036,8 +1059,58 @@
     }
   };
 
-  root.querySelector('[data-step="next"]').addEventListener("click", () => showStep(state.step + 1));
-  root.querySelector('[data-step="prev"]').addEventListener("click", () => showStep(state.step - 1));
+  root.querySelector('[data-step="next"]').addEventListener("click", () => { stopPlay(); showStep(state.step + 1); });
+  root.querySelector('[data-step="prev"]').addEventListener("click", () => { stopPlay(); showStep(state.step - 1); });
+
+  /* ---------- 自動再生 ----------
+     手順を1つずつ自動で進める。待つ時間は、文の長さ（1字 70 ms）＋2秒を速さで割ったもの。寄る動きがあるときは少し足す。
+     「次へ」「前へ」、シナリオ・障害・IP の切り替え、クイズ・推理を始めると止まる */
+  const playBtn = root.querySelector("[data-play]"), speedSel = root.querySelector("[data-speed]");
+  let playTimer = 0;
+  const stopPlay = () => {
+    clearTimeout(playTimer); playTimer = 0;
+    playBtn.setAttribute("aria-pressed", "false"); playBtn.textContent = "自動再生";
+  };
+  const playTick = () => {
+    const list = steps();
+    if (state.step >= list.length - 1) { stopPlay(); return; }
+    showStep(state.step + 1);
+    const s = list[state.step];
+    const wait = (2000 + [...(s.t || "")].length * 70 + (autoBox.checked ? 900 : 0)) / Number(speedSel.value || 1);
+    playTimer = setTimeout(playTick, wait);
+  };
+  playBtn.addEventListener("click", () => {
+    if (playTimer) { stopPlay(); return; }
+    playBtn.setAttribute("aria-pressed", "true"); playBtn.textContent = "一時停止";
+    if (state.step >= steps().length - 1) showStep(-1);
+    playTimer = setTimeout(playTick, 50);
+  });
+
+  /* ---------- シナリオの一覧 ---------- */
+  const renderList = () => {
+    const all = progAll();
+    panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
+      <p class="nm-kana">シナリオの一覧</p><h2>全${state.index.length}本</h2>
+      <p class="nm-src">✓は手順を最後まで見たもの。クイズの最高点と推理の正解数も出ます。</p>
+      <ul class="nm-cards">${state.index.map((x) => {
+        const p = all[x.id] || {};
+        const marks = [p.done ? "✓ 見た" : "", p.best != null ? `クイズ ${p.best}/10` : "", p.myst ? `推理 ${p.myst}` : ""].filter(Boolean);
+        return `<li><button type="button" class="nm-card${x.id === state.data.id ? " is-cur" : ""}${p.done ? " is-done" : ""}" data-go="${esc(x.id)}">
+          <b>${esc(x.title)}</b><span class="nm-card-lead">${esc(x.lead)}</span>
+          <span class="nm-card-meta">${[x.words ? `${x.words}語` : "", x.steps ? `手順${x.steps}` : "", x.faults ? `障害${x.faults}` : "", (x.places || []).join("・")].filter(Boolean).map(esc).join("　")}</span>
+          ${marks.length ? `<span class="nm-card-prog">${marks.map(esc).join("　")}</span>` : ""}</button></li>`;
+      }).join("")}</ul>`;
+    openPanel();
+    panel.querySelector(".nm-card.is-cur")?.scrollIntoView({ block: "center" });
+  };
+  root.querySelector("[data-list]").addEventListener("click", () => { stopPlay(); endMystery(); clearSel(); renderList(); });
+  panel.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (!b) return;
+    scenarioSel.value = b.dataset.go;
+    scenarioSel.dispatchEvent(new Event("change"));
+    if (isPhone()) panel.classList.remove("is-open");
+  });
 
   /* ---------- 苦手な語 ----------
      回答記録（quiz_results）で最後の答えが不正解の、用語集の語（ap-10-名前 など）と問題を集め、
@@ -1127,6 +1200,7 @@
       <div class="nm-quiz-after" hidden></div>`;
   };
   const startMystery = () => {
+    stopPlay();
     const fs = state.data.faults || [];
     if (fs.length < 2) { panel.innerHTML = "<p>このシナリオには障害がないので、推理モードは使えません。</p>"; openPanel(); return; }
     faultSel.value = ""; state.fault = ""; markBroken(); showStep(-1); clearSel();
@@ -1331,7 +1405,7 @@
       <div class="nm-chips"><button type="button" data-quiz-show>図で見る</button><button type="button" data-quiz-next class="nm-quiz-next">${quiz.i + 1 < quiz.qs.length ? "次の問題" : "結果を見る"}</button></div>`;
   };
   const startQuiz = () => {
-    endMystery();
+    endMystery(); stopPlay();
     quiz.qs = makeQuiz(); quiz.i = 0; quiz.score = 0;
     if (!quiz.qs.length) { panel.innerHTML = "<p>このシナリオではクイズを作れませんでした。</p>"; openPanel(); return; }
     clearSel();
@@ -1420,6 +1494,7 @@
     document.title = `ネットワーク全体図｜${state.data.title}`;
     fillFaults();
     endMystery();
+    stopPlay();
     root.querySelector("[data-read]").href = `netmap-read.html?s=${encodeURIComponent(id)}&ip=${state.ip}`;
     clearSel();
     layout();
@@ -1435,6 +1510,7 @@
   };
 
   root.querySelectorAll("[data-ip]").forEach((b) => b.addEventListener("click", () => {
+    stopPlay();
     const ip = Number(b.dataset.ip);
     if (ip === state.ip) return;
     state.ip = ip;
@@ -1453,6 +1529,7 @@
     root.querySelectorAll("[data-ip]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.ip) === state.ip)));
     try {
       const index = await (await fetch("netmap/index.json")).json();
+      state.index = index.scenarios;
       scenarioSel.innerHTML = index.scenarios.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join("");
       labelScenarios();
       // 用語集の「全体図で見る」から来たときは ?s=シナリオ&n=語 を開いて、その語に寄る

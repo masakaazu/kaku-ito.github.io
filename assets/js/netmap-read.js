@@ -59,8 +59,15 @@
   root.querySelectorAll("[data-ip]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.ip) === state.ip)));
     const list = d.steps.filter(ok);
     root.querySelector("[data-steps]").innerHTML = list.map((s, k) => stepLi(s, k)).join("");
-    const ladder = (steps, at, start) => window.NetmapLadder.svg({ devices: d.devices, zones: d.zones, steps, at, start, colW: 46 });
+    const L = window.NetmapLadder, time = d.geo ? L.timing(d) : null;
+    const ladder = (steps, at, start) => L.svg({ devices: d.devices, zones: d.zones, steps, at, start, colW: 46, time });
     root.querySelector("[data-ladder]").innerHTML = ladder(list, "", 1);
+    const tot = root.querySelector("[data-ladder-total]");
+    if (time) {
+      const all = list.map((s) => time.step(s));
+      tot.hidden = false;
+      tot.innerHTML = `伝わる時間の目安：全体で約 <b>${L.fmtMs(all.reduce((a, t) => a + t.ms, 0))} ms</b>、遠い地点の間を <b>${all.reduce((a, t) => a + t.far, 0)}</b> 回わたる（光ファイバーの中を進む時間だけ。1 km あたり 5 マイクロ秒、道のりは直線距離の1.5倍。処理や混雑の時間は入れていない）。右の数字は、その手順で増える時間とここまでの合計（ms）。`;
+    } else tot.hidden = true;
     const fs = d.faults || [];
     root.querySelector("[data-faults-sec]").hidden = !fs.length;
     root.querySelector("[data-faults]").innerHTML = fs.map((f) => {
