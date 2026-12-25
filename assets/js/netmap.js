@@ -398,7 +398,7 @@
     if (n.kids && n.kids.length && !n.hdr) {
       n.frameEl = el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10 * u, class: "nm-frame", "data-lv": lv }, gFrames);
     }
-    const g = el("g", { class: "nm-node", "data-id": n.id, "data-lv": lv }, gNodes);
+    const g = el("g", { class: "nm-node", "data-id": n.id, "data-lv": lv, ...(n.ly ? { "data-ly": n.ly } : {}) }, gNodes);
     n.el = g;
     if (n.hdr) return drawHeader(n, g);
     const head = el("g", { class: "nm-head", tabindex: 0, role: "button", "aria-label": n.full || n.l }, g);
@@ -410,6 +410,11 @@
         // 立体風の絵：足もとの菱形の台（光る・選ぶの印もここに出る）と、斜め上から見た機器
         n.bgEl = el("path", { d: `M${cx - 30} ${n.y + 45}L${cx} ${n.y + 34}L${cx + 30} ${n.y + 45}L${cx} ${n.y + 56}Z`, class: "nm-icon-bg nm-iso-plate" }, head);
         el("use", { href: `#nm-iso-${n.iso}`, x: cx - 32, y: n.y - 14, width: 64, height: 64, preserveAspectRatio: "xMidYMax meet" }, head);
+        if (n.badge) {
+          // 何の機器かを、元の線の絵の札で示す
+          el("circle", { cx: cx + 17, cy: n.y + 4, r: 11, class: "nm-badge" }, head);
+          icon(n.icon, head, cx + 9, n.y - 4, 16, "nm-icon nm-badge-icon");
+        }
       } else {
         n.bgEl = el("rect", { x: cx - 26, y: n.y, width: 52, height: 52, rx: 14, class: "nm-icon-bg" }, head);
         icon(n.icon, head, cx - 17, n.y + 9, 34);
@@ -665,6 +670,8 @@
   const select = (id, opts = {}) => {
     const n = state.byId.get(id);
     if (!n) return;
+    // 推理モードの間は、図の語を押すと「その機器を調べる」になる
+    if (mystery.on && !opts.force) { investigate(n); return; }
     clearSel();
     state.sel = id;
     n.el.classList.add("is-sel");
@@ -701,8 +708,37 @@
       ${rel.length ? `<h3>関係する語</h3><div class="nm-chips">${rel.map(chip).join("")}</div>` : ""}
       ${kids.length ? `<h3>もっと細かい語（段${n.lv + 1}）</h3><div class="nm-chips">${kids.map(chip).join("")}</div>` : ""}
       ${hdrKid ? `<h3>ヘッダー図（段5）</h3><div class="nm-chips"><button type="button" data-go="${esc(hdrKid.id)}">${esc(state.data.headers[hdrKid.hdr].title)}を見る</button></div>` : ""}
+      ${n.qs ? `<h3>この語が出る問題</h3><div class="nm-qs"><p class="nm-src">読み込んでいます…</p></div>` : ""}
       ${sources.length ? `<h3>出典</h3><p class="nm-src">${sources.join("<br>")}</p>` : ""}
     `;
+    if (n.qs) renderQs(n);
+  };
+
+  /* 語のパネルの「この語が出る問題」：用語集の問題演習（common/netmap/questions.json）をその場で解ける。
+     答えは用語集と同じ記録 ID で recordAnswer に送るので、用語集の「間違えた問題」にもつながる */
+  let questionsP = null;
+  const renderQs = async (n) => {
+    questionsP ||= fetch("netmap/questions.json").then((r) => r.json()).catch(() => ({}));
+    const all = await questionsP;
+    const box = panel.querySelector(".nm-qs");
+    if (!box || state.sel !== n.id) return;
+    const list = n.qs.map((id) => [id, all[id]]).filter(([, q]) => q);
+    if (!list.length) { box.innerHTML = '<p class="nm-src">問題を読み込めませんでした。</p>'; return; }
+    box.innerHTML = list.map(([id, q]) => `<details data-qid="${esc(id)}"><summary>${esc(short(q.q, 60))}<span class="nm-q-src">${esc(q.src)}</span></summary>
+      <p>${esc(q.q)}</p>
+      <ol class="nm-quiz-opts">${q.o.map((o, j) => `<li><button type="button" data-qa="${j}">${"アイウエ"[j]}　${esc(o)}</button></li>`).join("")}</ol>
+      <div class="nm-q-after" hidden></div></details>`).join("");
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-qa]");
+      if (!b || b.disabled) return;
+      const d = b.closest("details"), id = d.dataset.qid, q = all[id];
+      const j = Number(b.dataset.qa), right = j === q.a;
+      d.querySelectorAll("[data-qa]").forEach((x, k) => { x.disabled = true; if (k === q.a) x.classList.add("is-right"); else if (k === j) x.classList.add("is-wrong"); });
+      if (typeof window.recordAnswer === "function") window.recordAnswer(id, q.sec, right);
+      const after = d.querySelector(".nm-q-after");
+      after.hidden = false;
+      after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : `不正解（正解は${"アイウエ"[q.a]}）`}</p>${q.e ? `<p class="nm-q-exp">${esc(q.e)}</p>` : ""}`;
+    });
   };
 
   const selectField = (n, fi) => {
@@ -753,16 +789,39 @@
     }
   });
 
+  /* ---------- 進み具合（端末に保存） ----------
+     シナリオごとに、手順を最後まで見たか・クイズの最高点・推理の正解数を覚え、シナリオの一覧に印を付ける */
+  const PROG = "nm-progress";
+  const progAll = () => { try { return JSON.parse(localStorage.getItem(PROG) || "{}"); } catch { return {}; } };
+  const progSet = (id, patch) => {
+    const all = progAll();
+    all[id] = { ...(all[id] || {}), ...patch };
+    try { localStorage.setItem(PROG, JSON.stringify(all)); } catch { /* 保存できなくても動きは変わらない */ }
+    labelScenarios();
+  };
+  const labelScenarios = () => {
+    const all = progAll();
+    [...scenarioSel.options].forEach((o) => {
+      const p = all[o.value] || {};
+      const base = o.dataset.title || (o.dataset.title = o.textContent);
+      const marks = [p.done ? "✓" : "", p.best != null ? `クイズ${p.best}/10` : "", p.myst ? `推理${p.myst}` : ""].filter(Boolean).join("・");
+      o.textContent = marks ? `${base}（${marks}）` : base;
+    });
+  };
+
   /* ---------- 手順の再生 ---------- */
   // 障害を選んでいるときは、ふつうの手順の after 個目までに、障害の手順をつなげる
   const curFault = () => (state.data.faults || []).find((f) => f.id === state.fault);
   const steps = () => {
     const ok = (s) => !s.ip || s.ip === state.ip;
     const f = curFault();
-    if (!f) return state.data.steps.filter(ok);
-    return [...state.data.steps.slice(0, f.after).filter(ok), ...f.steps.filter(ok).map((s, i, a) => ({ ...s, bad: true, last: i === a.length - 1 }))];
+    const list = !f ? state.data.steps.filter(ok)
+      : [...state.data.steps.slice(0, f.after).filter(ok), ...f.steps.filter(ok).map((s, i, a) => ({ ...s, bad: true, last: i === a.length - 1 }))];
+    // 層で絞っているときは、その層の語が光る手順だけ（障害の手順は流れが切れないよう残す）
+    if (!state.lyf) return list;
+    return list.filter((s) => s.bad || s.on.some((id) => state.byId.get(id)?.ly === state.lyf));
   };
-  const faultStart = () => { const f = curFault(); return f ? state.data.steps.slice(0, f.after).filter((s) => !s.ip || s.ip === state.ip).length : 0; };
+  const faultStart = () => { const i = steps().findIndex((s) => s.bad); return i < 0 ? 0 : i; };
   const fillFaults = () => {
     const fs = state.data.faults || [];
     faultSel.innerHTML = '<option value="">なし（ふつうの通信）</option>' + fs.map((f) => `<option value="${esc(f.id)}">${esc(f.l)}</option>`).join("");
@@ -879,9 +938,37 @@
     };
   };
 
+  /* ---------- はしご図 ----------
+     今の手順の並び（障害・層の絞り込みも反映）を、機器の縦線と矢印で描いてパネルに出す。行を押すとその手順へ移る */
+  const renderLadder = (open = true) => {
+    const f = curFault();
+    const svgText = window.NetmapLadder ? window.NetmapLadder.svg({ devices: state.data.devices, zones: state.data.zones, steps: steps(), at: f ? f.at : "", cur: state.step, colW: 30 }) : "";
+    panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
+      <p class="nm-kana">はしご図・${esc(state.data.title)}${f ? `・障害「${esc(f.l)}」` : ""}</p>
+      <h2>手順の流れ</h2>
+      <p class="nm-src">縦の線が機器、上から下へ時間が進みます。矢印は1区間ずつの通り道です。行を押すと、その手順へ移ります。${f ? "赤は障害の手順、✕は止まった所です。" : ""}</p>
+      <div class="nm-ld-wrap">${svgText}</div>`;
+    const cur = panel.querySelector(".nm-ld-row.is-cur");
+    if (cur) cur.scrollIntoView({ block: "nearest" });
+    if (open) openPanel();
+  };
+  const ladderShown = () => !!panel.querySelector(".nm-ld-wrap");
+  root.querySelector("[data-ladder]").addEventListener("click", () => { endMystery(); clearSel(); renderLadder(); });
+  const ladderGo = (e) => {
+    const r = e.target.closest(".nm-ld-row");
+    if (!r || !panel.contains(r)) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    showStep(Number(r.dataset.k));
+    if (isPhone()) panel.classList.remove("is-open");
+  };
+  panel.addEventListener("click", ladderGo);
+  panel.addEventListener("keydown", ladderGo);
+
   const showStep = (i) => {
     const list = steps();
     state.step = Math.max(-1, Math.min(list.length - 1, i));
+    if (ladderShown()) renderLadder(false);
     clearMarks("is-on");
     state.linkEls.forEach((l) => l.e.classList.remove("is-path"));
     root.querySelector('[data-step="prev"]').disabled = state.step <= 0;
@@ -900,6 +987,7 @@
     }
     const s = list[state.step];
     stepCount.textContent = `${state.step + 1}／${list.length}`;
+    if (state.step === list.length - 1 && !curFault() && !state.lyf) progSet(state.data.id, { done: true });
     stepText.textContent = s.t;
     stepText.classList.toggle("is-bad", !!s.bad);
     const f = curFault();
@@ -950,6 +1038,150 @@
 
   root.querySelector('[data-step="next"]').addEventListener("click", () => showStep(state.step + 1));
   root.querySelector('[data-step="prev"]').addEventListener("click", () => showStep(state.step - 1));
+
+  /* ---------- 苦手な語 ----------
+     回答記録（quiz_results）で最後の答えが不正解の、用語集の語（ap-10-名前 など）と問題を集め、
+     その語に赤い点を付ける。ログインしていなければ何もしない */
+  let weakIds = null;
+  const weakPanel = root.querySelector(".nm-weak-list");
+  const isWeak = (n) => weakIds && ((n.marks || []).some((m) => weakIds.has(m.id)) || (n.qs || []).some((q) => weakIds.has(q)));
+  const markWeak = () => {
+    svgEl.querySelectorAll(".nm-weak").forEach((e) => e.remove());
+    if (!weakIds || !weakIds.size || !state.data) { if (weakPanel) weakPanel.hidden = true; return; }
+    const weak = [...state.byId.values()].filter((n) => !n.hdr && shown(n) && isWeak(n));
+    weak.forEach((n) => {
+      const head = n.el.querySelector(".nm-head");
+      if (!head) return;
+      if (n.lv === 1) el("circle", { cx: n.x + n.w / 2 + 24, cy: n.y + 4, r: 6, class: "nm-weak" }, head);
+      else { const u = unit(n.lv); el("circle", { cx: n.x + 2 * u, cy: n.y + 2 * u, r: 4 * u, class: "nm-weak" }, head); }
+    });
+    // 一覧は同じ名前を1つにまとめる（同じ語が別の機器にも出るため）
+    const seenL = new Set();
+    const weakList = weak.filter((n) => (seenL.has(n.l) ? false : seenL.add(n.l)));
+    state.weak = weakList;
+    const btn = root.querySelector("[data-weak]");
+    btn.hidden = !weakList.length;
+    btn.textContent = `苦手な語（${weakList.length}）`;
+    if (weakPanel) {
+      weakPanel.hidden = !weakList.length;
+      weakPanel.innerHTML = weakList.length ? `<h3>このシナリオの苦手な語（${weakList.length}）</h3><div class="nm-chips">${weakList.slice(0, 40).map(chip).join("")}</div>` : "";
+    }
+  };
+  // 「苦手な語」ボタン：パネルに一覧を出す（語を押すとその語へ）
+  root.querySelector("[data-weak]").addEventListener("click", () => {
+    const weak = state.weak || [];
+    clearSel();
+    panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
+      <h2>苦手な語（${weak.length}）</h2>
+      <p class="nm-role">用語集のクイズや問題演習で、最後の答えが不正解だった語です。語を押すと、その語に寄って意味と問題が出ます。</p>
+      <div class="nm-chips">${weak.map(chip).join("")}</div>`;
+    openPanel();
+  });
+  const loadWeak = async () => {
+    if (!window.StudySync || !window.StudySync.fetchAllStats) return;
+    try {
+      const rows = await window.StudySync.fetchAllStats();
+      weakIds = new Set(rows.filter((r) => r.last_answer_correct === false).map((r) => r.question_id));
+      markWeak();
+    } catch (error) { console.error("[netmap]", error); }
+  };
+  // 空のパネル（使い方）の苦手な語のチップから語へ飛ぶ
+  weakPanel?.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (!go) return;
+    e.preventDefault();
+    e.stopPropagation();
+    select(go.dataset.go, { zoom: true });
+  });
+
+  /* ---------- 層で絞る ----------
+     凡例の層を押すと、その層の語だけを残して薄くし、「次へ」もその層の語が光る手順だけにする */
+  root.querySelectorAll("[data-lyf]").forEach((b) => b.addEventListener("click", () => {
+    const ly = b.dataset.lyf;
+    state.lyf = state.lyf === ly ? "" : ly;
+    root.querySelectorAll("[data-lyf]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.lyf === state.lyf)));
+    if (state.lyf) svgEl.setAttribute("data-lyf", state.lyf); else svgEl.removeAttribute("data-lyf");
+    showStep(-1);
+  }));
+
+  /* ---------- 推理モード ----------
+     障害を1つ伏せて選び、最後に利用者に見える症状だけを出す。図の機器を押すと、その機器で見えること（障害の手順のうち
+     その機器を通るもの）が手がかりとして出る。調べるのは3台まで。最後に原因を3つの障害から選ぶ。
+     答えは recordAnswer("netmap-<シナリオ>-mystery-<障害>", "ネットワーク全体図", 正解か) */
+  const mystery = { on: false, f: null, looked: [] };
+  const MYSTERY_MAX = 3;
+  const renderMystery = (msg = "") => {
+    const f = mystery.f;
+    const ok = (s) => !s.ip || s.ip === state.ip;
+    const last = f.steps.filter(ok).slice(-1)[0];
+    const left = MYSTERY_MAX - mystery.looked.length;
+    panel.innerHTML = `<button type="button" class="nm-close" data-close data-mystery-end>やめる</button>
+      <p class="nm-kana">推理モード・${esc(state.data.title)}</p>
+      <h2>何が起きている？</h2>
+      <h3>症状</h3><p class="nm-role">${esc(last ? last.t : "")}</p>
+      <h3>調べた機器（あと${left}台）</h3>
+      ${mystery.looked.length ? `<ul class="nm-clues">${mystery.looked.map((c) => `<li><b>${esc(c.l)}</b>${esc(c.t)}</li>`).join("")}</ul>` : `<p class="nm-src">地図を拡大して、図の機器を押してください（どの段の語を押しても、その機器を調べます）。3台まで調べられます。</p>`}
+      ${msg ? `<p class="nm-src">${esc(msg)}</p>` : ""}
+      <h3>原因はどれ？</h3>
+      <ol class="nm-quiz-opts">${mystery.opts.map((o, j) => `<li><button type="button" data-myans="${j}">${esc(o.l)}</button></li>`).join("")}</ol>
+      <div class="nm-quiz-after" hidden></div>`;
+  };
+  const startMystery = () => {
+    const fs = state.data.faults || [];
+    if (fs.length < 2) { panel.innerHTML = "<p>このシナリオには障害がないので、推理モードは使えません。</p>"; openPanel(); return; }
+    faultSel.value = ""; state.fault = ""; markBroken(); showStep(-1); clearSel();
+    mystery.on = true;
+    mystery.f = pick(fs);
+    mystery.opts = shuffle(fs);
+    mystery.looked = [];
+    root.classList.add("is-mystery");
+    renderMystery();
+    openPanel();
+  };
+  const endMystery = () => { mystery.on = false; root.classList.remove("is-mystery"); clearMarks("is-looked"); };
+  const investigate = (n) => {
+    const dev = deviceOf(n);
+    const f = mystery.f;
+    if (mystery.looked.some((c) => c.id === dev.id)) { renderMystery(`${dev.l} はもう調べました。`); openPanel(); return; }
+    if (mystery.looked.length >= MYSTERY_MAX) { renderMystery("調べられるのは3台までです。原因を選んでください。"); openPanel(); return; }
+    const ok = (s) => !s.ip || s.ip === state.ip;
+    // その機器を通る障害の手順を手がかりにする。壊れた機器そのものなら、最初に通る手順を「ここで止まっている」として出す
+    const fsteps = f.steps.filter(ok);
+    const symptom = fsteps[fsteps.length - 1];
+    const hits = fsteps.filter((s) => s !== symptom && s.path.includes(dev.id));
+    let t;
+    if (dev.id === f.at) t = `：この機器で様子がおかしい。${hits.length ? hits[0].t : ""}`;
+    else if (hits.length) t = `：通信はここを通っている。${hits[0].t}`;
+    else if (symptom && symptom.path.includes(dev.id)) t = "：利用者の端末。症状のとおりで、ほかに手がかりはない。";
+    else t = "：この機器では、ふだんと違うところは見つからない。";
+    mystery.looked.push({ id: dev.id, l: dev.full || dev.l, t });
+    dev.el.classList.add("is-looked");
+    renderMystery();
+    if (isPhone()) openPanel();
+  };
+  root.querySelector("[data-mystery]").addEventListener("click", startMystery);
+  panel.addEventListener("click", (e) => {
+    if (e.target.closest("[data-mystery-end]")) { endMystery(); return; }
+    if (e.target.closest("[data-mystery-again]")) { startMystery(); return; }
+    const b = e.target.closest("[data-myans]");
+    if (!b || b.disabled || !mystery.f) return;
+    const pickF = mystery.opts[Number(b.dataset.myans)], right = pickF === mystery.f;
+    panel.querySelectorAll("[data-myans]").forEach((x, k) => { x.disabled = true; if (mystery.opts[k] === mystery.f) x.classList.add("is-right"); else if (x === b) x.classList.add("is-wrong"); });
+    if (typeof window.recordAnswer === "function") window.recordAnswer(`netmap-${state.data.id}-mystery-${mystery.f.id}`, "ネットワーク全体図", right);
+    if (right) progSet(state.data.id, { myst: (progAll()[state.data.id]?.myst || 0) + 1 });
+    const f = mystery.f;
+    endMystery();
+    const after = panel.querySelector(".nm-quiz-after");
+    after.hidden = false;
+    after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : "不正解"}（${esc(f.l)}）</p>
+      <p>壊れていたのは <b>${esc(state.byId.get(f.at)?.l || f.at)}</b>。</p>
+      ${f.check ? `<p class="nm-check"><b>切り分け</b>${esc(f.check)}</p>` : ""}
+      <div class="nm-chips"><button type="button" data-mystery-show>障害の流れを見る</button><button type="button" data-mystery-again>もう一問</button></div>`;
+    after.querySelector("[data-mystery-show]").addEventListener("click", () => {
+      faultSel.value = f.id; faultSel.dispatchEvent(new Event("change"));
+      if (isPhone()) panel.classList.remove("is-open");
+    });
+  });
 
   /* ---------- クイズ ----------
      シナリオのデータから自動で作る4種類：次に起こる手順／語が働く機器／欄が書き換わる区間／障害の原因。
@@ -1010,6 +1242,53 @@
         opts: shuffle(fs.map((g) => ({ t: g.l, ok: g === f }))),
         why: f.check ? `切り分け：${f.check}` : "", show: () => { faultSel.value = f.id; faultSel.dispatchEvent(new Event("change")); } });
     });
+    // 5. 値を当てる（封筒の中身の空欄。前の区間の値をヒントに、書き換わった後の値を選ぶ）
+    const allVals = {};
+    d.steps.forEach((s) => ok(s) && (s.pk || []).forEach((c) => Object.keys(c).forEach((k) => { const v = pkVal(c[k]); if (k !== "seg" && k !== "note" && v != null) (allVals[k] ||= new Set()).add(v); })));
+    d.steps.forEach((s, si) => {
+      if (!ok(s) || !s.pk) return;
+      const name = (id) => state.byId.get(id)?.l ?? id;
+      s.pk.forEach((c, j) => {
+        if (!j) return;
+        Object.keys(c).forEach((k) => {
+          if (k === "seg" || k === "note") return;
+          const v = pkVal(c[k]), prev = pkVal(s.pk[j - 1][k]);
+          if (v == null || prev == null || v === prev) return;
+          const pool = shuffle([...(allVals[k] || [])].filter((x) => x !== v && x !== prev)).slice(0, 2);
+          const opts = [...new Set([v, prev, ...pool])].slice(0, 4);
+          if (opts.length < 3) return;
+          const lab = (PK_ROWS.find(([x]) => x === k) || [k, k])[1] ?? (state.ip === 4 ? "TTL" : "ホップリミット");
+          qs.push({ type: "val", key: `${si}-${j}-${k}`, q: `「${name(c.seg[0])} → ${name(c.seg[1])}」の区間で、「${lab}」に入るのはどれ？`,
+            ctx: `${s.t}（前の区間「${name(s.pk[j - 1].seg[0])} → ${name(s.pk[j - 1].seg[1])}」では ${prev}）`,
+            opts: shuffle(opts.map((t) => ({ t, ok: t === v }))),
+            why: pkVal(c.note) || `${prev} → ${v} に書き換わる。`, show: () => { faultSel.value = ""; state.fault = ""; markBroken(); showStep(list.indexOf(s)); } });
+        });
+      });
+    });
+    // 6. 並べ替え（続いた4つの手順をばらして、起こる順に押す）
+    for (let i = 0; i + 4 <= list.length; i += 2) {
+      const part = list.slice(i, i + 4);
+      if (new Set(part.map((x) => x.t)).size < 4) continue;
+      qs.push({ type: "order", key: `${d.steps.indexOf(part[0])}`, q: "起こる順に押してください", ctx: "",
+        seq: part.map((x) => x.t), opts: shuffle(part.map((x, k) => ({ t: x.t, k }))),
+        why: `${i + 1}〜${i + 4}番目の手順。`, show: () => showStep(i) });
+    }
+    // 7. 道順（その手順で封筒が通る機器を、通る順に押す。同じ機器を2回通らない3〜6台の手順だけ）
+    list.forEach((s, i) => {
+      const p = s.path.filter((id, k) => id !== s.path[k - 1]);
+      if (p.length < 3 || p.length > 6 || new Set(p).size !== p.length) return;
+      const pathDevs = p.map((id) => state.byId.get(id)).filter(Boolean);
+      if (pathDevs.length !== p.length) return;
+      // まぎらわしい機器：経路の機器と同じ区間か、隣の区間にある機器から2台
+      const zs = new Set(pathDevs.map((n) => n.zone));
+      const near = shuffle(devs.filter((x) => !p.includes(x.id) && zs.has(x.zone)));
+      const extra = (near.length >= 2 ? near : shuffle(devs.filter((x) => !p.includes(x.id)))).slice(0, 2);
+      const name = (n) => n.full || n.l;
+      if (new Set([...pathDevs, ...extra].map(name)).size !== pathDevs.length + extra.length) return;
+      qs.push({ type: "route", key: `${d.steps.indexOf(s)}`, q: `この手順で封筒が通る ${p.length} 台の機器を、通る順に押してください`, ctx: s.t,
+        seq: pathDevs.map(name), opts: shuffle([...pathDevs.map((n, k) => ({ t: name(n), k, id: n.id })), ...extra.map((n) => ({ t: name(n), k: -1, id: n.id }))]),
+        why: `${i + 1}番目の手順。`, show: () => { faultSel.value = ""; state.fault = ""; markBroken(); showStep(i); } });
+    });
     // 種類がかたよらないよう、種類ごとに混ぜて10問
     const by = {}; qs.forEach((q) => (by[q.type] ||= []).push(q));
     Object.keys(by).forEach((k) => { by[k] = shuffle(by[k]); });
@@ -1019,9 +1298,11 @@
   };
 
   const quiz = { qs: [], i: 0, score: 0 };
-  const QUIZ_KIND = { next: "手順", where: "語の場所", pk: "書き換わり", fault: "障害" };
+  const QUIZ_KIND = { next: "手順", where: "語の場所", pk: "書き換わり", fault: "障害", val: "封筒の中身", order: "並べ替え", route: "道順" };
   const renderQuiz = () => {
     if (quiz.i >= quiz.qs.length) {
+      const prev = progAll()[state.data.id]?.best;
+      if (quiz.qs.length === 10 && (prev == null || quiz.score > prev)) progSet(state.data.id, { best: quiz.score });
       panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
         <h2>クイズの結果</h2><p class="nm-quiz-score">${quiz.qs.length}問中 ${quiz.score}問 正解</p>
         <p>答えは回答記録に残りました（ログインしているとき）。</p>
@@ -1033,10 +1314,24 @@
       <p class="nm-kana">クイズ ${quiz.i + 1}／${quiz.qs.length}・${QUIZ_KIND[q.type]}</p>
       <h2>${esc(q.q)}</h2>
       ${q.ctx ? `<p class="nm-role">${esc(q.ctx)}</p>` : ""}
-      <ol class="nm-quiz-opts">${q.opts.map((o, j) => `<li><button type="button" data-ans="${j}">${esc(o.t)}</button></li>`).join("")}</ol>
+      ${q.type === "order" || q.type === "route"
+        ? `<ol class="nm-quiz-opts is-order${q.type === "route" ? " is-route" : ""}">${q.opts.map((o, j) => `<li><button type="button" data-ord="${j}"><b class="nm-ord-no"></b>${esc(o.t)}</button></li>`).join("")}</ol>`
+        : `<ol class="nm-quiz-opts">${q.opts.map((o, j) => `<li><button type="button" data-ans="${j}">${esc(o.t)}</button></li>`).join("")}</ol>`}
       <div class="nm-quiz-after" hidden></div>`;
+    quiz.picked = [];
+  };
+  // 採点のあとの共通部分（記録・解説・次へ）
+  const afterAnswer = (q, right, extra = "") => {
+    if (right) quiz.score += 1;
+    if (typeof window.recordAnswer === "function") window.recordAnswer(`netmap-${state.data.id}-${q.type}-${q.key}`, "ネットワーク全体図", right);
+    const after = panel.querySelector(".nm-quiz-after");
+    after.hidden = false;
+    after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : "不正解"}</p>
+      ${extra}${q.why ? `<p>${esc(q.why)}</p>` : ""}
+      <div class="nm-chips"><button type="button" data-quiz-show>図で見る</button><button type="button" data-quiz-next class="nm-quiz-next">${quiz.i + 1 < quiz.qs.length ? "次の問題" : "結果を見る"}</button></div>`;
   };
   const startQuiz = () => {
+    endMystery();
     quiz.qs = makeQuiz(); quiz.i = 0; quiz.score = 0;
     if (!quiz.qs.length) { panel.innerHTML = "<p>このシナリオではクイズを作れませんでした。</p>"; openPanel(); return; }
     clearSel();
@@ -1057,18 +1352,38 @@
       if (isPhone()) panel.classList.remove("is-open");
       return;
     }
+    // 並べ替え：押した順に番号を付け、4つ押したら採点（押し直しは、番号の付いたものをもう一度押す）
+    const o = e.target.closest("[data-ord]");
+    if (o && !o.disabled && ["order", "route"].includes(quiz.qs[quiz.i]?.type)) {
+      const q = quiz.qs[quiz.i], j = Number(o.dataset.ord);
+      const at = quiz.picked.indexOf(j);
+      if (at >= 0) quiz.picked.splice(at, 1); else quiz.picked.push(j);
+      panel.querySelectorAll("[data-ord]").forEach((b, x) => { const p = quiz.picked.indexOf(x); b.querySelector(".nm-ord-no").textContent = p >= 0 ? String(p + 1) : ""; b.classList.toggle("is-picked", p >= 0); });
+      if (q.type === "route") {
+        // 押した機器を図でも印にする
+        clearMarks("is-looked");
+        quiz.picked.forEach((x) => state.byId.get(q.opts[x].id)?.el.classList.add("is-looked"));
+      }
+      if (quiz.picked.length === q.seq.length) {
+        const right = quiz.picked.every((x, k) => q.opts[x].k === k);
+        panel.querySelectorAll("[data-ord]").forEach((b, x) => {
+          b.disabled = true;
+          const p = quiz.picked.indexOf(x);
+          if (p >= 0) b.classList.add(p === q.opts[x].k ? "is-right" : "is-wrong");
+          else if (q.opts[x].k >= 0) b.classList.add("is-wrong");
+        });
+        if (q.type === "route") clearMarks("is-looked");
+        const ans = q.type === "route" ? `<p class="nm-ord-answer">${q.seq.map(esc).join(" → ")}</p>` : `<ol class="nm-ord-answer">${q.seq.map((t) => `<li>${esc(short(t, 80))}</li>`).join("")}</ol>`;
+        afterAnswer(q, right, right ? "" : ans);
+      }
+      return;
+    }
     const a = e.target.closest("[data-ans]");
     if (!a || a.disabled) return;
     const q = quiz.qs[quiz.i];
     const j = Number(a.dataset.ans), right = !!q.opts[j].ok;
-    if (right) quiz.score += 1;
     panel.querySelectorAll("[data-ans]").forEach((b, x) => { b.disabled = true; if (q.opts[x].ok) b.classList.add("is-right"); else if (x === j) b.classList.add("is-wrong"); });
-    if (typeof window.recordAnswer === "function") window.recordAnswer(`netmap-${state.data.id}-${q.type}-${q.key}`, "ネットワーク全体図", right);
-    const after = panel.querySelector(".nm-quiz-after");
-    after.hidden = false;
-    after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : "不正解"}</p>
-      ${q.why ? `<p>${esc(q.why)}</p>` : ""}
-      <div class="nm-chips"><button type="button" data-quiz-show>図で見る</button><button type="button" data-quiz-next class="nm-quiz-next">${quiz.i + 1 < quiz.qs.length ? "次の問題" : "結果を見る"}</button></div>`;
+    afterAnswer(q, right);
   });
 
   /* ---------- 覚えておく ---------- */
@@ -1093,6 +1408,7 @@
     else svg.call(zoom.transform, fitTransform());
     refresh();
     markBroken();
+    markWeak();
     showStep(-1);
   };
 
@@ -1103,6 +1419,8 @@
     root.querySelector("[data-lead]").textContent = state.data.lead;
     document.title = `ネットワーク全体図｜${state.data.title}`;
     fillFaults();
+    endMystery();
+    root.querySelector("[data-read]").href = `netmap-read.html?s=${encodeURIComponent(id)}&ip=${state.ip}`;
     clearSel();
     layout();
     draw();
@@ -1112,6 +1430,7 @@
       svg.call(zoom.transform, fitTransform());
     }
     refresh();
+    markWeak();
     showStep(-1);
   };
 
@@ -1119,6 +1438,7 @@
     const ip = Number(b.dataset.ip);
     if (ip === state.ip) return;
     state.ip = ip;
+    root.querySelector("[data-read]").href = `netmap-read.html?s=${encodeURIComponent(state.data.id)}&ip=${ip}`;
     root.querySelectorAll("[data-ip]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.ip) === ip)));
     clearSel();
     build(true);
@@ -1134,6 +1454,7 @@
     try {
       const index = await (await fetch("netmap/index.json")).json();
       scenarioSel.innerHTML = index.scenarios.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join("");
+      labelScenarios();
       // 用語集の「全体図で見る」から来たときは ?s=シナリオ&n=語 を開いて、その語に寄る
       const q = new URLSearchParams(location.search);
       const want = q.get("s"), wantNode = q.get("n");
@@ -1141,6 +1462,7 @@
       const first = has(want) ? want : has(saved.s) ? saved.s : index.scenarios[0].id;
       scenarioSel.value = first;
       await loadScenario(first, !has(want));
+      loadWeak();
       if (has(want) && wantNode && state.byId.get(wantNode)) {
         const n = state.byId.get(wantNode);
         if (n.ip && n.ip !== state.ip) root.querySelector(`[data-ip="${n.ip}"]`).click();

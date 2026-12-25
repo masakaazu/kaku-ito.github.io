@@ -84,6 +84,12 @@ const pics = {
   laptop: () => new Pic().box(0, 0, 0, 14, 9, 0.8, "body").box(0, 0, 0.8, 14, 0.7, 9, "dark").faceL(0.8, 0.7, 1.6, 12.4, 7.4, "screen").faceT(2, 3, 0.8, 10, 4, "dark"),
   // スマホ（立てた姿）
   phone: () => new Pic().box(0, 0, 0, 6, 1, 12, "dark").faceL(0.5, 1, 1, 5, 10, "screen"),
+  // 卓上の電話機（IP 電話）：台・傾いた画面・受話器
+  deskphone: () => new Pic().box(0, 0, 0, 12, 10, 3, "body").box(1, 1, 3, 3, 8, 1.6, "dark").faceT(5, 2, 3, 6, 5, "screen").box(6, 8, 3, 5, 1.5, 0.6, "dark"),
+  // センサー（IoT）：小さな箱と、上に突き出た測る部分
+  sensor: () => new Pic().box(0, 0, 0, 8, 6, 5, "body").faceL(1, 6, 1.5, 2.5, 2, "screen").faceL(5, 6, 3, 1, 1, "led").box(3, 2, 5, 1.5, 1.5, 5, "accent"),
+  // 監視カメラ（IoT 機器）：台と筒
+  camera: () => new Pic().box(4, 4, 0, 4, 4, 1, "dark").box(5.4, 5.4, 1, 1.2, 1.2, 4, "dark").box(0, 3, 5, 12, 6, 4, "body").faceL(0.4, 9, 5.8, 3, 2.4, "dark"),
   // テレビ
   tv: () => new Pic().box(7, 3, 0, 5, 3, 1, "body").box(9, 4, 1, 1, 1, 2.5, "body").box(0, 4, 3.5, 19, 1, 11, "dark").faceL(0.6, 5, 4.1, 17.8, 9.8, "screen"),
   // ゲーム機

@@ -24,6 +24,7 @@ const CERTS = [
 
 /* 線画（Tabler Icons）の名前 → 立体風の絵（assets/icons/iso）の名前 */
 const ISO_MAP = {
+  "device-landline-phone": "deskphone", temperature: "sensor", "device-cctv": "camera",
   "device-desktop": "pc", "device-laptop": "laptop", "device-mobile": "phone", "device-tv": "tv", "device-gamepad-2": "console",
   router: "router", network: "switch", "binary-tree-2": "switch",
   "arrows-split-2": "lb", "arrows-exchange": "lb", "arrows-shuffle": "lb",
@@ -67,6 +68,44 @@ const readTerms = (cert) => {
 
 const DB = Object.fromEntries(CERTS.map((c) => [c.id, readTerms(c)]));
 
+/* 用語集の「## 問題演習」（#### 問 ID の4択）。語のパネルに「この語が出る問題」として出す。
+   コードや表の入った問題は、パネルで崩れるので使わない */
+const readQuestions = (cert) => {
+  const dir = path.join(ROOT, cert.dir);
+  const out = [];
+  for (const f of fs.readdirSync(dir).filter((f) => /^\d+\.md$/.test(f)).sort()) {
+    const text = fs.readFileSync(path.join(dir, f), "utf8");
+    const at = text.search(/^## 問題演習/m);
+    if (at < 0) continue;
+    let sec = "";
+    for (const part of text.slice(at).split(/^(?=### |#### 問 )/m)) {
+      if (part.startsWith("### ")) { sec = part.split("\n")[0].slice(4).trim(); continue; }
+      if (!part.startsWith("#### 問 ") || part.includes("```") || /^\s*\|/m.test(part)) continue;
+      const id = part.split("\n")[0].slice(6).trim();
+      const line = (key) => { const r = part.match(new RegExp(`^- ${key}：(.+)$`, "m")); return r ? r[1].trim() : ""; };
+      const q = line("問"), o = ["ア", "イ", "ウ", "エ"].map(line), a = "アイウエ".indexOf(line("正解"));
+      if (!q || o.some((x) => !x) || a < 0) continue;
+      out.push({ id, cert: cert.id, q, o, a, e: line("解説"), src: line("出典"), sec: sec || "問題演習", past: /^IPA|過去問/.test(line("出典")) });
+    }
+  }
+  return out;
+};
+const QUESTIONS = CERTS.flatMap(readQuestions);
+const QUESTION_USED = {};
+/* 語（見出しの名前と、全体図での名前）が問題文か正解の選択肢に出てくる問題を、過去問を先に3問まで */
+const questionsFor = (names) => {
+  const keys = [...new Set(names.filter(Boolean).map((x) => x.normalize("NFKC")))].filter((x) => x.length >= 3 || (/^[A-Za-z0-9]+$/.test(x) && x.length >= 3));
+  if (!keys.length) return [];
+  const hit = (txt, k) => (/^[A-Za-z0-9 .-]+$/.test(k) ? new RegExp(`(^|[^A-Za-z0-9])${k.replace(/[.]/g, "\\.")}($|[^A-Za-z0-9])`).test(txt) : txt.includes(k));
+  const found = QUESTIONS.filter((x) => keys.some((k) => hit(x.q.normalize("NFKC"), k) || hit(x.o[x.a].normalize("NFKC"), k)));
+  found.sort((a, b) => Number(b.past) - Number(a.past));
+  // 同じ問題が別の ID で載っていることがあるので、問題文で1つにする
+  const seenQ = new Set();
+  const pick = found.filter((x) => (seenQ.has(x.q) ? false : seenQ.add(x.q))).slice(0, 3);
+  pick.forEach((x) => { QUESTION_USED[x.id] = x; });
+  return pick.map((x) => x.id);
+};
+
 /* 応用情報はネットワーク・セキュリティ・システム構成要素・データベースの分野を先に見る */
 const AP_ORDER = ["10", "11", "04", "09"];
 const find = (certId, word, byAlias) => {
@@ -106,12 +145,15 @@ const build = async (id) => {
       for (const c of certs) {
         const e = find(c.id, look, !exact);
         if (!e) continue;
-        marks.push({ c: c.id, label: c.label, href: c.link(e), field: `${c.name} ${e.fieldLabel}` });
+        // id は用語集のクイズの記録 ID（terms.js の termId と同じ形）。苦手な語の印に使う
+        marks.push({ c: c.id, label: c.label, href: c.link(e), field: `${c.name} ${e.fieldLabel}`, id: `${c.id}-${Number(e.file)}-${e.name}` });
         // 用語集 → 全体図の逆引き（資格:見出し → [シナリオ, 語の id]）
         (TERM_INDEX[`${c.id}:${e.name}`] ||= []).push([src.id, n.id]);
         if (!info && e.meaning) info = { name: e.name, kana: e.kana, en: e.en, meaning: e.meaning, point: e.point, from: `${c.name} 用語集 ${e.fieldLabel}`, href: c.link(e) };
       }
       if (marks.length) out.marks = marks;
+      const qs = questionsFor([n.l, ...(info ? [info.name] : []), ...marks.map((m) => m.id.split("-").slice(2).join("-"))]);
+      if (qs.length) out.qs = qs;
       if (info) out.info = info;
       else if (!n.d) missing.push(`${n.id}（${look}）`);
     }
@@ -156,7 +198,8 @@ const build = async (id) => {
     const svg = fs.readFileSync(path.join(ROOT, "assets/icons/iso", `${name}.svg`), "utf8");
     iso[name] = { vb: svg.match(/viewBox="([^"]+)"/)[1], inner: svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").trim() };
   };
-  devices.forEach((d, i) => { const m = isoOf(src.devices[i].icon); if (m) { d.iso = m; addIso(m); } });
+  // 立体の絵がない機器は、サーバーの絵に元の線の絵を札（badge）として添える
+  devices.forEach((d, i) => { const m = isoOf(src.devices[i].icon) || "server"; d.iso = m; addIso(m); if (!isoOf(src.devices[i].icon)) d.badge = true; });
   const zones = src.zones.map((z) => { const deco = z.deco ?? decoOf(z.label); if (deco) addIso(deco); return deco ? { ...z, deco } : z; });
 
   const json = {
@@ -183,5 +226,8 @@ if (!only) {
   const rank = new Map(list.map((s, i) => [s.id, i]));
   for (const k of Object.keys(TERM_INDEX)) TERM_INDEX[k].sort((a, b) => rank.get(a[0]) - rank.get(b[0]));
   fs.writeFileSync(path.join(OUT, "terms.json"), JSON.stringify(TERM_INDEX));
+  const qsOut = Object.fromEntries(Object.values(QUESTION_USED).map(({ id, past, ...x }) => [id, x]));
+  fs.writeFileSync(path.join(OUT, "questions.json"), JSON.stringify(qsOut));
+  console.log(`語のパネルに出す問題: ${Object.keys(qsOut).length}問（用語集の問題 ${QUESTIONS.length}問から）`);
   console.log(`用語集からの逆引き: ${Object.keys(TERM_INDEX).length}語`);
 }
