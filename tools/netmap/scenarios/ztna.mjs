@@ -454,10 +454,21 @@ export default {
   steps: [
     { ip: 4, t: "PC を自宅の LAN につなぐ。ルーターの DHCP サーバーから 192.168.1.20 とデフォルトゲートウェイをもらう。社内のアドレスはもらわない。", path: ["pc", "rt", "pc"], on: ["pc-dhcp", "pc-private"] },
     { ip: 6, t: "PC を自宅の LAN につなぐ。ルーターの RA のプレフィックスから、SLAAC で 2001:db8:1::20 を作る。", path: ["rt", "pc"], on: ["pc-slaac", "rt-ra", "pc-gua"] },
-    { t: "大阪のデータセンターでは、前もってコネクタが東京の PoP へ外向きに TLS でつないである。ファイアウォールは外からの受信を全部閉じたまま。", path: ["conn", "core", "pep"], on: ["conn-out", "conn-fw", "conn-surface", "conn-cert"] },
+    { t: "大阪のデータセンターでは、前もってコネクタが東京の PoP へ外向きに TLS でつないである。ファイアウォールは外からの受信を全部閉じたまま。", path: ["conn", "core", "pep"], pk: [
+      { seg: ["conn", "core"], dmac: "00:00:5E:00:53:22", smac: "00:00:5E:00:53:60", sip: ["192.0.2.40", "2001:db8:20::5"], dip: ["198.51.100.10", "2001:db8:5100::10"], ttl: "64", sport: ["62001", "50100"], dport: "443", note: "IPv4 はデータセンターの出口の NAPT で、コネクタの 10.20.0.5 が 192.0.2.40 に書き換わって出ていく。" },
+      { seg: ["core", "pep"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: ["192.0.2.40", "2001:db8:20::5"], dip: ["198.51.100.10", "2001:db8:5100::10"], ttl: "59", sport: ["62001", "50100"], dport: "443", note: "大阪から東京まで、途中のルーターの数だけ TTL が減る。内から外へ張る接続なので、受信の穴はいらない。" },
+    ], on: ["conn-out", "conn-fw", "conn-surface", "conn-cert"] },
     { t: "PC が起動し、ZTNA のエージェントが動き出す。OS の修正・EDR・セキュアブートの状態を集める（デバイスポスチャ）。", path: ["pc"], on: ["pc-agent", "pc-posture", "pc-patch", "pc-edr", "pc-boot"] },
-    { ip: 4, t: "エージェントが PoP のエニーキャストアドレス 198.51.100.10 へ TCP 443 でつなぐ。ルーターが NAPT で送信元を 203.0.113.24 に書き換える。", path: ["pc", "rt", "isprt", "core", "pep"], on: ["pc-tls", "pc-ip4hdr", "pc-tcphdr", "rt-napt", "pep-anycast"] },
-    { ip: 6, t: "エージェントが PoP のエニーキャストアドレス 2001:db8:5100::10 へ TCP 443 でつなぐ。送信元 2001:db8:1::20 のまま届く。", path: ["pc", "rt", "isprt", "core", "pep"], on: ["pc-tls", "pc-ip6hdr", "pc-tcphdr", "pc-gua", "pep-anycast"] },
+    { ip: 4, t: "エージェントが PoP のエニーキャストアドレス 198.51.100.10 へ TCP 443 でつなぐ。ルーターが NAPT で送信元を 203.0.113.24 に書き換える。", path: ["pc", "rt", "isprt", "core", "pep"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "192.168.1.20", dip: "198.51.100.10", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.24", dip: "198.51.100.10", ttl: "63", sport: "61001", dport: "443", note: "NAPT で送信元が 203.0.113.24:61001 に書き換わる。MAC も付け替わり、TTL は1減る。" },
+      { seg: ["core", "pep"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "203.0.113.24", dip: "198.51.100.10", ttl: "55", sport: "61001", dport: "443", note: "海底ケーブルと基幹回線の途中のルーターの数だけ TTL が減る。宛先はエニーキャストなので、一番近い PoP が受ける。" },
+    ], on: ["pc-tls", "pc-ip4hdr", "pc-tcphdr", "rt-napt", "pep-anycast"] },
+    { ip: 6, t: "エージェントが PoP のエニーキャストアドレス 2001:db8:5100::10 へ TCP 443 でつなぐ。送信元 2001:db8:1::20 のまま届く。", path: ["pc", "rt", "isprt", "core", "pep"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "2001:db8:1::20", dip: "2001:db8:5100::10", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "2001:db8:1::20", dip: "2001:db8:5100::10", ttl: "63", sport: "50000", dport: "443", note: "IPv6 では NAPT がなく、アドレスとポートはそのまま。変わるのは MAC とホップリミットだけ。" },
+      { seg: ["core", "pep"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "2001:db8:1::20", dip: "2001:db8:5100::10", ttl: "55", sport: "50000", dport: "443" },
+    ], on: ["pc-tls", "pc-ip6hdr", "pc-tcphdr", "pc-gua", "pep-anycast"] },
     { t: "BGP の経路で、ネットワーク的に一番近い東京の PoP に着く。那覇からは海底ケーブルと基幹回線を通る。", path: ["isprt", "core", "pep"], on: ["isp-cable", "isp-ttl", "core-bgp", "core-ix", "pep-sase"] },
     { t: "TLS 1.3 のときに、PC は TPM で守った端末の証明書を出す。PoP は会社が配った端末だと確かめる。", path: ["pc", "rt", "isprt", "core", "pep"], on: ["pc-mtls", "pc-tpm", "pep-sse"] },
     { t: "まだ利用者が分からないので、エージェントがブラウザで IdP のログイン画面を開く（OpenID Connect）。", path: ["pc", "rt", "isprt", "core", "idp"], on: ["idp-oidc", "idp-idp"] },
@@ -465,12 +476,25 @@ export default {
     { t: "IdP が署名付きの ID トークン（JWT）を返す。中には利用者・所属（経理部）・多要素認証を通ったことが入っている。", path: ["idp", "core", "isprt", "rt", "pc"], on: ["idp-idtoken", "idp-jwt"] },
     { t: "エージェントが ID トークンとポスチャの結果を PoP へ送る。PoP は利用者と端末を結び付けて覚える。", path: ["pc", "rt", "isprt", "core", "pep"], on: ["pc-posture", "pc-rec", "pep-ztna"] },
     { t: "ブラウザに https://keihi.corp.example.jp/ と入れる。エージェントが名前を横取りし、社内向けとして PoP 行きの通信に入れる。", path: ["pc"], on: ["pc-steer", "pc-split", "pc-encap", "pc-frame"] },
-    { t: "要求が TLS の通信路で PoP に届く。PEP が、この利用者がこの端末で経費精算アプリに入ってよいかを PDP に問い合わせる。", path: ["pc", "rt", "isprt", "core", "pep", "pdp"], on: ["pc-rec", "pep-pep", "pdp-pdp", "pdp-cp"] },
+    { t: "要求が TLS の通信路で PoP に届く。PEP が、この利用者がこの端末で経費精算アプリに入ってよいかを PDP に問い合わせる。", path: ["pc", "rt", "isprt", "core", "pep", "pdp"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: ["192.168.1.20", "2001:db8:1::20"], dip: ["198.51.100.10", "2001:db8:5100::10"], ttl: "64", sport: "50000", dport: "443", "中身": "GET https://keihi.corp.example.jp/（TLS の中）", note: "外から見える宛先は PoP だけ。社内アプリの名前は TLS の中に隠れている。" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: ["203.0.113.24", "2001:db8:1::20"], dip: ["198.51.100.10", "2001:db8:5100::10"], ttl: "63", sport: ["61001", "50000"], dport: "443", "中身": "GET https://keihi.corp.example.jp/（TLS の中）" },
+      { seg: ["pep", "pdp"], "問い合わせ": "利用者 higa・端末 PC-0417・宛先 keihi:443", note: "PEP は TLS をほどいて中身を見て、PDP に判定を頼む。IP のやりとりは PoP の内側で閉じている。" },
+    ], on: ["pc-rec", "pep-pep", "pdp-pdp", "pdp-cp"] },
     { t: "ポリシーエンジンが判定する。所属は経理部、端末は MDM に登録済みでポスチャも合格、いつもの場所と時刻。条件がそろったので許可。", path: ["pdp", "idp", "pdp"], on: ["pdp-pe", "pdp-policy", "pdp-mdm", "pdp-risk", "pdp-zta", "pdp-zt"] },
     { t: "ポリシーアドミニストレータが PEP に、このセッションで keihi の 443 番だけを通すよう指示する。", path: ["pdp", "pep"], on: ["pdp-pa", "pep-pep", "pep-lpp"] },
-    { t: "ゲートウェイが PC からの通信路とコネクタからの通信路を内側でつなぎ、要求を大阪のコネクタへ渡す。", path: ["pep", "core", "conn"], on: ["pep-stitch", "pdp-dp", "conn-out"] },
-    { ip: 4, t: "コネクタが社内の DNS サーバーで keihi.corp.example.jp を 10.20.1.10 と引き、TLS で社内アプリにつなぐ。", path: ["conn", "app"], on: ["conn-dns", "app-addr", "app-https"] },
-    { ip: 6, t: "コネクタが社内の DNS サーバーで keihi.corp.example.jp を 2001:db8:20:1::10 と引き、TLS で社内アプリにつなぐ。", path: ["conn", "app"], on: ["conn-dns", "app-gua", "app-https"] },
+    { t: "ゲートウェイが PC からの通信路とコネクタからの通信路を内側でつなぎ、要求を大阪のコネクタへ渡す。", path: ["pep", "core", "conn"], pk: [
+      { seg: ["pep", "core"], dmac: "00:00:5E:00:53:21", smac: "00:00:5E:00:53:30", sip: ["198.51.100.10", "2001:db8:5100::10"], dip: ["192.0.2.40", "2001:db8:20::5"], ttl: "64", sport: "443", dport: ["62001", "50100"], "中身": "利用者の要求（コネクタの TLS の中）", note: "PC からの接続とは別の、コネクタが張っておいた接続に入れ替えて送る。送信元・宛先・ポートがすべて変わる。" },
+      { seg: ["core", "conn"], dmac: "00:00:5E:00:53:60", smac: "00:00:5E:00:53:22", sip: ["198.51.100.10", "2001:db8:5100::10"], dip: ["192.0.2.40", "2001:db8:20::5"], ttl: "59", sport: "443", dport: ["62001", "50100"], "中身": "利用者の要求（コネクタの TLS の中）", note: "コネクタから始めた接続の戻りなので、データセンターの受信のファイアウォールは閉じたままで通る。" },
+    ], on: ["pep-stitch", "pdp-dp", "conn-out"] },
+    { ip: 4, t: "コネクタが社内の DNS サーバーで keihi.corp.example.jp を 10.20.1.10 と引き、TLS で社内アプリにつなぐ。", path: ["conn", "app"], pk: [
+      { seg: ["core", "conn"], sip: "198.51.100.10", dip: "192.0.2.40", ttl: "59", sport: "443", dport: "62001" },
+      { seg: ["conn", "app"], dmac: "00:00:5E:00:53:70", smac: "00:00:5E:00:53:61", sip: "10.20.0.5", dip: "10.20.1.10", ttl: "64", sport: "41000", dport: "443", note: "コネクタが社内アプリへ新しい TLS 接続を張る。アプリから見た送信元は利用者の PC ではなくコネクタ。" },
+    ], on: ["conn-dns", "app-addr", "app-https"] },
+    { ip: 6, t: "コネクタが社内の DNS サーバーで keihi.corp.example.jp を 2001:db8:20:1::10 と引き、TLS で社内アプリにつなぐ。", path: ["conn", "app"], pk: [
+      { seg: ["core", "conn"], sip: "2001:db8:5100::10", dip: "2001:db8:20::5", ttl: "59", sport: "443", dport: "50100" },
+      { seg: ["conn", "app"], dmac: "00:00:5E:00:53:70", smac: "00:00:5E:00:53:61", sip: "2001:db8:20::5", dip: "2001:db8:20:1::10", ttl: "64", sport: "41000", dport: "443", note: "コネクタが社内アプリへ新しい TLS 接続を張る。アプリから見た送信元は利用者の PC ではなくコネクタ。" },
+    ], on: ["conn-dns", "app-gua", "app-https"] },
     { t: "社内アプリの画面が、コネクタ → ゲートウェイ → エージェントの順に返る。PC は社内のアドレスを一度も知らないまま使える。", path: ["app", "conn", "core", "pep", "core", "isprt", "rt", "pc"], on: ["pep-stitch", "pc-tls", "rt-sfi"] },
     { t: "隣のファイルサーバー（10.20.1.20）を開こうとしても、ポリシーにないので PEP が止める。乗っ取られても広がりにくい。", path: ["pc", "rt", "isprt", "core", "pep"], on: ["pep-lateral", "pep-lpp", "pep-vpn", "app-micro"] },
     { t: "社外の Web サイトを開く。エージェントが SWG へ送り、TLS を復号して URL の分類と中身を調べる。落とすファイルはサンドボックスで試す。", path: ["pc", "rt", "isprt", "core", "pep", "swg"], on: ["swg-swg", "swg-url", "swg-dec", "swg-root", "swg-sbx"] },
@@ -479,6 +503,40 @@ export default {
     { t: "接続中もエージェントがポスチャを送り直す。EDR が脅威を見つけると不合格になり、PDP の判定で PEP がセッションを切る。", path: ["pc", "rt", "isprt", "core", "pep", "pdp", "pep"], on: ["pc-edr", "pc-posture", "pdp-pe", "pdp-pa", "pep-pep"] },
     { t: "ZTNA・SWG・CASB・IdP のログを SIEM に集める。利用者名と端末名でつなげて相関分析し、UEBA でふだんと違う動きを探す。", path: ["pep", "pdp", "siem"], on: ["siem-siem", "siem-log", "siem-syslog", "siem-ueba"] },
     { t: "警報が出ると SOAR が決めた手順でセッションを止める。ログは監査証跡として保管し、人事の異動は SCIM で IdP から反映する。", path: ["siem", "pdp", "idp"], on: ["siem-soar", "siem-audit", "idp-scim"] },
+  ],
+
+  /* 障害モード。after はふつうの手順をいくつ使うか、at は壊れている機器 */
+  faults: [
+    {
+      id: "posture-fail", l: "OS の更新が漏れていてポスチャが不合格",
+      after: 14, at: "pc",
+      steps: [
+        { t: "ポリシーエンジンが判定する。利用者と所属は合っているが、端末の OS の修正が期限を過ぎても入っておらず、ポスチャが不合格。条件がそろわないので拒否。", path: ["pdp", "idp", "pdp"], on: ["pdp-pe", "pdp-policy", "pc-patch", "pc-posture"] },
+        { t: "PEP は keihi への通信路を開かず、拒否を返す。判定の結果は理由付きでログに残る。", path: ["pdp", "pep", "core", "isprt", "rt", "pc"], on: ["pep-pep", "pep-lpp", "siem-log"] },
+        { t: "ブラウザとエージェントに「この端末はセキュリティの要件を満たしていません。OS を更新してください」と出て、経費精算アプリは開かない。", path: ["pc"], on: ["pc-agent", "pc-patch"] },
+      ],
+      check: "エージェントのポスチャの画面で不合格の項目を見る。SIEM や PDP の判定ログで、拒否の理由（どの条件に合わなかったか）を確かめる。",
+    },
+    {
+      id: "conn-down", l: "コネクタが PoP につながっていない",
+      after: 16, at: "conn",
+      steps: [
+        { t: "データセンターのファイアウォールの設定変更で、コネクタから PoP の 443 番への送信が止められた。張ってあった接続が切れ、張り直しもできない。2台とも同じ出口なので両方落ちている。", path: ["conn"], on: ["conn-out", "conn-fw", "conn-ha"] },
+        { t: "ゲートウェイは PC からの通信路をつなぐ相手のコネクタが見つからず、要求を渡せない。", path: ["pep"], on: ["pep-stitch", "pdp-dp"] },
+        { t: "ブラウザに「アプリケーションに接続できません」（ゲートウェイのエラー）と出る。認証は通っていて、社外の Web や SaaS は普通に使える。", path: ["pep", "core", "isprt", "rt", "pc"], on: ["pc-tls"] },
+      ],
+      check: "SASE の管理画面でコネクタの状態（オフライン）を見る。データセンターのファイアウォールのログで、コネクタから PoP の 443 番への送信が拒否されていないか確かめる。",
+    },
+    {
+      id: "swg-root", l: "SWG のルート証明書が PC に入っていない",
+      after: 21, at: "pc",
+      steps: [
+        { t: "社外の Web サイトを開く。SWG は TLS を復号して調べ、自分の CA で作り直した証明書で PC に返す。", path: ["pc", "rt", "isprt", "core", "pep", "swg"], on: ["swg-swg", "swg-dec", "swg-root"] },
+        { t: "新しく配った PC には、MDM での SWG のルート証明書の配布が漏れていた。ブラウザは証明書の署名をたどれず、TLS のハンドシェイクを止める。", path: ["swg", "pep", "core", "isprt", "rt", "pc"], on: ["swg-root", "pc-tls", "pdp-mdm"] },
+        { t: "どのサイトでも「この接続ではプライバシーが保護されません」（発行元が信頼されていない）と出る。社内アプリは ZTNA の通信路なので開ける。", path: ["pc"], on: ["pc-tls"] },
+      ],
+      check: "ブラウザで証明書の発行者を見て、SWG の CA なら PC の「信頼されたルート証明機関」に入っているか確かめる。MDM の証明書の配布プロファイルが当たっているかも見る。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

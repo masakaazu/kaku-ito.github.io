@@ -516,7 +516,12 @@ export default {
   /* 手順の再生。path は封筒が動く機器の順、on は光らせる語、ip で片方だけの手順を表す */
   steps: [
     { t: "自宅の LAN にもうつながっている PC で、VPN クライアントが起動する。社内の網にいないと分かるので VPN が要る（Always-On なら自動でつなぐ）。方式は IPsec（IKEv2）で、TLS で張る SSL-VPN ではない。まず接続先 vpn.example.jp の外向けのアドレスを DNS で調べる。", path: ["pc", "hrt", "isprt", "hrt", "pc"], on: ["pc-vpncl", "pc-ra", "pc-vpn", "pc-s2s", "pc-tnd", "pc-always", "pc-ssl", "pc-clientless", "pc-dtls", "pc-name"] },
-    { ip: 4, t: "IKE_SA_INIT を UDP 500 番で送る。暗号の候補（プロポーザル）、DH グループ 19 の公開値、ナンス、NAT の検出用のハッシュを入れる。自宅ルーターが NAPT で送信元を書き換え、本社の FW は VPN 装置（DMZ）あての IKE だけを許可ルールで通す。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw"], on: ["pc-ike", "pc-init", "pc-prop", "pc-dhgrp", "pc-ecc", "pc-dh", "pc-pub", "pc-nonce", "pc-natd", "pc-ikeport", "pc-ikespi", "hrt-napt", "hrt-global", "fw-rule", "fw-dmz"] },
+    { ip: 4, t: "IKE_SA_INIT を UDP 500 番で送る。暗号の候補（プロポーザル）、DH グループ 19 の公開値、ナンス、NAT の検出用のハッシュを入れる。自宅ルーターが NAPT で送信元を書き換え、本社の FW は VPN 装置（DMZ）あての IKE だけを許可ルールで通す。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw"], pk: [
+      { seg: ["pc", "hrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "192.168.1.10", dip: "198.51.100.10", ttl: "64", sport: "500", dport: "500", "IKE の SPI": "SPIi 0x1122334455667788／SPIr 0" },
+      { seg: ["hrt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.5", dip: "198.51.100.10", ttl: "63", sport: "61001", dport: "500", "IKE の SPI": "SPIi 0x1122334455667788／SPIr 0", note: "NAPT で送信元の IP とポートが書き換わる。中の NAT 検出用のハッシュは元の値のままなので、VPN 装置は NAT に気づく。" },
+      { seg: ["isprt", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: "203.0.113.5", dip: "198.51.100.10", ttl: "62", sport: "61001", dport: "500", "IKE の SPI": "SPIi 0x1122334455667788／SPIr 0" },
+      { seg: ["fw", "vpngw"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: "203.0.113.5", dip: "198.51.100.10", ttl: "55", sport: "61001", dport: "500", "IKE の SPI": "SPIi 0x1122334455667788／SPIr 0", note: "途中のルーターの数だけ TTL が減る。SPIr は VPN 装置が答えるまで 0。" },
+    ], on: ["pc-ike", "pc-init", "pc-prop", "pc-dhgrp", "pc-ecc", "pc-dh", "pc-pub", "pc-nonce", "pc-natd", "pc-ikeport", "pc-ikespi", "hrt-napt", "hrt-global", "fw-rule", "fw-dmz"] },
     { ip: 6, t: "IKE_SA_INIT を UDP 500 番で送る。暗号の候補（プロポーザル）、DH グループ 19 の公開値、ナンス、NAT の検出用のハッシュを入れる。IPv6 なので送信元は 2001:db8:1::10 のまま。本社の FW は VPN 装置（DMZ）あての IKE だけを許可ルールで通す。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw"], on: ["pc-ike", "pc-init", "pc-prop", "pc-dhgrp", "pc-ecc", "pc-dh", "pc-pub", "pc-nonce", "pc-natd", "pc-ikespi", "hrt-gua", "fw-rule", "fw-dmz"] },
     { t: "VPN 装置が候補から1つ選び、自分の公開値・ナンス・SPI を入れて答える。両方が DH で同じ秘密を計算し、PRF で SKEYSEED とそこからの鍵を作って IKE SA ができる（IKEv1 なら 6 メッセージかかったところ）。", path: ["vpngw", "fw", "core", "isprt", "hrt", "pc"], on: ["gw-ikesa", "pc-ikesa", "pc-dh", "pc-secret", "pc-skeyseed", "pc-prf", "pc-pqc", "pc-ikev1"] },
     { ip: 4, t: "ハッシュを比べると送信元が書き換わっている。途中に NAT があると分かったので、ここから UDP 4500 番に移り、NAT トラバーサルを使う。", path: ["pc"], on: ["pc-natd", "pc-ikeport", "pc-natt", "hrt-espport"] },
@@ -532,19 +537,74 @@ export default {
     { ip: 4, t: "社内 DNS が A レコード 10.10.1.10 を返す。答えもトンネルを通って PC に届く。", path: ["idns", "vpngw", "fw", "core", "isprt", "hrt", "pc"], on: ["dns-a"] },
     { ip: 6, t: "社内 DNS が AAAA レコード 2001:db8:10:1::10 を返す。答えもトンネルを通って PC に届く。", path: ["idns", "vpngw", "fw", "core", "isprt", "hrt", "pc"], on: ["dns-aaaa"] },
     { t: "SMB の TCP の SYN（宛先 445 番）を作る。社内あてなので、トンネルモードで元のパケットごと AES-GCM で暗号化し、ESP ヘッダー（SPI・シーケンス番号）と ICV を付ける。", path: ["pc"], on: ["pc-ipsec", "pc-sa", "pc-tunnel", "pc-transport", "pc-inner", "pc-esphdr", "pc-espseq", "pc-pad", "pc-nh", "pc-gcm", "pc-aes", "pc-aead", "pc-iv", "pc-icv", "pc-conf", "pc-integ", "pc-origin"] },
-    { ip: 4, t: "外側の IPv4 ヘッダー（192.168.1.10 → 198.51.100.10）と UDP 4500 番のヘッダーを付けて送る。自宅ルーターは UDP として NAPT で書き換え、変換表に覚える。", path: ["pc", "hrt", "isprt"], on: ["pc-outer4", "pc-udpenc", "hrt-napt", "hrt-table", "hrt-espport", "hrt-pat", "hrt-ah", "isp-cgn"] },
+    { ip: 4, t: "外側の IPv4 ヘッダー（192.168.1.10 → 198.51.100.10）と UDP 4500 番のヘッダーを付けて送る。自宅ルーターは UDP として NAPT で書き換え、変換表に覚える。", path: ["pc", "hrt", "isprt"], pk: [
+      { seg: ["pc", "fs"], "内側の送信元IP": "10.10.255.21", "内側の宛先IP": "10.10.1.10", "内側のポート": "50000 → 445", note: "トンネルに入れる前の元のパケット。社内アドレスどうしの SMB の SYN。" },
+      { seg: ["pc", "hrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "192.168.1.10", dip: "198.51.100.10", ttl: "64", sport: "4500", dport: "4500", SPI: "0x1A2B3C4D", "ESP のシーケンス番号": "1", "内側の送信元IP": "（暗号化）", "内側の宛先IP": "（暗号化）", "内側のポート": "（暗号化）", note: "元のパケットごと暗号化して ESP に入れ、UDP 4500 と外側の IPv4 ヘッダーを付ける。" },
+      { seg: ["hrt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.5", dip: "198.51.100.10", ttl: "63", sport: "61002", dport: "4500", SPI: "0x1A2B3C4D", "ESP のシーケンス番号": "1", "内側の送信元IP": "（暗号化）", "内側の宛先IP": "（暗号化）", "内側のポート": "（暗号化）", note: "自宅ルーターはふつうの UDP として外側だけを NAPT で書き換える。ESP の中は触れない。" },
+    ], on: ["pc-outer4", "pc-udpenc", "hrt-napt", "hrt-table", "hrt-espport", "hrt-pat", "hrt-ah", "isp-cgn"] },
     { ip: 6, t: "外側の IPv6 ヘッダー（2001:db8:1::10 → 2001:db8:100::10、次ヘッダー 50）を付け、ESP をそのまま送る。", path: ["pc", "hrt", "isprt"], on: ["pc-outer6", "hrt-gua"] },
-    { t: "海底ケーブルと基幹回線を通って東京の IX へ。途中のルーターは外側の IP ヘッダーだけを見て運び、中身は読めない。", path: ["isprt", "core", "fw", "vpngw"], on: ["core-ix", "core-vpn", "core-tunnel", "fw-rule"] },
-    { t: "VPN 装置が SPI で SA を引き、シーケンス番号でリプレイでないか、ICV で改ざんがないかを確かめてから復号する。外側のヘッダーを外し、内側のパケットを社内 LAN へ送る。", path: ["vpngw", "fs"], on: ["gw-sad", "gw-spi", "gw-replay", "gw-window", "gw-esn", "gw-decap", "gw-icvchk"] },
-    { t: "トンネルの分だけパケットが大きくなり、MTU 1500 を超えると分割される。PMTUD は途中で ICMP が捨てられると働かないので、VPN 装置は SYN の MSS を小さく書き換えておく。大きなファイルを送っても分割されにくい。", path: ["vpngw", "fs"], on: ["gw-mss", "pc-mtu", "pc-mss", "pc-mtu1", "pc-frag", "pc-pmtud", "pc-df"] },
+    { t: "海底ケーブルと基幹回線を通って東京の IX へ。途中のルーターは外側の IP ヘッダーだけを見て運び、中身は読めない。", path: ["isprt", "core", "fw", "vpngw"], pk: [
+      { seg: ["isprt", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "62", sport: ["61002", "（UDP なし）"], dport: ["4500", "（UDP なし）"], SPI: "0x1A2B3C4D", "ESP のシーケンス番号": "1" },
+      { seg: ["core", "fw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "56", sport: ["61002", "（UDP なし）"], dport: ["4500", "（UDP なし）"], SPI: "0x1A2B3C4D", "ESP のシーケンス番号": "1", note: "途中のルーターの数だけ TTL が減る。見えるのは外側のヘッダーと SPI だけ。" },
+      { seg: ["fw", "vpngw"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "55", sport: ["61002", "（UDP なし）"], dport: ["4500", "（UDP なし）"], SPI: "0x1A2B3C4D", "ESP のシーケンス番号": "1" },
+    ], on: ["core-ix", "core-vpn", "core-tunnel", "fw-rule"] },
+    { t: "VPN 装置が SPI で SA を引き、シーケンス番号でリプレイでないか、ICV で改ざんがないかを確かめてから復号する。外側のヘッダーを外し、内側のパケットを社内 LAN へ送る。", path: ["vpngw", "fs"], pk: [
+      { seg: ["fw", "vpngw"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "55", sport: ["61002", "（UDP なし）"], dport: ["4500", "（UDP なし）"], SPI: "0x1A2B3C4D" },
+      { seg: ["vpngw", "fs"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:41", sip: ["10.10.255.21", "2001:db8:10:ff::21"], dip: ["10.10.1.10", "2001:db8:10:1::10"], ttl: "63", sport: "50000", dport: "445", note: "外側のヘッダーと ESP を外して出てきた元のパケット。TTL は内側のヘッダーの値（PC が付けた 64）から1減る。" },
+    ], on: ["gw-sad", "gw-spi", "gw-replay", "gw-window", "gw-esn", "gw-decap", "gw-icvchk"] },
+    { t: "トンネルの分だけパケットが大きくなり、MTU 1500 を超えると分割される。PMTUD は途中で ICMP が捨てられると働かないので、VPN 装置は SYN の MSS を小さく書き換えておく。大きなファイルを送っても分割されにくい。", path: ["vpngw", "fs"], pk: [
+      { seg: ["pc", "vpngw"], "内側の送信元IP": ["10.10.255.21", "2001:db8:10:ff::21"], "内側の宛先IP": ["10.10.1.10", "2001:db8:10:1::10"], "内側のポート": "50000 → 445", "TCP フラグ": "SYN", MSS: ["1460", "1440"], note: "PC は自分の MTU 1500 から MSS を決める（トンネルの分は見込んでいない）。" },
+      { seg: ["vpngw", "fs"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:41", sip: ["10.10.255.21", "2001:db8:10:ff::21"], dip: ["10.10.1.10", "2001:db8:10:1::10"], ttl: "63", sport: "50000", dport: "445", "TCP フラグ": "SYN", MSS: "1360", note: "VPN 装置が SYN の MSS を 1360 に書き換える。ファイルサーバーはこれより大きいセグメントを送らない。" },
+    ], on: ["gw-mss", "pc-mtu", "pc-mss", "pc-mtu1", "pc-frag", "pc-pmtud", "pc-df"] },
     { t: "ファイルサーバーが SMB で共有フォルダーを返す。見られるのは許可された部署のフォルダーだけ（最小権限の原則）。", path: ["fs"], on: ["fs-smb", "fs-acl", "fs-least"] },
-    { ip: 4, t: "返事は VPN 装置が帰りの SA で暗号化し、UDP 4500 番で返す。自宅ルーターは変換表を見て PC に戻す。", path: ["fs", "vpngw", "fw", "core", "isprt", "hrt", "pc"], on: ["pc-ipsecsa", "gw-spi", "hrt-table"] },
+    { ip: 4, t: "返事は VPN 装置が帰りの SA で暗号化し、UDP 4500 番で返す。自宅ルーターは変換表を見て PC に戻す。", path: ["fs", "vpngw", "fw", "core", "isprt", "hrt", "pc"], pk: [
+      { seg: ["fs", "vpngw"], dmac: "00:00:5E:00:53:41", smac: "00:00:5E:00:53:50", sip: "10.10.1.10", dip: "10.10.255.21", ttl: "64", sport: "445", dport: "50000" },
+      { seg: ["vpngw", "fw"], dmac: "00:00:5E:00:53:31", smac: "00:00:5E:00:53:40", sip: "198.51.100.10", dip: "203.0.113.5", ttl: "64", sport: "4500", dport: "61002", SPI: "0x5E6F7081", "ESP のシーケンス番号": "1", note: "帰りの SA で暗号化し、帰り用の SPI を付ける。外側の宛先は自宅ルーターの外向けアドレスとポート。" },
+      { seg: ["isprt", "hrt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:10", sip: "198.51.100.10", dip: "203.0.113.5", ttl: "55", sport: "4500", dport: "61002", SPI: "0x5E6F7081", "ESP のシーケンス番号": "1" },
+      { seg: ["hrt", "pc"], dmac: "00:00:5E:00:53:0A", smac: "00:00:5E:00:53:01", sip: "198.51.100.10", dip: "192.168.1.10", ttl: "54", sport: "4500", dport: "4500", SPI: "0x5E6F7081", "ESP のシーケンス番号": "1", note: "自宅ルーターが変換表を見て、宛先を 192.168.1.10:4500 に戻す。" },
+    ], on: ["pc-ipsecsa", "gw-spi", "hrt-table"] },
     { ip: 6, t: "返事は VPN 装置が帰りの SA で暗号化し、ESP のまま PC に届く。", path: ["fs", "vpngw", "fw", "core", "isprt", "hrt", "pc"], on: ["pc-ipsecsa", "gw-spi"] },
     { t: "業務システムも同じトンネルで使う。https://biz.corp.example.jp/ は社内の範囲なので、暗号化されてから VPN 装置を通って届く。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw", "biz"], on: ["biz-intra", "pc-splitinc"] },
     { t: "社外の Web サイトは社内の範囲の外なので、トンネルに入れず自宅のルーターから直接インターネットへ出る（スプリットトンネル）。会社の FW を通らないので、端末そのものを守ることが大事になる。ゼロトラスト（ZTNA）では、網ごと中に入れる VPN の代わりに、アプリごとに確かめてつなぐ。", path: ["pc", "hrt", "isprt", "core"], on: ["pc-split", "pc-full", "biz-zt", "biz-ztna", "biz-pep"] },
     { ip: 4, t: "しばらく通信がないときは、PC が 20 秒ごとに NAT キープアライブを送り、自宅ルーターの変換表を残す。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw"], on: ["pc-keepalive", "hrt-table"] },
     { t: "VPN 装置は DPD で PC が生きているか確かめ、SA の寿命の前には CREATE_CHILD_SA で鍵を作り直す（PFS で同じ DH グループの DH もやり直す）。", path: ["vpngw", "fw", "core", "isprt", "hrt", "pc"], on: ["gw-dpd", "gw-rekey", "gw-life", "gw-child", "gw-pfs", "pc-dhgrp"] },
     { t: "仕事が終わって切断すると、INFORMATIONAL の Delete で SA を消し、社内アドレスはアドレスプールに戻る。VPN 装置は RADIUS に Accounting-Request（Stop）を送り、接続の記録を閉じる。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw", "radius"], on: ["gw-info", "gw-pool", "rad-acct", "gw-aaa2"] },
+  ],
+  faults: [
+    {
+      id: "fw-4500", l: "FW の許可ルールに UDP 4500 と ESP がない",
+      after: 6,
+      at: "fw",
+      steps: [
+        { ip: 4, t: "NAT があるので IKE_AUTH を UDP 4500 番で送る。ところが FW の許可ルールには UDP 500 しかなく、暗黙の拒否で捨てられる。", path: ["pc", "hrt", "isprt", "core", "fw"], on: ["pc-natt", "pc-udpenc", "fw-rule"] },
+        { ip: 4, t: "PC は IKE_AUTH を何度か送り直すが返事がない。VPN クライアントは「ゲートウェイから応答がありません」と出して接続をやめる。", path: ["pc"], on: ["pc-vpncl"] },
+        { ip: 6, t: "NAT がないので IKE は UDP 500 のまま。IKE_AUTH も通り、VPN クライアントは「接続済み」になる。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw"], on: ["pc-auth", "pc-ipsecsa"] },
+        { ip: 6, t: "ところが ESP（プロトコル 50）が許可ルールにないので、社内あてのパケットは FW で全部捨てられる。「接続済み」なのに \\\\fs.corp.example.jp も社内 DNS も応答しない。", path: ["pc", "hrt", "isprt", "core", "fw"], on: ["pc-esphdr", "fw-rule"] },
+      ],
+      check: "FW のログで UDP 4500・ESP（50）の拒否を探す。VPN 装置に IKE_SA_INIT は届くのに IKE_AUTH が来ない、または SA はあるのに ESP の受信数が 0 なら、途中で止まっている。",
+    },
+    {
+      id: "cert-revoked", l: "クライアント証明書が失効している",
+      after: 9,
+      at: "radius",
+      steps: [
+        { t: "EAP-TLS で PC がクライアント証明書を送る。VPN 装置は RADIUS の Access-Request に入れて取り次ぐ。", path: ["pc", "hrt", "isprt", "core", "fw", "vpngw", "radius"], on: ["pc-eap", "gw-aaa", "rad-req", "rad-eaptls", "rad-clcert"] },
+        { t: "RADIUS サーバーが CRL（または OCSP）を調べると、この証明書は端末の紛失届けで失効済み。Access-Reject を返す。", path: ["radius", "vpngw"], on: ["rad-crl", "rad-ocsp"] },
+        { t: "VPN 装置は EAP の失敗を伝え、IKE_AUTH を AUTHENTICATION_FAILED で終える。VPN クライアントは「認証に失敗しました」と出す。", path: ["vpngw", "fw", "core", "isprt", "hrt", "pc"], on: ["gw-rauth", "pc-vpncl"] },
+      ],
+      check: "RADIUS サーバーのログで拒否の理由（失効・期限切れ・発行元の違い）を見る。PC の証明書のシリアル番号と有効期限を確かめ、CRL に載っていないか比べる。",
+    },
+    {
+      id: "dns-order", l: "社内の名前が引けない（DNS がトンネルに入らない）",
+      after: 13,
+      at: "pc",
+      steps: [
+        { t: "社内 DNS は CP で届いているが、OS が自宅 LAN のアダプターの DNS（ルーター）を先に使う。fs.corp.example.jp の問い合わせがトンネルに入らず、自宅ルーターからプロバイダの DNS へ出ていく。", path: ["pc", "hrt", "isprt"], on: ["pc-indns", "pc-vnic", "dns-split"] },
+        { t: "インターネットの DNS は社内の名前を知らないので、NXDOMAIN（その名前はない）が返る。", path: ["isprt", "hrt", "pc"], on: ["dns-split", "pc-indomain"] },
+        { t: "エクスプローラーは「ネットワーク パスが見つかりません」（0x80070035）と出す。\\\\10.10.1.10 と IP アドレスで開くと開ける。", path: ["pc"], on: ["fs-smb"] },
+      ],
+      check: "nslookup fs.corp.example.jp 10.10.1.53 と社内 DNS に直接聞いて答えが返れば、DNS を使う順番の問題。ipconfig /all で仮想アダプターの DNS とインタフェースのメトリックを見る。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

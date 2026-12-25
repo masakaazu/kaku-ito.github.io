@@ -28,6 +28,9 @@
   const nowEl = root.querySelector(".nm-now");
   const stepText = root.querySelector(".nm-steps-text");
   const stepCount = root.querySelector(".nm-steps-count");
+  const pktBox = root.querySelector(".nm-pkt");
+  const faultSel = root.querySelector("#nm-fault");
+  const checkBox = root.querySelector(".nm-check");
   const autoBox = root.querySelector("#nm-auto");
   const scenarioSel = root.querySelector("#nm-scenario");
 
@@ -751,7 +754,43 @@
   });
 
   /* ---------- 手順の再生 ---------- */
-  const steps = () => state.data.steps.filter((s) => !s.ip || s.ip === state.ip);
+  // 障害を選んでいるときは、ふつうの手順の after 個目までに、障害の手順をつなげる
+  const curFault = () => (state.data.faults || []).find((f) => f.id === state.fault);
+  const steps = () => {
+    const ok = (s) => !s.ip || s.ip === state.ip;
+    const f = curFault();
+    if (!f) return state.data.steps.filter(ok);
+    return [...state.data.steps.slice(0, f.after).filter(ok), ...f.steps.filter(ok).map((s, i, a) => ({ ...s, bad: true, last: i === a.length - 1 }))];
+  };
+  const faultStart = () => { const f = curFault(); return f ? state.data.steps.slice(0, f.after).filter((s) => !s.ip || s.ip === state.ip).length : 0; };
+  const fillFaults = () => {
+    const fs = state.data.faults || [];
+    faultSel.innerHTML = '<option value="">なし（ふつうの通信）</option>' + fs.map((f) => `<option value="${esc(f.id)}">${esc(f.l)}</option>`).join("");
+    faultSel.closest(".nm-fault").hidden = !fs.length;
+    state.fault = "";
+    faultSel.value = "";
+  };
+  // 壊れている機器に赤い縁と ✕ の札を付ける
+  const markBroken = () => {
+    clearMarks("is-broken");
+    svgEl.querySelectorAll(".nm-broken-x").forEach((e) => e.remove());
+    const f = curFault();
+    const n = f && state.byId.get(f.at);
+    if (!n) return;
+    n.el.classList.add("is-broken");
+    const a = anchor(n), r = n.lv === 1 ? 13 : 9 * unit(n.lv);
+    const x = n.lv === 1 ? a.x + 26 : a.x + (n.headW * unit(n.lv)) / 2, y = n.lv === 1 ? n.y + 2 : a.y - (n.headH * unit(n.lv)) / 2;
+    const g = el("g", { class: "nm-broken-x" }, n.el);
+    el("circle", { cx: x, cy: y, r }, g);
+    el("path", { d: `M${x - r * 0.45} ${y - r * 0.45}L${x + r * 0.45} ${y + r * 0.45}M${x + r * 0.45} ${y - r * 0.45}L${x - r * 0.45} ${y + r * 0.45}` }, g);
+  };
+  faultSel.addEventListener("change", () => {
+    state.fault = faultSel.value;
+    markBroken();
+    const f = curFault();
+    // 障害が効きはじめる手順から見せる（前の手順は「◀」で戻れる）
+    showStep(f ? faultStart() : -1);
+  });
   let packetPos = null;
   let packetAnim = 0;
 
@@ -761,7 +800,7 @@
     gPacket.setAttribute("transform", `translate(${p.x} ${p.y}) scale(${s})`);
   };
 
-  const runPacket = (path) => {
+  const runPacket = (path, onHop) => {
     cancelAnimationFrame(packetAnim);
     const devs = path.map((id) => state.byId.get(id)).filter(Boolean);
     if (devs.length < 2) {
@@ -771,7 +810,8 @@
     }
     // 機器の間は、線と同じ折れ線で動く
     const pts = [anchor(devs[0])];
-    for (let i = 1; i < devs.length; i += 1) pts.push(...routeDev(devs[i - 1], devs[i]).slice(1));
+    const devAt = [0]; // devAt[j] = j 番目の機器に着く点の番号
+    for (let i = 1; i < devs.length; i += 1) { pts.push(...routeDev(devs[i - 1], devs[i]).slice(1)); devAt.push(pts.length - 1); }
     const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
     const total = lens.reduce((a, b) => a + b, 0) || 1;
     const ms = Math.min(4200, 700 + (devs.length - 1) * 420);
@@ -784,9 +824,59 @@
       while (i < lens.length - 1 && dist > lens[i]) { dist -= lens[i]; i += 1; }
       const a = pts[i], b = pts[i + 1], r = lens[i] ? dist / lens[i] : 1;
       placePacket({ x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r });
+      // 封筒がいま出発した機器の番号（パケットの中身の表で、その区間の列を光らせる）
+      let dj = 0;
+      while (dj < devAt.length - 1 && devAt[dj + 1] <= i + (r >= 1 ? 1 : 0)) dj += 1;
+      if (onHop) onHop(f < 1 ? dj : devs.length - 1);
       if (f < 1) packetAnim = requestAnimationFrame(tick);
     };
     packetAnim = requestAnimationFrame(tick);
+  };
+
+  /* ---------- パケットの中身（手順の pk） ----------
+     pk: [{ seg: ["pc","rt"], dmac, smac, sip, dip, ttl, sport, dport, ...その他の欄, note }]
+     値は文字列か [IPv4 のとき, IPv6 のとき]。前の区間から変わった欄に印を付ける */
+  const PK_ROWS = [["dmac", "宛先MAC"], ["smac", "送信元MAC"], ["sip", "送信元IP"], ["dip", "宛先IP"], ["ttl", null], ["sport", "送信元ポート"], ["dport", "宛先ポート"]];
+  const pkVal = (v) => (Array.isArray(v) ? v[state.ip === 4 ? 0 : 1] : v);
+  const renderPkt = (s) => {
+    const pk = (s && s.pk) || [];
+    if (!pk.length) { pktBox.hidden = true; pktBox.innerHTML = ""; return null; }
+    const name = (id) => state.byId.get(id)?.l ?? id;
+    const keys = [...PK_ROWS.map(([k]) => k)];
+    pk.forEach((c) => Object.keys(c).forEach((k) => { if (!["seg", "note"].includes(k) && !keys.includes(k)) keys.push(k); }));
+    const label = (k) => { const r = PK_ROWS.find(([x]) => x === k); return r ? (r[1] ?? (state.ip === 4 ? "TTL" : "ホップリミット")) : k; };
+    const rows = keys.filter((k) => pk.some((c) => pkVal(c[k]) != null));
+    // 開け閉めできる。スマホでは図が狭くなるので、最初は閉じておく（開けたかどうかは覚える）
+    const openPref = localStorage.getItem("nm-pkt-open");
+    const isOpen = openPref ? openPref === "1" : !isPhone();
+    let html = `<details class="nm-pkt-box"${isOpen ? " open" : ""}><summary>封筒の中身（区間ごとに何が書き換わるか）</summary>`;
+    html += '<table class="nm-pkt-table"><thead><tr><th scope="col"></th>';
+    pk.forEach((c, j) => { html += `<th scope="col" data-col="${j}">${esc(name(c.seg[0]))}<span>→</span>${esc(name(c.seg[1]))}</th>`; });
+    html += "</tr></thead><tbody>";
+    rows.forEach((k) => {
+      html += `<tr><th scope="row">${esc(label(k))}</th>`;
+      pk.forEach((c, j) => {
+        const v = pkVal(c[k]), prev = j ? pkVal(pk[j - 1][k]) : undefined;
+        const chg = j > 0 && v != null && prev != null && v !== prev;
+        html += `<td data-col="${j}"${chg ? ' class="is-chg" title="前の区間から書き換わった"' : ""}>${v == null ? "" : esc(v)}</td>`;
+      });
+      html += "</tr>";
+    });
+    html += "</tbody></table>";
+    const notes = pk.map((c) => pkVal(c.note)).filter(Boolean);
+    if (notes.length) html += `<p class="nm-pkt-note">${notes.map(esc).join("　")}</p>`;
+    html += "</details>";
+    pktBox.innerHTML = html;
+    pktBox.querySelector("details").addEventListener("toggle", (e) => localStorage.setItem("nm-pkt-open", e.target.open ? "1" : "0"));
+    pktBox.hidden = false;
+    // 封筒が path の何番目の機器から出たかで、その区間の列を光らせる
+    return (dj) => {
+      const from = s.path[dj];
+      let col = -1;
+      pk.forEach((c, j) => { const at = s.path.indexOf(c.seg[0]); if (at >= 0 && at <= dj) col = j; });
+      if (col < 0 && from) col = 0;
+      pktBox.querySelectorAll("[data-col]").forEach((e) => e.classList.toggle("is-now", Number(e.dataset.col) === col));
+    };
   };
 
   const showStep = (i) => {
@@ -801,11 +891,22 @@
       stepText.textContent = "「次へ」で、通信の手順を1つずつ進めます。";
       gPacket.setAttribute("visibility", "hidden");
       packetPos = null;
+      renderPkt(null);
+      checkBox.hidden = true;
+      stepText.classList.remove("is-bad");
+      const f = curFault();
+      if (f) stepText.textContent = `障害「${f.l}」：「次へ」で、ふつうの手順から順に進めます。`;
       return;
     }
     const s = list[state.step];
     stepCount.textContent = `${state.step + 1}／${list.length}`;
     stepText.textContent = s.t;
+    stepText.classList.toggle("is-bad", !!s.bad);
+    const f = curFault();
+    checkBox.hidden = !(s.last && f && f.check);
+    if (!checkBox.hidden) checkBox.innerHTML = `<b>切り分け</b>${esc(f.check)}`;
+    gPacket.classList.toggle("is-bad", !!s.bad);
+    const onHop = renderPkt(s);
     const on = s.on.map((id) => state.byId.get(id)).filter(Boolean);
     on.forEach((n) => n.el.classList.add("is-on"));
     s.path.forEach((id) => state.byId.get(id)?.el.classList.add("is-on"));
@@ -836,14 +937,14 @@
         const pk = Math.min(w / ((Math.max(...px) - Math.min(...px)) * 1.2 + 200), h / ((Math.max(...py) - Math.min(...py)) * 1.25 + 200));
         if (pk < k) {
           zoomTo(Math.max(pk, 0.004), (Math.min(...px) + Math.max(...px)) / 2, (Math.min(...py) + Math.max(...py)) / 2, 700);
-          setTimeout(() => runPacket(s.path), 720);
+          setTimeout(() => runPacket(s.path, onHop), 720);
           return;
         }
       }
       zoomTo(k, cx, cy, 700);
-      setTimeout(() => runPacket(s.path), 720);
+      setTimeout(() => runPacket(s.path, onHop), 720);
     } else {
-      runPacket(s.path);
+      runPacket(s.path, onHop);
     }
   };
 
@@ -871,6 +972,7 @@
     if (keepView && t) svg.call(zoom.transform, t);
     else svg.call(zoom.transform, fitTransform());
     refresh();
+    markBroken();
     showStep(-1);
   };
 
@@ -880,6 +982,7 @@
     if (state.data.geo && !state.japan) state.japan = await (await fetch("netmap/japan.json")).json();
     root.querySelector("[data-lead]").textContent = state.data.lead;
     document.title = `ネットワーク全体図｜${state.data.title}`;
+    fillFaults();
     clearSel();
     layout();
     draw();

@@ -497,8 +497,16 @@ export default {
     { ip: 4, t: "ゲートウェイを事務所のルーターにつなぐ。DHCP で IP アドレス 192.168.10.20・デフォルトゲートウェイ・DNS サーバーをもらう。", path: ["gw", "rt", "gw"], on: ["gw-ipconf", "gw-dhcp"] },
     { ip: 6, t: "ゲートウェイを事務所のルーターにつなぐ。ルーターの RA のプレフィックスから、SLAAC で 2001:db8:10::20 を作る。", path: ["gw", "rt", "gw"], on: ["gw-ipconf", "gw-slaac"] },
     { t: "IoT 基盤の名前 iot.example.jp を DNS で引き、アドレスを得る。", path: ["gw", "rt", "gw"], on: ["gw-dns"] },
-    { ip: 4, t: "宛先 TCP 8883 番へ SYN を送る。ルーターが NAPT で送信元を 203.0.113.30:61010 に書き換え、光回線から海底ケーブルを通って東京へ。", path: ["gw", "rt", "core", "broker"], on: ["gw-tcp", "gw-8883", "rt-ftth", "rt-napt", "rt-global", "rt-outbound", "core-ix"] },
-    { ip: 6, t: "宛先 TCP 8883 番へ SYN を送る。IPv6 では書き換えなしで、光回線から海底ケーブルを通って東京へ。", path: ["gw", "rt", "core", "broker"], on: ["gw-tcp", "gw-8883", "rt-ftth", "rt-outbound", "core-ix"] },
+    { ip: 4, t: "宛先 TCP 8883 番へ SYN を送る。ルーターが NAPT で送信元を 203.0.113.30:61010 に書き換え、光回線から海底ケーブルを通って東京へ。", path: ["gw", "rt", "core", "broker"], pk: [
+      { seg: ["gw", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:20", sip: "192.168.10.20", dip: "198.51.100.10", ttl: "64", sport: "50100", dport: "8883" },
+      { seg: ["rt", "core"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.30", dip: "198.51.100.10", ttl: "63", sport: "61010", dport: "8883", note: "NAPT で送信元が 203.0.113.30:61010 に変わる。MAC はルーターを越えるたびに付け替え、TTL は1減る。" },
+      { seg: ["core", "broker"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: "203.0.113.30", dip: "198.51.100.10", ttl: "56", sport: "61010", dport: "8883", note: "海底ケーブルと基幹回線のルーターの数だけ TTL が減っている。" },
+    ], on: ["gw-tcp", "gw-8883", "rt-ftth", "rt-napt", "rt-global", "rt-outbound", "core-ix"] },
+    { ip: 6, t: "宛先 TCP 8883 番へ SYN を送る。IPv6 では書き換えなしで、光回線から海底ケーブルを通って東京へ。", path: ["gw", "rt", "core", "broker"], pk: [
+      { seg: ["gw", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:20", sip: "2001:db8:10::20", dip: "2001:db8:100::10", ttl: "64", sport: "50100", dport: "8883" },
+      { seg: ["rt", "core"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "2001:db8:10::20", dip: "2001:db8:100::10", ttl: "63", sport: "50100", dport: "8883", note: "IPv6 では NAPT がなく、アドレスとポートはそのまま。変わるのは MAC とホップリミットだけ。" },
+      { seg: ["core", "broker"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: "2001:db8:10::20", dip: "2001:db8:100::10", ttl: "56", sport: "50100", dport: "8883" },
+    ], on: ["gw-tcp", "gw-8883", "rt-ftth", "rt-outbound", "core-ix"] },
     { t: "ブローカーが SYN/ACK を返し、TCP の接続ができる。返事はルーターのステートフルインスペクションで自動的に通る。", path: ["broker", "core", "rt", "gw"], on: ["rt-stateful", "core-latency"] },
     { t: "TLS 1.3 の ClientHello を送る。ブローカーはサーバ証明書に加えて CertificateRequest を返し、クライアント証明書を求める。", path: ["gw", "rt", "core", "broker", "core", "rt", "gw"], on: ["gw-tls", "br-tls", "gw-srvcert", "gw-mutual"] },
     { t: "ゲートウェイがデバイス証明書（X.509）を送り、TPM の中の秘密鍵で CertificateVerify に署名する。", path: ["gw", "rt", "core", "broker"], on: ["gw-clicert", "gw-x509", "gw-keypair", "gw-tpm"] },
@@ -508,21 +516,70 @@ export default {
     { t: "畑のセンサーの電源を入れる。OTAA で DevEUI を入れた Join-request を送る。", path: ["sensor", "gw"], on: ["s-otaa", "s-deveui", "s-join", "s-lora", "s-lpwa"] },
     { t: "ゲートウェイ（内蔵のネットワークサーバー）が Join-accept を返す。センサーは DevAddr を受け取り、NwkSKey と AppSKey を作る。", path: ["gw", "sensor"], on: ["gw-ns", "s-join", "s-skey", "s-devaddr"] },
     { t: "センサーがスリープから起き、サーミスタの電圧を A/D 変換して温度 24.8℃ を得る。", path: ["sensor"], on: ["s-sleep", "s-temp", "s-thermistor", "s-adc", "s-wdt"] },
-    { t: "キャリアセンスで電波が空いているのを確かめ、LoRaWAN のフレームを送る。中身は AppSKey で暗号化し、FCnt を1増やし、NwkSKey で MIC を付ける。", path: ["sensor", "gw"], on: ["s-cs", "s-sf", "s-frame", "s-fcnt", "s-mic", "s-aes", "gw-lorarx", "gw-star"] },
+    { t: "キャリアセンスで電波が空いているのを確かめ、LoRaWAN のフレームを送る。中身は AppSKey で暗号化し、FCnt を1増やし、NwkSKey で MIC を付ける。", path: ["sensor", "gw"], pk: [
+      { seg: ["sensor", "gw"], "DevAddr": "0x260B1234", "FCnt": "1523", "FPort": "2", "周波数": "923.2 MHz（AS923）", "中身": "AppSKey で暗号化（温度・湿度・電池）", "MIC": "NwkSKey で計算した 32 ビット", note: "LoRaWAN の電波には IP アドレスも MAC アドレスもない。端末は DevAddr で見分け、FCnt は送るたびに1増える。" },
+    ], on: ["s-cs", "s-sf", "s-frame", "s-fcnt", "s-mic", "s-aes", "gw-lorarx", "gw-star"] },
     { t: "送ったあと短い受信窓を2回だけ開き、知らせがなければまた眠る。", path: ["sensor"], on: ["s-classa", "s-power"] },
     { t: "ゲートウェイが MIC と FCnt を確かめ（リプレイ攻撃を拒む）、AppSKey で中身を復号して JSON にする。", path: ["gw"], on: ["gw-ns", "gw-replay", "gw-decrypt", "gw-edge", "gw-json"] },
-    { t: "トピック farm/naha01/house1/temp、QoS 1 で PUBLISH する。中身は JSON。", path: ["gw", "rt", "core", "broker"], on: ["gw-pubsub", "gw-topic", "gw-qos", "gw-payload"] },
-    { t: "ブローカーは許可されたトピックかを確かめ、PUBACK を返す。ゲートウェイはこれで届いたと分かる。", path: ["broker", "core", "rt", "gw"], on: ["br-authz", "gw-puback"] },
+    { t: "トピック farm/naha01/house1/temp、QoS 1 で PUBLISH する。中身は JSON。", path: ["gw", "rt", "core", "broker"], pk: [
+      { seg: ["sensor", "gw"], "DevAddr": "0x260B1234", "FCnt": "1523", "中身": "AppSKey で暗号化した温度" },
+      { seg: ["gw", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:20", sip: ["192.168.10.20", "2001:db8:10::20"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "64", sport: "50100", dport: "8883", "トピック（TLS の中）": "farm/naha01/house1/temp", "QoS": "1", note: "ゲートウェイが復号した値を JSON にし、MQTT の PUBLISH として TLS の中に入れる。DevAddr と FCnt はここで消える。" },
+      { seg: ["rt", "core"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: ["203.0.113.30", "2001:db8:10::20"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "63", sport: ["61010", "50100"], dport: "8883", "トピック（TLS の中）": "farm/naha01/house1/temp", "QoS": "1", note: "IPv4 では接続のときと同じ NAPT の対応で送信元が書き換わる。トピックは暗号化されていて途中からは見えない。" },
+      { seg: ["core", "broker"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: ["203.0.113.30", "2001:db8:10::20"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "56", sport: ["61010", "50100"], dport: "8883", "トピック（TLS の中）": "farm/naha01/house1/temp", "QoS": "1" },
+    ], on: ["gw-pubsub", "gw-topic", "gw-qos", "gw-payload"] },
+    { t: "ブローカーは許可されたトピックかを確かめ、PUBACK を返す。ゲートウェイはこれで届いたと分かる。", path: ["broker", "core", "rt", "gw"], pk: [
+      { seg: ["broker", "core"], dmac: "00:00:5E:00:53:31", smac: "00:00:5E:00:53:40", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["203.0.113.30", "2001:db8:10::20"], ttl: "64", sport: "8883", dport: ["61010", "50100"], "MQTT": "PUBACK（PUBLISH と同じパケット識別子）" },
+      { seg: ["core", "rt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:10", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["203.0.113.30", "2001:db8:10::20"], ttl: "57", sport: "8883", dport: ["61010", "50100"], "MQTT": "PUBACK（PUBLISH と同じパケット識別子）" },
+      { seg: ["rt", "gw"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:01", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["192.168.10.20", "2001:db8:10::20"], ttl: "56", sport: "8883", dport: "50100", "MQTT": "PUBACK（PUBLISH と同じパケット識別子）", note: "IPv4 ではルーターが NAPT の変換表を見て、宛先をゲートウェイの 192.168.10.20:50100 に戻す。" },
+    ], on: ["br-authz", "gw-puback"] },
     { t: "ブローカーは farm/+/+/temp を購読しているルールエンジンと時系列 DB の両方に配る。", path: ["broker", "rule"], on: ["br-sub", "br-wild", "ru-stream"] },
     { t: "時系列 DB が時刻と一緒に温度を書き込む。古い値は保存期間を過ぎたらまとめ、元の値はオブジェクトストレージへ移す。", path: ["broker", "db"], on: ["db-ts", "db-nosql", "db-retention", "db-object", "db-lake"] },
     { t: "次の送信まで何もないあいだは、PINGREQ と PINGRESP で接続が生きているか確かめる。NAPT の変換表も消えずに残る。", path: ["gw", "rt", "core", "broker", "core", "rt", "gw"], on: ["gw-keepalive", "rt-napt", "rt-outbound"] },
-    { t: "那覇の利用者がアプリを開く。スマホは LTE で基地局につながり、HTTPS で API サーバーにログインする。多要素認証のあとアクセストークン（JWT）を受け取る。", path: ["phone", "bs", "core", "api", "core", "bs", "phone"], on: ["bs-lte", "bs-5g", "ph-https", "ph-mfa", "api-token", "api-jwt"] },
+    { t: "那覇の利用者がアプリを開く。スマホは LTE で基地局につながり、HTTPS で API サーバーにログインする。多要素認証のあとアクセストークン（JWT）を受け取る。", path: ["phone", "bs", "core", "api", "core", "bs", "phone"], pk: [
+      { seg: ["phone", "bs"], sip: ["10.160.0.25", "2001:db8:4::25"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "64", sport: "50200", dport: "443", note: "LTE の無線区間には Ethernet の MAC アドレスがない。" },
+      { seg: ["bs", "core"], sip: ["203.0.113.200", "2001:db8:4::25"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "62", sport: ["40200", "50200"], dport: "443", note: "IPv4 では携帯会社の網の出口にある CGN で、送信元が共有のグローバル IP アドレスとポートに書き換わる。IPv6 はそのまま。" },
+      { seg: ["core", "api"], dmac: "00:00:5E:00:53:44", smac: "00:00:5E:00:53:31", sip: ["203.0.113.200", "2001:db8:4::25"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "57", sport: ["40200", "50200"], dport: "443", note: "途中のルーターの数だけ TTL が減っている。API サーバーから見た送信元は CGN のアドレス。" },
+    ], on: ["bs-lte", "bs-5g", "ph-https", "ph-mfa", "api-token", "api-jwt"] },
     { t: "アプリが REST API で24時間分の温度を頼む。API サーバーが時系列 DB から読んで JSON で返し、スマホがグラフを描く。", path: ["phone", "bs", "core", "api", "db", "api", "core", "bs", "phone"], on: ["api-rest", "db-ts", "api-dash"] },
     { t: "画面を開いているあいだは WebSocket で、新しい温度が届くたびに API サーバーから送られる。", path: ["api", "core", "bs", "phone"], on: ["api-ws", "api-dash"] },
     { t: "昼にハウスが 36℃ になり、20分続けてしきい値 35℃ を超えた。ルールエンジンが FaaS の関数を動かし、通知サーバーに頼む。", path: ["sensor", "gw", "rt", "core", "broker", "rule", "push"], on: ["ru-threshold", "ru-faas", "ru-actuator"] },
     { t: "通知サーバーが、登録しておいた宛先へプッシュ通知を送る。アプリを開いていなくてもスマホに「ハウス1が 36℃」と出る。", path: ["push", "core", "bs", "phone"], on: ["pu-push", "pu-token", "ph-notify"] },
     { t: "停電でゲートウェイが切れると、キープアライブが途切れたブローカーが Will メッセージ「offline」を保持付きで配り、利用者にも知らせが届く。", path: ["broker", "rule", "push", "core", "bs", "phone"], on: ["gw-will", "br-retain", "ph-notify"] },
     { t: "後日、IoT 基盤から新しいファームウェアを送る。ゲートウェイは署名を確かめてから入れ替える。", path: ["broker", "core", "rt", "gw"], on: ["gw-fwupdate"] },
+  ],
+
+  /* 障害モード。after はふつうの手順をいくつ使うか、at は壊れている機器 */
+  faults: [
+    {
+      id: "clock-reset", l: "時計が狂って証明書を確かめられない",
+      after: 6, at: "gw",
+      steps: [
+        { t: "停電のあと、RTC の電池が切れていたゲートウェイの時計は 2000 年 1 月 1 日から動き出していた。時刻を合わせる前に TLS の ClientHello を送る。", path: ["gw", "rt", "core", "broker"], on: ["gw-tls"] },
+        { t: "ブローカーがサーバ証明書を返す。ゲートウェイは今を 2000 年だと思っているので、証明書は有効期間が始まる前に見え、検証に失敗する。", path: ["broker", "core", "rt", "gw"], on: ["gw-srvcert", "gw-x509", "br-srvcert"] },
+        { t: "ゲートウェイは TLS のアラート certificate_expired（期限切れと有効期間の外の両方を表す）を送って切り、つなぎ直しを繰り返す。スマホのダッシュボードのグラフは停電の時刻で止まったまま。", path: ["gw", "rt", "core", "broker"], on: ["gw-tls", "api-dash"] },
+      ],
+      check: "ゲートウェイのログに certificate is not yet valid のような行がないか、date で年月日を確かめる。TLS の前に NTP（UDP 123）で時刻を合わせる順になっているか、RTC の電池を見る。",
+    },
+    {
+      id: "topic-denied", l: "トピックの打ち間違いで認可に弾かれる",
+      after: 17, at: "gw",
+      steps: [
+        { t: "ゲートウェイの設定を書き換えたとき、トピックを farm/naha-01/house1/temp と打ち間違えた。そのまま QoS 1 で PUBLISH する。", path: ["gw", "rt", "core", "broker"], on: ["gw-topic", "gw-qos", "gw-pubsub"] },
+        { t: "ブローカーの認可は farm/naha01/# への PUBLISH しか許さないので、受け取りを拒む。MQTT 5 なら PUBACK の理由コード 0x87（Not authorized）で知らせ、3.1.1 では PUBACK を返して捨てるか、接続を切る。", path: ["broker"], on: ["br-authz", "br-least", "gw-puback"] },
+        { t: "ルールエンジンにも時系列 DB にも値が配られない。スマホのダッシュボードではハウス1のグラフが設定を変えた時刻から途切れ、36℃ になっても通知が来ない。", path: ["api", "core", "bs", "phone"], on: ["br-sub", "api-dash", "ru-threshold"] },
+      ],
+      check: "ブローカーの認可の拒否のログでクライアント ID gw-naha01 を探し、ゲートウェイの設定のトピックとポリシー farm/naha01/# を見比べる。MQTT のクライアントで farm/naha01/# を購読し、値が届くかを見る。",
+    },
+    {
+      id: "napt-timeout", l: "キープアライブが長すぎて NAPT の対応が消える",
+      after: 21, at: "rt",
+      steps: [
+        { t: "通信を減らすつもりで、キープアライブを 1200 秒にしていた。ルーターは無通信の TCP の対応を 600 秒（例）で消すので、次の通信より先に NAPT の変換表から消える。", path: ["rt"], on: ["gw-keepalive", "rt-napt", "rt-outbound"] },
+        { t: "次の温度を PUBLISH する。変換表に対応がないので、ルーターが捨てるか、別のポートで送り出す。後者でもブローカーには知らない接続のパケットに見えるので RST で返される。", path: ["gw", "rt", "core", "broker"], on: ["gw-pubsub", "rt-napt", "rt-stateful"] },
+        { t: "ゲートウェイは PUBACK が来ないので送り直し、やがて切れたと気づいて TLS と CONNECT からつなぎ直す。古い接続はブローカーがキープアライブの 1.5 倍で切って Will の「offline」を配るので、スマホに「ゲートウェイが止まった」という誤った知らせが届き、グラフにも抜けが出る。", path: ["broker", "rule", "push", "core", "bs", "phone"], on: ["gw-retrans", "gw-will", "ph-notify"] },
+      ],
+      check: "ゲートウェイのログで再接続の間隔を見て、ルーターの NAPT（TCP）の対応の保持時間と比べる。キープアライブを保持時間より十分短く（例 60 秒）する。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

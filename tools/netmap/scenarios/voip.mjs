@@ -450,32 +450,95 @@ export default {
   /* 手順の再生。path は封筒が動く機器の順、on は光らせる語、ip で片方だけの手順を表す */
   steps: [
     { t: "電話機を PoE スイッチにつなぐ。LAN ケーブルから電気をもらって起動し、LLDP-MED で音声 VLAN 20 と付ける印（CoS 5・DSCP 46）を教わる。", path: ["sw", "phone"], on: ["sw-poe", "ph-lldpmed", "sw-lldp", "sw-vvlan"] },
-    { ip: 4, t: "音声 VLAN の中で DHCP を使い、192.168.20.50・デフォルトゲートウェイ・DNS サーバーをもらう。フレームには VLAN 20 のタグが付く。", path: ["phone", "sw", "rt", "sw", "phone"], on: ["ph-ipconf", "ph-dhcp", "rt-dhcpd", "sw-dot1q", "sw-trunk", "ph-private", "ph-gw"] },
+    { ip: 4, t: "音声 VLAN の中で DHCP を使い、192.168.20.50・デフォルトゲートウェイ・DNS サーバーをもらう。フレームには VLAN 20 のタグが付く。", path: ["phone", "sw", "rt", "sw", "phone"], pk: [
+      { seg: ["phone", "rt"], dmac: "ff:ff:ff:ff:ff:ff", smac: "00:00:5E:00:53:50", "VLAN": "20", sip: "0.0.0.0", dip: "255.255.255.255", ttl: "64", sport: "68", dport: "67", "中身": "DHCPDISCOVER", note: "まだアドレスがないので、送信元 0.0.0.0 のブロードキャスト。電話機が VLAN 20 のタグを付け、スイッチはタグのままトランクで運ぶ。" },
+      { seg: ["rt", "phone"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:01", "VLAN": "20", sip: "192.168.20.1", dip: "192.168.20.50", ttl: "64", sport: "67", dport: "68", "中身": "DHCPOFFER → ACK", note: "ルーターの VLAN 20 の口が答え、192.168.20.50 とゲートウェイ 192.168.20.1 を渡す。" },
+    ], on: ["ph-ipconf", "ph-dhcp", "rt-dhcpd", "sw-dot1q", "sw-trunk", "ph-private", "ph-gw"] },
     { ip: 6, t: "ルーターの RA でプレフィックス 2001:db8:1:20::/64 を知り、SLAAC で 2001:db8:1:20::50 を作る。", path: ["rt", "sw", "phone"], on: ["ph-ipconf", "rt-ra", "ph-slaac", "ph-lla", "ph-gua", "sw-dot1q", "sw-trunk", "ph-gw"] },
     { t: "SIP サーバーの場所を DNS で調べる。NAPTR で UDP を選び、SRV で sip.example.jp:5060、最後に A（IPv6 は AAAA）で SBC のアドレスを得る。", path: ["phone", "sw", "rt", "isprt", "rt", "sw", "phone"], on: ["isp-dns", "isp-naptr", "isp-srv", "isp-a", "isp-aaaa"] },
-    { ip: 4, t: "RTP に使う 49170 番から STUN の Binding リクエストを送る。ルーターの NAPT が 203.0.113.5:62002 に書き換え、変換表に覚える。", path: ["phone", "sw", "rt", "isprt", "core", "stun"], on: ["ph-stun", "ph-binding", "rt-napt", "rt-map", "stun-srv"] },
+    { ip: 4, t: "RTP に使う 49170 番から STUN の Binding リクエストを送る。ルーターの NAPT が 203.0.113.5:62002 に書き換え、変換表に覚える。", path: ["phone", "sw", "rt", "isprt", "core", "stun"], pk: [
+      { seg: ["phone", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:50", "VLAN": "20", sip: "192.168.20.50", dip: "198.51.100.30", ttl: "64", sport: "49170", dport: "3478" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.5", dip: "198.51.100.30", ttl: "63", sport: "62002", dport: "3478", note: "NAPT で送信元が 203.0.113.5:62002 になる。プロバイダ側の口なので VLAN のタグは外れる。" },
+      { seg: ["core", "stun"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "203.0.113.5", dip: "198.51.100.30", ttl: "55", sport: "62002", dport: "3478", note: "那覇から東京まで、途中のルーターの数だけ TTL が減る。STUN サーバーはこの送信元をそのまま答えに入れる。" },
+    ], on: ["ph-stun", "ph-binding", "rt-napt", "rt-map", "stun-srv"] },
     { ip: 4, t: "STUN サーバーが XOR-MAPPED-ADDRESS に 203.0.113.5:62002 を入れて返す。電話機は外から見た自分の受け口を知る。", path: ["stun", "core", "isprt", "rt", "sw", "phone"], on: ["ph-xma", "stun-tid", "stun-cookie", "stun-eim", "rt-spi"] },
     { ip: 6, t: "IPv6 には NAPT がないので STUN はいらない。電話機のアドレスがそのまま外から見えるアドレスで、ルーターのファイアウォールは内から出た通信の戻りだけを通す。", path: ["phone", "sw", "rt"], on: ["ph-slaac", "rt-spi", "ph-cline"] },
-    { t: "REGISTER を SBC へ送る。Via に rport を付け、DSCP は SIP 向けの印にする。SBC は SIP サーバーへ取り次ぐ。", path: ["phone", "sw", "rt", "isprt", "core", "sbc", "sip"], on: ["ph-sip", "ph-register", "ph-sipmsg", "ph-sipport", "ph-via", "ph-cs3", "sbc-b2bua"] },
+    { t: "REGISTER を SBC へ送る。Via に rport を付け、DSCP は SIP 向けの印にする。SBC は SIP サーバーへ取り次ぐ。", path: ["phone", "sw", "rt", "isprt", "core", "sbc", "sip"], pk: [
+      { seg: ["phone", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:50", "VLAN": "20", sip: ["192.168.20.50", "2001:db8:1:20::50"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "64", sport: "5060", dport: "5060", "DSCP": "24（CS3）" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: ["203.0.113.5", "2001:db8:1:20::50"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "63", sport: ["62000", "5060"], dport: "5060", "DSCP": "24（CS3）", note: "IPv4 は NAPT で 203.0.113.5:62000 に。Via の中は 192.168.20.50 のままなので、SBC は rport で実際の送信元へ返す。" },
+      { seg: ["core", "sbc"], dmac: "00:00:5E:00:53:31", smac: "00:00:5E:00:53:22", sip: ["203.0.113.5", "2001:db8:1:20::50"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "55", sport: ["62000", "5060"], dport: "5060", "DSCP": "24（CS3）" },
+      { seg: ["sbc", "sip"], dmac: "00:00:5E:00:53:33", smac: "00:00:5E:00:53:32", sip: ["172.16.0.1", "2001:db8:100:1::1"], dip: ["172.16.0.20", "2001:db8:100:1::20"], ttl: "64", sport: "5060", dport: "5060", note: "SBC は B2BUA として SIP を終わらせ、中の SIP サーバーへは自分の内側のアドレスから送り直す。" },
+    ], on: ["ph-sip", "ph-register", "ph-sipmsg", "ph-sipport", "ph-via", "ph-cs3", "sbc-b2bua"] },
     { t: "SIP サーバーが 401 Unauthorized と nonce を返す。応答は rport で、NAPT の外側のポートへ届く。", path: ["sip", "sbc", "core", "isprt", "rt", "sw", "phone"], on: ["ph-401", "ph-digest", "ph-chal", "ph-status", "ph-via", "rt-map"] },
     { t: "電話機が nonce とパスワードから計算した値を付けて REGISTER を送り直す。サーバーが確かめ、Contact をロケーションサービスに登録して 200 OK を返す。", path: ["phone", "sw", "rt", "isprt", "core", "sbc", "sip"], on: ["ph-digest", "sip-auth", "sip-registrar", "sip-location", "ph-contact", "ph-expires", "sbc-nat"] },
     { t: "取引先の電話機も同じように登録済み。待ち受けの間も数十秒ごとにキープアライブを送り、ルーターの対応を消さないようにしている。", path: ["pphone", "psw", "prt", "core", "sbc"], on: ["prt-keep", "prt-napt", "rt-timeout"] },
     { t: "受話器を上げて取引先の番号を押す。電話機は SDP のオファー（受け口と PCMU・G.729・DTMF）を入れた INVITE を作る。", path: ["phone"], on: ["ph-invite", "ph-ua", "ph-uri", "ph-sdp", "ph-offer", "ph-cline", "ph-mline", "ph-codec", "ph-g729", "ph-dtmf"] },
     { t: "INVITE を SBC へ送り、SIP サーバーまで届く。サーバーはまず 100 Trying を返し、送り直しを止めさせる。", path: ["phone", "sw", "rt", "isprt", "core", "sbc", "sip", "sbc", "core", "isprt", "rt", "sw", "phone"], on: ["ph-invite", "ph-100", "sbc-acl", "sip-auth"] },
-    { t: "SIP サーバーがロケーションサービスで tokyo01 の宛先を引き、SBC へ戻す。SBC は SDP の受け口を自分のアドレスに書き換え、取引先の電話機へ INVITE を送る。", path: ["sip", "sbc", "core", "prt", "psw", "pphone"], on: ["sip-proxy", "sip-location", "sbc-topo", "sbc-relay", "sbc-trans", "prt-napt", "sip-pbx"] },
+    { t: "SIP サーバーがロケーションサービスで tokyo01 の宛先を引き、SBC へ戻す。SBC は SDP の受け口を自分のアドレスに書き換え、取引先の電話機へ INVITE を送る。", path: ["sip", "sbc", "core", "prt", "psw", "pphone"], pk: [
+      { seg: ["sip", "sbc"], dmac: "00:00:5E:00:53:32", smac: "00:00:5E:00:53:33", sip: ["172.16.0.20", "2001:db8:100:1::20"], dip: ["172.16.0.1", "2001:db8:100:1::1"], ttl: "64", sport: "5060", dport: "5060", "SDP": ["c=IN IP4 203.0.113.5・m=audio 62002", "c=IN IP6 2001:db8:1:20::50・m=audio 49170"] },
+      { seg: ["sbc", "core"], dmac: "00:00:5E:00:53:22", smac: "00:00:5E:00:53:31", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["192.0.2.7", "2001:db8:2:30::40"], ttl: "64", sport: "5060", dport: ["63000", "5060"], "SDP": ["c=IN IP4 198.51.100.10・m=audio 20002", "c=IN IP6 2001:db8:100::10・m=audio 20002"], note: "SBC が SDP の受け口を自分のアドレスとポートに書き換える。取引先には那覇の住所が見えない。" },
+      { seg: ["prt", "pphone"], dmac: "00:00:5E:00:53:42", smac: "00:00:5E:00:53:41", "VLAN": "30", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["192.168.30.40", "2001:db8:2:30::40"], ttl: "57", sport: "5060", dport: "5060", "SDP": ["c=IN IP4 198.51.100.10・m=audio 20002", "c=IN IP6 2001:db8:100::10・m=audio 20002"], note: "IPv4 は取引先のルーターが登録で作った対応 63000 ⇔ 192.168.30.40:5060 で宛先を戻す。" },
+    ], on: ["sip-proxy", "sip-location", "sbc-topo", "sbc-relay", "sbc-trans", "prt-napt", "sip-pbx"] },
     { t: "取引先の電話機が鳴り、180 Ringing を返す。那覇の電話機は呼び出し音を鳴らす。", path: ["pphone", "psw", "prt", "core", "sbc", "sip", "sbc", "core", "isprt", "rt", "sw", "phone"], on: ["pp-ring", "ph-180", "ph-status"] },
     { t: "取引先が受話器を取る。SDP のアンサーに PCMU と DTMF を残した 200 OK が返り、G.711 μ-law で話すことが決まる。", path: ["pphone", "psw", "prt", "core", "sbc", "sip", "sbc", "core", "isprt", "rt", "sw", "phone"], on: ["pp-answer", "ph-200", "ph-codecneg", "ph-g711", "ph-dialog"] },
     { t: "那覇の電話機が ACK を返し、通話（ダイアログ）が始まる。ここまでが SIP の呼の確立。", path: ["phone", "sw", "rt", "isprt", "core", "sbc", "sip", "sbc", "core", "prt", "psw", "pphone"], on: ["ph-ack", "ph-dialog", "sbc-b2bua", "sbc-rr"] },
     { t: "声を 8kHz で標本化し、G.711 で 20ミリ秒ぶん（160バイト）ずつ RTP に入れる。PT 0、番号は1ずつ、タイムスタンプは 160 ずつ増える。", path: ["phone"], on: ["ph-voip", "ph-pcm", "ph-sample", "ph-quant", "ph-ptime", "ph-rtp", "ph-rtphdr", "ph-pt", "ph-rtpseq", "ph-rtpts", "ph-ssrc", "ph-bw"] },
     { t: "電話機は RTP に DSCP 46（EF）を付け、VLAN 20 のタグに CoS 5 を入れて送る。スイッチは電話機の印を信じて先に送る。", path: ["phone", "sw", "rt"], on: ["ph-mark", "ph-ef", "ph-dscp", "sw-cos", "sw-trust", "ph-udphdr", "ph-rtpport"] },
-    { ip: 4, t: "ルーターが DSCP 46 を見て優先キュー（LLQ）に入れ、シェーピングした回線へ先に送り出す。NAPT が送信元を 203.0.113.5:62002 に書き換える。", path: ["rt", "isprt"], on: ["rt-qos", "rt-queue", "rt-class", "rt-llq", "rt-pq", "rt-cbwfq", "rt-shaping", "rt-napt", "rt-global", "rt-map"] },
-    { ip: 6, t: "ルーターが DSCP 46 を見て優先キュー（LLQ）に入れ、シェーピングした回線へ先に送り出す。送信元 2001:db8:1:20::50 は書き換えない。", path: ["rt", "isprt"], on: ["rt-qos", "rt-queue", "rt-class", "rt-llq", "rt-pq", "rt-cbwfq", "rt-shaping", "ph-gua", "rt-spi"] },
-    { t: "海底ケーブルと基幹回線を通って東京の IX へ。インターネットはベストエフォートで、EF の印が守られるとは限らない。遅延・ジッター・損失がここで生まれる。", path: ["isprt", "core", "sbc"], on: ["isp-ftth", "isp-be", "isp-diffserv", "core-cable", "core-bgp", "core-delay", "core-prop", "core-oneway", "core-jitter", "core-loss"] },
-    { t: "SBC は最初に届いた RTP の送信元を覚え（対称 RTP）、取引先の電話機へ送り直す。取引先のルーターは登録で作られた対応で中へ通す。", path: ["sbc", "core", "prt", "psw", "pphone"], on: ["sbc-relay", "sbc-latch", "sbc-nat", "prt-napt", "prt-prio", "psw-vvlan"] },
+    { ip: 4, t: "ルーターが DSCP 46 を見て優先キュー（LLQ）に入れ、シェーピングした回線へ先に送り出す。NAPT が送信元を 203.0.113.5:62002 に書き換える。", path: ["rt", "isprt"], pk: [
+      { seg: ["phone", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:50", "VLAN": "20", "CoS": "5", "DSCP": "46（EF）", sip: "192.168.20.50", dip: "198.51.100.10", ttl: "64", sport: "49170", dport: "20000" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", "DSCP": "46（EF）", sip: "203.0.113.5", dip: "198.51.100.10", ttl: "63", sport: "62002", dport: "20000", note: "NAPT で送信元が 203.0.113.5:62002 に。タグと一緒に CoS は消えるが、IP の DSCP は残る。" },
+    ], on: ["rt-qos", "rt-queue", "rt-class", "rt-llq", "rt-pq", "rt-cbwfq", "rt-shaping", "rt-napt", "rt-global", "rt-map"] },
+    { ip: 6, t: "ルーターが DSCP 46 を見て優先キュー（LLQ）に入れ、シェーピングした回線へ先に送り出す。送信元 2001:db8:1:20::50 は書き換えない。", path: ["rt", "isprt"], pk: [
+      { seg: ["phone", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:50", "VLAN": "20", "CoS": "5", "DSCP": "46（EF）", sip: "2001:db8:1:20::50", dip: "2001:db8:100::10", ttl: "64", sport: "49170", dport: "20000" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", "DSCP": "46（EF）", sip: "2001:db8:1:20::50", dip: "2001:db8:100::10", ttl: "63", sport: "49170", dport: "20000", note: "IPv6 はアドレスもポートもそのまま。タグと CoS は外れ、DSCP（トラフィッククラス）は残る。" },
+    ], on: ["rt-qos", "rt-queue", "rt-class", "rt-llq", "rt-pq", "rt-cbwfq", "rt-shaping", "ph-gua", "rt-spi"] },
+    { t: "海底ケーブルと基幹回線を通って東京の IX へ。インターネットはベストエフォートで、EF の印が守られるとは限らない。遅延・ジッター・損失がここで生まれる。", path: ["isprt", "core", "sbc"], pk: [
+      { seg: ["isprt", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", "DSCP": "46（EF）", sip: ["203.0.113.5", "2001:db8:1:20::50"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "62", sport: ["62002", "49170"], dport: "20000" },
+      { seg: ["core", "sbc"], dmac: "00:00:5E:00:53:31", smac: "00:00:5E:00:53:22", "DSCP": "46 か 0", sip: ["203.0.113.5", "2001:db8:1:20::50"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "55", sport: ["62002", "49170"], dport: "20000", note: "途中のルーターの数だけ TTL が減る。網によっては DSCP を 0 に書き換え、優先されないまま届く。" },
+    ], on: ["isp-ftth", "isp-be", "isp-diffserv", "core-cable", "core-bgp", "core-delay", "core-prop", "core-oneway", "core-jitter", "core-loss"] },
+    { t: "SBC は最初に届いた RTP の送信元を覚え（対称 RTP）、取引先の電話機へ送り直す。取引先のルーターは登録で作られた対応で中へ通す。", path: ["sbc", "core", "prt", "psw", "pphone"], pk: [
+      { seg: ["sbc", "core"], dmac: "00:00:5E:00:53:22", smac: "00:00:5E:00:53:31", "DSCP": "46（EF）", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["192.0.2.7", "2001:db8:2:30::40"], ttl: "64", sport: "20002", dport: ["63002", "30000"], note: "SBC が受けた RTP を取引先向けに送り直す。送信元・宛先・ポートがすべて新しくなる。" },
+      { seg: ["core", "prt"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:23", "DSCP": "46（EF）", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["192.0.2.7", "2001:db8:2:30::40"], ttl: "58", sport: "20002", dport: ["63002", "30000"] },
+      { seg: ["prt", "pphone"], dmac: "00:00:5E:00:53:42", smac: "00:00:5E:00:53:41", "VLAN": "30", "CoS": "5", "DSCP": "46（EF）", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["192.168.30.40", "2001:db8:2:30::40"], ttl: "57", sport: "20002", dport: "30000", note: "IPv4 は取引先のルーターの NAPT が宛先を 192.168.30.40:30000 に戻す。音声 VLAN 30 のタグを付けて電話機へ。" },
+    ], on: ["sbc-relay", "sbc-latch", "sbc-nat", "prt-napt", "prt-prio", "psw-vvlan"] },
     { t: "取引先の電話機がジッターバッファでばらつきをならし、タイムスタンプどおりに G.711 を復号して鳴らす。", path: ["pphone"], on: ["pp-play", "ph-jbuf", "ph-rtpts", "core-jitter"] },
     { t: "取引先の声も同じように SBC を通って那覇へ届く。SBC は覚えた送信元へ送るので、事務所の NAPT とファイアウォールを通れる。", path: ["pphone", "psw", "prt", "core", "sbc", "core", "isprt", "rt", "sw", "phone"], on: ["sbc-latch", "rt-map", "rt-spi", "ph-jbuf"] },
     { t: "数秒ごとに RTCP の受信レポートで、失われた割合とジッターを知らせ合う。黙っている間は無音抑制で送るパケットを減らす。", path: ["phone", "sw", "rt", "isprt", "core", "sbc"], on: ["ph-rtcp", "ph-rr", "ph-vad", "ph-cn"] },
     { t: "話が終わって受話器を置くと BYE を送る。取引先の電話機が 200 OK を返し、両方とも RTP を止める。", path: ["phone", "sw", "rt", "isprt", "core", "sbc", "sip", "sbc", "core", "prt", "psw", "pphone"], on: ["ph-bye", "ph-dialog", "ph-200", "ph-srtp"] },
+  ],
+
+  /* 障害モード。after はふつうの手順をいくつ使うか、at は壊れている機器 */
+  faults: [
+    {
+      id: "vlan-miss", l: "スイッチのトランクで音声 VLAN が通っていない",
+      after: 1, at: "sw",
+      steps: [
+        { t: "電話機は教わったとおり VLAN 20 のタグを付けて DHCP の Discover（IPv6 では RS）を送る。ところがルーターへのトランクの許可 VLAN に 20 が入っておらず、スイッチが捨てる。", path: ["phone", "sw"], on: ["sw-dot1q", "sw-trunk", "sw-vvlan"] },
+        { t: "何度送ってもルーターに届かず、アドレスもゲートウェイも決まらない。データ VLAN 10 のパソコンは普通に使えるので気づきにくい。", path: ["phone", "sw"], on: ["ph-ipconf", "ph-dhcp", "ph-slaac"] },
+        { t: "電話機の画面に「ネットワークに接続できません」「登録されていません」と出て、発信も着信もできない。", path: ["phone"], on: ["ph-register"] },
+      ],
+      check: "スイッチでトランクの許可 VLAN（show interfaces trunk）と、電話機のポートの音声 VLAN（show interfaces switchport）を確かめる。ルーターの DHCP の払い出し記録に電話機の MAC があるかも見る。",
+    },
+    {
+      id: "no-qos", l: "回線が混んで音声が待たされる（QoS の設定漏れ）",
+      after: 19, at: "rt",
+      steps: [
+        { t: "ルーターの分類の設定が漏れていて、DSCP 46 の RTP が優先キューに入らない。誰かの大きなファイルのアップロードと同じ待ち行列で、上りの回線の前に並ばされる。", path: ["rt", "isprt"], on: ["rt-qos", "rt-class", "rt-queue", "rt-shaping"] },
+        { t: "待ち時間が毎回ばらつき、あふれたパケットは捨てられる。SBC に届く RTP の間隔が 20ミリ秒からぶれ、ジッターと損失が増える。", path: ["isprt", "core", "sbc"], on: ["core-jitter", "core-loss", "core-delay"] },
+        { t: "ジッターバッファでならしきれず、取引先には那覇の声が途切れたり、機械のような声に聞こえたりする。RTCP の受信レポートにも損失とジッターが出る。", path: ["sbc", "core", "prt", "psw", "pphone"], on: ["ph-jbuf", "ph-rr", "pp-play"] },
+      ],
+      check: "電話機の通話の統計や RTCP で損失率とジッターを見る。ルーターでキューの長さと捨てた数（show policy-map interface など）を見て、音声の分類と LLQ が効いているか確かめる。",
+    },
+    {
+      id: "one-way", l: "ルーターの SIP ALG が書き換えを誤って片通話になる",
+      after: 24, at: "rt",
+      steps: [
+        { t: "事務所のルーターの SIP ALG が SDP を勝手に書き換え、RTP 用に別の対応を作っていた。取引先の声は SBC が覚えた 203.0.113.5:62002 宛てに届くが、変換表の行と食い違い、ファイアウォールが外からの通信として捨てる。", path: ["pphone", "psw", "prt", "core", "sbc", "core", "isprt", "rt"], on: ["rt-napt", "rt-map", "rt-spi", "sbc-latch"] },
+        { t: "那覇から取引先への向きは、電話機から出た RTP なので普通に通っている。呼の確立（SIP）も済んでいて、通話時間も進む。", path: ["phone", "sw", "rt", "isprt", "core", "sbc"], on: ["ph-rtp", "ph-dialog"] },
+        { t: "那覇の電話機では相手の声が聞こえず（片通話）、取引先には那覇の声が聞こえる。那覇の電話機の受信レポートでは、届いた RTP が0のまま。", path: ["phone"], on: ["ph-rr", "ph-jbuf"] },
+      ],
+      check: "片方向だけ聞こえる → NAT・ファイアウォールで RTP の戻りが止まっている。ルーターの SIP ALG を切り、変換表とパケットキャプチャで RTP の宛先ポートと変換表の行を比べる。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

@@ -507,12 +507,28 @@ export default {
   steps: [
     { ip: 4, t: "那覇の PC を LAN につなぐ。DHCP でルーターから IP アドレス・デフォルトゲートウェイ・DNS サーバーをもらう。", path: ["pc", "rt", "pc"], on: ["pc-dhcp", "pc-addr", "pc-gw", "rt-dhcpd"] },
     { ip: 6, t: "那覇の PC を LAN につなぐ。ルーターの RA のプレフィックスから SLAAC で IPv6 アドレスを作る。", path: ["pc", "rt", "pc"], on: ["pc-slaac", "rt-ra", "pc-addr", "pc-gw"] },
-    { t: "平常時の経路。東京の境界ルーターが 192.0.2.0/24（2001:db8:80::/48）を BGP で広告し、大阪は同じ範囲を AS パスプリペンドで長くして予備として広告する。", path: ["trt", "ixt", "isprt"], on: ["trt-bgp", "trt-adv", "trt-update", "ixt-as", "ort-adv", "ort-prepend"] },
+    { t: "平常時の経路。東京の境界ルーターが 192.0.2.0/24（2001:db8:80::/48）を BGP で広告し、大阪は同じ範囲を AS パスプリペンドで長くして予備として広告する。", path: ["trt", "ixt", "isprt"], pk: [
+      { seg: ["trt", "isprt"], dmac: "00:00:5E:00:53:13", smac: "00:00:5E:00:53:20", ttl: "1", dport: "179", "経路（NLRI）": ["192.0.2.0/24", "2001:db8:80::/48"], "AS_PATH": "64500", note: "BGP の UPDATE。IX はレイヤー2でつなぐだけなので区間を分けない。eBGP は隣のルーターとだけ話すので、ふつう TTL は 1。" },
+    ], on: ["trt-bgp", "trt-adv", "trt-update", "ixt-as", "ort-adv", "ort-prepend"] },
     { t: "プロバイダは同じ範囲の2本の道を比べ、AS_PATH の短い東京を最良の経路に選ぶ。", path: ["isprt"], on: ["isp-bgp", "isp-best", "isp-aspath", "isp-nexthop", "isp-lmatch"] },
-    { ip: 4, t: "PC が www.example.jp の A レコードを問い合わせる。リゾルバーが GSLB に聞くと、東京の死活監視が正常なので 192.0.2.80（TTL 60秒）が返る。", path: ["pc", "rt", "isprt", "resolver", "isprt", "ixo", "gslb"], on: ["pc-stub", "pc-dnsport", "res-recursive", "gslb-auth", "gslb-a", "gslb-ttl", "gslb-health", "gslb-hdr"] },
+    { ip: 4, t: "PC が www.example.jp の A レコードを問い合わせる。リゾルバーが GSLB に聞くと、東京の死活監視が正常なので 192.0.2.80（TTL 60秒）が返る。", path: ["pc", "rt", "isprt", "resolver", "isprt", "ixo", "gslb"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "192.168.1.10", dip: "203.0.113.53", ttl: "64", sport: "50001", dport: "53", "問い合わせ": "www.example.jp A" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.5", dip: "203.0.113.53", ttl: "63", sport: "61002", dport: "53", "問い合わせ": "www.example.jp A", note: "NAPT で送信元の IP とポートが書き換わる。" },
+      { seg: ["resolver", "gslb"], sip: "203.0.113.53", dip: "203.0.113.153", ttl: "64", sport: "40001", dport: "53", "問い合わせ": "www.example.jp A", note: "リゾルバーが自分のアドレスで、権威 DNS サーバーの役の GSLB に問い合わせ直す。送信元も宛先も新しくなる。" },
+      { seg: ["gslb", "resolver"], sip: "203.0.113.153", dip: "203.0.113.53", ttl: "64", sport: "53", dport: "40001", "答え": "192.0.2.80（TTL 60秒）", note: "GSLB は死活監視の結果を見て答えを選ぶ。今は東京が正常。" },
+    ], on: ["pc-stub", "pc-dnsport", "res-recursive", "gslb-auth", "gslb-a", "gslb-ttl", "gslb-health", "gslb-hdr"] },
     { ip: 6, t: "PC が www.example.jp の AAAA レコードを問い合わせる。GSLB は東京の 2001:db8:80::80（TTL 60秒）を返す。", path: ["pc", "rt", "isprt", "resolver", "isprt", "ixo", "gslb"], on: ["pc-stub", "pc-dnsport", "res-recursive", "gslb-auth", "gslb-aaaa", "gslb-ttl", "gslb-health", "gslb-hdr"] },
-    { t: "PC は答えを TTL の間覚え、東京のロードバランサーと HTTPS でつながる。業務の画面は Web・AP サーバーから、データは DB サーバーから。", path: ["pc", "rt", "isprt", "ixt", "trt", "tsys", "tdb"], on: ["pc-cache", "pc-ttl", "res-cache", "pc-https", "rt-napt", "tsys-lb", "tsys-vip", "tsys-web"] },
-    { t: "利用者の更新を DB がコミットする。WAL で先にログを書き、そのログを閉域網で大阪の DB に送る（非同期レプリケーション）。", path: ["tdb", "trt", "wan", "ort", "odb"], on: ["tdb-commit", "tdb-acid", "tdb-wal", "tdb-log", "tdb-ckpt", "tdb-repl", "tdb-async", "wan", "wan-ipvpn", "wan-mpls"] },
+    { t: "PC は答えを TTL の間覚え、東京のロードバランサーと HTTPS でつながる。業務の画面は Web・AP サーバーから、データは DB サーバーから。", path: ["pc", "rt", "isprt", "ixt", "trt", "tsys", "tdb"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: ["192.168.1.10", "2001:db8:1::10"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "63", sport: ["61001", "50000"], dport: "443", note: "IPv4 は NAPT で送信元が 203.0.113.5:61001 に書き換わる。IPv6 は書き換えなし。" },
+      { seg: ["isprt", "trt"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:13", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "58", sport: ["61001", "50000"], dport: "443", note: "TTL は途中のルーターの数だけ減る。IX はレイヤー2なので区間を分けない。" },
+      { seg: ["tsys", "tdb"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: "10.1.0.20", dip: "10.1.0.10", ttl: "64", sport: "45000", dport: "5432", note: "LB が接続を終わらせ、AP サーバーが DB へ別の接続で問い合わせる。中は私設アドレス。" },
+    ], on: ["pc-cache", "pc-ttl", "res-cache", "pc-https", "rt-napt", "tsys-lb", "tsys-vip", "tsys-web"] },
+    { t: "利用者の更新を DB がコミットする。WAL で先にログを書き、そのログを閉域網で大阪の DB に送る（非同期レプリケーション）。", path: ["tdb", "trt", "wan", "ort", "odb"], pk: [
+      { seg: ["tdb", "trt"], dmac: "00:00:5E:00:53:21", smac: "00:00:5E:00:53:40", sip: "10.1.0.10", dip: "10.2.0.10", ttl: "64", sport: "5432", dport: "50100", note: "大阪の DB が東京の 5432 番につないだ接続の上で、東京が WAL を送る。" },
+      { seg: ["trt", "ort"], sip: "10.1.0.10", dip: "10.2.0.10", ttl: "63", sport: "5432", dport: "50100", "MPLS のラベル": "網の中で付け替える", note: "閉域網（IP-VPN）では、入口の PE ルーターが MPLS のラベルを付けて運ぶ。会社の私設アドレスのままで、インターネットは通らない。" },
+      { seg: ["ort", "odb"], dmac: "00:00:5E:00:53:70", smac: "00:00:5E:00:53:51", sip: "10.1.0.10", dip: "10.2.0.10", ttl: "62", sport: "5432", dport: "50100", note: "出口でラベルを外し、ふつうの IP パケットとして大阪の DB に届く。" },
+    ], on: ["tdb-commit", "tdb-acid", "tdb-wal", "tdb-log", "tdb-ckpt", "tdb-repl", "tdb-async", "wan", "wan-ipvpn", "wan-mpls"] },
     { t: "大阪の DB は届いたログをロールフォワードして追いつく。遅れは1秒未満。同期にすれば失う更新はゼロだが、毎回の往復（数ミリ秒）を待たされる。", path: ["odb"], on: ["od-apply", "od-read", "tdb-lag", "tdb-sync", "tdb-2pc", "wan-delay"] },
     { t: "1時間ごとにストレージのスナップショットを取り、WDM の太い回線で大阪のストレージへ写す。仮想マシンのイメージも一緒に写す。", path: ["tstor", "trt", "wan", "ort", "ostor"], on: ["ts-snap", "ts-san", "ts-fc", "ts-iscsi", "os-snap", "wan-wdm", "wan-bw", "tsys-vm"] },
     { t: "毎晩のバックアップ。日曜はフル、月〜土は増分を取り、4週分の世代を残す。重複排除で送る量を減らす。", path: ["tstor", "trt", "wan", "ort", "bk"], on: ["ts-gen", "ts-full", "ts-inc", "ts-diff", "os-dedup", "wan-ipsec"] },
@@ -527,12 +543,58 @@ export default {
     { t: "大阪の Web・AP サーバーの台数を仮想マシンのイメージから増やし、ロードバランサーで公開する。ファイアウォールのルールも東京と同じ。", path: ["ort", "osys", "odb"], on: ["os-warm", "os-vm", "os-lb", "ort-fw", "ort-stateful", "os-live"] },
     { ip: 4, t: "GSLB の死活監視が東京の失敗を続けて見つけ、A レコードの答えを大阪の 198.51.100.80 に変える。", path: ["gslb", "ixt"], on: ["gslb-health", "gslb-ping", "gslb-a", "gslb-cname", "gslb-xfer", "gslb-anycast"] },
     { ip: 6, t: "GSLB の死活監視が東京の失敗を続けて見つけ、AAAA レコードの答えを大阪の 2001:db8:81::80 に変える。", path: ["gslb", "ixt"], on: ["gslb-health", "gslb-ping", "gslb-aaaa", "gslb-cname", "gslb-xfer", "gslb-anycast"] },
-    { t: "BGP では東京の経路が消えたので、大阪がプリペンドで出していた 192.0.2.0/24 が最良になる。古い答えを覚えている PC の通信も大阪に届く。", path: ["isprt", "ixo", "ort", "osys"], on: ["isp-best", "isp-aspath", "isp-nexthop", "ort-adv", "ort-prepend", "os-lb"] },
+    { t: "BGP では東京の経路が消えたので、大阪がプリペンドで出していた 192.0.2.0/24 が最良になる。古い答えを覚えている PC の通信も大阪に届く。", path: ["isprt", "ixo", "ort", "osys"], pk: [
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "63", sport: ["61001", "50000"], dport: "443" },
+      { seg: ["isprt", "ort"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:14", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "59", sport: ["61001", "50000"], dport: "443", "選んだ経路の AS_PATH": "64500 64500 64500", note: "宛先は東京のアドレスのままだが、プロバイダの経路表では大阪が最良になったので、大阪の IX を通る。" },
+      { seg: ["ort", "osys"], dmac: "00:00:5E:00:53:58", smac: "00:00:5E:00:53:51", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "58", sport: ["61001", "50000"], dport: "443", note: "大阪のロードバランサーが、切り替えで 192.0.2.80 も受け持つ。" },
+    ], on: ["isp-best", "isp-aspath", "isp-nexthop", "ort-adv", "ort-prepend", "os-lb"] },
     { t: "PC とリゾルバーのキャッシュは TTL 60秒で切れる。聞き直すと GSLB から大阪のアドレスが返る。", path: ["pc", "rt", "isprt", "resolver", "isprt", "ixo", "gslb"], on: ["pc-cache", "pc-ttl", "res-cache", "gslb-ttl", "res-stale", "res-neg"] },
-    { t: "PC が大阪と TCP・TLS をつなぎ直し、業務を続ける。那覇からは大阪の方が近く、RTT もほぼ変わらない。被災から1時間以内で RTO を守れた。", path: ["pc", "rt", "isprt", "ixo", "ort", "osys", "odb"], on: ["pc-https", "pc-tls", "pc-cert", "pc-ip4hdr", "pc-ip6hdr", "ixo-rtt", "noc-rto", "noc-avail"] },
+    { t: "PC が大阪と TCP・TLS をつなぎ直し、業務を続ける。那覇からは大阪の方が近く、RTT もほぼ変わらない。被災から1時間以内で RTO を守れた。", path: ["pc", "rt", "isprt", "ixo", "ort", "osys", "odb"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: ["192.168.1.10", "2001:db8:1::10"], dip: ["198.51.100.80", "2001:db8:81::80"], ttl: "64", sport: "50010", dport: "443", note: "GSLB の新しい答えで、宛先が大阪のアドレスに変わる。つなぎ直すので送信元ポートも新しい。" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.80", "2001:db8:81::80"], ttl: "63", sport: ["61010", "50010"], dport: "443" },
+      { seg: ["isprt", "ort"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:14", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.80", "2001:db8:81::80"], ttl: "59", sport: ["61010", "50010"], dport: "443" },
+      { seg: ["osys", "odb"], dmac: "00:00:5E:00:53:70", smac: "00:00:5E:00:53:59", sip: "10.2.0.20", dip: "10.2.0.10", ttl: "64", sport: "45000", dport: "5432", note: "大阪の AP サーバーが、昇格した大阪の DB に問い合わせる。" },
+    ], on: ["pc-https", "pc-tls", "pc-cert", "pc-ip4hdr", "pc-ip6hdr", "ixo-rtt", "noc-rto", "noc-avail"] },
     { t: "もしランサムウェアなら、レプリケーションで大阪も暗号化される。そのときは保管庫のイミュータブルな世代から大阪へリストアする。", path: ["bk", "ort", "ostor"], on: ["bk-ransom", "bk-imm", "os-restore", "ts-raid"] },
     { t: "東京が直ったら、大阪から東京へ逆向きに複製して追いつかせ、計画した時間にフェールバックする。年1回の訓練で手順を確かめ、BCM で見直す。", path: ["odb", "ort", "wan", "trt", "tdb"], on: ["noc-fb", "noc-drill", "noc-bcm", "noc-mttr", "tdb-repl"] },
   ],
+  /* 障害モード。手順の途中からこちらに切り替えて、どこで止まりどう調べるかを追う */
+  faults: [
+    {
+      id: "repl-lag", l: "複製の遅れに気づかず、切り替えで RPO を守れない",
+      after: 7,
+      at: "wan",
+      steps: [
+        { t: "月末の一括処理で更新が急に増え、WAL の量が閉域網で複製に割り当てた帯域を超える。送りきれないログが東京にたまっていく。", path: ["tdb", "trt", "wan", "ort", "odb"], on: ["tdb-wal", "tdb-async", "tdb-repl", "wan-bw"] },
+        { t: "大阪の DB の遅れが、ふだんの1秒未満から20分にまで広がる。監視で遅れのしきい値を見ていなかったので、誰も気づかない。", path: ["odb", "ort", "noc"], on: ["tdb-lag", "od-apply", "noc-mon"] },
+        { t: "この状態で東京が被災し、大阪を昇格させる。最後の20分の更新が失われ、RPO 5分を守れない。利用者には、少し前に入れた注文や伝票が消えて見える。", path: ["noc", "ort", "odb"], on: ["od-promote", "noc-rpo", "noc-fo"] },
+      ],
+      check: "東京の DB で pg_stat_replication の replay_lag（大阪の遅れ）を監視し、RPO より小さいしきい値で知らせる。閉域網の使用率を SNMP で見て、帯域か QoS の割り当てを見直す。",
+    },
+    {
+      id: "split-brain", l: "閉域網だけが切れ、東京と大阪の両方がプライマリになる",
+      after: 14,
+      at: "wan",
+      steps: [
+        { t: "東京〜大阪の閉域網だけが切れる。東京は動いていて、利用者の更新も受け続けている。大阪にはハートビートが届かない。", path: ["trt", "wan", "ort", "noc"], on: ["noc-hb", "noc-mon", "wan-ipvpn"] },
+        { t: "クォーラムを取らない2台だけの構成で、大阪は「東京が止まった」と判断して DB を昇格させる。東京をフェンシングで切り離す道もない。", path: ["noc", "ort", "odb"], on: ["od-promote", "od-split", "od-fence", "od-quorum"] },
+        { t: "手順どおり GSLB も大阪へ切り替えると、キャッシュが切れた利用者から大阪へ移り、まだ東京に向いている利用者と別々の DB を更新する（スプリットブレイン）。利用者には、入れたはずの更新が見えたり消えたりする。", path: ["pc", "rt", "isprt", "ixo", "ort", "osys", "odb"], on: ["od-split", "tdb-commit", "pc-cache", "gslb-ttl"] },
+      ],
+      check: "東京と大阪の両方の DB で pg_is_in_recovery() を見て、どちらも false ならスプリットブレイン。第3の場所に監視の票を置いて過半数を取り、フェンシングできないときは昇格しない設定にする。",
+    },
+    {
+      id: "no-backup-route", l: "大阪が予備の経路を広告しておらず、古い答えの利用者が届かない",
+      after: 22,
+      at: "ort",
+      steps: [
+        { t: "東京の経路が消えても、大阪の境界ルーターは 198.51.100.0/24 しか広告していない（予備の 192.0.2.0/24 を出す設定が漏れていた）。プロバイダの経路表から 192.0.2.0/24 が消える。", path: ["ort", "ixo", "isprt"], on: ["ort-adv", "ort-prepend", "isp-withdraw", "isp-bgp"] },
+        { t: "古い答え 192.0.2.80 を覚えている PC の通信は、プロバイダで合う経路がなく捨てられる（ICMP の宛先到達不能が返る）。", path: ["pc", "rt", "isprt"], on: ["pc-cache", "isp-lmatch", "rt-napt"] },
+        { t: "TTL 60秒が切れて聞き直した PC から大阪につながる。TTL を守らずに長く覚えておくアプリやリゾルバーの利用者は、しばらく「サイトにアクセスできません」のまま。", path: ["pc", "rt", "isprt", "resolver"], on: ["pc-ttl", "res-cache", "gslb-ttl", "res-stale"] },
+      ],
+      check: "外から traceroute 192.0.2.80 を打ち、プロバイダで止まるかを見る。大阪の境界ルーターで広告している経路（show ip bgp neighbors … advertised-routes）に 192.0.2.0/24 があるかを確かめる。",
+    },
+  ],
+
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */
   headers: {

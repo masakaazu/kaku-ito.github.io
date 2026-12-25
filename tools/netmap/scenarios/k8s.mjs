@@ -466,20 +466,43 @@ export default {
     { ip: 6, t: "ブラウザに https://app.example.jp/ と入れる。スタブリゾルバーがプロバイダのフルサービスリゾルバーに AAAA レコードを問い合わせる。", path: ["phone", "rt", "isprt", "resolver"], on: ["ph-stub", "ph-fqdn", "ph-aaaa", "ph-udp"] },
     { ip: 4, t: "リゾルバーはルート・.jp の順にたどり、example.jp の権威 DNS サーバーから A レコード 192.0.2.80（クラウドのロードバランサー）を得て、スマホに返す。", path: ["resolver", "isprt", "ix", "auth", "ix", "isprt", "resolver", "isprt", "rt", "phone"], on: ["auth-a", "auth-ttl", "res-cache", "lb-vip"] },
     { ip: 6, t: "リゾルバーはルート・.jp の順にたどり、example.jp の権威 DNS サーバーから AAAA レコード 2001:db8:80::80 を得て、スマホに返す。", path: ["resolver", "isprt", "ix", "auth", "ix", "isprt", "resolver", "isprt", "rt", "phone"], on: ["auth-aaaa", "auth-ttl", "res-cache", "lb-vip"] },
-    { ip: 4, t: "TCP の SYN を送る。ルーターが NAPT で送信元を 203.0.113.5:61001 に書き換え、海底ケーブルと基幹回線、IX を通って東京のクラウドへ届く。", path: ["phone", "rt", "isprt", "ix", "clb"], on: ["ph-tcp", "ph-ip4", "rt-napt", "isp-bgp", "ix-as"] },
-    { ip: 6, t: "TCP の SYN を送る。IPv6 では NAPT がなく、送信元 2001:db8:1::20 のまま IX を通って東京のクラウドへ届く。", path: ["phone", "rt", "isprt", "ix", "clb"], on: ["ph-tcp", "ph-ip6", "isp-bgp", "ix-as"] },
-    { t: "クラウドのロードバランサーがセキュリティグループで 443 番を通し、ヘルスチェックに応えているノードの1台（ノード1）の NodePort 30443 へ、TCP のまま振り分ける。", path: ["clb", "node1"], on: ["lb-sg", "lb-svc", "lb-health", "lb-az", "n1-nodeport"] },
-    { t: "ノード1のカーネルで、kube-proxy が入れておいた iptables の決まりが働き、宛先を Ingress コントローラーの Pod 10.244.1.7:443 に書き換える（DNAT）。conntrack がこの対応を覚える。", path: ["node1"], on: ["n1-kubeproxy", "n1-dnat", "n1-conntrack", "ing"] },
+    { ip: 4, t: "TCP の SYN を送る。ルーターが NAPT で送信元を 203.0.113.5:61001 に書き換え、海底ケーブルと基幹回線、IX を通って東京のクラウドへ届く。", path: ["phone", "rt", "isprt", "ix", "clb"], pk: [
+      { seg: ["phone", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:20", sip: "192.168.1.20", dip: "192.0.2.80", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.5", dip: "192.0.2.80", ttl: "63", sport: "61001", dport: "443", note: "NAPT で送信元が 203.0.113.5:61001 に書き換わる。MAC も付け替わり、TTL は1減る。" },
+      { seg: ["ix", "clb"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:30", sip: "203.0.113.5", dip: "192.0.2.80", ttl: "56", sport: "61001", dport: "443", note: "那覇から東京まで、途中のルーターの数だけ TTL が減る。" },
+    ], on: ["ph-tcp", "ph-ip4", "rt-napt", "isp-bgp", "ix-as"] },
+    { ip: 6, t: "TCP の SYN を送る。IPv6 では NAPT がなく、送信元 2001:db8:1::20 のまま IX を通って東京のクラウドへ届く。", path: ["phone", "rt", "isprt", "ix", "clb"], pk: [
+      { seg: ["phone", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:20", sip: "2001:db8:1::20", dip: "2001:db8:80::80", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "2001:db8:1::20", dip: "2001:db8:80::80", ttl: "63", sport: "50000", dport: "443", note: "IPv6 では NAPT がなく、アドレスとポートはそのまま。変わるのは MAC とホップリミットだけ。" },
+      { seg: ["ix", "clb"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:30", sip: "2001:db8:1::20", dip: "2001:db8:80::80", ttl: "56", sport: "50000", dport: "443" },
+    ], on: ["ph-tcp", "ph-ip6", "isp-bgp", "ix-as"] },
+    { t: "クラウドのロードバランサーがセキュリティグループで 443 番を通し、ヘルスチェックに応えているノードの1台（ノード1）の NodePort 30443 へ、TCP のまま振り分ける。", path: ["clb", "node1"], pk: [
+      { seg: ["ix", "clb"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:30", sip: ["203.0.113.5", "2001:db8:1::20"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "56", sport: ["61001", "50000"], dport: "443" },
+      { seg: ["clb", "node1"], dmac: "00:00:5E:00:53:11", smac: "00:00:5E:00:53:41", sip: ["203.0.113.5", "2001:db8:1::20"], dip: ["10.0.1.11", "2001:db8:10:1::11"], ttl: "55", sport: ["61001", "50000"], dport: "30443", note: "L4 のロードバランサーが、宛先を VIP からノード1の NodePort 30443 に書き換える。TCP は終わらせず、そのまま渡す。" },
+    ], on: ["lb-sg", "lb-svc", "lb-health", "lb-az", "n1-nodeport"] },
+    { t: "ノード1のカーネルで、kube-proxy が入れておいた iptables の決まりが働き、宛先を Ingress コントローラーの Pod 10.244.1.7:443 に書き換える（DNAT）。conntrack がこの対応を覚える。", path: ["node1"], pk: [
+      { seg: ["clb", "node1"], dmac: "00:00:5E:00:53:11", smac: "00:00:5E:00:53:41", sip: ["203.0.113.5", "2001:db8:1::20"], dip: ["10.0.1.11", "2001:db8:10:1::11"], ttl: "55", sport: ["61001", "50000"], dport: "30443" },
+      { seg: ["node1", "ing"], sip: ["203.0.113.5", "2001:db8:1::20"], dip: ["10.244.1.7", "2001:db8:244:1::7"], ttl: "54", sport: ["61001", "50000"], dport: "443", note: "kube-proxy の iptables が宛先を Ingress の Pod に書き換え（DNAT）、ノードがルーターとして veth へ送る。送信元が残るのは externalTrafficPolicy: Local の例で、既定の Cluster ならノードのアドレスに書き換わる（SNAT）。" },
+    ], on: ["n1-kubeproxy", "n1-dnat", "n1-conntrack", "ing"] },
     { t: "Ingress コントローラーの Pod が SYN/ACK を返す。conntrack が送信元を戻し、ロードバランサーを通ってスマホへ。スマホが ACK を返して TCP の接続ができる。", path: ["node1", "clb", "ix", "isprt", "rt", "phone"], on: ["ph-tcp", "n1-conntrack", "hdr-tcp"] },
     { t: "スマホが TLS 1.3 の ClientHello を送る。SNI は app.example.jp。ロードバランサーは中身を見ずに通す。", path: ["phone", "rt", "isprt", "ix", "clb", "node1"], on: ["ph-tls", "ph-sni", "ing-tls"] },
     { t: "Ingress コントローラーが Secret の証明書で応え、スマホはルート証明書から署名をたどって確かめる。鍵が決まり、ここから先の HTTP は暗号化される。", path: ["node1", "clb", "ix", "isprt", "rt", "phone"], on: ["ing-tls", "ph-cert", "ph-tlsrec"] },
     { t: "暗号化した HTTP/2 の GET / を送る。Ingress コントローラーが TLS を解き、:authority と パスを Ingress のルールに当てて、行き先を Service の web に決める。", path: ["phone", "rt", "isprt", "ix", "clb", "node1"], on: ["ph-h2", "ing-rule", "ing-rproxy", "ing-xff", "svc"] },
     { ip: 4, t: "Ingress コントローラーが CoreDNS に web.shop.svc.cluster.local を問い合わせ、A レコードで ClusterIP 10.96.45.10 を得る。", path: ["node1", "coredns", "node1"], on: ["coredns", "dns-svc", "dns-search", "svc-cip"] },
     { ip: 6, t: "Ingress コントローラーが CoreDNS に web.shop.svc.cluster.local を問い合わせ、AAAA レコードで ClusterIP 2001:db8:96::45:10 を得る。", path: ["node1", "coredns", "node1"], on: ["coredns", "dns-svc", "dns-search", "svc-cip"] },
-    { t: "ClusterIP 宛ての接続を、同じ Pod のサイドカーが iptables で横取りする。メッシュのコントロールプレーンから配られた一覧から、web の Pod 10.244.2.15:8080 を選ぶ。", path: ["node1"], on: ["sc1", "mesh", "sc-redirect", "sc-ep", "sc-rr", "svc-eps"] },
+    { t: "ClusterIP 宛ての接続を、同じ Pod のサイドカーが iptables で横取りする。メッシュのコントロールプレーンから配られた一覧から、web の Pod 10.244.2.15:8080 を選ぶ。", path: ["node1"], pk: [
+      { seg: ["ing", "sc1"], sip: ["10.244.1.7", "2001:db8:244:1::7"], dip: ["10.96.45.10", "2001:db8:96::45:10"], ttl: "64", sport: "41000", dport: "80", note: "Ingress コントローラーは Service web の ClusterIP の 80 番へ送ったつもりでいる。" },
+      { seg: ["node1", "web"], sip: ["10.244.1.7", "2001:db8:244:1::7"], dip: ["10.244.2.15", "2001:db8:244:2::f"], ttl: "64", sport: "41002", dport: "8080", "暗号": "mTLS", note: "サイドカーが横取りし、選んだ Pod へ自分の接続を張る。宛先は ClusterIP ではなく Pod のアドレスとポートになり、中身は mTLS で暗号化される。" },
+    ], on: ["sc1", "mesh", "sc-redirect", "sc-ep", "sc-rr", "svc-eps"] },
     { t: "サイドカーどうしが mTLS で握手する。両方が SPIFFE ID 入りの証明書を出し、相手が Ingress コントローラーと web であることを確かめ合う。", path: ["node1", "node2", "node1"], on: ["mtls", "mtls-cert", "mtls-id", "mtls-zt", "sc2"] },
-    { t: "宛先 10.244.2.15 はノード2の Pod の範囲。CNI の VTEP がフレームを VXLAN（UDP 4789、VNI 1）で包み、外側 10.0.1.11 → 10.0.1.12 として VPC の上を送る。", path: ["node1", "node2"], on: ["cni", "cni-model", "cni-cidr", "vtep1", "vxlan", "vxlan-vni", "vxlan-hdr", "cni-overlay", "cni-under", "cni-mtu"] },
-    { t: "ノード2の VTEP が外側を外し、veth ペアで web の Pod へ渡す。NetworkPolicy で許された通信なので通る。", path: ["node2"], on: ["n2-vtep", "n2-veth", "web", "web-ns", "cni-netpol"] },
+    { t: "宛先 10.244.2.15 はノード2の Pod の範囲。CNI の VTEP がフレームを VXLAN（UDP 4789、VNI 1）で包み、外側 10.0.1.11 → 10.0.1.12 として VPC の上を送る。", path: ["node1", "node2"], pk: [
+      { seg: ["sc1", "node1"], sip: ["10.244.1.7", "2001:db8:244:1::7"], dip: ["10.244.2.15", "2001:db8:244:2::f"], ttl: "64", sport: "41002", dport: "8080", "暗号": "mTLS" },
+      { seg: ["node1", "node2"], dmac: "00:00:5E:00:53:12", smac: "00:00:5E:00:53:11", "外側の送信元IP": "10.0.1.11", "外側の宛先IP": "10.0.1.12", "外側のUDP": "→ 4789", "VNI": "1", sip: ["10.244.1.7", "2001:db8:244:1::7"], dip: ["10.244.2.15", "2001:db8:244:2::f"], ttl: "63", sport: "41002", dport: "8080", "暗号": "mTLS", note: "VTEP が外側の Ethernet・IPv4・UDP・VXLAN を付ける（50 バイト増える）。中の Pod どうしのアドレスはそのままで、ノードを通った分 TTL が1減る。" },
+    ], on: ["cni", "cni-model", "cni-cidr", "vtep1", "vxlan", "vxlan-vni", "vxlan-hdr", "cni-overlay", "cni-under", "cni-mtu"] },
+    { t: "ノード2の VTEP が外側を外し、veth ペアで web の Pod へ渡す。NetworkPolicy で許された通信なので通る。", path: ["node2"], pk: [
+      { seg: ["node1", "node2"], dmac: "00:00:5E:00:53:12", smac: "00:00:5E:00:53:11", "外側の送信元IP": "10.0.1.11", "外側の宛先IP": "10.0.1.12", "外側のUDP": "→ 4789", "VNI": "1", sip: ["10.244.1.7", "2001:db8:244:1::7"], dip: ["10.244.2.15", "2001:db8:244:2::f"], ttl: "63", sport: "41002", dport: "8080", "暗号": "mTLS" },
+      { seg: ["node2", "web"], sip: ["10.244.1.7", "2001:db8:244:1::7"], dip: ["10.244.2.15", "2001:db8:244:2::f"], ttl: "62", sport: "41002", dport: "8080", "暗号": "mTLS", note: "外側のヘッダーを外し、ノード2がルーターとして veth へ送る。TTL がもう1減る。" },
+    ], on: ["n2-vtep", "n2-veth", "web", "web-ns", "cni-netpol"] },
     { t: "web 側のサイドカーが mTLS を解き、相手の ID を確かめて localhost:8080 のアプリへ渡す。アプリはページを作って 200 OK を返す。", path: ["node2"], on: ["sc2", "web-ctr", "web-sl", "web-ms"] },
     { t: "応答は同じ道を逆にたどる。サイドカーの mTLS・VXLAN でノード1へ戻り、Ingress コントローラーがスマホとの TLS で暗号化し直して返す。サイドカーは応答時間を記録する。", path: ["node2", "node1", "clb", "ix", "isprt", "rt", "phone"], on: ["mtls", "vxlan", "ing-tls", "n1-conntrack", "sc-obs"] },
     { ip: 4, t: "ルーターが NAPT の変換表で宛先を 192.168.1.20:50000 に戻し、スマホの画面にページが出る。", path: ["rt", "phone"], on: ["rt-napt", "ph-h2"] },
@@ -488,6 +511,40 @@ export default {
     { t: "ノード2の kubelet がコンテナランタイムに頼み、レジストリから web のコンテナイメージを取ってくる。ダイジェストと署名を確かめてから起動する。", path: ["cp", "node2", "registry", "node2"], on: ["kubelet", "kl-rt", "kl-img", "reg-pull", "reg-digest", "reg-sign", "web-cv"] },
     { t: "CNI が新しい Pod に IP アドレスを付ける。レディネスプローブが通ると EndpointSlice に足され、メッシュのコントロールプレーンがサイドカーに、kube-proxy が iptables に反映する。", path: ["node2", "cp", "node1"], on: ["cni", "web-ready", "svc-eps", "mesh-cp", "n1-kubeproxy"] },
     { t: "次からの要求は増えた Pod にも順に振り分けられる。ノードに空きがなくなれば、ノードの自動追加でワーカーノードそのものが増える。", path: ["node1", "node2"], on: ["sc-rr", "hpa-ca", "svc"] },
+  ],
+
+  /* 障害モード。after はふつうの手順をいくつ使うか、at は壊れている機器 */
+  faults: [
+    {
+      id: "no-endpoints", l: "Service のラベルセレクターが Pod と合わない",
+      after: 16, at: "cp",
+      steps: [
+        { t: "新しい版のマニフェストで Pod のラベルを app=web-v2 に変えたが、Service web のセレクターは app=web のまま。合う Pod がなく、EndpointSlice が空になっている。", path: ["cp", "node1"], on: ["svc-sel", "svc-eps", "svc"] },
+        { t: "サイドカーは ClusterIP 宛ての接続を横取りしても、送り先の Pod が一覧に1つもない。Ingress コントローラーへ失敗を返す。", path: ["node1"], on: ["sc1", "sc-ep", "ing-rproxy"] },
+        { t: "Ingress コントローラーが 503 Service Unavailable を返し、スマホの画面に「503 Service Temporarily Unavailable」と出る。Pod 自体は Running で、ログにも何も出ない。", path: ["node1", "clb", "ix", "isprt", "rt", "phone"], on: ["ph-h2", "ing-tls"] },
+      ],
+      check: "kubectl get endpointslices -l kubernetes.io/service-name=web で中身が空かを見る。kubectl get pods --show-labels で Pod のラベルと Service のセレクターを比べる。",
+    },
+    {
+      id: "vxlan-mtu", l: "VXLAN の分を引かない MTU で大きいパケットだけ落ちる",
+      after: 17, at: "node1",
+      steps: [
+        { t: "CNI の設定で Pod の MTU を 1500 のままにしていた。サイドカーどうしの TCP の握手は小さいので通るが、証明書を載せた満杯のパケットは VXLAN で 50 バイト足すと 1550 バイトになり、VPC の 1500 を超えて途中で捨てられる。", path: ["node1", "node2"], on: ["cni-mtu", "vxlan", "vxlan-hdr", "cni-under"] },
+        { t: "同じ大きさで送り直しても届かず、mTLS の握手が終わらない。サイドカーは決めた時間で諦めて再試行し、それも失敗する。", path: ["node2", "node1"], on: ["mtls", "mtls-cert", "sc-retry"] },
+        { t: "スマホではしばらく待たされたあと、Ingress コントローラーの 503 や 504 のエラーが出る。同じノードの Pod どうしや、ヘルスチェックのような小さい通信は成功するので気づきにくい。", path: ["phone"], on: ["ph-h2"] },
+      ],
+      check: "Pod の中で ip link を見て MTU が 1450 になっているか確かめる。ping -M do -s 1472 で落ち、-s 1422 で通るなら、VXLAN の分の MTU の問題。",
+    },
+    {
+      id: "image-pull", l: "新しい Pod がコンテナイメージを取れない",
+      after: 25, at: "registry",
+      steps: [
+        { t: "ノード2の kubelet がレジストリに web:1.4.2 のマニフェストを頼むが、イメージを取るための認証情報（imagePullSecrets）の期限が切れていて 401 で断られる。", path: ["cp", "node2", "registry", "node2"], on: ["kubelet", "kl-img", "reg-pull", "reg-tag"] },
+        { t: "kubelet は間を延ばしながら取り直す（ImagePullBackOff）。コンテナが起動しないので、レディネスプローブも通らず EndpointSlice に足されない。", path: ["node2", "cp"], on: ["kubelet", "web-ready", "svc-eps", "hpa-so"] },
+        { t: "Pod は 3個のまま増えず、混雑が続く。スマホではページの表示が遅くなり、ときどき 504 Gateway Timeout が出る。", path: ["node1", "clb", "ix", "isprt", "rt", "phone"], on: ["ph-h2", "sc-retry"] },
+      ],
+      check: "kubectl get pods で ImagePullBackOff の Pod を探し、kubectl describe pod のイベントで 401（認証）か not found（タグ違い）かを確かめる。imagePullSecrets とイメージのタグを見直す。",
+    },
   ],
 
   /* 段5のヘッダー図 */

@@ -552,10 +552,20 @@ export default {
   steps: [
     { ip: 4, t: "スマホがモバイル回線（5G）につながり、PDU セッションで私設の IPv4 アドレス 10.20.30.40 をもらう。外から直接は届かないアドレス。", path: ["phone", "bs", "upf"], on: ["bs-5g", "upf-pdu", "ph-ip", "ph-private", "ph-dual"] },
     { ip: 6, t: "スマホがモバイル回線（5G）につながり、PDU セッションで IPv6 アドレス 2001:db8:70:1::a を持つ。住所は外に見えるが、網のファイアウォールが外から始まる接続を止める。", path: ["phone", "bs", "upf", "cgw"], on: ["bs-5g", "upf-pdu", "ph-ip", "ph-gua", "ph-dual", "cg-inbound"] },
-    { t: "OS のプッシュ受信部が、接続サーバーの名前 push.example.com を携帯会社の DNS サーバーに問い合わせる。", path: ["phone", "bs", "upf", "dns", "upf", "bs", "phone"], on: ["ph-stub", "dns-cache", "dns-ttl", "dns-geo"] },
+    { t: "OS のプッシュ受信部が、接続サーバーの名前 push.example.com を携帯会社の DNS サーバーに問い合わせる。", path: ["phone", "bs", "upf", "dns", "upf", "bs", "phone"], pk: [
+      { seg: ["phone", "bs"], "無線": "5G NR（PDCP／RLC／MAC）", sip: ["10.20.30.40", "2001:db8:70:1::a"], dip: ["198.51.100.53", "2001:db8:53::53"], ttl: "64", sport: "50001", dport: "53", note: "電波の区間には Ethernet の MAC アドレスはない。IP パケットは無線の層の中に入る。" },
+      { seg: ["bs", "upf"], "外側の送信元IP": "10.255.0.1", "外側の宛先IP": "10.255.1.1", "外側のUDP": "2152 → 2152", "TEID": "0x00001001", sip: ["10.20.30.40", "2001:db8:70:1::a"], dip: ["198.51.100.53", "2001:db8:53::53"], ttl: "64", sport: "50001", dport: "53", note: "基地局は IP パケットを GTP-U に包んで UPF へ送る。外側のヘッダーが付くだけで、中身はそのまま。" },
+      { seg: ["upf", "dns"], dmac: "00:00:5E:00:53:65", smac: "00:00:5E:00:53:62", sip: ["10.20.30.40", "2001:db8:70:1::a"], dip: ["198.51.100.53", "2001:db8:53::53"], ttl: "63", sport: "50001", dport: "53", note: "UPF がトンネルを外し、ルーターとして TTL を1減らして DNS サーバーへ渡す。" },
+    ], on: ["ph-stub", "dns-cache", "dns-ttl", "dns-geo"] },
     { ip: 4, t: "A レコード 198.51.100.10 が返る（AAAA もあれば Happy Eyeballs で IPv6 を先に試す）。", path: ["phone"], on: ["dns-a", "ph-happy"] },
     { ip: 6, t: "AAAA レコード 2001:db8:100::10 が返り、Happy Eyeballs で IPv6 を先に試す。", path: ["phone"], on: ["dns-aaaa", "ph-happy"] },
-    { t: "接続サーバーの TCP 443 番へ3ウェイハンドシェイク。パケットは GTP-U のトンネルで基地局から UPF へ運ばれる。どのアプリの通知もこの1本で受ける。", path: ["phone", "bs", "upf", "cgw", "core", "pc"], on: ["ph-daemon", "ph-single", "ph-tcp", "ph-3way", "ph-ephemeral", "ph-port", "ph-tcphdr", "upf-gtpu", "pc-conn"] },
+    { t: "接続サーバーの TCP 443 番へ3ウェイハンドシェイク。パケットは GTP-U のトンネルで基地局から UPF へ運ばれる。どのアプリの通知もこの1本で受ける。", path: ["phone", "bs", "upf", "cgw", "core", "pc"], pk: [
+      { seg: ["phone", "bs"], "無線": "5G NR（PDCP／RLC／MAC）", sip: ["10.20.30.40", "2001:db8:70:1::a"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["bs", "upf"], "外側の送信元IP": "10.255.0.1", "外側の宛先IP": "10.255.1.1", "外側のUDP": "2152 → 2152", "TEID": "0x00001001", sip: ["10.20.30.40", "2001:db8:70:1::a"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "64", sport: "50000", dport: "443", note: "上りは UPF が決めた TEID のトンネルに包まれる。" },
+      { seg: ["upf", "cgw"], dmac: "00:00:5E:00:53:71", smac: "00:00:5E:00:53:61", sip: ["10.20.30.40", "2001:db8:70:1::a"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "63", sport: "50000", dport: "443", note: "UPF がトンネルを外し、TTL を1減らす。ここから先はふつうの Ethernet の区間。" },
+      { seg: ["cgw", "core"], dmac: "00:00:5E:00:53:81", smac: "00:00:5E:00:53:72", sip: ["203.0.113.70", "2001:db8:70:1::a"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "62", sport: ["40001", "50000"], dport: "443", note: "IPv4 は CGN で送信元が 203.0.113.70:40001 に書き換わる。IPv6 は書き換えない。" },
+      { seg: ["core", "pc"], dmac: "00:00:5E:00:53:91", smac: "00:00:5E:00:53:82", sip: ["203.0.113.70", "2001:db8:70:1::a"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "56", sport: ["40001", "50000"], dport: "443", note: "大阪から東京まで、途中のルーターの数だけ TTL が減っている。" },
+    ], on: ["ph-daemon", "ph-single", "ph-tcp", "ph-3way", "ph-ephemeral", "ph-port", "ph-tcphdr", "upf-gtpu", "pc-conn"] },
     { ip: 4, t: "CGN が送信元を 203.0.113.70:40001 に書き換えて変換表に覚え、ファイアウォールも接続の状態を記録する。", path: ["cgw"], on: ["cg-cgn", "cg-global", "cg-eim", "cg-ports", "cg-stateful", "ph-ip4hdr"] },
     { ip: 6, t: "アドレスは書き換えず、ファイアウォールがこの接続の状態を記録する。戻りの通知はこの記録で通れる。", path: ["cgw"], on: ["cg-fw", "cg-stateful", "ph-ip6hdr"] },
     { t: "TLS 1.3 のハンドシェイク。SNI と ALPN を送り、ECDH で共通鍵を決め、サーバー証明書をルート証明書までたどって確かめる。", path: ["phone", "bs", "upf", "cgw", "core", "pc", "core", "cgw", "upf", "bs", "phone"], on: ["ph-tls", "ph-sni", "ph-alpn", "ph-ecdhe", "ph-pfs", "ph-cert", "ph-rootcert"] },
@@ -563,23 +573,78 @@ export default {
     { t: "Web Push なら、ブラウザが applicationServerKey を添えて購読を申し込み、購読ごとの URL（push resource）をもらう。", path: ["phone", "bs", "upf", "cgw", "core", "pc", "core", "cgw", "upf", "bs", "phone"], on: ["ph-sw", "ph-appkey", "pc-subscribe", "pc-pushres", "ph-compare"] },
     { t: "アプリが HTTPS でデバイストークン（Web Push なら URL・公開鍵・認証用の秘密）を自分のサーバーへ送る。サーバーは利用者 ID と組にして宛先の表に入れる。", path: ["phone", "bs", "upf", "cgw", "core", "app", "db"], on: ["ph-token", "ph-subkey", "ph-ecc", "ph-authsecret", "ap-api", "db-token"] },
     { t: "しばらく何も起きない。無線は省電力のため待ち受けに下がり、間欠受信で呼び出しだけを聞く。TCP の接続は切れずに残る。", path: ["phone", "bs"], on: ["ph-power", "bs-rrc", "bs-drx", "pc-conn"] },
-    { t: "変換表や状態が消える前に、キープアライブ（TCP の探りや HTTP/2 の PING）を流す。間隔は保持時間より短く、電池のためにはなるべく長く。", path: ["phone", "bs", "upf", "cgw", "core", "pc", "core", "cgw", "upf", "bs", "phone"], on: ["ph-tcpka", "pc-ping", "cg-timeout", "cg-udp", "pc-altport", "ph-power"] },
+    { t: "変換表や状態が消える前に、キープアライブ（TCP の探りや HTTP/2 の PING）を流す。間隔は保持時間より短く、電池のためにはなるべく長く。", path: ["phone", "bs", "upf", "cgw", "core", "pc", "core", "cgw", "upf", "bs", "phone"], pk: [
+      { seg: ["phone", "bs"], "無線": "5G NR（PDCP／RLC／MAC）", sip: ["10.20.30.40", "2001:db8:70:1::a"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "64", sport: "50000", dport: "443", "中身": "TCP の探り（データ0〜1バイトの ACK）" },
+      { seg: ["cgw", "core"], dmac: "00:00:5E:00:53:81", smac: "00:00:5E:00:53:72", sip: ["203.0.113.70", "2001:db8:70:1::a"], dip: ["198.51.100.10", "2001:db8:100::10"], ttl: "62", sport: ["40001", "50000"], dport: "443", "中身": "TCP の探り（データ0〜1バイトの ACK）", note: "CGN は同じ対応 40001 を使い、変換表の行の残り時間をのばし直す。" },
+      { seg: ["pc", "cgw"], dmac: "00:00:5E:00:53:72", smac: "00:00:5E:00:53:81", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["203.0.113.70", "2001:db8:70:1::a"], ttl: "58", sport: "443", dport: ["40001", "50000"], "中身": "ACK（探りへの答え）", note: "接続サーバーが ACK で答える。戻りも同じ対応で CGN を通れる。" },
+    ], on: ["ph-tcpka", "pc-ping", "cg-timeout", "cg-udp", "pc-altport", "ph-power"] },
     { t: "ポーリングやアプリごとの常時接続と比べると、OS の1本にまとめれば、新着がない間はキープアライブだけで済み、新着はすぐ届く。", path: ["phone"], on: ["ph-poll", "ph-longpoll", "ph-websocket", "ph-mqtt", "ph-quic", "ph-single"] },
     { t: "東京のアプリのサーバーで、那覇の利用者宛てのメッセージが届く。宛先の表から、その人の端末のデバイストークンを引く。", path: ["app", "db", "app"], on: ["ap-trigger", "ap-privacy", "db-token", "ap-json", "ap-size"] },
     { t: "アプリのサーバーが自分の秘密鍵で JWT を作る（または TLS のクライアント証明書を使う）。作った JWT はしばらく使い回す。", path: ["app"], on: ["ap-jwt", "ap-privkey", "ap-b64", "pf-kid", "pf-iat", "pf-ecdsa", "pf-ccert"] },
     { t: "Web Push なら、VAPID の JWT（aud・exp・sub）を作り、中身を ECDH と HKDF で作った鍵の AES-128-GCM で暗号化する。プッシュ通知サービスにも読めない。", path: ["app"], on: ["ap-vapid", "ap-claims", "ap-encrypt", "ap-e2e", "ap-ecdh", "ap-hkdf", "ap-hmac", "ap-salt", "ap-nonce", "ap-aes", "ap-aead", "ap-padding"] },
-    { t: "張りっぱなしの HTTP/2 の接続に新しいストリームを開き、宛先・期限・急ぎ具合と中身を POST する。ヘッダーは HPACK で小さくなる。", path: ["app", "core", "pf"], on: ["ap-req", "ap-post", "ap-h2conn", "pf-tls", "pf-lb", "pf-h2", "pf-stream", "pf-hpack", "pf-flow", "pf-frame", "pc-ttl", "pc-urgency", "pc-topic"] },
+    { t: "張りっぱなしの HTTP/2 の接続に新しいストリームを開き、宛先・期限・急ぎ具合と中身を POST する。ヘッダーは HPACK で小さくなる。", path: ["app", "core", "pf"], pk: [
+      { seg: ["app", "core"], dmac: "00:00:5E:00:53:83", smac: "00:00:5E:00:53:A1", sip: ["192.0.2.50", "2001:db8:50::50"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "64", sport: "51000", dport: "443", "HTTP/2": "HEADERS＋DATA（ストリーム 5）" },
+      { seg: ["core", "pf"], dmac: "00:00:5E:00:53:92", smac: "00:00:5E:00:53:84", sip: ["192.0.2.50", "2001:db8:50::50"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "63", sport: "51000", dport: "443", "HTTP/2": "HEADERS＋DATA（ストリーム 5）", note: "同じ東京の中なので越えるルーターは少ない。TLS の中身は途中から読めない。" },
+    ], on: ["ap-req", "ap-post", "ap-h2conn", "pf-tls", "pf-lb", "pf-h2", "pf-stream", "pf-hpack", "pf-flow", "pf-frame", "pc-ttl", "pc-urgency", "pc-topic"] },
     { t: "受付が登録済みの公開鍵で署名を、続いて宛先を確かめ、受け付けたことを返す（Web Push は 201 Created）。届いたかどうかは、まだ分からない。", path: ["pf", "core", "app"], on: ["pf-auth", "pf-jwt", "pf-sha256", "pf-pubkey", "pf-ca", "pf-token", "ap-status", "pc-receipt"] },
     { t: "受付が、スマホの接続を抱える接続サーバーへ通知を回す。端末ごとの待ち行列に入れ、スマホが圏外なら TTL の間預かる。同じ Topic のものは新しいものに置き換える。", path: ["pf", "pc"], on: ["pc-store", "pc-mq", "pc-ttl", "pc-topic"] },
-    { t: "接続サーバーが常時接続に通知を乗せて送る。Web Push では HTTP/2 のサーバープッシュで1件ずつ送る。", path: ["pc", "core", "cgw"], on: ["pc-conn", "pc-h2push", "core-as", "core-ix", "core-hop"] },
-    { ip: 4, t: "CGN が変換表を見て宛先を 10.20.30.40:50000 に戻し、ファイアウォールも既存の接続の戻りとして通す。", path: ["cgw"], on: ["cg-cgn", "cg-stateful"] },
-    { ip: 6, t: "ファイアウォールが、記録してある接続の戻りとして通す。外から新しく始まった通信ではないので止まらない。", path: ["cgw"], on: ["cg-stateful", "cg-inbound"] },
-    { t: "スマホの無線が休んでいるので、UPF が通知のパケットを少し預かり、網がページングで呼び出す。無線がつながり直したら届ける。", path: ["cgw", "upf", "bs", "phone"], on: ["upf-buffer", "bs-paging", "bs-rrc", "upf-gtpu"] },
+    { t: "接続サーバーが常時接続に通知を乗せて送る。Web Push では HTTP/2 のサーバープッシュで1件ずつ送る。", path: ["pc", "core", "cgw"], pk: [
+      { seg: ["pc", "core"], dmac: "00:00:5E:00:53:82", smac: "00:00:5E:00:53:91", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["203.0.113.70", "2001:db8:70:1::a"], ttl: "64", sport: "443", dport: ["40001", "50000"] },
+      { seg: ["core", "cgw"], dmac: "00:00:5E:00:53:72", smac: "00:00:5E:00:53:81", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["203.0.113.70", "2001:db8:70:1::a"], ttl: "58", sport: "443", dport: ["40001", "50000"], note: "東京から大阪まで、途中のルーターの数だけ TTL が減る。宛先はまだ CGN の外側の住所。" },
+    ], on: ["pc-conn", "pc-h2push", "core-as", "core-ix", "core-hop"] },
+    { ip: 4, t: "CGN が変換表を見て宛先を 10.20.30.40:50000 に戻し、ファイアウォールも既存の接続の戻りとして通す。", path: ["cgw"], pk: [
+      { seg: ["core", "cgw"], dmac: "00:00:5E:00:53:72", smac: "00:00:5E:00:53:81", sip: "198.51.100.10", dip: "203.0.113.70", ttl: "58", sport: "443", dport: "40001" },
+      { seg: ["cgw", "upf"], dmac: "00:00:5E:00:53:61", smac: "00:00:5E:00:53:71", sip: "198.51.100.10", dip: "10.20.30.40", ttl: "57", sport: "443", dport: "50000", note: "CGN が変換表の行を見て、宛先をスマホの 10.20.30.40:50000 に戻す。" },
+    ], on: ["cg-cgn", "cg-stateful"] },
+    { ip: 6, t: "ファイアウォールが、記録してある接続の戻りとして通す。外から新しく始まった通信ではないので止まらない。", path: ["cgw"], pk: [
+      { seg: ["core", "cgw"], dmac: "00:00:5E:00:53:72", smac: "00:00:5E:00:53:81", sip: "2001:db8:100::10", dip: "2001:db8:70:1::a", ttl: "58", sport: "443", dport: "50000" },
+      { seg: ["cgw", "upf"], dmac: "00:00:5E:00:53:61", smac: "00:00:5E:00:53:71", sip: "2001:db8:100::10", dip: "2001:db8:70:1::a", ttl: "57", sport: "443", dport: "50000", note: "IPv6 はアドレスもポートもそのまま。変わるのは MAC とホップリミットだけ。" },
+    ], on: ["cg-stateful", "cg-inbound"] },
+    { t: "スマホの無線が休んでいるので、UPF が通知のパケットを少し預かり、網がページングで呼び出す。無線がつながり直したら届ける。", path: ["cgw", "upf", "bs", "phone"], pk: [
+      { seg: ["cgw", "upf"], dmac: "00:00:5E:00:53:61", smac: "00:00:5E:00:53:71", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["10.20.30.40", "2001:db8:70:1::a"], ttl: "57", sport: "443", dport: "50000" },
+      { seg: ["upf", "bs"], "外側の送信元IP": "10.255.1.1", "外側の宛先IP": "10.255.0.1", "外側のUDP": "2152 → 2152", "TEID": "0x00002001", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["10.20.30.40", "2001:db8:70:1::a"], ttl: "56", sport: "443", dport: "50000", note: "UPF が TTL を1減らし、基地局が決めた下り用の TEID のトンネルに包む。無線が休んでいる間は送らずに預かる。" },
+      { seg: ["bs", "phone"], "無線": "5G NR（PDCP／RLC／MAC）", sip: ["198.51.100.10", "2001:db8:100::10"], dip: ["10.20.30.40", "2001:db8:70:1::a"], ttl: "56", sport: "443", dport: "50000", note: "ページングで無線がつながり直してから、トンネルを外した中身を電波で届ける。" },
+    ], on: ["upf-buffer", "bs-paging", "bs-rrc", "upf-gtpu"] },
     { t: "OS のプッシュ受信部が受け取り、受け取りを確認する（Web Push は DELETE）。サービスは預かりをやめる。", path: ["phone", "bs", "upf", "cgw", "core", "pc"], on: ["ph-daemon", "pc-ack", "pc-receipt"] },
     { t: "OS が宛先のアプリに渡して通知を表示する。Web Push ではサービスワーカーが push イベントで起こされ、受け手の秘密鍵で復号してから表示する。", path: ["phone"], on: ["ph-banner", "ph-sw", "ph-pushevent", "ph-subkey"] },
     { t: "利用者が通知を開く。アプリがトークン認証付きの HTTPS でアプリのサーバーに本文を取りに行き、画面に出す。", path: ["phone", "bs", "upf", "cgw", "core", "app"], on: ["ph-tap", "ph-app", "ap-api", "ap-bearer"] },
     { t: "別の利用者がアプリを消していた場合、受付は宛先が無効と返す（Web Push は 404）。混み合えば 429 で待たされる。サーバーは無効な宛先を表から消し、一時的な失敗だけ再試行する。", path: ["app", "core", "pf", "core", "app", "db"], on: ["pf-token", "pf-rate", "ap-status", "ap-cleanup", "ap-retry", "db-token", "ph-tokenrenew"] },
     { t: "途中の変換表が黙って消えたり、GOAWAY が来たり、Wi-Fi に替わったりすると、スマホは接続を張り直す（TLS はセッションの再開で短く）。預かっていた通知はそのあと届く。", path: ["phone", "bs", "upf", "cgw", "core", "pc"], on: ["cg-timeout", "cg-transitory", "ph-tcpka", "ph-retrans", "ph-reconnect", "ph-netchange", "ph-homenapt", "ph-resume", "pc-goaway", "pc-store", "bs-handover"] },
+  ],
+
+  /* 障害モード。after はふつうの手順をいくつ使うか、at は壊れている機器 */
+  faults: [
+    {
+      id: "dns-down", l: "携帯会社の DNS サーバーが答えない",
+      after: 2, at: "dns",
+      steps: [
+        { t: "push.example.com の問い合わせが DNS サーバーに届くが、答えが返らない。スタブリゾルバーは数秒待って送り直す。", path: ["phone", "bs", "upf", "dns"], on: ["ph-stub", "dns-cache"] },
+        { t: "何度送っても答えがなく、接続サーバーの IP アドレスが分からないので TCP の接続まで進まない。OS は間を空けて張り直しを試し続ける。", path: ["phone"], on: ["ph-reconnect"] },
+        { t: "通知は接続サーバーに預けられたまま届かない。利用者には何も表示されず、Web の閲覧などほかのアプリも名前で開けなくなる。", path: ["phone"], on: ["ph-banner", "pc-store"] },
+      ],
+      check: "IP アドレスを直接指定した通信は通るのに名前では開けない → 名前解決の問題。端末で別の DNS サーバーを指定するか、Wi-Fi に切り替えて比べる。",
+    },
+    {
+      id: "nat-timeout", l: "CGN の変換表がキープアライブより先に消える",
+      after: 21, at: "cgw",
+      steps: [
+        { t: "キープアライブの間隔が CGN の保持時間より長く、変換表の行はもう消えている。接続サーバーが 203.0.113.70:40001 宛てに通知を送るが、CGN は戻し先が分からず黙って捨てる。", path: ["pc", "core", "cgw"], on: ["cg-timeout", "cg-cgn", "cg-stateful", "pc-conn"] },
+        { t: "接続サーバーは ACK が来ないので TCP で再送を繰り返し、通知は待ち行列に残る。スマホの側は接続が生きていると思ったまま。", path: ["pc", "core", "cgw"], on: ["pc-store", "pc-mq"] },
+        { t: "次のキープアライブで、CGN は新しい外側のポートを割り当てる。接続サーバーは知らない相手からのパケットとして RST を返し、スマホは接続が死んでいたと知って張り直す。", path: ["phone", "bs", "upf", "cgw", "core", "pc", "core", "cgw", "upf", "bs", "phone"], on: ["ph-tcpka", "cg-ports", "ph-retrans", "ph-reconnect"] },
+        { t: "張り直した接続で、預かっていた通知がやっと届く。利用者には、メッセージの通知が数分〜数十分遅れて表示される。", path: ["pc", "core", "cgw", "upf", "bs", "phone"], on: ["pc-store", "ph-banner"] },
+      ],
+      check: "キープアライブの間隔と CGN・ファイアウォールの TCP の保持時間を比べる。端末のログで再接続の回数を、サーバー側で再送とタイムアウトを見る。",
+    },
+    {
+      id: "jwt-clock", l: "アプリのサーバーの時刻がずれて JWT が断られる",
+      after: 18, at: "app",
+      steps: [
+        { t: "アプリのサーバーの時計が大きく進んでいて（または古い JWT を使い回し過ぎて）、JWT の iat・exp が受付の許す範囲を外れている。そのまま POST する。", path: ["app", "core", "pf"], on: ["ap-jwt", "ap-post", "pf-iat"] },
+        { t: "受付が JWT を確かめ、時刻が範囲外なので認証の失敗として断る（Web Push の VAPID では 403 Forbidden）。通知は受け付けられない。", path: ["pf", "core", "app"], on: ["pf-auth", "pf-jwt", "pf-iat", "ap-status"] },
+        { t: "同じ JWT で再試行しても同じ答え。どの利用者宛ての通知もプッシュ通知サービスに入らず、スマホには何も表示されない。アプリを開けば本文は読める。", path: ["app"], on: ["ap-retry", "ap-status"] },
+      ],
+      check: "サーバーの時刻を NTP と比べ（timedatectl や chronyc tracking）、JWT を Base64URL で解いて iat・exp を見る。受付の応答コードと理由をサーバーのログで確かめる。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */
