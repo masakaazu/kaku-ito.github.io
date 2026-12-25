@@ -320,11 +320,12 @@
     state.places.forEach((pl) => {
       el("circle", { cx: pl.pin.x, cy: pl.pin.y, r: 6, class: "nm-pin", "data-r": 6 }, g);
       // 名前は点の左（lab: "left"）か下（lab: "below"）に置く
-      const below = pl.lab === "below";
-      const t = label(pl.pin, pl.label, "nm-place", 15, below ? "middle" : "end");
-      t.dataset.off = below ? "0,26" : "-12,-4";
-      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, below ? "middle" : "end");
-      sub.dataset.off = below ? "0,44" : "-12,14";
+      // 名前は点の左（lab: "left"）・下（"below"）・上（"above"）に置く
+      const below = pl.lab === "below", above = pl.lab === "above";
+      const t = label(pl.pin, pl.label, "nm-place", 15, below || above ? "middle" : "end");
+      t.dataset.off = below ? "0,26" : above ? "0,-30" : "-12,-4";
+      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, below || above ? "middle" : "end");
+      sub.dataset.off = below ? "0,44" : above ? "0,-14" : "-12,14";
     });
   };
 
