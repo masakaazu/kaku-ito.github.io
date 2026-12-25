@@ -1107,6 +1107,37 @@
         opts: shuffle(fs.map((g) => ({ t: g.l, ok: g === f }))),
         why: f.check ? `切り分け：${f.check}` : "", show: () => { faultSel.value = f.id; faultSel.dispatchEvent(new Event("change")); } });
     });
+    // 5. 値を当てる（封筒の中身の空欄。前の区間の値をヒントに、書き換わった後の値を選ぶ）
+    const allVals = {};
+    d.steps.forEach((s) => ok(s) && (s.pk || []).forEach((c) => Object.keys(c).forEach((k) => { const v = pkVal(c[k]); if (k !== "seg" && k !== "note" && v != null) (allVals[k] ||= new Set()).add(v); })));
+    d.steps.forEach((s, si) => {
+      if (!ok(s) || !s.pk) return;
+      const name = (id) => state.byId.get(id)?.l ?? id;
+      s.pk.forEach((c, j) => {
+        if (!j) return;
+        Object.keys(c).forEach((k) => {
+          if (k === "seg" || k === "note") return;
+          const v = pkVal(c[k]), prev = pkVal(s.pk[j - 1][k]);
+          if (v == null || prev == null || v === prev) return;
+          const pool = shuffle([...(allVals[k] || [])].filter((x) => x !== v && x !== prev)).slice(0, 2);
+          const opts = [...new Set([v, prev, ...pool])].slice(0, 4);
+          if (opts.length < 3) return;
+          const lab = (PK_ROWS.find(([x]) => x === k) || [k, k])[1] ?? (state.ip === 4 ? "TTL" : "ホップリミット");
+          qs.push({ type: "val", key: `${si}-${j}-${k}`, q: `「${name(c.seg[0])} → ${name(c.seg[1])}」の区間で、「${lab}」に入るのはどれ？`,
+            ctx: `${s.t}（前の区間「${name(s.pk[j - 1].seg[0])} → ${name(s.pk[j - 1].seg[1])}」では ${prev}）`,
+            opts: shuffle(opts.map((t) => ({ t, ok: t === v }))),
+            why: pkVal(c.note) || `${prev} → ${v} に書き換わる。`, show: () => { faultSel.value = ""; state.fault = ""; markBroken(); showStep(list.indexOf(s)); } });
+        });
+      });
+    });
+    // 6. 並べ替え（続いた4つの手順をばらして、起こる順に押す）
+    for (let i = 0; i + 4 <= list.length; i += 2) {
+      const part = list.slice(i, i + 4);
+      if (new Set(part.map((x) => x.t)).size < 4) continue;
+      qs.push({ type: "order", key: `${d.steps.indexOf(part[0])}`, q: "起こる順に押してください", ctx: "",
+        seq: part.map((x) => x.t), opts: shuffle(part.map((x, k) => ({ t: x.t, k }))),
+        why: `${i + 1}〜${i + 4}番目の手順。`, show: () => showStep(i) });
+    }
     // 種類がかたよらないよう、種類ごとに混ぜて10問
     const by = {}; qs.forEach((q) => (by[q.type] ||= []).push(q));
     Object.keys(by).forEach((k) => { by[k] = shuffle(by[k]); });
@@ -1116,7 +1147,7 @@
   };
 
   const quiz = { qs: [], i: 0, score: 0 };
-  const QUIZ_KIND = { next: "手順", where: "語の場所", pk: "書き換わり", fault: "障害" };
+  const QUIZ_KIND = { next: "手順", where: "語の場所", pk: "書き換わり", fault: "障害", val: "封筒の中身", order: "並べ替え" };
   const renderQuiz = () => {
     if (quiz.i >= quiz.qs.length) {
       panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
@@ -1130,8 +1161,21 @@
       <p class="nm-kana">クイズ ${quiz.i + 1}／${quiz.qs.length}・${QUIZ_KIND[q.type]}</p>
       <h2>${esc(q.q)}</h2>
       ${q.ctx ? `<p class="nm-role">${esc(q.ctx)}</p>` : ""}
-      <ol class="nm-quiz-opts">${q.opts.map((o, j) => `<li><button type="button" data-ans="${j}">${esc(o.t)}</button></li>`).join("")}</ol>
+      ${q.type === "order"
+        ? `<ol class="nm-quiz-opts is-order">${q.opts.map((o, j) => `<li><button type="button" data-ord="${j}"><b class="nm-ord-no"></b>${esc(o.t)}</button></li>`).join("")}</ol>`
+        : `<ol class="nm-quiz-opts">${q.opts.map((o, j) => `<li><button type="button" data-ans="${j}">${esc(o.t)}</button></li>`).join("")}</ol>`}
       <div class="nm-quiz-after" hidden></div>`;
+    quiz.picked = [];
+  };
+  // 採点のあとの共通部分（記録・解説・次へ）
+  const afterAnswer = (q, right, extra = "") => {
+    if (right) quiz.score += 1;
+    if (typeof window.recordAnswer === "function") window.recordAnswer(`netmap-${state.data.id}-${q.type}-${q.key}`, "ネットワーク全体図", right);
+    const after = panel.querySelector(".nm-quiz-after");
+    after.hidden = false;
+    after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : "不正解"}</p>
+      ${extra}${q.why ? `<p>${esc(q.why)}</p>` : ""}
+      <div class="nm-chips"><button type="button" data-quiz-show>図で見る</button><button type="button" data-quiz-next class="nm-quiz-next">${quiz.i + 1 < quiz.qs.length ? "次の問題" : "結果を見る"}</button></div>`;
   };
   const startQuiz = () => {
     quiz.qs = makeQuiz(); quiz.i = 0; quiz.score = 0;
@@ -1154,18 +1198,26 @@
       if (isPhone()) panel.classList.remove("is-open");
       return;
     }
+    // 並べ替え：押した順に番号を付け、4つ押したら採点（押し直しは、番号の付いたものをもう一度押す）
+    const o = e.target.closest("[data-ord]");
+    if (o && !o.disabled && quiz.qs[quiz.i]?.type === "order") {
+      const q = quiz.qs[quiz.i], j = Number(o.dataset.ord);
+      const at = quiz.picked.indexOf(j);
+      if (at >= 0) quiz.picked.splice(at, 1); else quiz.picked.push(j);
+      panel.querySelectorAll("[data-ord]").forEach((b, x) => { const p = quiz.picked.indexOf(x); b.querySelector(".nm-ord-no").textContent = p >= 0 ? String(p + 1) : ""; b.classList.toggle("is-picked", p >= 0); });
+      if (quiz.picked.length === q.opts.length) {
+        const right = quiz.picked.every((x, k) => q.opts[x].k === k);
+        panel.querySelectorAll("[data-ord]").forEach((b, x) => { b.disabled = true; b.classList.add(quiz.picked.indexOf(x) === q.opts[x].k ? "is-right" : "is-wrong"); });
+        afterAnswer(q, right, right ? "" : `<ol class="nm-ord-answer">${q.seq.map((t) => `<li>${esc(short(t, 80))}</li>`).join("")}</ol>`);
+      }
+      return;
+    }
     const a = e.target.closest("[data-ans]");
     if (!a || a.disabled) return;
     const q = quiz.qs[quiz.i];
     const j = Number(a.dataset.ans), right = !!q.opts[j].ok;
-    if (right) quiz.score += 1;
     panel.querySelectorAll("[data-ans]").forEach((b, x) => { b.disabled = true; if (q.opts[x].ok) b.classList.add("is-right"); else if (x === j) b.classList.add("is-wrong"); });
-    if (typeof window.recordAnswer === "function") window.recordAnswer(`netmap-${state.data.id}-${q.type}-${q.key}`, "ネットワーク全体図", right);
-    const after = panel.querySelector(".nm-quiz-after");
-    after.hidden = false;
-    after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : "不正解"}</p>
-      ${q.why ? `<p>${esc(q.why)}</p>` : ""}
-      <div class="nm-chips"><button type="button" data-quiz-show>図で見る</button><button type="button" data-quiz-next class="nm-quiz-next">${quiz.i + 1 < quiz.qs.length ? "次の問題" : "結果を見る"}</button></div>`;
+    afterAnswer(q, right);
   });
 
   /* ---------- 覚えておく ---------- */
@@ -1201,6 +1253,7 @@
     root.querySelector("[data-lead]").textContent = state.data.lead;
     document.title = `ネットワーク全体図｜${state.data.title}`;
     fillFaults();
+    root.querySelector("[data-read]").href = `netmap-read.html?s=${encodeURIComponent(id)}&ip=${state.ip}`;
     clearSel();
     layout();
     draw();
@@ -1218,6 +1271,7 @@
     const ip = Number(b.dataset.ip);
     if (ip === state.ip) return;
     state.ip = ip;
+    root.querySelector("[data-read]").href = `netmap-read.html?s=${encodeURIComponent(state.data.id)}&ip=${ip}`;
     root.querySelectorAll("[data-ip]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.ip) === ip)));
     clearSel();
     build(true);

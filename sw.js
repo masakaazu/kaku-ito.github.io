@@ -31,6 +31,7 @@ const CORE = [
   "assets/js/termmap3d.js",
   "assets/css/termmap.css",
   "assets/js/netmap.js",
+  "assets/js/netmap-read.js",
   "assets/css/netmap.css",
   "assets/icons/icon-192.png",
 ];
