@@ -560,8 +560,18 @@ export default {
     { t: "アプリで 24 MB の写真を選ぶ。写真全体と 8 MB ずつの3パートの SHA-256 を計算する。", path: ["phone"], on: ["ph-app", "ph-hash", "ph-multipart", "ph-partsize", "ph-collision"] },
     { ip: 4, t: "DNS で api.example.jp の A レコードを引き、198.51.100.20 を知る。", path: ["phone", "wrt", "phone"], on: ["ph-dns", "ph-arec", "ph-dnscache"] },
     { ip: 6, t: "DNS で api.example.jp の AAAA レコードを引き、2001:db8:100::20 を知る。", path: ["phone", "wrt", "phone"], on: ["ph-dns", "ph-aaaa", "ph-dnscache"] },
-    { ip: 4, t: "443 番へ SYN を送る。ルーターが NAPT で送信元を 203.0.113.5 に書き換え、海底ケーブルと基幹回線を通って東京の IX へ。SYN でウィンドウスケールの倍率を伝える。", path: ["phone", "wrt", "isprt", "core", "gw"], on: ["ph-tcp", "ph-3way", "ph-wscale", "ph-encap", "ph-ip4hdr", "ph-tcphdr", "wrt-napt", "isp-rtable", "isp-cable", "core-bgp", "core-ix", "wrt-global", "isp-ttl", "core-as"] },
-    { ip: 6, t: "443 番へ SYN を送る。送信元 2001:db8:1::10 のまま、海底ケーブルと基幹回線を通って東京の IX へ。SYN でウィンドウスケールの倍率を伝える。", path: ["phone", "wrt", "isprt", "core", "gw"], on: ["ph-tcp", "ph-3way", "ph-wscale", "ph-encap", "ph-ip6hdr", "ph-tcphdr", "isp-rtable", "isp-cable", "core-bgp", "core-ix", "isp-ttl", "core-as"] },
+    { ip: 4, t: "443 番へ SYN を送る。ルーターが NAPT で送信元を 203.0.113.5 に書き換え、海底ケーブルと基幹回線を通って東京の IX へ。SYN でウィンドウスケールの倍率を伝える。", path: ["phone", "wrt", "isprt", "core", "gw"], pk: [
+      { seg: ["phone", "wrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "192.168.1.10", dip: "198.51.100.20", ttl: "64", sport: "50000", dport: "443", "SSID": "home-example", "ウィンドウスケール": "7" },
+      { seg: ["wrt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.5", dip: "198.51.100.20", ttl: "63", sport: "61001", dport: "443", "ウィンドウスケール": "7", note: "無線から有線に移り、NAPT で送信元の IP とポートが書き換わる。ホームルーターもルーターなので TTL を1減らす。" },
+      { seg: ["isprt", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: "203.0.113.5", dip: "198.51.100.20", ttl: "62", sport: "61001", dport: "443", "ウィンドウスケール": "7", note: "海底ケーブルの向こうへ。MAC が付け替わり、TTL が1減る。" },
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "203.0.113.5", dip: "198.51.100.20", ttl: "56", sport: "61001", dport: "443", "ウィンドウスケール": "7", note: "TTL は途中のルーターの数だけ減る。ウィンドウスケールのオプションは途中で書き換わらない。" },
+    ], on: ["ph-tcp", "ph-3way", "ph-wscale", "ph-encap", "ph-ip4hdr", "ph-tcphdr", "wrt-napt", "isp-rtable", "isp-cable", "core-bgp", "core-ix", "wrt-global", "isp-ttl", "core-as"] },
+    { ip: 6, t: "443 番へ SYN を送る。送信元 2001:db8:1::10 のまま、海底ケーブルと基幹回線を通って東京の IX へ。SYN でウィンドウスケールの倍率を伝える。", path: ["phone", "wrt", "isprt", "core", "gw"], pk: [
+      { seg: ["phone", "wrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "2001:db8:1::10", dip: "2001:db8:100::20", ttl: "64", sport: "50000", dport: "443", "SSID": "home-example", "ウィンドウスケール": "7" },
+      { seg: ["wrt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "2001:db8:1::10", dip: "2001:db8:100::20", ttl: "63", sport: "50000", dport: "443", "ウィンドウスケール": "7", note: "IPv6 では NAPT がない。変わるのは無線から有線への移り目の MAC と、ホップリミットだけ。" },
+      { seg: ["isprt", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: "2001:db8:1::10", dip: "2001:db8:100::20", ttl: "62", sport: "50000", dport: "443", "ウィンドウスケール": "7" },
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "2001:db8:1::10", dip: "2001:db8:100::20", ttl: "56", sport: "50000", dport: "443", "ウィンドウスケール": "7", note: "ホップリミットは途中のルーターの数だけ減る。" },
+    ], on: ["ph-tcp", "ph-3way", "ph-wscale", "ph-encap", "ph-ip6hdr", "ph-tcphdr", "isp-rtable", "isp-cable", "core-bgp", "core-ix", "isp-ttl", "core-as"] },
     { t: "SYN/ACK が返るまで約 30 ms。その大部分は光ファイバーの伝搬遅延で、帯域を増やしても縮まらない。", path: ["gw", "core", "isprt", "wrt", "phone"], on: ["ph-rtt", "isp-delay", "ph-3way"] },
     { t: "TLS 1.3 で鍵を決める。ALPN で h2 を選び、api.example.jp の証明書を確かめる。API ゲートウェイが TLS を終端する。", path: ["phone", "wrt", "isprt", "core", "gw", "core", "isprt", "wrt", "phone"], on: ["ph-tls", "ph-alpn", "ph-cert", "ph-aead", "ph-record", "gw-tls", "ph-sni", "ph-rootcert", "gw-cert"] },
     { t: "アクセストークンは期限切れだった。リフレッシュトークンを認可サーバーに出し、新しいアクセストークン（JWT）と新しいリフレッシュトークンをもらう。", path: ["phone", "wrt", "isprt", "core", "gw", "authz", "gw", "core", "isprt", "wrt", "phone"], on: ["ph-oauth", "ph-rt", "az-token", "az-rotate", "ph-at", "ph-scope"] },
@@ -569,19 +579,71 @@ export default {
     { t: "API ゲートウェイが、JWK Set で取っておいた公開鍵で JWT の署名を確かめ、期限と files.write のスコープを見る。要求の回数もトークンバケツで数える。", path: ["gw"], on: ["gw-verify", "gw-jwt", "gw-sig", "az-jwks", "gw-rate", "gw-bucket", "gw-kid", "az-rsa", "gw-429"] },
     { t: "メタデータ DB が、同じ利用者の中に同じ SHA-256 の写真がないか探す。なかったので upload_id を作る（あればここで終わり、送らなくてよい）。", path: ["gw", "meta"], on: ["meta-dedup", "meta-scopeacct", "meta-upload", "meta-md"] },
     { t: "API ゲートウェイがパートごとに 15 分だけ使える署名付き URL を HMAC で作り、201 Created で返す。", path: ["meta", "gw", "core", "isprt", "wrt", "phone"], on: ["gw-presign", "gw-hmac", "gw-status"] },
-    { t: "3つのパートを、1本の TCP 接続の上の HTTP/2 のストリーム 1・3・5 で並べて PUT する。各パートに Content-Digest を付ける。", path: ["phone", "wrt", "isprt", "core", "gw", "obj"], on: ["ph-stream", "ph-frame", "ph-digest", "ph-multipart", "gw-lb", "ph-mss", "ph-put", "ph-pseudo", "ph-mtu"] },
+    { t: "3つのパートを、1本の TCP 接続の上の HTTP/2 のストリーム 1・3・5 で並べて PUT する。各パートに Content-Digest を付ける。", path: ["phone", "wrt", "isprt", "core", "gw", "obj"], pk: [
+      { seg: ["phone", "wrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: ["192.168.1.10", "2001:db8:1::10"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "64", sport: "50000", dport: "443", "ストリーム": "3", "要求": "PUT /…/part/2" },
+      { seg: ["wrt", "gw"], sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "56", sport: ["61001", "50000"], dport: "443", "ストリーム": "3", "要求": "PUT /…/part/2", note: "3つのパートが同じ接続（同じアドレスとポート）を通る。区別はストリームの番号だけ。" },
+      { seg: ["gw", "obj"], sip: "172.16.0.20", dip: "172.16.0.40", ttl: "64", sport: "40001", dport: "443", "要求": "PUT /…/part/2", note: "API ゲートウェイが TLS を終わらせ、パートをストレージの受け口へ別の接続で渡す例。送信元・宛先・ポートが新しくなる。" },
+    ], on: ["ph-stream", "ph-frame", "ph-digest", "ph-multipart", "gw-lb", "ph-mss", "ph-put", "ph-pseudo", "ph-mtu"] },
     { t: "最初はスロースタートで少しずつ。帯域遅延積 約 750 KB まで ACK 待ちのデータを増やしてはじめて回線を使い切れる。HTTP/2 のウィンドウも WINDOW_UPDATE で広げる。", path: ["phone", "wrt", "isprt", "core", "gw"], on: ["ph-window", "ph-bdp", "ph-cc", "ph-slowstart", "ph-wscale", "ph-h2flow", "ph-winsize", "ph-cwnd", "ph-winupdate"] },
     { t: "途中でセグメントが1つ失われる。SACK で抜けた所だけを再送し、CUBIC が送る量を下げる。その間はほかのストリームのデータも待たされる。", path: ["gw", "core", "isprt", "wrt", "phone", "wrt", "isprt", "core", "gw"], on: ["ph-sack", "ph-cubic", "ph-hol", "ph-retrans", "ph-bbr", "ph-quic"] },
     { t: "オブジェクトストレージが署名と期限を確かめ、届いたパートの SHA-256 を計算し直して Content-Digest と比べる。合えば ETag を返す。", path: ["obj", "gw", "core", "isprt", "wrt", "phone"], on: ["obj-sigcheck", "obj-check", "obj-etag", "ph-digest", "ph-base64"] },
-    { t: "3つ目のパートの途中で Wi-Fi が途切れる。つなぎ直したら HEAD で Upload-Offset を聞き、残りだけを送る。PUT はべき等なので送り直しても重ならない。", path: ["phone", "wrt", "isprt", "core", "gw", "obj", "gw", "core", "isprt", "wrt", "phone"], on: ["ph-resume", "ph-offset", "ph-idem", "ph-patch"] },
+    { t: "3つ目のパートの途中で Wi-Fi が途切れる。つなぎ直したら HEAD で Upload-Offset を聞き、残りだけを送る。PUT はべき等なので送り直しても重ならない。", path: ["phone", "wrt", "isprt", "core", "gw", "obj", "gw", "core", "isprt", "wrt", "phone"], pk: [
+      { seg: ["phone", "wrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: ["192.168.1.10", "2001:db8:1::10"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "64", sport: "50002", dport: "443", "要求": "HEAD /…/part/3" },
+      { seg: ["wrt", "gw"], sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "56", sport: ["61002", "50002"], dport: "443", "要求": "HEAD /…/part/3", note: "つなぎ直すと新しい TCP 接続になり、送信元ポートも NAPT の変換も新しくなる。" },
+      { seg: ["obj", "gw"], sip: "172.16.0.40", dip: "172.16.0.20", ttl: "64", sport: "443", dport: "40002", "応答": "Upload-Offset: 5242880", note: "ストレージが、受け取り済みのバイト数を返す。アプリはこの位置から続きを送る。" },
+    ], on: ["ph-resume", "ph-offset", "ph-idem", "ph-patch"] },
     { t: "全パートが届いたら、3つの ETag を並べて完了を送る。メタデータ DB はトランザクションで写真を登録し、使用量を増やす。", path: ["phone", "wrt", "isprt", "core", "gw", "meta", "obj"], on: ["meta-upload", "meta-tx", "obj-etag", "obj-key", "meta-acid", "meta-gc"] },
     { t: "オブジェクトストレージが鍵管理サービスからデータ鍵をもらい、AES-256-GCM で写真を暗号化する。データ鍵は HSM の中のマスター鍵で包んで横に置く。", path: ["obj", "kms", "obj"], on: ["obj-sse", "obj-aes", "obj-envelope", "kms-hsm", "kms-kek", "obj-dek", "kms-rotate"] },
     { t: "東京の3つのアベイラビリティゾーンに書き終えてから、201 Created を返す。アプリの画面に「保存しました」と出る。", path: ["obj", "gw", "core", "isprt", "wrt", "phone"], on: ["obj-az", "gw-status", "obj-ransom", "rep-sync", "obj-version", "obj-worm"] },
     { t: "そのあと非同期で大阪へ複製する。直後は大阪にまだないこともある（結果整合性）。", path: ["obj", "rep"], on: ["obj-repl", "obj-eventual", "obj-rpo", "rep-dr", "rep-async", "obj-rto"] },
     { t: "共有ボタンを押すと、メタデータ DB が推測できない ID の共有リンク（7日間・見るだけ）を作る。リンクはメッセージで大阪の相手へ送る。", path: ["phone", "wrt", "isprt", "core", "gw", "meta", "gw", "core", "isprt", "wrt", "phone"], on: ["meta-share", "meta-acl", "ph-scope", "meta-prng", "meta-least"] },
-    { t: "相手がリンクを開く。API ゲートウェイがリンクの期限と権限を確かめ、大阪の写しを読む署名付き URL へ 302 で回す。", path: ["fpc", "core", "gw", "meta", "gw", "core", "fpc"], on: ["fpc-link", "fpc-https", "fpc-redirect", "meta-share", "gw-presign"] },
-    { t: "ブラウザが大阪の複製先から写真を読む。距離が短く速い。複製がまだなら東京から読む。写真が画面に出る。", path: ["fpc", "rep", "fpc"], on: ["rep-near", "obj-eventual", "obj-sigcheck"] },
+    { t: "相手がリンクを開く。API ゲートウェイがリンクの期限と権限を確かめ、大阪の写しを読む署名付き URL へ 302 で回す。", path: ["fpc", "core", "gw", "meta", "gw", "core", "fpc"], pk: [
+      { seg: ["fpc", "core"], dmac: "00:00:5E:00:53:22", smac: "00:00:5E:00:53:E0", sip: ["203.0.113.80", "2001:db8:2::80"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "64", sport: "50100", dport: "443", "要求": "GET https://share.example.jp/s/Q2x9…" },
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: ["203.0.113.80", "2001:db8:2::80"], dip: ["198.51.100.20", "2001:db8:100::20"], ttl: "60", sport: "50100", dport: "443", "要求": "GET https://share.example.jp/s/Q2x9…", note: "share.example.jp も同じ API ゲートウェイのアドレスに着く。どちらの名前かは SNI と Host で分ける。" },
+      { seg: ["gw", "fpc"], sip: ["198.51.100.20", "2001:db8:100::20"], dip: ["203.0.113.80", "2001:db8:2::80"], ttl: "64", sport: "443", dport: "50100", "応答": "302 Found（Location: https://osaka.example.jp/…?exp=…&sig=…）", note: "返事は送信元と宛先、ポートが入れ替わる。中身は写真ではなく、行き先の案内だけ。" },
+    ], on: ["fpc-link", "fpc-https", "fpc-redirect", "meta-share", "gw-presign"] },
+    { t: "ブラウザが大阪の複製先から写真を読む。距離が短く速い。複製がまだなら東京から読む。写真が画面に出る。", path: ["fpc", "rep", "fpc"], pk: [
+      { seg: ["fpc", "rep"], sip: ["203.0.113.80", "2001:db8:2::80"], dip: ["192.0.2.30", "2001:db8:30::30"], ttl: "64", sport: "50101", dport: "443", "要求": "GET /…?exp=…&sig=…", note: "302 で別の名前 osaka.example.jp に回されたので、宛先が大阪の複製先に変わり、新しい接続になる。" },
+      { seg: ["rep", "fpc"], sip: ["192.0.2.30", "2001:db8:30::30"], dip: ["203.0.113.80", "2001:db8:2::80"], ttl: "64", sport: "443", dport: "50101", "応答": "200 OK（写真 24 MB）" },
+    ], on: ["rep-near", "obj-eventual", "obj-sigcheck"] },
   ],
+  /* 障害モード。手順の途中からこちらに切り替えて、どこで止まりどう調べるかを追う */
+  faults: [
+    {
+      id: "jwks-stale", l: "認可サーバーが署名鍵を替えたのに、ゲートウェイの公開鍵が古い",
+      after: 12,
+      at: "gw",
+      steps: [
+        { t: "API ゲートウェイが JWT のヘッダーの kid を見るが、取っておいた JWK Set にその鍵がない。認可サーバーが署名鍵を新しくしたのに、ゲートウェイの写しが古いまま。", path: ["gw"], on: ["gw-verify", "gw-kid", "az-jwks", "gw-sig"] },
+        { t: "署名を確かめられないので 401 を返す（WWW-Authenticate: Bearer error=\"invalid_token\"）。アプリはリフレッシュトークンで取り直すが、新しいトークンも新しい鍵で署名されていて、また 401 になる。", path: ["gw", "core", "isprt", "wrt", "phone", "wrt", "isprt", "core", "gw", "authz", "gw"], on: ["gw-status", "ph-rt", "az-token", "az-rotate"] },
+        { t: "アプリは「ログインし直してください」と出し、写真は送られない。ログインし直しても同じ鍵のトークンなので直らない。", path: ["phone"], on: ["ph-oauth", "ph-at", "ph-bearer"] },
+      ],
+      check: "トークンを JWT のデコーダーで開いてヘッダーの kid を見て、ゲートウェイが持つ JWK Set の kid と比べる。ゲートウェイのログで 401 の理由が署名の検証失敗なら、JWK Set を取り直す（知らない kid が来たら取り直す設定にする）。",
+    },
+    {
+      id: "presign-expired", l: "つなぎ直すのが遅れ、署名付き URL の期限が切れる",
+      after: 19,
+      at: "obj",
+      steps: [
+        { t: "3つ目のパートの途中で Wi-Fi が途切れ、つながるまで 20 分かかる。署名付き URL は 15 分で切れている。", path: ["phone", "wrt"], on: ["ph-wifi", "gw-presign"] },
+        { t: "アプリが同じ署名付き URL で HEAD を送ると、オブジェクトストレージは期限 exp を過ぎているので 403 Forbidden で断る。署名は正しくても、期限を含めて HMAC を計算しているので exp を書き換えることもできない。", path: ["phone", "wrt", "isprt", "core", "gw", "obj", "gw", "core", "isprt", "wrt", "phone"], on: ["obj-sigcheck", "gw-hmac", "ph-resume", "ph-offset"] },
+        { t: "アプリが 403 で URL を取り直す作りでなければ、画面に「アップロードに失敗しました」と出る。取り直す作りなら、API ゲートウェイに新しい署名付き URL をもらい、残りだけを送り直せる。", path: ["phone"], on: ["ph-app", "ph-idem"] },
+      ],
+      check: "ストレージのアクセスログで 403 の理由（期限切れか署名違いか）を見る。URL の exp とサーバーの時刻を比べ、アプリが 403 を受けたら API ゲートウェイから URL を取り直すかを確かめる。",
+    },
+    {
+      id: "repl-lag", l: "大阪への複製が遅れ、共有リンクの写真が見つからない",
+      after: 26,
+      at: "rep",
+      steps: [
+        { t: "大阪への複製が遅れていて、写真がまだ届いていない（ほかの大量の書き込みで、複製の待ち行列が詰まっている）。", path: ["obj", "rep"], on: ["obj-repl", "obj-eventual", "rep-async", "obj-rpo"] },
+        { t: "ブラウザが大阪の読み出し口に署名付き URL で取りに行くと、オブジェクトがないので 404 Not Found が返る。東京から読み直す作りになっていない。", path: ["fpc", "rep", "fpc"], on: ["rep-near", "fpc-redirect", "obj-sigcheck"] },
+        { t: "相手の画面には写真の代わりに「ファイルが見つかりません」が出る。しばらくして開き直すと見える。", path: ["fpc"], on: ["fpc-link", "fpc-https"] },
+      ],
+      check: "複製の遅れの指標（最後に複製できた時刻）と、東京と大阪に同じキーがあるかを比べる。複製が済むまでは東京へ回すか、大阪で 404 なら東京から読み直す作りにする。",
+    },
+  ],
+
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */
   headers: {

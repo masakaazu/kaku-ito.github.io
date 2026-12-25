@@ -107,6 +107,8 @@ const build = async (id) => {
         const e = find(c.id, look, !exact);
         if (!e) continue;
         marks.push({ c: c.id, label: c.label, href: c.link(e), field: `${c.name} ${e.fieldLabel}` });
+        // 用語集 → 全体図の逆引き（資格:見出し → [シナリオ, 語の id]）
+        (TERM_INDEX[`${c.id}:${e.name}`] ||= []).push([src.id, n.id]);
         if (!info && e.meaning) info = { name: e.name, kana: e.kana, en: e.en, meaning: e.meaning, point: e.point, from: `${c.name} 用語集 ${e.fieldLabel}`, href: c.link(e) };
       }
       if (marks.length) out.marks = marks;
@@ -126,7 +128,16 @@ const build = async (id) => {
   const visit = (n) => { check(`${n.id} の rel`, n.rel); (n.c || []).forEach(visit); };
   devices.forEach(visit);
   src.links.forEach(([a, b]) => check("links", [a, b]));
-  src.steps.forEach((s, i) => { check(`手順${i + 1} path`, s.path); check(`手順${i + 1} on`, s.on); });
+  const checkPk = (where, s) => (s.pk || []).forEach((c, j) => {
+    check(`${where} pk${j + 1} seg`, c.seg);
+    if (j > 0 && c.seg && !s.path.includes(c.seg[0])) problems.push(`${where} pk${j + 1} の seg の始まり ${c.seg[0]} が path にない`);
+  });
+  src.steps.forEach((s, i) => { check(`手順${i + 1} path`, s.path); check(`手順${i + 1} on`, s.on); checkPk(`手順${i + 1}`, s); });
+  (src.faults || []).forEach((f) => {
+    check(`障害 ${f.id} at`, [f.at]);
+    if (!(f.after >= 0 && f.after <= src.steps.length)) problems.push(`障害 ${f.id} の after が範囲外`);
+    (f.steps || []).forEach((s, i) => { check(`障害 ${f.id} 手順${i + 1} path`, s.path); check(`障害 ${f.id} 手順${i + 1} on`, s.on); checkPk(`障害 ${f.id} 手順${i + 1}`, s); });
+  });
   if (problems.length) throw new Error(`見つからない id:\n  ${problems.join("\n  ")}`);
 
   /* 機器の絵（Tabler Icons、MIT）。svg の中身だけを入れておき、ページで <symbol> にする */
@@ -150,15 +161,16 @@ const build = async (id) => {
 
   const json = {
     id: src.id, title: src.title, lead: src.lead, zones, geo: src.geo, iso, sources: src.sources,
-    devices, links: src.links, steps: src.steps, headers: src.headers, icons,
+    devices, links: src.links, steps: src.steps, faults: src.faults || [], headers: src.headers, icons,
   };
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, `${id}.json`), JSON.stringify(json));
-  console.log(`${id}: ${words}語（ヘッダー図 ${Object.keys(src.headers).length}）・手順 ${src.steps.length}`);
+  console.log(`${id}: ${words}語（ヘッダー図 ${Object.keys(src.headers).length}）・手順 ${src.steps.length}・中身つき ${src.steps.filter((s) => s.pk).length}・障害 ${(src.faults || []).length}`);
   if (missing.length) console.log(`  用語集に意味がなく、d もない語: ${missing.join("、")}`);
   return { id: src.id, title: src.title, lead: src.lead, order: src.order };
 };
 
+const TERM_INDEX = {};
 const only = process.argv[2];
 const all = fs.readdirSync(path.join(ROOT, "tools/netmap/scenarios")).filter((f) => f.endsWith(".mjs")).map((f) => f.replace(/\.mjs$/, ""));
 const list = [];
@@ -166,3 +178,10 @@ for (const id of only ? [only] : all) list.push(await build(id));
 // 一覧はシナリオの order の順（ないものは後ろ）
 list.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 if (!only) fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify({ scenarios: list.map(({ order, ...s }) => s) }, null, 1));
+// 用語集のページの「全体図で見る」に使う逆引き。シナリオの並びは一覧と同じ順
+if (!only) {
+  const rank = new Map(list.map((s, i) => [s.id, i]));
+  for (const k of Object.keys(TERM_INDEX)) TERM_INDEX[k].sort((a, b) => rank.get(a[0]) - rank.get(b[0]));
+  fs.writeFileSync(path.join(OUT, "terms.json"), JSON.stringify(TERM_INDEX));
+  console.log(`用語集からの逆引き: ${Object.keys(TERM_INDEX).length}語`);
+}

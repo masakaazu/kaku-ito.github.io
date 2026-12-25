@@ -676,15 +676,37 @@ export default {
     { ip: 6, t: "SMF が /64 のプレフィックス 2001:db8:5:1::/64 を決め、PCO で DNS サーバーのアドレスを付けて返す。基地局には UPF 側の TEID が届き、スマホとの間にデータ用の無線ベアラ（DRB）を設定する。", path: ["smf", "amf", "gnb", "phone"], on: ["smf-ip", "ph-pco", "ph-dual", "gnb-n3", "gnb-teid", "ph-drb"] },
     { t: "基地局は自分の側の TEID を返し、SMF が N4 で UPF の FAR に下りの宛先として書き込む。これで上りも下りも GTP-U の通り道ができる。", path: ["gnb", "amf", "smf", "upf"], on: ["gnb-teid", "smf-n4", "upf-far"] },
     { ip: 6, t: "UPF 経由で RA が届く。スマホはプレフィックスに自分のインタフェース ID を足してアドレスを作る（SLAAC）。MTU も RA で知らせることができる。", path: ["upf", "gnb", "phone"], on: ["upf-ra", "ph-slaac", "ph-addr", "ph-mtu"] },
-    { t: "ブラウザに https://www.example.jp/ と入れる。DNS の再帰的な問い合わせが DRB で基地局へ届き、GTP-U に包まれて UPF へ。UPF は PDR で見分けて DNS サーバーへ出す。", path: ["phone", "gnb", "upf", "dns"], on: ["ph-https", "dns-rec", "gnb-tunnel", "gnb-udp", "upf-n3", "upf-pdr", "dns"] },
+    { t: "ブラウザに https://www.example.jp/ と入れる。DNS の再帰的な問い合わせが DRB で基地局へ届き、GTP-U に包まれて UPF へ。UPF は PDR で見分けて DNS サーバーへ出す。", path: ["phone", "gnb", "upf", "dns"], pk: [
+      { seg: ["phone", "gnb"], "無線ベアラ": "DRB", sip: ["10.160.0.5", "2001:db8:5:1::a"], dip: ["198.51.100.53", "2001:db8:53::53"], ttl: "64", sport: "50001", dport: "53" },
+      { seg: ["gnb", "upf"], "外側の送信元IP": "198.51.100.10", "外側の宛先IP": "198.51.100.20", "外側のポート": "UDP 2152 → 2152", TEID: "0x0000A001", QFI: "1", sip: ["10.160.0.5", "2001:db8:5:1::a"], dip: ["198.51.100.53", "2001:db8:53::53"], ttl: "64", sport: "50001", dport: "53", note: "基地局は中のパケットに触れず、外側に IP・UDP・GTP-U のヘッダーを付ける。TEID で UPF がどのセッションか見分ける。" },
+      { seg: ["upf", "dns"], sip: ["10.160.0.5", "2001:db8:5:1::a"], dip: ["198.51.100.53", "2001:db8:53::53"], ttl: "63", sport: "50001", dport: "53", note: "UPF が包みを外して元のパケットを出す。ここでルーターとして転送するので TTL が1減る。DNS サーバーは CGN の内側にあるので、送信元はスマホのアドレスのまま。" },
+    ], on: ["ph-https", "dns-rec", "gnb-tunnel", "gnb-udp", "upf-n3", "upf-pdr", "dns"] },
     { ip: 4, t: "DNS サーバーがルートから順に権威サーバーをたどり、A レコード 192.0.2.80 を得てスマホへ返す。答えは TTL の間キャッシュしておく。", path: ["dns", "ix", "dns", "upf", "gnb", "phone"], on: ["dns-a", "dns-ttl"] },
     { ip: 6, t: "DNS サーバーがルートから順に権威サーバーをたどり、AAAA レコード 2001:db8:80::80 を得てスマホへ返す。AAAA があるので DNS64 の合成はしない。答えは TTL の間キャッシュしておく。", path: ["dns", "ix", "dns", "upf", "gnb", "phone"], on: ["dns-aaaa", "dns-64", "dns-ttl"] },
-    { t: "TCP の SYN（MSS を付ける）を送る。基地局のスケジューリングで割り当てられた枠に、PDCP で暗号化し RLC・MAC を通したデータを OFDMA・MIMO で送る。電波の誤りは HARQ ですぐ送り直す。", path: ["phone", "gnb"], on: ["ph-3way", "ph-port", "ph-mss", "ph-pdcp", "ph-rlc", "ph-mac", "gnb-sched", "gnb-harq", "gnb-ofdma", "gnb-mimo"] },
-    { t: "基地局が復号したパケットを、QFI を入れた PDU セッションコンテナ付きの GTP-U に包み、海底ケーブルと基幹回線で大阪の UPF へ（N3 は IPsec で守ることもある）。UPF は PDR で TEID を見分け、包みを外して N6 へ出す。", path: ["gnb", "upf"], on: ["gnb-as", "gnb-pdusc", "gnb-ipsec", "gnb-teid", "upf-n3", "upf-pdr", "upf-anchor", "upf-n6"] },
-    { ip: 4, t: "CGN が送信元を 10.160.0.5:50000 から 203.0.113.7:40001 に書き換える。ポートはこのスマホに割り当てたブロックから選び、宛先によらず同じ対応を使い、割り当てを記録に残す。通信のない対応は一定の時間で消える。", path: ["upf", "cgn"], on: ["cgn-napt", "cgn-limit", "cgn-pba", "cgn-eim", "cgn-log", "cgn-timeout", "ph-ip4hdr"] },
-    { ip: 6, t: "IPv6 は CGN で書き換えずに、送信元 2001:db8:5:1::a のまま通す。", path: ["upf", "cgn"], on: ["ph-ip6hdr"] },
+    { t: "TCP の SYN（MSS を付ける）を送る。基地局のスケジューリングで割り当てられた枠に、PDCP で暗号化し RLC・MAC を通したデータを OFDMA・MIMO で送る。電波の誤りは HARQ ですぐ送り直す。", path: ["phone", "gnb"], pk: [
+      { seg: ["phone", "gnb"], "無線ベアラ": "DRB", PDCP: "暗号化（128-NEA2）", sip: ["10.160.0.5", "2001:db8:5:1::a"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "64", sport: "50000", dport: "443", note: "無線の区間には Ethernet の MAC アドレスはない。IP パケットを PDCP で暗号化し、RLC と無線の MAC で運ぶ。" },
+    ], on: ["ph-3way", "ph-port", "ph-mss", "ph-pdcp", "ph-rlc", "ph-mac", "gnb-sched", "gnb-harq", "gnb-ofdma", "gnb-mimo"] },
+    { t: "基地局が復号したパケットを、QFI を入れた PDU セッションコンテナ付きの GTP-U に包み、海底ケーブルと基幹回線で大阪の UPF へ（N3 は IPsec で守ることもある）。UPF は PDR で TEID を見分け、包みを外して N6 へ出す。", path: ["gnb", "upf"], pk: [
+      { seg: ["phone", "gnb"], "無線ベアラ": "DRB", PDCP: "暗号化（128-NEA2）", sip: ["10.160.0.5", "2001:db8:5:1::a"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["gnb", "upf"], "外側の送信元IP": "198.51.100.10", "外側の宛先IP": "198.51.100.20", "外側のポート": "UDP 2152 → 2152", TEID: "0x0000A001", QFI: "1", sip: ["10.160.0.5", "2001:db8:5:1::a"], dip: ["192.0.2.80", "2001:db8:80::80"], ttl: "64", sport: "50000", dport: "443", note: "基地局が無線区間の暗号を解き、GTP-U に包む。中のパケットは書き換えないので TTL もそのまま。" },
+    ], on: ["gnb-as", "gnb-pdusc", "gnb-ipsec", "gnb-teid", "upf-n3", "upf-pdr", "upf-anchor", "upf-n6"] },
+    { ip: 4, t: "CGN が送信元を 10.160.0.5:50000 から 203.0.113.7:40001 に書き換える。ポートはこのスマホに割り当てたブロックから選び、宛先によらず同じ対応を使い、割り当てを記録に残す。通信のない対応は一定の時間で消える。", path: ["upf", "cgn"], pk: [
+      { seg: ["gnb", "upf"], "外側の送信元IP": "198.51.100.10", "外側の宛先IP": "198.51.100.20", "外側のポート": "UDP 2152 → 2152", TEID: "0x0000A001", QFI: "1", sip: "10.160.0.5", dip: "192.0.2.80", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["upf", "cgn"], sip: "10.160.0.5", dip: "192.0.2.80", ttl: "63", sport: "50000", dport: "443", note: "UPF が GTP-U の包みを外し、N6 へ出す。TTL が1減る。" },
+      { seg: ["cgn", "ix"], sip: "203.0.113.7", dip: "192.0.2.80", ttl: "62", sport: "40001", dport: "443", note: "CGN が送信元を、このスマホに割り当てたブロックのポートに書き換える。" },
+    ], on: ["cgn-napt", "cgn-limit", "cgn-pba", "cgn-eim", "cgn-log", "cgn-timeout", "ph-ip4hdr"] },
+    { ip: 6, t: "IPv6 は CGN で書き換えずに、送信元 2001:db8:5:1::a のまま通す。", path: ["upf", "cgn"], pk: [
+      { seg: ["gnb", "upf"], "外側の送信元IP": "198.51.100.10", "外側の宛先IP": "198.51.100.20", "外側のポート": "UDP 2152 → 2152", TEID: "0x0000A001", QFI: "1", sip: "2001:db8:5:1::a", dip: "2001:db8:80::80", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["upf", "cgn"], sip: "2001:db8:5:1::a", dip: "2001:db8:80::80", ttl: "63", sport: "50000", dport: "443", note: "UPF が GTP-U の包みを外す。ホップリミットが1減る。" },
+      { seg: ["cgn", "ix"], sip: "2001:db8:5:1::a", dip: "2001:db8:80::80", ttl: "62", sport: "50000", dport: "443", note: "IPv6 は書き換えずに通す。変わるのはホップリミットだけ。" },
+    ], on: ["ph-ip6hdr"] },
     { t: "東京の IX で、携帯会社のルーターはデータセンターから eBGP で受け取ったプレフィックスの経路（AS_PATH はデータセンターの AS だけ）に従って、Web サーバーへ送る。", path: ["cgn", "ix", "web"], on: ["ix", "ix-as", "ix-ix", "ix-ebgp", "ix-aspath", "ix-prefix"] },
-    { t: "Web サーバーは送信元を記録して SYN/ACK を返す（IPv4 では CGN のアドレスなので、ポート番号と時刻も残す）。UPF は PDR で宛先のアドレスからスマホのセッションを見つけ、FAR のとおり基地局の TEID で包み、QER で QFI を付けて送る。基地局が電波でスマホへ届け、ACK で接続ができる。", path: ["web", "ix", "cgn", "upf", "gnb", "phone"], on: ["web-src", "web-portlog", "upf-pdr", "upf-far", "upf-qer", "gnb-n3", "ph-3way"] },
+    { t: "Web サーバーは送信元を記録して SYN/ACK を返す（IPv4 では CGN のアドレスなので、ポート番号と時刻も残す）。UPF は PDR で宛先のアドレスからスマホのセッションを見つけ、FAR のとおり基地局の TEID で包み、QER で QFI を付けて送る。基地局が電波でスマホへ届け、ACK で接続ができる。", path: ["web", "ix", "cgn", "upf", "gnb", "phone"], pk: [
+      { seg: ["web", "ix"], sip: ["192.0.2.80", "2001:db8:80::80"], dip: ["203.0.113.7", "2001:db8:5:1::a"], ttl: "64", sport: "443", dport: ["40001", "50000"] },
+      { seg: ["cgn", "upf"], sip: ["192.0.2.80", "2001:db8:80::80"], dip: ["10.160.0.5", "2001:db8:5:1::a"], ttl: "57", sport: "443", dport: "50000", note: "IPv4 では CGN が変換の対応を見て、宛先を 10.160.0.5:50000 に戻す。途中のルーターの数だけ TTL も減っている。" },
+      { seg: ["upf", "gnb"], "外側の送信元IP": "198.51.100.20", "外側の宛先IP": "198.51.100.10", "外側のポート": "UDP 2152 → 2152", TEID: "0x0000B001", QFI: "1", sip: ["192.0.2.80", "2001:db8:80::80"], dip: ["10.160.0.5", "2001:db8:5:1::a"], ttl: "56", sport: "443", dport: "50000", note: "UPF が PDR で宛先からセッションを見つけ、FAR のとおり基地局の TEID で包む。" },
+      { seg: ["gnb", "phone"], "無線ベアラ": "DRB", PDCP: "暗号化（128-NEA2）", sip: ["192.0.2.80", "2001:db8:80::80"], dip: ["10.160.0.5", "2001:db8:5:1::a"], ttl: "56", sport: "443", dport: "50000", note: "基地局が GTP-U の包みを外し、QFI に合う無線ベアラでスマホへ送る。" },
+    ], on: ["web-src", "web-portlog", "upf-pdr", "upf-far", "upf-qer", "gnb-n3", "ph-3way"] },
     { t: "TLS 1.3 のハンドシェイク。ClientHello の SNI で www.example.jp を伝え、サーバー証明書を確かめて鍵を決める。携帯会社の機器から見えるのは暗号化された中身だけ（SNI の名前は見える）。", path: ["phone", "gnb", "upf", "cgn", "ix", "web", "ix", "cgn", "upf", "gnb", "phone"], on: ["ph-tls", "ph-sni", "web-tls"] },
     { t: "暗号化した GET を送り、200 OK と HTML が同じ道を戻る。IPv4 では CGN が宛先を 10.160.0.5:50000 に戻す。UPF の URR は通ったデータの量を数える。", path: ["phone", "gnb", "upf", "cgn", "ix", "web", "ix", "cgn", "upf", "gnb", "phone"], on: ["web-status", "cgn-napt", "upf-urr"] },
     { t: "サーバーが HTTP/3 に対応していれば、次からは UDP の QUIC で HTTP/3 を使うこともある。QUIC は接続をコネクション ID で表すので、Wi-Fi に切り替わってアドレスが変わっても続けられる。", path: ["phone", "gnb", "upf", "cgn", "ix", "web"], on: ["ph-quic", "ph-h3"] },
@@ -692,6 +714,41 @@ export default {
     { t: "歩いて隣のセルの電波が強くなると、スマホの測定報告を見て基地局が Xn でハンドオーバーする。新しい基地局が AMF に知らせ、SMF が N4 で UPF の FAR の下りの宛先を付け替える。アンカーの UPF は変わらないので、IP アドレスも TCP の接続も切れない。", path: ["phone", "gnb", "amf", "smf", "upf"], on: ["ph-meas", "gnb-ho", "gnb-xn", "gnb-pathsw", "upf-far", "upf-anchor"] },
     { ip: 6, t: "（別の形）IPv6 シングルスタックの携帯会社なら IPv4 は配られない。スマホの CLAT が ipv4only.arpa を引いて 64:ff9b::/96 を知り、IPv4 だけのアプリのパケットを IPv6 に変換して送る。CGN の位置の PLAT（NAT64）が IPv4 に戻す（464XLAT）。", path: ["phone", "gnb", "upf", "dns", "upf", "cgn"], on: ["ph-v6only", "ph-clat", "dns-v4only", "cgn-pref64", "cgn-464", "cgn-plat"] },
     { t: "海外へ持って行くと、現地の網の AMF が、IMSI の国と携帯会社の番号からホーム網を探し、SEPP を通してホーム網の AUSF・UDM に認証を頼む（ローミング）。", path: ["amf", "udm"], on: ["udm-roam", "udm-sepp", "ph-imsi"] },
+  ],
+  faults: [
+    {
+      id: "sub-barred", l: "契約が止まっていて登録できない",
+      after: 3,
+      at: "udm",
+      steps: [
+        { t: "AUSF が UDM に認証の材料を頼む。UDM は SUCI を SUPI に戻すが、この加入者の契約は利用停止になっていて、認証の材料を作らずにエラーを返す。", path: ["amf", "udm", "amf"], on: ["udm-sidf", "udm-sub", "amf-sba"] },
+        { t: "AMF は登録を断る Registration Reject を、理由の番号を付けてスマホへ返す。", path: ["amf", "gnb", "phone"], on: ["amf-reg", "ph-reg"] },
+        { t: "スマホは「SIM が無効です」や「緊急通報のみ」と出し、データも電話も使えない。", path: ["phone"], on: ["ph-usim"] },
+      ],
+      check: "契約の状態（開通・停止）を携帯会社の窓口やマイページで確かめる。SIM を別の端末に挿す、別の SIM をこの端末に挿すと、端末と契約のどちらの問題かを切り分けられる。",
+    },
+    {
+      id: "dnn-wrong", l: "APN（DNN）の設定違いでデータだけ使えない",
+      after: 7,
+      at: "smf",
+      steps: [
+        { t: "PDU セッションの要求に入れた DNN が、携帯会社の決めた名前と違う（乗り換え前の APN のまま、綴りの間違いなど）。AMF はそのまま SMF へ取り次ぐ。", path: ["phone", "gnb", "amf", "smf"], on: ["ph-pdu", "ph-dnn", "smf-sess"] },
+        { t: "SMF が契約を確かめると、その DNN は契約にない。PDU セッションを断る Reject を「DNN がない・知らない」という理由で返し、IP アドレスは配られない。", path: ["smf", "udm", "smf", "amf", "gnb", "phone"], on: ["udm-sub", "smf-ip"] },
+        { t: "登録は済んでいるのでアンテナは立ち、電話や SMS は使える。ところがブラウザは「インターネットに接続されていません」と出す。", path: ["phone"], on: ["ph-addr"] },
+      ],
+      check: "端末の APN（DNN）の設定を携帯会社の案内と見比べる。アンテナは立つのにデータだけ通らないなら、登録ではなく PDU セッションの段階の問題。",
+    },
+    {
+      id: "cgn-ports", l: "CGN のポートが足りず、新しい接続が作れない",
+      after: 19,
+      at: "cgn",
+      steps: [
+        { ip: 4, t: "裏で動くアプリやたくさんのタブが接続を作り続け、このスマホに割り当てた 1024 個のポートを使い切っている。新しい SYN に割り当てるポートがなく、CGN はパケットを捨てる。", path: ["upf", "cgn"], on: ["cgn-limit", "cgn-pba", "cgn-napt"] },
+        { ip: 4, t: "ブラウザはページの一部（画像など）や新しいサイトが開けず、しばらくして「接続がタイムアウトしました」と出す。古い対応が保持時間を過ぎて消えると、また開けるようになる。", path: ["phone"], on: ["ph-3way", "cgn-timeout"] },
+        { ip: 6, t: "IPv6 の通信は CGN で書き換えないので、ポートの数の制限を受けない。同じときでも IPv6 のサイトはふつうに開ける。", path: ["upf", "cgn", "ix", "web"], on: ["ph-ip6hdr", "ph-dual"] },
+      ],
+      check: "IPv4 だけ失敗し IPv6 なら開ける、時間がたつと直る、という形なら CGN のポート不足を疑う。携帯会社の側では CGN の変換の記録で、その契約者が使っているポートの数を見る。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

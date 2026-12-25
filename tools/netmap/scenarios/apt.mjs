@@ -430,17 +430,40 @@ export default {
     { t: "本社の機器は NTP で時刻を合わせ、ファイアウォール・メールゲートウェイ・プロキシ・EDR のログを syslog で SIEM へ送り続ける。", path: ["fw", "core", "siem"], on: ["siem-collect", "siem-ntp", "fw-deny"] },
     { t: "攻撃者が偵察で、会社の Web サイトなどから支社の部署名とメールアドレスの形を調べる（キルチェーンの1段目）。", path: ["atk"], on: ["atk-apt", "atk-recon", "soc-kc"] },
     { t: "攻撃者は似せたドメイン invoice.example.com を取り、「請求書の確認」という件名で添付ファイル付きのメールを作る。", path: ["atk"], on: ["atk-dom", "atk-typo", "atk-se", "atk-spear"] },
-    { t: "送信サーバーが example.jp の MX レコードを引き、本社のメールゲートウェイへ SMTP で送る（配送）。ファイアウォールは TCP 25 番をゲートウェイにだけ通す。", path: ["atk", "fw", "mgw"], on: ["mgw-smtp", "mgw-mx", "mgw-starttls", "mgw-dnsbl", "atk-mta", "fw-stateful"] },
+    { t: "送信サーバーが example.jp の MX レコードを引き、本社のメールゲートウェイへ SMTP で送る（配送）。ファイアウォールは TCP 25 番をゲートウェイにだけ通す。", path: ["atk", "fw", "mgw"], pk: [
+      { seg: ["atk", "fw"], dmac: "00:00:5E:00:53:F2", smac: "00:00:5E:00:53:FE", sip: ["203.0.113.25", "2001:db8:bad:1::25"], dip: ["192.0.2.25", "2001:db8:13::25"], ttl: "52", sport: "40025", dport: "25", "SMTP": "MAIL FROM:<billing@invoice.example.com>", note: "インターネットを越えてきたので、TTL は途中のルーターの数だけ減っている。送信元 MAC は最後のルーターのもの。" },
+      { seg: ["fw", "mgw"], dmac: "00:00:5E:00:53:26", smac: "00:00:5E:00:53:F3", sip: ["203.0.113.25", "2001:db8:bad:1::25"], dip: ["192.0.2.25", "2001:db8:13::25"], ttl: "51", sport: "40025", dport: "25", "SMTP": "MAIL FROM:<billing@invoice.example.com>", note: "メールゲートウェイは DMZ でグローバル IP アドレスを持つので、ファイアウォールはアドレスを書き換えず、TCP 25 番だけを通す。" },
+    ], on: ["mgw-smtp", "mgw-mx", "mgw-starttls", "mgw-dnsbl", "atk-mta", "fw-stateful"] },
     { t: "ゲートウェイが SPF・DKIM・DMARC を確かめる。ドメインの持ち主は攻撃者なので、すべて pass。結果を Authentication-Results に書き足す。", path: ["mgw"], on: ["mgw-auth", "mgw-spf", "mgw-dkim", "mgw-dmarc", "mgw-ar"] },
     { t: "添付をマルウェア定義ファイルと照らし合わせるが、新しいものなので一致しない。", path: ["mgw"], on: ["mgw-av", "mgw-pm", "mgw-def", "mgw-heur"] },
     { t: "サンドボックスで添付を開いて動きを見るが、その場では怪しい動きを見せず「安全」と判定してしまう（フォールスネガティブ）。", path: ["mgw"], on: ["mgw-sb", "mgw-fn", "mgw-0day", "soc-kc-del"] },
     { t: "メールが社内のメールサーバーへ渡り、宛先の社員の受信箱に入る。配ったことはメールのログに残る。", path: ["mgw", "ms"], on: ["ms-box", "ms-log"] },
-    { t: "支社の PC のメールソフトが、閉域網を通って IMAP でメールを受け取る。", path: ["ms", "core", "brrt", "pc"], on: ["pc-mail", "pc-imap", "pc-imaps"] },
+    { t: "支社の PC のメールソフトが、閉域網を通って IMAP でメールを受け取る。", path: ["ms", "core", "brrt", "pc"], pk: [
+      { seg: ["ms", "core"], dmac: "00:00:5E:00:53:13", smac: "00:00:5E:00:53:25", sip: ["10.13.10.25", "2001:db8:13:10::25"], dip: ["10.47.1.23", "2001:db8:47:1::23"], ttl: "64", sport: "993", dport: "51000", "中身": "IMAPS（TLS の中にメールと添付）" },
+      { seg: ["core", "brrt"], sip: ["10.13.10.25", "2001:db8:13:10::25"], dip: ["10.47.1.23", "2001:db8:47:1::23"], ttl: "63", sport: "993", dport: "51000", "中身": "IMAPS（TLS の中にメールと添付）", "MPLS ラベル": "2段（転送用＋VPN 用）", note: "閉域網（IP-VPN）の中は通信事業者が MPLS のラベルを付けて運ぶ。社内の私設アドレスのまま那覇まで届く。" },
+      { seg: ["brrt", "pc"], dmac: "00:00:5E:00:53:23", smac: "00:00:5E:00:53:01", sip: ["10.13.10.25", "2001:db8:13:10::25"], dip: ["10.47.1.23", "2001:db8:47:1::23"], ttl: "61", sport: "993", dport: "51000", "中身": "IMAPS（TLS の中にメールと添付）", note: "ラベルが外れ、支社ルーターが宛先 MAC を PC のものに付け替える。TTL は閉域網の出入口と支社ルーターで減っている。中身は暗号化されていて、途中の機器から添付は見えない。" },
+    ], on: ["pc-mail", "pc-imap", "pc-imaps"] },
     { t: "社員が添付を開く。マクロをきっかけにマルウェアが動き出し、自動で起動するよう自分を登録しようとする（攻撃・インストール）。", path: ["pc"], on: ["pc-malware", "pc-macro", "pc-persist", "pc-priv", "soc-kc"] },
-    { t: "EDR が「文書ソフトがスクリプトを起動し、自動起動の設定を変えた」という並びをビヘイビア法で怪しいと判断し、EDR 管理サーバーへ知らせる。", path: ["pc", "brrt", "core", "edr"], on: ["pc-edr", "edr-behav", "edr-sig", "edr-alert"] },
-    { ip: 4, t: "マルウェアが C&C サーバー 198.51.100.66 の 443 番へ直接つなごうとする。ファイアウォールはプロキシ以外から外への通信を許していないので止め、遮断ログを残す。", path: ["pc", "brrt", "core", "fw"], on: ["pc-proxyset", "fw-egress", "fw-deny", "fw-ti", "fw-ip4hdr", "fw-tcphdr"] },
-    { ip: 6, t: "マルウェアが C&C サーバー 2001:db8:bad:2::66 の 443 番へ直接つなごうとする。IPv6 でも同じ規則で、プロキシ以外から外への通信は止まり、遮断ログが残る。", path: ["pc", "brrt", "core", "fw"], on: ["pc-proxyset", "fw-egress", "fw-deny", "fw-ti", "fw-ip6hdr", "fw-tcphdr"] },
-    { t: "次にプロキシへ CONNECT cdn-update.example.com:443 を送る。プロキシは利用者の認証を確かめ、行き先のドメインを見る（中身は暗号化されていて見えない）。", path: ["pc", "brrt", "core", "px"], on: ["px-connect", "px-auth", "px-kerb", "px-sni"] },
+    { t: "EDR が「文書ソフトがスクリプトを起動し、自動起動の設定を変えた」という並びをビヘイビア法で怪しいと判断し、EDR 管理サーバーへ知らせる。", path: ["pc", "brrt", "core", "edr"], pk: [
+      { seg: ["pc", "brrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:23", sip: ["10.47.1.23", "2001:db8:47:1::23"], dip: ["10.13.30.20", "2001:db8:13:30::20"], ttl: "64", sport: "51200", dport: "443", "中身（TLS の中）": "検知の知らせ（プロセスの並び・ハッシュ値）" },
+      { seg: ["brrt", "core"], sip: ["10.47.1.23", "2001:db8:47:1::23"], dip: ["10.13.30.20", "2001:db8:13:30::20"], ttl: "63", sport: "51200", dport: "443", "中身（TLS の中）": "検知の知らせ（プロセスの並び・ハッシュ値）", "MPLS ラベル": "2段（転送用＋VPN 用）" },
+      { seg: ["core", "edr"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:13", sip: ["10.47.1.23", "2001:db8:47:1::23"], dip: ["10.13.30.20", "2001:db8:13:30::20"], ttl: "60", sport: "51200", dport: "443", "中身（TLS の中）": "検知の知らせ（プロセスの並び・ハッシュ値）", note: "L3 スイッチが支社のセグメントから SOC のセグメントへルーティングする。宛先 MAC は EDR 管理サーバーのものになる。" },
+    ], on: ["pc-edr", "edr-behav", "edr-sig", "edr-alert"] },
+    { ip: 4, t: "マルウェアが C&C サーバー 198.51.100.66 の 443 番へ直接つなごうとする。ファイアウォールはプロキシ以外から外への通信を許していないので止め、遮断ログを残す。", path: ["pc", "brrt", "core", "fw"], pk: [
+      { seg: ["pc", "brrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:23", sip: "10.47.1.23", dip: "198.51.100.66", ttl: "64", sport: "51514", dport: "443" },
+      { seg: ["brrt", "core"], sip: "10.47.1.23", dip: "198.51.100.66", ttl: "63", sport: "51514", dport: "443", "MPLS ラベル": "2段（転送用＋VPN 用）", note: "外への通信も、まず閉域網で本社に集まってから出る。" },
+      { seg: ["core", "fw"], dmac: "00:00:5E:00:53:F1", smac: "00:00:5E:00:53:13", sip: "10.47.1.23", dip: "198.51.100.66", ttl: "60", sport: "51514", dport: "443", note: "送信元がプロキシではないので、ファイアウォールは出口の規則で捨て、遮断ログを残す。ここから先へは出ていかない。" },
+    ], on: ["pc-proxyset", "fw-egress", "fw-deny", "fw-ti", "fw-ip4hdr", "fw-tcphdr"] },
+    { ip: 6, t: "マルウェアが C&C サーバー 2001:db8:bad:2::66 の 443 番へ直接つなごうとする。IPv6 でも同じ規則で、プロキシ以外から外への通信は止まり、遮断ログが残る。", path: ["pc", "brrt", "core", "fw"], pk: [
+      { seg: ["pc", "brrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:23", sip: "2001:db8:47:1::23", dip: "2001:db8:bad:2::66", ttl: "64", sport: "51514", dport: "443" },
+      { seg: ["brrt", "core"], sip: "2001:db8:47:1::23", dip: "2001:db8:bad:2::66", ttl: "63", sport: "51514", dport: "443", "MPLS ラベル": "2段（転送用＋VPN 用）" },
+      { seg: ["core", "fw"], dmac: "00:00:5E:00:53:F1", smac: "00:00:5E:00:53:13", sip: "2001:db8:47:1::23", dip: "2001:db8:bad:2::66", ttl: "60", sport: "51514", dport: "443", note: "IPv6 でも同じ規則。送信元がプロキシではないので捨て、遮断ログを残す。" },
+    ], on: ["pc-proxyset", "fw-egress", "fw-deny", "fw-ti", "fw-ip6hdr", "fw-tcphdr"] },
+    { t: "次にプロキシへ CONNECT cdn-update.example.com:443 を送る。プロキシは利用者の認証を確かめ、行き先のドメインを見る（中身は暗号化されていて見えない）。", path: ["pc", "brrt", "core", "px"], pk: [
+      { seg: ["pc", "brrt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:23", sip: ["10.47.1.23", "2001:db8:47:1::23"], dip: ["10.13.20.8", "2001:db8:13:20::8"], ttl: "64", sport: "51600", dport: "8080", "HTTP": "CONNECT cdn-update.example.com:443", note: "宛先は C&C ではなくプロキシ。行きたい先は CONNECT の行に書く。" },
+      { seg: ["brrt", "core"], sip: ["10.47.1.23", "2001:db8:47:1::23"], dip: ["10.13.20.8", "2001:db8:13:20::8"], ttl: "63", sport: "51600", dport: "8080", "HTTP": "CONNECT cdn-update.example.com:443", "MPLS ラベル": "2段（転送用＋VPN 用）" },
+      { seg: ["core", "px"], dmac: "00:00:5E:00:53:08", smac: "00:00:5E:00:53:13", sip: ["10.47.1.23", "2001:db8:47:1::23"], dip: ["10.13.20.8", "2001:db8:13:20::8"], ttl: "60", sport: "51600", dport: "8080", "HTTP": "CONNECT cdn-update.example.com:443", note: "プロキシはこの行の行き先と利用者の認証を見て、外へつなぐかを決める。" },
+    ], on: ["px-connect", "px-auth", "px-kerb", "px-sni"] },
     { t: "URL フィルタリングで、cdn-update.example.com は数日前に取られた未分類のドメインと分かる。規則どおり 403 を返して止め、アクセスログに残す。", path: ["px", "core", "brrt", "pc"], on: ["px-url", "px-log", "c2-dom", "c2-https"] },
     { t: "マルウェアは一定の間隔でつなぎ直そうとする。止められた通信のログが規則正しく並ぶ（ビーコン通信）。", path: ["pc", "brrt", "core", "px"], on: ["siem-beacon", "c2-rat", "c2-bot", "fw-ndr", "core-mirror", "soc-kc-c2"] },
     { t: "SIEM が相関ルールで、同じ 10.47.1.23 から EDR の検知・ファイアウォールの遮断・プロキシの拒否が10分以内にそろったと判断し、深刻度「高」の警報を SOC に出す。", path: ["siem", "soc"], on: ["siem-corr", "siem-rule", "pc-addr", "siem-fp", "siem-ueba"] },
@@ -452,6 +475,40 @@ export default {
     { t: "PC を初期化して入れ直し、社員のパスワードを替えてから隔離を解く。", path: ["pc"], on: ["soc-recover", "pc-quar"] },
     { t: "CSIRT が経営層へ報告し、IoC を J-CSIP などで他の組織とも共有する。", path: ["soc"], on: ["soc-csirt", "soc-irp", "soc-jcsip", "soc-isac", "soc-jpcert", "soc-report"] },
     { t: "事後レビューで、すり抜けた理由と止められた理由を振り返る。添付の無害化やマクロの既定の停止を検討し、標的型メール訓練を続ける。", path: ["soc"], on: ["soc-lessons", "soc-dd", "soc-zt", "mgw-cdr", "pc-train", "pc-patch"] },
+  ],
+
+  /* 障害モード。after はふつうの手順をいくつ使うか、at は壊れている機器 */
+  faults: [
+    {
+      id: "egress-hole", l: "出口のルールに穴があり、C&C へ直接つながる",
+      after: 12, at: "fw",
+      steps: [
+        { t: "マルウェアが C&C サーバーの 443 番へ直接つなごうとする。ファイアウォールには、昔の作業で足した「社内のどこからでも外の 443 番を許す」ルールが残っていた。", path: ["pc", "brrt", "core", "fw"], on: ["fw-egress", "pc-proxyset", "core-least"] },
+        { t: "ルールに合うので、NAPT で送信元を会社のアドレスに変えて C&C へ出ていく。戻りはステートフルインスペクションで通る。プロキシを通らないので、URL フィルタリングもアクセスログもない。", path: ["fw", "c2", "fw", "core", "brrt", "pc"], on: ["fw-stateful", "c2-https", "c2-rat"] },
+        { t: "マルウェアは一定の間隔で C&C から命令を受け取る（ビーコン通信）。遮断と拒否のログがないので SIEM の相関ルールは働かず、EDR の警報が1件並ぶだけ。PC の画面には何も出ず、社員は気づかない。", path: ["pc", "brrt", "core", "fw", "c2"], on: ["siem-beacon", "soc-kc-c2", "siem-rule", "edr-alert"] },
+      ],
+      check: "ファイアウォールの許可ルールで、送信元が社内全体・宛先が外の 443 番という行を探す。許可のセッションログで、プロキシ以外から 198.51.100.66 宛ての通信がないかを見る。",
+    },
+    {
+      id: "clock-skew", l: "プロキシの時計がずれて相関ルールが働かない",
+      after: 17, at: "px",
+      steps: [
+        { t: "プロキシは NTP サーバーに届かなくなっていて、時計が 15 分進んでいた。拒否のログは、実際より 15 分あとの時刻を書いて SIEM に届く。", path: ["px", "core", "siem"], on: ["px-log", "siem-ntp", "siem-ntpp", "siem-collect"] },
+        { t: "ログに書かれた時刻で突き合わせる相関ルールでは、EDR の検知・ファイアウォールの遮断とプロキシの拒否が「10分以内」にそろわない。深刻度「高」の警報は出ない。", path: ["siem"], on: ["siem-corr", "siem-rule"] },
+        { t: "SOC の画面には深刻度の低い EDR の警報が1件並ぶだけで、ほかの対応のあとに回される。そのあいだも PC はつなぎ直しを続ける。", path: ["siem", "soc"], on: ["edr-alert", "soc-triage", "siem-beacon"] },
+      ],
+      check: "SIEM で機器ごとに、ログに書かれた時刻と受け取った時刻の差を比べる。ずれている機器で NTP の同期の状態（chronyc tracking や show ntp status）を確かめる。",
+    },
+    {
+      id: "fp-block", l: "IoC の IP アドレスを止めて取引先のサイトまで止まる",
+      after: 20, at: "fw",
+      steps: [
+        { t: "IoC の IP アドレス 198.51.100.66 をファイアウォールの拒否リストに足す。ところがこのアドレスは共用のホスティングで、取引先の受発注サイトも同じアドレスに載っていた。", path: ["soc", "siem", "core", "fw"], on: ["fw-ti", "soc-ioc", "siem-fp"] },
+        { t: "社員がプロキシ経由で取引先のサイトを開く。プロキシから外への接続が、ファイアウォールの拒否リストに当たって捨てられる。", path: ["pc", "brrt", "core", "px", "fw"], on: ["px-connect", "fw-deny"] },
+        { t: "プロキシは相手につなげず、CONNECT にエラー（504 など）を返す。ブラウザには ERR_TUNNEL_CONNECTION_FAILED と出て、取引先のサイトが開けない。業務が止まったという問い合わせが相次ぐ（フォールスポジティブ）。", path: ["px", "core", "brrt", "pc"], on: ["siem-fp", "px-log"] },
+      ],
+      check: "IP アドレスを止める前に、同じアドレスに載る他のドメインを調べる（パッシブ DNS など）。プロキシのアクセスログで正規の利用がないかを見て、できればドメイン名で止める。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

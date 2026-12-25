@@ -429,6 +429,19 @@
       ? `<p class="term-maplink"><a href="../termmap.html?t=${encodeURIComponent(term.name)}">マップで見る</a></p>`
       : "";
 
+  /* ネットワーク全体図への逆引き（common/netmap/terms.json、「資格:見出し」→ [[シナリオ, 語の id], ...]）。
+     読めなければリンクを出さないだけ */
+  let netIndex = {};
+  let netTitles = {};
+  const netLink = (term) => {
+    const hits = netIndex[`${topic}:${term.name}`];
+    if (!hits || !hits.length || !/\/terms\//.test(location.pathname)) return "";
+    const seen = new Set();
+    const uniq = hits.filter(([s]) => (seen.has(s) ? false : seen.add(s)));
+    const links = uniq.slice(0, 3).map(([s, n]) => `<a href="../../common/netmap.html?s=${encodeURIComponent(s)}&amp;n=${encodeURIComponent(n)}">${escapeHtml(netTitles[s] || s)}</a>`);
+    return `<p class="term-netlink">全体図で見る：${links.join("・")}${uniq.length > 3 ? `　ほか${uniq.length - 3}本` : ""}</p>`;
+  };
+
   const renderList = (doc) =>
     doc.sections
       .map(
@@ -443,7 +456,7 @@
           ${
             g.terms.every((t) => t.nameOnly)
               ? `<ul class="term-chips">${g.terms.map((t) => `<li>${escapeHtml(t.name)}</li>`).join("")}</ul>`
-              : `<div class="term-list">${g.terms.map((t) => `<article class="term-card">${termHead(t)}${termBody(t)}${mapLink(t)}</article>`).join("")}</div>`
+              : `<div class="term-list">${g.terms.map((t) => `<article class="term-card">${termHead(t)}${termBody(t)}${mapLink(t)}${netLink(t)}</article>`).join("")}</div>`
           }
           ${(g.notes || []).map((n) => `<p class="terms-note">${inline(n)}</p>`).join("")}`
           )
@@ -1114,11 +1127,21 @@
 
   main.innerHTML = `<p class="terms-empty">用語集を読み込んでいます…</p>`;
   // 更新した用語集がすぐ反映されるよう、ブラウザの保存分を使う前に必ずサーバーに確認する
+  const netReady = /\/(ap|ccna|sc)\/terms\//.test(location.pathname)
+    ? Promise.all([fetch("../../common/netmap/terms.json").then((r) => r.json()), fetch("../../common/netmap/index.json").then((r) => r.json())])
+        .then(([idx, list]) => {
+          netIndex = idx;
+          // 一覧の題は長いので、最初の区切りまでを短い名前にする
+          list.scenarios.forEach((x) => { netTitles[x.id] = x.title.split(/[（(]/)[0]; });
+        })
+        .catch(() => {})
+    : Promise.resolve();
   fetch(src, { cache: "no-cache" })
     .then((response) => {
       if (!response.ok) throw new Error(`${response.status}`);
       return response.text();
     })
+    .then((md) => netReady.then(() => md))
     .then((md) => build(parse(md)))
     .catch((error) => {
       console.error("[terms]", error);

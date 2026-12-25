@@ -459,10 +459,22 @@ export default {
   steps: [
     { t: "PC で ssh -J ops@bastion.example.jp ops@10.0.2.20 と打つ。まず踏み台サーバーに SSH でつなぎ、その中を通ってサーバーへ行く。", path: ["pc"], on: ["pc-ssh", "pc-jump", "pc-config", "pc-agent", "pc-sshadd"] },
     { t: "まず踏み台の名前 bastion.example.jp を、プロバイダのキャッシュ DNS サーバーに問い合わせて IP アドレスに変える（IPv4 は A レコード、IPv6 は AAAA レコード）。", path: ["pc", "rt", "isprt"], on: ["pc-dns", "pc-a", "pc-aaaa", "pc-cache"] },
-    { ip: 4, t: "踏み台のパブリック IP アドレス 203.0.113.10 の 22 番へ TCP の SYN を送る。ルーターは NAPT で送信元を 198.51.100.7:61001 に書き換える。", path: ["pc", "rt", "isprt"], on: ["pc-3way", "pc-port", "pc-wellknown", "pc-seq", "pc-gw", "pc-arp", "rt-napt", "rt-global"] },
-    { ip: 6, t: "踏み台の 2001:db8:a:1::10 の 22 番へ TCP の SYN を送る。IPv6 では書き換えなしで進む。", path: ["pc", "rt", "isprt"], on: ["pc-3way", "pc-port", "pc-wellknown", "pc-seq", "pc-gw", "pc-ndp", "pc-ip6hdr"] },
-    { t: "海底ケーブルと国内の基幹回線を通って東京へ。IX で BGP の経路に従ってクラウドの事業者の AS へ渡る。", path: ["isprt", "core", "igw"], on: ["rt-default", "isp-cable", "core-ix", "core-as", "core-ttl"] },
-    { ip: 4, t: "インターネットゲートウェイが宛先 203.0.113.10 を踏み台のプライベート IP アドレス 10.0.1.10 に書き換え（1対1 の NAT）、パブリックサブネットへ渡す。", path: ["igw"], on: ["igw-vpc", "igw-region", "igw-dmz", "igw-nat", "igw-public", "igw-private"] },
+    { ip: 4, t: "踏み台のパブリック IP アドレス 203.0.113.10 の 22 番へ TCP の SYN を送る。ルーターは NAPT で送信元を 198.51.100.7:61001 に書き換える。", path: ["pc", "rt", "isprt"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "192.168.1.10", dip: "203.0.113.10", ttl: "64", sport: "50000", dport: "22" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "198.51.100.7", dip: "203.0.113.10", ttl: "63", sport: "61001", dport: "22", note: "NAPT で送信元の IP とポートが家のグローバル IP アドレス 198.51.100.7:61001 に書き換わる。MAC は付け替え、TTL は1減る。" },
+    ], on: ["pc-3way", "pc-port", "pc-wellknown", "pc-seq", "pc-gw", "pc-arp", "rt-napt", "rt-global"] },
+    { ip: 6, t: "踏み台の 2001:db8:a:1::10 の 22 番へ TCP の SYN を送る。IPv6 では書き換えなしで進む。", path: ["pc", "rt", "isprt"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "2001:db8:1::10", dip: "2001:db8:a:1::10", ttl: "64", sport: "50000", dport: "22" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "2001:db8:1::10", dip: "2001:db8:a:1::10", ttl: "63", sport: "50000", dport: "22", note: "IPv6 では NAPT がなく、アドレスとポートはそのまま。変わるのは MAC とホップリミットだけ。" },
+    ], on: ["pc-3way", "pc-port", "pc-wellknown", "pc-seq", "pc-gw", "pc-ndp", "pc-ip6hdr"] },
+    { t: "海底ケーブルと国内の基幹回線を通って東京へ。IX で BGP の経路に従ってクラウドの事業者の AS へ渡る。", path: ["isprt", "core", "igw"], pk: [
+      { seg: ["isprt", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: ["198.51.100.7", "2001:db8:1::10"], dip: ["203.0.113.10", "2001:db8:a:1::10"], ttl: "62", sport: ["61001", "50000"], dport: "22" },
+      { seg: ["core", "igw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: ["198.51.100.7", "2001:db8:1::10"], dip: ["203.0.113.10", "2001:db8:a:1::10"], ttl: "55", sport: ["61001", "50000"], dport: "22", note: "那覇から東京までルーターを何台も通るので、TTL（ホップリミット）はその数だけ減っている。" },
+    ], on: ["rt-default", "isp-cable", "core-ix", "core-as", "core-ttl"] },
+    { ip: 4, t: "インターネットゲートウェイが宛先 203.0.113.10 を踏み台のプライベート IP アドレス 10.0.1.10 に書き換え（1対1 の NAT）、パブリックサブネットへ渡す。", path: ["igw"], pk: [
+      { seg: ["core", "igw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "198.51.100.7", dip: "203.0.113.10", ttl: "55", sport: "61001", dport: "22" },
+      { seg: ["igw", "bastion"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: "198.51.100.7", dip: "10.0.1.10", ttl: "54", sport: "61001", dport: "22", note: "1対1 の NAT で宛先だけがプライベート IP アドレスに変わる。送信元（家のアドレス）とポートはそのまま。SG は線の途中で調べるだけで書き換えない。" },
+    ], on: ["igw-vpc", "igw-region", "igw-dmz", "igw-nat", "igw-public", "igw-private"] },
     { ip: 6, t: "インターネットゲートウェイは宛先 2001:db8:a:1::10 をそのまま VPC の中へ通す。", path: ["igw"], on: ["igw-vpc", "igw-region", "igw-dmz", "igw-v6"] },
     { t: "まずサブネットの入口のネットワーク ACL がルールを番号の小さい順に照らし、「TCP 22 ← 自宅のアドレス 許可」で通す。次に踏み台のセキュリティグループが、送信元が自宅のアドレスで TCP 22 番かを確かめて通す。ほかは暗黙の拒否で落ちる。", path: ["igw", "sg", "bastion"], on: ["sg-nacl", "sg-acl", "sg-pf", "sg-order", "sg-in", "sg-deny", "sg-allow", "sg-scan", "sg-least"] },
     { t: "踏み台が SYN/ACK を返し、PC が ACK を返して TCP の接続ができる。戻りはセキュリティグループならステートフルインスペクションで自動で通るが、ステートレスなネットワーク ACL では戻りの許可のルールで通る。NAT は逆に戻す。", path: ["bastion", "sg", "igw", "core", "isprt", "rt", "pc"], on: ["sg-stateful", "sg-stateless", "sg-return", "rt-table", "pc-tcphdr"] },
@@ -474,8 +486,14 @@ export default {
     { t: "ssh-agent がセッション ID などに秘密鍵で署名し、PC が送る。踏み台は登録された公開鍵で署名を確かめる。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion"], on: ["pc-sig", "pc-agent", "pc-passphrase", "pc-replay", "srv-authkeys", "srv-ed25519"] },
     { t: "踏み台は AuthenticationMethods で、続けて keyboard-interactive を求める。スマホのアプリの6桁の TOTP を打って二要素認証が通り、ログインが認められる。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion"], on: ["bastion-2fa", "bastion-authm", "pc-kbdint", "bastion-otp", "bastion-totp"] },
     { t: "PC が direct-tcpip のチャネルを開き、「10.0.2.20 の 22 番へつないで」と頼む。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion"], on: ["pc-conn", "pc-channel", "bastion-fwd", "pc-agentfwd"] },
-    { t: "踏み台がサーバーへ TCP でつなぐ。VPC の中の経路で届き、サーバーのセキュリティグループは送信元が踏み台のグループなので通す。", path: ["bastion", "sg", "srv"], on: ["igw-local", "igw-longest", "igw-subnet", "igw-rtb", "sg-ref"] },
-    { t: "そのチャネルの中で、PC とサーバーが2本目の SSH を始める。版の交換と鍵交換は PC とサーバーの間で行い、踏み台は中身を読めない。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion", "srv"], on: ["pc-jump", "pc-kexinit", "pc-ecdh", "srv-sshd"] },
+    { t: "踏み台がサーバーへ TCP でつなぐ。VPC の中の経路で届き、サーバーのセキュリティグループは送信元が踏み台のグループなので通す。", path: ["bastion", "sg", "srv"], pk: [
+      { seg: ["pc", "bastion"], sip: ["198.51.100.7", "2001:db8:1::10"], dip: ["10.0.1.10", "2001:db8:a:1::10"], sport: ["61001", "50000"], dport: "22", "中身": "1本目の SSH（direct-tcpip で 10.0.2.20:22 を頼む）" },
+      { seg: ["bastion", "srv"], sip: "10.0.1.10", dip: "10.0.2.20", ttl: "64", sport: "40000", dport: "22", "中身": "TCP の SYN（まだ SSH は始まっていない）", note: "踏み台が自分のアドレスから新しい TCP の接続を作る。IP もポートもすべて新しい。PC が IPv6 で来ていても、宛先 10.0.2.20 なのでこの区間は IPv4。" },
+    ], on: ["igw-local", "igw-longest", "igw-subnet", "igw-rtb", "sg-ref"] },
+    { t: "そのチャネルの中で、PC とサーバーが2本目の SSH を始める。版の交換と鍵交換は PC とサーバーの間で行い、踏み台は中身を読めない。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion", "srv"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: ["192.168.1.10", "2001:db8:1::10"], dip: ["203.0.113.10", "2001:db8:a:1::10"], ttl: "64", sport: "50000", dport: "22", "中身": "1本目の SSH の暗号の中に、2本目の SSH（PC⇔サーバー）" },
+      { seg: ["bastion", "srv"], sip: "10.0.1.10", dip: "10.0.2.20", ttl: "64", sport: "40000", dport: "22", "中身": "2本目の SSH だけ（PC とサーバーの鍵で暗号化）", note: "踏み台は1本目の暗号を解いてチャネルの中身を取り出し、別の TCP の接続に載せ替える。2本目の暗号は解けないので、中身は読めない。" },
+    ], on: ["pc-jump", "pc-kexinit", "pc-ecdh", "srv-sshd"] },
     { t: "PC はサーバーのホスト鍵を、10.0.2.20 の分として known_hosts と見比べる。", path: ["srv", "bastion", "sg", "igw", "core", "isprt", "rt", "pc"], on: ["srv-hostkey", "srv-ed25519", "pc-known", "pc-fp"] },
     { t: "サーバーにも公開鍵認証でログインする。パスワード認証は無効にしてあるので、総当たり攻撃は効かない。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion", "srv"], on: ["pc-pubkey", "pc-sig", "srv-authkeys", "srv-nopass", "srv-noroot", "srv-brute"] },
     { t: "session のチャネルを開き、pty-req で疑似端末、shell でシェルを頼む。プロンプト ops@srv:~$ が出てログインできる。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion", "srv"], on: ["pc-channel", "pc-pty", "pc-shell", "srv-shell"] },
@@ -483,10 +501,54 @@ export default {
     { t: "既定の設定なら、ここは ChaCha20-Poly1305 の AEAD で暗号化と改ざんの検出を一度に行う。大量に流れたり1時間ほどたったりすると、接続したまま鍵を交換し直す。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion", "srv"], on: ["srv-chacha", "srv-aead", "pc-rekey", "pc-flow"] },
     { t: "管理者の権限が要るコマンドは sudo で実行する。サーバーが更新を取りに行くときは NAT ゲートウェイを出口にする（外から始まる通信は入れない）。", path: ["srv", "igw", "core"], on: ["srv-sudo", "igw-natgw", "igw-privrt", "sg-least"] },
     { t: "何も打たない間は、ServerAliveInterval のキープアライブで NAPT の変換表を保つ。-L のポートフォワーディングを足せば、サーバーの中の管理画面も同じ道で見られる。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion", "srv"], on: ["pc-alive", "rt-table", "pc-fwd", "pc-channel"] },
-    { ip: 4, t: "コマンドの結果が同じ道を戻る。インターネットゲートウェイは送信元を 203.0.113.10 に、家のルーターは宛先を 192.168.1.10:50000 に戻す。", path: ["srv", "bastion", "sg", "igw", "core", "isprt", "rt", "pc"], on: ["igw-nat", "rt-table", "sg-stateful"] },
-    { ip: 6, t: "コマンドの結果が同じ道を戻る。IPv6 では書き換えなしで PC の 2001:db8:1::10 に届く。", path: ["srv", "bastion", "sg", "igw", "core", "isprt", "rt", "pc"], on: ["igw-v6", "sg-stateful", "pc-ip6hdr"] },
+    { ip: 4, t: "コマンドの結果が同じ道を戻る。インターネットゲートウェイは送信元を 203.0.113.10 に、家のルーターは宛先を 192.168.1.10:50000 に戻す。", path: ["srv", "bastion", "sg", "igw", "core", "isprt", "rt", "pc"], pk: [
+      { seg: ["srv", "bastion"], sip: "10.0.2.20", dip: "10.0.1.10", ttl: "64", sport: "22", dport: "40000", "中身": "2本目の SSH" },
+      { seg: ["bastion", "igw"], dmac: "00:00:5E:00:53:31", smac: "00:00:5E:00:53:40", sip: "10.0.1.10", dip: "198.51.100.7", ttl: "64", sport: "22", dport: "61001", "中身": "1本目の SSH の中に2本目の SSH", note: "踏み台が中身を1本目の SSH に包み直し、PC との接続で送り返す。" },
+      { seg: ["igw", "core"], dmac: "00:00:5E:00:53:21", smac: "00:00:5E:00:53:30", sip: "203.0.113.10", dip: "198.51.100.7", ttl: "63", sport: "22", dport: "61001", note: "1対1 の NAT で、送信元が踏み台のパブリック IP アドレスに戻る。" },
+      { seg: ["rt", "pc"], dmac: "00:00:5E:00:53:0A", smac: "00:00:5E:00:53:01", sip: "203.0.113.10", dip: "192.168.1.10", ttl: "54", sport: "22", dport: "50000", note: "家のルーターが NAPT の変換表を見て、宛先を PC の 192.168.1.10:50000 に戻す。" },
+    ], on: ["igw-nat", "rt-table", "sg-stateful"] },
+    { ip: 6, t: "コマンドの結果が同じ道を戻る。IPv6 では書き換えなしで PC の 2001:db8:1::10 に届く。", path: ["srv", "bastion", "sg", "igw", "core", "isprt", "rt", "pc"], pk: [
+      { seg: ["srv", "bastion"], sip: "10.0.2.20", dip: "10.0.1.10", ttl: "64", sport: "22", dport: "40000", "中身": "2本目の SSH" },
+      { seg: ["bastion", "igw"], dmac: "00:00:5E:00:53:31", smac: "00:00:5E:00:53:40", sip: "2001:db8:a:1::10", dip: "2001:db8:1::10", ttl: "64", sport: "22", dport: "50000", "中身": "1本目の SSH の中に2本目の SSH", note: "VPC の中は IPv4 でも、踏み台が PC との IPv6 の接続に包み直して送る。" },
+      { seg: ["rt", "pc"], dmac: "00:00:5E:00:53:0A", smac: "00:00:5E:00:53:01", sip: "2001:db8:a:1::10", dip: "2001:db8:1::10", ttl: "54", sport: "22", dport: "50000", note: "IPv6 は書き換えなし。変わるのは MAC とホップリミットだけ。" },
+    ], on: ["igw-v6", "sg-stateful", "pc-ip6hdr"] },
     { t: "exit で exit-status が届き、チャネルと TCP の接続が終わる。踏み台は誰がいつどこからどのサーバーへ入ったかを syslog でログ用のサーバーへ送り、失敗が続く送信元は fail2ban が遮断する。", path: ["srv", "bastion"], on: ["pc-exit", "bastion-acct", "bastion-syslog", "bastion-time", "bastion-audit", "bastion-f2b", "bastion-authlog", "bastion-ips"] },
     { t: "踏み台もサーバーも、ハイパーバイザーの上の仮想マシン。OS・SSH の設定・鍵・通信の規則を守るのは利用者の責任になる。", path: ["bastion", "srv"], on: ["bastion-vm", "bastion-hv", "bastion-iaas", "srv-shared"] },
+  ],
+  faults: [
+    {
+      id: "sg-src", l: "家のアドレスが変わり、セキュリティグループで落ちる",
+      after: 7,
+      at: "sg",
+      steps: [
+        { t: "プロバイダの割り当てが変わり、家のグローバル IP アドレス（IPv6 ならプレフィックス）が SG に書いた値と違っていた。SYN はどの許可ルールにも当たらず、暗黙の拒否で黙って捨てられる。", path: ["igw", "sg"], on: ["sg-in", "sg-deny", "isp-assign", "rt-global"] },
+        { t: "SYN/ACK も RST も返らないので、PC は間隔を倍に延ばしながら SYN を送り直す。", path: ["pc", "rt", "isprt", "core", "igw", "sg"], on: ["pc-3way", "pc-seq", "sg-allow"] },
+        { t: "何度送っても返事がなく、ssh は「connect to host bastion.example.jp port 22: Connection timed out」と出して終わる。", path: ["pc"], on: ["pc-ssh", "pc-tcp"] },
+      ],
+      check: "Connection refused でなくタイムアウトなら、途中で捨てられている。今の家のグローバル IP アドレスを調べ、SG のインバウンドルールとネットワーク ACL の送信元と見比べる。",
+    },
+    {
+      id: "totp-clock", l: "踏み台の時計がずれ、ワンタイムパスワードが通らない",
+      after: 15,
+      at: "bastion",
+      steps: [
+        { t: "公開鍵認証は通り、続けて keyboard-interactive で6桁の数字を聞かれる。スマホのアプリの数字を打つ。", path: ["pc", "rt", "isprt", "core", "igw", "sg", "bastion"], on: ["bastion-authm", "pc-kbdint", "bastion-otp"] },
+        { t: "踏み台は NTP が止まっていて時計が数分ずれている。同じ秘密の鍵でも時刻が違うので、計算した TOTP がスマホの数字と合わず、失敗を認証ログに書く。", path: ["bastion"], on: ["bastion-totp", "bastion-time", "bastion-authlog"] },
+        { t: "何度打っても通らず、ssh は「Permission denied」と出してログインできない。失敗が続くと fail2ban に家のアドレスを遮断されることもある。", path: ["bastion", "sg", "igw", "core", "isprt", "rt", "pc"], on: ["pc-auth", "bastion-f2b"] },
+      ],
+      check: "踏み台に別の道（クラウドのコンソールなど）で入り、認証ログで公開鍵は通って keyboard-interactive で落ちているかを見る。timedatectl や chronyc tracking で時計のずれと NTP の同期を確かめる。",
+    },
+    {
+      id: "hostkey", l: "サーバーを作り直してホスト鍵が変わる",
+      after: 19,
+      at: "srv",
+      steps: [
+        { t: "サーバーを作り直したので、ホスト鍵も新しく作られていた。鍵交換でサーバーは新しいホスト鍵と署名を返す。署名そのものは正しい。", path: ["srv", "bastion", "sg", "igw", "core", "isprt", "rt", "pc"], on: ["srv-hostkey", "srv-ed25519"] },
+        { t: "PC が known_hosts の 10.0.2.20 の行と見比べると、鍵が違う。中間者攻撃と見分けがつかないので、ssh は先へ進まない。", path: ["pc"], on: ["pc-known", "pc-fp", "pc-mitm"] },
+        { t: "画面に「WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!」と新しいフィンガープリントが出て、「Host key verification failed.」で接続が切れる。ユーザー認証までは進まない。", path: ["pc"], on: ["pc-known", "pc-tofu"] },
+      ],
+      check: "管理者に新しいホスト鍵のフィンガープリントを別の道で聞いて画面の値と比べる。作り直しと確かめられたら ssh-keygen -R 10.0.2.20 で古い行を消してつなぎ直し、理由が分からなければ中間者攻撃を疑う。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

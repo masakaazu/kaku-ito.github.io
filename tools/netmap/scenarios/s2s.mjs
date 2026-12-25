@@ -459,22 +459,47 @@ export default {
   /* 手順の再生。path は封筒が動く機器の順、on は光らせる語、ip で片方だけの手順を表す */
   steps: [
     { t: "支社のルーターを2本の回線につなぐ。光回線は IPoE で固定のアドレス、モバイル回線は SIM で LTE につながる。", path: ["brt", "ispa", "brt", "ispb", "brt"], on: ["ispa-fiber", "ispa-ipoe", "ispa-fixed", "ispb-lte", "ispb-5g", "ispb-sim", "brt-redund"] },
-    { t: "光回線から本社の VPN 装置へ IKE_SA_INIT を UDP 500 番で送る。暗号の候補（プロポーザル）、DH の公開値、ナンスを入れる。", path: ["brt", "ispa", "core", "gw"], on: ["brt-ike", "brt-init", "brt-prop", "brt-aes", "brt-sha", "brt-dh", "brt-ecc", "brt-nonce", "core-ix"] },
+    { t: "光回線から本社の VPN 装置へ IKE_SA_INIT を UDP 500 番で送る。暗号の候補（プロポーザル）、DH の公開値、ナンスを入れる。", path: ["brt", "ispa", "core", "gw"], pk: [
+      { seg: ["brt", "ispa"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: ["203.0.113.20", "2001:db8:a::20"], dip: ["198.51.100.1", "2001:db8:100::1"], ttl: "64", sport: "500", dport: "500", "IKE の SPI（開始側）": "0x1A2B3C4D5E6F7081", "IKE の SPI（応答側）": "0（まだない）" },
+      { seg: ["ispa", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: ["203.0.113.20", "2001:db8:a::20"], dip: ["198.51.100.1", "2001:db8:100::1"], ttl: "63", sport: "500", dport: "500", "IKE の SPI（開始側）": "0x1A2B3C4D5E6F7081", "IKE の SPI（応答側）": "0（まだない）", note: "まだ暗号化されていないふつうの UDP。MAC が付け替わり、TTL が1減る。" },
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: ["203.0.113.20", "2001:db8:a::20"], dip: ["198.51.100.1", "2001:db8:100::1"], ttl: "58", sport: "500", dport: "500", "IKE の SPI（開始側）": "0x1A2B3C4D5E6F7081", "IKE の SPI（応答側）": "0（まだない）", note: "TTL は途中のルーターの数だけ減る。" },
+    ], on: ["brt-ike", "brt-init", "brt-prop", "brt-aes", "brt-sha", "brt-dh", "brt-ecc", "brt-nonce", "core-ix"] },
     { t: "VPN 装置のファイアウォールは IKE と ESP だけを受ける。候補が合ったので答えを返し、両側が DH で同じ秘密を計算して IKE SA ができる。", path: ["gw", "core", "ispa", "brt"], on: ["gw-fw", "gw-ikesa", "brt-ikesa", "brt-dh", "brt-ikev1"] },
     { t: "IKE_AUTH で、事前共有鍵から計算した AUTH を見せ合って互いを認証する。トラフィックセレクターは「何でも」で、行きと帰りの IPsec SA ができる。", path: ["brt", "ispa", "core", "gw", "core", "ispa", "brt"], on: ["brt-auth", "brt-psk", "brt-cert", "gw-ikeprof", "gw-keyring", "brt-ts", "brt-sa", "brt-spi", "brt-sad", "gw-spd"] },
     { t: "SA ができると、両側の VTI（Tunnel1）が上がる。172.16.255.2 と 172.16.255.1 が、トンネルの両端の直結したネットワークになる。", path: ["brt", "ispa", "core", "gw"], on: ["brt-vti", "gw-vti", "brt-ipsecprof", "brt-conn"] },
-    { ip: 4, t: "モバイル回線でも同じようにトンネル（Tunnel2）を張る。NAT の検出で CGN が見つかるので、UDP 4500 番に移って NAT トラバーサルを使う。", path: ["brt", "ispb", "core", "gw"], on: ["ispb-cgn", "ispb-shared", "brt-natd", "brt-natt", "brt-nonesp", "brt-natka"] },
+    { ip: 4, t: "モバイル回線でも同じようにトンネル（Tunnel2）を張る。NAT の検出で CGN が見つかるので、UDP 4500 番に移って NAT トラバーサルを使う。", path: ["brt", "ispb", "core", "gw"], pk: [
+      { seg: ["brt", "ispb"], sip: "100.64.1.20", dip: "198.51.100.1", ttl: "64", sport: "4500", dport: "4500", "非 ESP マーカー": "0x00000000", note: "モバイル回線では共有アドレス 100.64.1.20 をもらう。NAT の検出のあとは UDP 4500 番で送る。" },
+      { seg: ["ispb", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:12", sip: "192.0.2.30", dip: "198.51.100.1", ttl: "62", sport: "61020", dport: "4500", "非 ESP マーカー": "0x00000000", note: "CGN が送信元を 192.0.2.30 に、ポートを別の番号に書き換える。UDP に包んであるので、ポートで変換表を引ける。" },
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "192.0.2.30", dip: "198.51.100.1", ttl: "57", sport: "61020", dport: "4500", "非 ESP マーカー": "0x00000000" },
+    ], on: ["ispb-cgn", "ispb-shared", "brt-natd", "brt-natt", "brt-nonesp", "brt-natka"] },
     { ip: 6, t: "モバイル回線でも同じようにトンネル（Tunnel2）を張る。IPv6 には NAT がないので、ESP をそのまま送れる。", path: ["brt", "ispb", "core", "gw"], on: ["brt-outer6", "brt-vti"] },
     { t: "2本のトンネルの上で、それぞれ BGP の接続（TCP 179）を張る。支社は AS 65020、本社は AS 65010。", path: ["brt", "ispa", "core", "gw"], on: ["brt-bgp", "brt-nbr", "brt-as", "brt-ka", "brt-hold", "gw-bgp"] },
     { t: "支社は 10.20.0.0/24、本社は 10.10.0.0/16 を UPDATE で教え合う。光回線のトンネルの LOCAL_PREF を高くして、ふだんはそちらを使う。", path: ["brt", "ispa", "core", "gw", "core", "ispa", "brt"], on: ["brt-rtable", "brt-nh", "brt-lpref", "brt-best", "brt-actstby"] },
     { t: "VPN 装置は支社の経路を社内の OSPF に再配布する。本社の L3 スイッチも、支社あての帰り道を知る。", path: ["gw", "l3sw"], on: ["gw-redis", "gw-asbr", "sw-ospf", "sw-lsa5", "sw-rtable"] },
     { t: "支社の PC で https://biz.corp.example.jp/ を開く。宛先 10.10.1.20 は自分の LAN の外なので、デフォルトゲートウェイの支社ルーターに渡す。", path: ["pc", "brt"], on: ["pc-https", "pc-gw", "pc-addr", "pc-gua", "pc-intra"] },
     { t: "支社ルーターがルーティングテーブルを引く。10.10.1.20 はデフォルトルートより長い 10.10.0.0/16 に合うので、出口は Tunnel1。", path: ["brt"], on: ["brt-rtable", "brt-lpm", "brt-default", "brt-s2s"] },
-    { t: "TCP の SYN が通るとき、ルーターが MSS を 1460 から 1360 に書き換える。包んだあとでも MTU 1500 に収まるようにするため。", path: ["pc", "brt"], on: ["pc-3way", "pc-mss", "brt-adjmss", "brt-mtu", "brt-overhead"] },
+    { t: "TCP の SYN が通るとき、ルーターが MSS を 1460 から 1360 に書き換える。包んだあとでも MTU 1500 に収まるようにするため。", path: ["pc", "brt"], pk: [
+      { seg: ["pc", "brt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: ["10.20.0.10", "2001:db8:20:1::10"], dip: ["10.10.1.20", "2001:db8:10:1::20"], ttl: "64", sport: "50000", dport: "443", "MSS": ["1460", "1440"] },
+      { seg: ["brt", "gw"], sip: ["10.20.0.10", "2001:db8:20:1::10"], dip: ["10.10.1.20", "2001:db8:10:1::20"], ttl: "63", sport: "50000", dport: "443", "MSS": ["1360", "1340"], note: "Tunnel1 に入れるとき、SYN の MSS をトンネルの MTU 1400 に合わせて書き換える。IPv6 はヘッダーが 20 バイト長いので、その分小さい。" },
+    ], on: ["pc-3way", "pc-mss", "brt-adjmss", "brt-mtu", "brt-overhead"] },
     { t: "トンネルモードで、元のパケット（10.20.0.10 → 10.10.1.20）を丸ごと AES-GCM で暗号化し、ESP ヘッダーと ICV を付ける。", path: ["brt"], on: ["brt-ipsec", "brt-tunnel", "brt-transport", "brt-inner", "brt-esp", "brt-ah", "brt-gcm", "brt-aead", "brt-icv", "brt-replay"] },
-    { ip: 4, t: "外側の IPv4 ヘッダー（203.0.113.20 → 198.51.100.1、プロトコル 50）を付けて光回線へ。途中のルーターは外側のアドレスだけを見て運ぶ。", path: ["brt", "ispa", "core", "gw"], on: ["brt-outer4", "core-route", "brt-inetvpn", "ispa-best"] },
-    { ip: 6, t: "外側の IPv6 ヘッダー（2001:db8:a::20 → 2001:db8:100::1、次ヘッダー 50）を付けて光回線へ。途中のルーターは外側のアドレスだけを見て運ぶ。", path: ["brt", "ispa", "core", "gw"], on: ["brt-outer6", "core-route", "brt-inetvpn", "ispa-best"] },
-    { t: "VPN 装置が SPI で SA を引き、ICV とシーケンス番号を確かめてから復号する。ファイアウォールの許可ルールに合うので、社内へ送る。", path: ["gw", "l3sw", "biz"], on: ["gw-decap", "brt-spi", "gw-fw", "gw-rule", "gw-utm"] },
+    { ip: 4, t: "外側の IPv4 ヘッダー（203.0.113.20 → 198.51.100.1、プロトコル 50）を付けて光回線へ。途中のルーターは外側のアドレスだけを見て運ぶ。", path: ["brt", "ispa", "core", "gw"], pk: [
+      { seg: ["pc", "brt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "10.20.0.10", dip: "10.10.1.20", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["brt", "ispa"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "10.20.0.10（暗号化）", dip: "10.10.1.20（暗号化）", "外側の送信元IP": "203.0.113.20", "外側の宛先IP": "198.51.100.1", "外側の TTL": "64", "外側のプロトコル": "50（ESP）", "SPI": "0x2A3B4C5D", note: "元のパケットを丸ごと暗号化し、ESP と外側の IP ヘッダーを付ける。中のアドレスもポートも途中からは見えない。" },
+      { seg: ["ispa", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: "10.20.0.10（暗号化）", dip: "10.10.1.20（暗号化）", "外側の送信元IP": "203.0.113.20", "外側の宛先IP": "198.51.100.1", "外側の TTL": "63", "外側のプロトコル": "50（ESP）", "SPI": "0x2A3B4C5D", note: "途中のルーターは外側のヘッダーだけを見て運ぶ。" },
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "10.20.0.10（暗号化）", dip: "10.10.1.20（暗号化）", "外側の送信元IP": "203.0.113.20", "外側の宛先IP": "198.51.100.1", "外側の TTL": "58", "外側のプロトコル": "50（ESP）", "SPI": "0x2A3B4C5D", note: "外側の TTL は途中のルーターの数だけ減る。中の TTL は暗号化されたまま変わらない。" },
+    ], on: ["brt-outer4", "core-route", "brt-inetvpn", "ispa-best"] },
+    { ip: 6, t: "外側の IPv6 ヘッダー（2001:db8:a::20 → 2001:db8:100::1、次ヘッダー 50）を付けて光回線へ。途中のルーターは外側のアドレスだけを見て運ぶ。", path: ["brt", "ispa", "core", "gw"], pk: [
+      { seg: ["pc", "brt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "2001:db8:20:1::10", dip: "2001:db8:10:1::20", ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["brt", "ispa"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "2001:db8:20:1::10（暗号化）", dip: "2001:db8:10:1::20（暗号化）", "外側の送信元IP": "2001:db8:a::20", "外側の宛先IP": "2001:db8:100::1", "外側のホップリミット": "64", "外側のプロトコル": "50（ESP）", "SPI": "0x2A3B4C5D", note: "元のパケットを丸ごと暗号化し、ESP と外側の IP ヘッダーを付ける。中のアドレスもポートも途中からは見えない。" },
+      { seg: ["ispa", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: "2001:db8:20:1::10（暗号化）", dip: "2001:db8:10:1::20（暗号化）", "外側の送信元IP": "2001:db8:a::20", "外側の宛先IP": "2001:db8:100::1", "外側のホップリミット": "63", "外側のプロトコル": "50（ESP）", "SPI": "0x2A3B4C5D", note: "途中のルーターは外側のヘッダーだけを見て運ぶ。" },
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: "2001:db8:20:1::10（暗号化）", dip: "2001:db8:10:1::20（暗号化）", "外側の送信元IP": "2001:db8:a::20", "外側の宛先IP": "2001:db8:100::1", "外側のホップリミット": "58", "外側のプロトコル": "50（ESP）", "SPI": "0x2A3B4C5D", note: "外側のホップリミットは途中のルーターの数だけ減る。中のホップリミットは暗号化されたまま変わらない。" },
+    ], on: ["brt-outer6", "core-route", "brt-inetvpn", "ispa-best"] },
+    { t: "VPN 装置が SPI で SA を引き、ICV とシーケンス番号を確かめてから復号する。ファイアウォールの許可ルールに合うので、社内へ送る。", path: ["gw", "l3sw", "biz"], pk: [
+      { seg: ["core", "gw"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:21", sip: ["10.20.0.10（暗号化）", "2001:db8:20:1::10（暗号化）"], dip: ["10.10.1.20（暗号化）", "2001:db8:10:1::20（暗号化）"], "外側の送信元IP": ["203.0.113.20", "2001:db8:a::20"], "外側の宛先IP": ["198.51.100.1", "2001:db8:100::1"], "SPI": "0x2A3B4C5D" },
+      { seg: ["gw", "l3sw"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: ["10.20.0.10", "2001:db8:20:1::10"], dip: ["10.10.1.20", "2001:db8:10:1::20"], ttl: "62", sport: "50000", dport: "443", note: "外側のヘッダーと ESP を外して復号すると、元のパケットが出てくる。VPN 装置もルーターとして TTL を1減らす。" },
+      { seg: ["l3sw", "biz"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:41", sip: ["10.20.0.10", "2001:db8:20:1::10"], dip: ["10.10.1.20", "2001:db8:10:1::20"], ttl: "61", sport: "50000", dport: "443", "VLAN": "10（サーバーにはタグなしで渡す）", note: "L3 スイッチがサーバーの VLAN 10 へルーティングする。送信元は支社の PC のまま。" },
+    ], on: ["gw-decap", "brt-spi", "gw-fw", "gw-rule", "gw-utm"] },
     { t: "業務サーバーには送信元 10.20.0.10 のまま届く。ACL で支社の範囲を許可し、HTTPS で画面を返す。", path: ["biz"], on: ["biz-https", "biz-cert", "pc-tls", "biz-acl", "pc-private", "sw-vlan"] },
     { t: "返事は L3 スイッチが VPN 装置へ送り、VPN 装置が帰りの SA で暗号化して支社へ返す。支社ルーターが復号して PC に渡す。", path: ["biz", "l3sw", "gw", "core", "ispa", "brt", "pc"], on: ["sw-rtable", "brt-sa", "gw-stateful"] },
     { t: "大きな UDP のパケットが DF 付きでトンネルの MTU を超えると、ルーターは ICMP で知らせ、送り手が小さくし直す（Path MTU Discovery）。分割は避ける。", path: ["pc", "brt", "pc"], on: ["brt-pmtud", "brt-df", "brt-frag"] },
@@ -489,6 +514,47 @@ export default {
     { t: "SD-WAN なら、両方の回線を測り続け、アプリごとに SLA を満たす回線を選ぶ。トンネル（オーバーレイ）は実際の回線（アンダーレイ）の上に自動で張られる。", path: ["brt", "ispa", "core", "gw"], on: ["brt-sdwan", "brt-appid", "brt-aar", "brt-sla", "brt-delay", "brt-jitter", "brt-loss", "brt-overlay", "brt-underlay", "brt-ztp", "brt-sase"] },
     { t: "支社が増えたら、本社をハブにしたハブアンドスポークにする。支社どうしを直接つなぎたいときは DMVPN などを使う。", path: ["brt", "ispa", "core", "gw"], on: ["brt-topo", "brt-hub", "brt-dmvpn", "brt-gre"] },
   ],
+  /* 障害モード。手順の途中からこちらに切り替えて、どこで止まりどう調べるかを追う */
+  faults: [
+    {
+      id: "psk-mismatch", l: "事前共有鍵が両側で合わず、トンネルが上がらない",
+      after: 3,
+      at: "gw",
+      steps: [
+        { t: "IKE_SA_INIT までは通り、IKE SA の鍵もできる。支社ルーターが IKE_AUTH で、事前共有鍵から計算した AUTH を送る。", path: ["brt", "ispa", "core", "gw"], on: ["brt-auth", "brt-psk", "brt-ikesa"] },
+        { t: "本社の VPN 装置に登録した鍵が1文字違うので、計算した AUTH が合わない。VPN 装置は AUTHENTICATION_FAILED を返し、IPsec SA は作られない。", path: ["gw", "core", "ispa", "brt"], on: ["gw-keyring", "gw-ikeprof", "brt-sa"] },
+        { t: "VTI（Tunnel1）は上がらず、BGP の接続も張れない。支社のルーティングテーブルに 10.10.0.0/16 が載らないので、PC で業務システムを開くと「接続がタイムアウトしました」になる。", path: ["pc", "brt"], on: ["brt-vti", "brt-bgp", "brt-rtable", "pc-https"] },
+      ],
+      check: "支社ルーターと VPN 装置で IKE SA と IPsec SA の状態（show crypto ikev2 sa・show crypto ipsec sa）を見る。ログに AUTHENTICATION_FAILED が出ていれば、両側の事前共有鍵と IKE の ID（アドレスか名前か）を突き合わせる。",
+    },
+    {
+      id: "redist-missing", l: "支社の経路を社内に配らず、帰り道がない",
+      after: 9,
+      at: "l3sw",
+      steps: [
+        { t: "VPN 装置で BGP から OSPF への再配布を入れ忘れる。本社の L3 スイッチのルーティングテーブルに 10.20.0.0/24 が載らない。", path: ["gw", "l3sw"], on: ["gw-redis", "gw-asbr", "sw-ospf", "sw-rtable"] },
+        { t: "支社の PC の SYN は、Tunnel1 を通って業務サーバーまで届く。行きの経路は支社ルーターが BGP で知っているので問題ない。", path: ["pc", "brt", "ispa", "core", "gw", "l3sw", "biz"], on: ["brt-rtable", "brt-lpm", "gw-decap", "pc-3way"] },
+        { t: "業務サーバーの SYN/ACK は、L3 スイッチで 10.20.0.10 に合う経路がなく、支社へ戻らずに捨てられる（デフォルトルートがあればインターネット側へ出て行き、私設アドレスなので届かない）。", path: ["biz", "l3sw"], on: ["sw-rtable", "sw-lsa5"] },
+        { t: "PC は SYN を送り直したあと「接続がタイムアウトしました」と出す。トンネルも BGP も上がっているので、VPN 装置の画面では正常に見える。", path: ["pc"], on: ["pc-https", "pc-intra"] },
+      ],
+      check: "本社の L3 スイッチで show ip route 10.20.0.10 を見て、支社への経路があるかを確かめる。業務サーバーでパケットを取り、SYN が届いて SYN/ACK を返しているのに支社へ戻らないなら帰り道の問題。",
+    },
+    {
+      id: "mss-missing", l: "MSS の書き換えがなく、大きなパケットだけ落ちる",
+      after: 12,
+      at: "brt",
+      steps: [
+        { t: "トンネルで MSS を書き換える設定（adjust-mss）が入っていない。SYN と SYN/ACK が MSS 1460 のまま通り、互いに 1500 バイトのパケットまで送ってよいと思い込む。", path: ["pc", "brt", "ispa", "core", "gw", "l3sw", "biz"], pk: [
+          { seg: ["pc", "brt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "10.20.0.10", dip: "10.10.1.20", ttl: "64", sport: "50000", dport: "443", "MSS": "1460" },
+          { seg: ["brt", "gw"], sip: "10.20.0.10", dip: "10.10.1.20", ttl: "63", sport: "50000", dport: "443", "MSS": "1460", note: "書き換えられないまま Tunnel1 に入る。" },
+        ], on: ["pc-mss", "brt-adjmss", "pc-3way"] },
+        { t: "接続はでき、小さな要求も通る。業務サーバーが 1500 バイトの返事を DF 付きで送ると、VPN 装置で包んだあとトンネルの MTU を超える。VPN 装置は捨てて ICMP の「分割が必要」を返すが、途中のフィルタで ICMP が落ちて業務サーバーに届かない。", path: ["biz", "l3sw", "gw"], on: ["brt-mtu", "brt-overhead", "brt-df", "brt-pmtud", "gw-fw"] },
+        { t: "業務サーバーは同じ大きさで送り直し続ける。PC のブラウザは接続したまま画面が真っ白で止まり、やがて時間切れになる。ping は通るので気づきにくい（PMTUD のブラックホール）。", path: ["pc"], on: ["pc-https", "pc-tls", "brt-frag"] },
+      ],
+      check: "DF 付きの ping（Windows なら ping -f -l 1372 10.10.1.20）で大きさを変え、通る上限を探す。トンネルインタフェースに ip tcp adjust-mss 1360 を入れるか、ICMP の「分割が必要」を止めているフィルタを直す。",
+    },
+  ],
+
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */
   headers: {

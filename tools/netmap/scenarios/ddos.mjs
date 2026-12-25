@@ -487,21 +487,43 @@ export default {
     { t: "那覇の利用者がスマホをプロバイダにつなぐ。プロバイダからアドレスをもらい、名前解決はプロバイダのキャッシュ DNS サーバーに頼む。", path: ["phone", "isprt"], on: ["phone", "isp-cache", "isp-rec", "isp-edge", "isp-ingress"] },
     { ip: 4, t: "www.example.jp を引くと、CNAME で CDN の名前に案内され、A レコードでエニーキャストのアドレス 203.0.113.80 が返る。", path: ["phone", "isprt", "phone"], on: ["ph-cname", "ph-dnsttl", "ph-a", "cdn-hide"] },
     { ip: 6, t: "www.example.jp を引くと、CNAME で CDN の名前に案内され、AAAA レコードでエニーキャストのアドレス 2001:db8:cd::80 が返る。", path: ["phone", "isprt", "phone"], on: ["ph-cname", "ph-dnsttl", "ph-aaaa", "cdn-hide"] },
-    { t: "スマホが HTTPS で接続する。エニーキャストなので、経路で一番近い CDN の拠点が受け、TLS もそこで終わる。", path: ["phone", "isprt", "transit", "cdn"], on: ["ph-https", "ph-tls", "ph-h2", "cdn-any", "cdn-bgp", "cdn-tls", "cdn-cert", "tr-ix"] },
-    { t: "キャッシュがない分だけ、CDN がオリジン（192.0.2.80）へ取りに行く。FW は CDN からの通信なので通す。", path: ["cdn", "dcrt", "fw", "lb", "waf", "web"], on: ["cdn-cache", "cdn-rproxy", "fw-allow", "fw-acl", "lb-tcp", "web-res", "cdn-cc"] },
+    { t: "スマホが HTTPS で接続する。エニーキャストなので、経路で一番近い CDN の拠点が受け、TLS もそこで終わる。", path: ["phone", "isprt", "transit", "cdn"], pk: [
+      { seg: ["phone", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:0A", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["203.0.113.80", "2001:db8:cd::80"], ttl: "64", sport: "50000", dport: "443" },
+      { seg: ["isprt", "transit"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["203.0.113.80", "2001:db8:cd::80"], ttl: "63", sport: "50000", dport: "443", note: "利用者は公開アドレスを持つので NAPT はない。MAC が付け替わり、TTL が1減るだけ。" },
+      { seg: ["transit", "cdn"], dmac: "00:00:5E:00:53:80", smac: "00:00:5E:00:53:21", sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["203.0.113.80", "2001:db8:cd::80"], ttl: "58", sport: "50000", dport: "443", note: "TTL は途中のルーターの数だけ減る。宛先はエニーキャストなので、着くのは経路で一番近い拠点。" },
+    ], on: ["ph-https", "ph-tls", "ph-h2", "cdn-any", "cdn-bgp", "cdn-tls", "cdn-cert", "tr-ix"] },
+    { t: "キャッシュがない分だけ、CDN がオリジン（192.0.2.80）へ取りに行く。FW は CDN からの通信なので通す。", path: ["cdn", "dcrt", "fw", "lb", "waf", "web"], pk: [
+      { seg: ["phone", "cdn"], sip: ["203.0.113.5", "2001:db8:1::10"], dip: ["203.0.113.80", "2001:db8:cd::80"], ttl: "58", sport: "50000", dport: "443" },
+      { seg: ["cdn", "dcrt"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:80", sip: "203.0.113.70", dip: "192.0.2.80", ttl: "64", sport: "40001", dport: "443", note: "CDN は利用者との接続をエッジで終わらせ、許可された 203.0.113.64/26 の中の自分のアドレスから、別の接続でオリジンへ取りに行く。" },
+      { seg: ["dcrt", "fw"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: "203.0.113.70", dip: "192.0.2.80", ttl: "63", sport: "40001", dport: "443" },
+      { seg: ["fw", "lb"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:41", sip: "203.0.113.70", dip: "192.0.2.80", ttl: "62", sport: "40001", dport: "443", note: "送信元が CDN の範囲で宛先が 192.0.2.80 の 443 番なので、FW の ACL の許可に合って通る。" },
+      { seg: ["lb", "web"], dmac: "00:00:5E:00:53:60", smac: "00:00:5E:00:53:51", sip: "172.16.1.1", dip: "172.16.1.11", ttl: "64", sport: "40101", dport: "80", note: "LB が TCP と TLS を終わらせ、WAF を通して Web サーバーへ新しい接続で渡す例。WAF は線の途中の透過型として区間を分けない。" },
+    ], on: ["cdn-cache", "cdn-rproxy", "fw-allow", "fw-acl", "lb-tcp", "web-res", "cdn-cc"] },
     { t: "ページが CDN を通って利用者に返る。ここまでがふだんの姿。", path: ["web", "waf", "lb", "fw", "dcrt", "cdn", "transit", "isprt", "phone"], on: ["ph-avail", "ph-sla"] },
     { t: "攻撃が始まる。C&C サーバーの指令で、大阪の例をはじめ国内外のボットが一斉に動き出す（仕組みの説明だけで、やり方には立ち入らない）。", path: ["c2", "bot"], on: ["c2-net", "c2-iot", "c2-mal", "c2-p2p", "at-ddos", "bot-mirai", "bot-router", "bot-fw", "bot-pw", "at-multi"] },
-    { t: "ボットが送信元を守る側に偽って、踏み台にされた DNS や NTP のサーバーへ問い合わせる。本来は各プロバイダの入口の BCP 38 で捨てられるはずのパケット。", path: ["bot", "refl"], on: ["bot-spoof", "rf-open", "rf-dnsamp", "rf-ntp", "rf-ntpproto", "tr-bcp38"] },
-    { t: "踏み台から大きな UDP の返事が東京のデータセンターへ押し寄せる。入口の回線（10 Gbps）が埋まり、利用者以外の通信も含めて輻輳が起きる。", path: ["refl", "transit", "dcrt"], on: ["ph-encap", "rf-amp", "rf-ratio", "rf-udp", "rf-udphdr", "at-udp", "at-bps", "tr-bw", "tr-congest"] },
+    { t: "ボットが送信元を守る側に偽って、踏み台にされた DNS や NTP のサーバーへ問い合わせる。本来は各プロバイダの入口の BCP 38 で捨てられるはずのパケット。", path: ["bot", "refl"], pk: [
+      { seg: ["bot", "refl"], sip: "192.0.2.80", dip: "198.51.100.53", ttl: "64", sport: "50123", dport: "53", "大きさ": "約 60 バイト", note: "送信元が守る側の 192.0.2.80 に偽られている。ボットの本当のアドレス 198.51.100.23 はパケットに残らない。" },
+    ], on: ["bot-spoof", "rf-open", "rf-dnsamp", "rf-ntp", "rf-ntpproto", "tr-bcp38"] },
+    { t: "踏み台から大きな UDP の返事が東京のデータセンターへ押し寄せる。入口の回線（10 Gbps）が埋まり、利用者以外の通信も含めて輻輳が起きる。", path: ["refl", "transit", "dcrt"], pk: [
+      { seg: ["bot", "refl"], sip: "192.0.2.80", dip: "198.51.100.53", ttl: "64", sport: "50123", dport: "53", "大きさ": "約 60 バイト" },
+      { seg: ["refl", "transit"], dmac: "00:00:5E:00:53:24", smac: "00:00:5E:00:53:53", sip: "198.51.100.53", dip: "192.0.2.80", ttl: "64", sport: "53", dport: "50123", "大きさ": "約 3000 バイト（断片に分かれる）", note: "踏み台は偽の送信元を信じて返事を返す。送信元と宛先が入れ替わり、大きさは数十倍にふくらむ。" },
+      { seg: ["transit", "dcrt"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:22", sip: "198.51.100.53", dip: "192.0.2.80", ttl: "57", sport: "53", dport: "50123", "大きさ": "約 3000 バイト（断片に分かれる）", note: "TTL は途中のルーターの数だけ減る。2つ目からの断片にはポートの欄がないので、ポートだけを条件にしたフィルタはすり抜ける。" },
+    ], on: ["ph-encap", "rf-amp", "rf-ratio", "rf-udp", "rf-udphdr", "at-udp", "at-bps", "tr-bw", "tr-congest"] },
     { t: "同時に、ボットからオリジン宛ての SYN が大量に届き、LB のバックログを埋めにかかる。", path: ["bot", "transit", "dcrt", "fw", "lb"], on: ["at-syn", "at-pps", "lb-syn", "lb-backlog", "fw-state"] },
     { t: "さらに、www.example.jp に HTTP の要求が大量に送られる。こちらはエニーキャストで CDN の各拠点に散らばる。", path: ["bot", "transit", "cdn"], on: ["at-http", "cdn-any", "at-3types"] },
     { t: "監視サーバーで、192.0.2.80 宛ての UDP と SYN が平常の何十倍にもなり、しきい値を超えてアラートが鳴る。内訳から反射と SYN フラッドだと見当をつける。", path: ["dcrt", "mon"], on: ["mon-alert", "mon-anom", "dc-netflow", "dc-sample", "dc-snmp", "mon-siem", "mon-dash", "at-3types"] },
     { t: "SOC と CSIRT が手順書に沿って動く。上流 ISP と DDoS 対策サービスに連絡し、止めてよいアドレスと守るアドレスを確かめる。", path: ["mon"], on: ["mon-ir", "mon-csirt", "mon-bcp", "mon-sns", "web-sorry", "web-fo", "ph-inc"] },
-    { t: "止めてよい試験用のアドレス 192.0.2.99/32 には、境界ルーターが BLACKHOLE コミュニティを付けて広告する（RTBH）。上流がそこへの通信を Null0 で捨てる。", path: ["mon", "dcrt", "transit"], on: ["dc-bgp", "tr-as", "tr-rtbh", "tr-bh", "tr-null0", "tr-comm", "tr-srtbh", "tr-urpf"] },
+    { t: "止めてよい試験用のアドレス 192.0.2.99/32 には、境界ルーターが BLACKHOLE コミュニティを付けて広告する（RTBH）。上流がそこへの通信を Null0 で捨てる。", path: ["mon", "dcrt", "transit"], pk: [
+      { seg: ["dcrt", "transit"], dmac: "00:00:5E:00:53:22", smac: "00:00:5E:00:53:30", sip: "192.0.2.1", ttl: "1", dport: "179", "経路（NLRI）": "192.0.2.99/32", "コミュニティ": "65535:666", note: "BGP の UPDATE で、止めたい宛先の経路に BLACKHOLE の印を付けて送る。eBGP は隣のルーターとだけ話すので、ふつう TTL は 1。" },
+    ], on: ["dc-bgp", "tr-as", "tr-rtbh", "tr-bh", "tr-null0", "tr-comm", "tr-srtbh", "tr-urpf"] },
     { t: "守るアドレスへの反射の返事は、Flowspec で「UDP・送信元ポート 123 などで宛先 192.0.2.0/24」の条件だけを上流で捨てるか、速さを抑えてもらう。", path: ["dcrt", "transit"], on: ["tr-flowspec", "tr-police", "tr-frag", "rf-udphdr"] },
     { t: "残りの量にそなえ、DDoS 対策サービスが 192.0.2.0/24 の経路を自分の拠点から広告する。データセンター宛ての通信は全部スクラビングセンターへ集まる。", path: ["transit", "scrub"], on: ["sc-mode", "sc-divert", "sc-prefix", "sc-longest", "dc-bgp"] },
     { t: "スクラビングセンターが、反射の返事や SYN の洪水を見分けて落とし、正しい通信だけを残す。", path: ["scrub"], on: ["sc-center", "sc-udp", "sc-tcp", "sc-signature", "sc-anomaly"] },
-    { t: "きれいになった通信を GRE トンネルで境界ルーターへ送る。トンネルの分だけ MTU が減るので MSS を合わせる。", path: ["scrub", "dcrt"], on: ["sc-gre", "sc-grehdr", "sc-mtu", "sc-mss", "dc-gre"] },
+    { t: "きれいになった通信を GRE トンネルで境界ルーターへ送る。トンネルの分だけ MTU が減るので MSS を合わせる。", path: ["scrub", "dcrt"], pk: [
+      { seg: ["transit", "scrub"], dmac: "00:00:5E:00:53:C8", smac: "00:00:5E:00:53:23", sip: "203.0.113.70", dip: "192.0.2.80", ttl: "60", sport: "40001", dport: "443", note: "経路が引き込まれているので、CDN からオリジンへの通信もまずスクラビングセンターに着く。" },
+      { seg: ["scrub", "dcrt"], dmac: "00:00:5E:00:53:30", smac: "00:00:5E:00:53:C8", sip: "203.0.113.70", dip: "192.0.2.80", ttl: "59", sport: "40001", dport: "443", "外側の送信元IP": "203.0.113.200", "外側の宛先IP": "192.0.2.1", "外側のプロトコル": "47（GRE）", "中に入る大きさ": "1476 バイトまで", note: "GRE で包み、外側に新しい IP ヘッダーが付く。元のパケットの宛先・送信元はそのまま中に入る。" },
+      { seg: ["dcrt", "fw"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:31", sip: "203.0.113.70", dip: "192.0.2.80", ttl: "58", sport: "40001", dport: "443", note: "境界ルーターが外側の IP と GRE を外し、元のパケットを FW へ流す。" },
+    ], on: ["sc-gre", "sc-grehdr", "sc-mtu", "sc-mss", "dc-gre"] },
     { t: "FW は CDN と対策サービスから来た TCP 443 番だけを通し、半開きの接続は早めに捨てて表を空けておく。", path: ["dcrt", "fw"], on: ["fw-ips", "fw-allow", "fw-acl", "fw-deny", "fw-state", "fw-timeout"] },
     { t: "LB は SYN クッキーで応じ、ACK が返ってきた本物の接続だけを作る。バックログがあふれない。", path: ["fw", "lb"], on: ["lb-cookie", "lb-seq", "lb-tcp", "lb-ack", "lb-rst", "lb-tcphdr", "lb-backlog"] },
     { t: "HTTP の洪水は、多くが CDN のキャッシュで止まる。すり抜けた分は WAF がレート制限で抑え、上限を超えた送り手には 429 を返す。", path: ["cdn", "dcrt", "fw", "lb", "waf"], on: ["cdn-cache", "web-static", "waf-rate", "waf-key", "waf-429", "waf-thr", "waf-captcha", "waf-js", "ph-ua"] },
@@ -509,6 +531,47 @@ export default {
     { t: "那覇の利用者がページを開き直す。利用者の通信は近くの CDN の拠点が受け、キャッシュから返すので、いつもどおり表示される。", path: ["phone", "isprt", "transit", "cdn", "transit", "isprt", "phone"], on: ["ph-https", "cdn-any", "cdn-edge", "cdn-unicast", "cdn-cache", "ph-avail", "ph-uptime"] },
     { t: "攻撃が収まったら、RTBH と引き込みの経路を取り下げ、通信をふだんの道に戻す。記録を残して振り返り、必要に応じて JPCERT/CC などへ報告する。", path: ["mon", "dcrt", "transit"], on: ["mon-ir", "mon-csirt", "mon-jpcert", "mon-log", "waf-log", "dc-bgp"] },
   ],
+  /* 障害モード。守りの仕組みが働かない・設定を誤ったときにどうなるか */
+  faults: [
+    {
+      id: "origin-exposed", l: "オリジンの IP が漏れ、FW が CDN 以外も通す",
+      after: 11,
+      at: "fw",
+      steps: [
+        { t: "HTTP の要求が CDN を通らず、オリジンの 192.0.2.80 に直接届く。FW の ACL に送信元を絞らない許可（any → 192.0.2.80 の 443 番）が残っていて、暗黙の拒否まで届かずに通ってしまう。", path: ["bot", "transit", "dcrt", "fw", "lb"], on: ["cdn-hide", "fw-acl", "fw-allow", "fw-deny", "at-http"] },
+        { t: "CDN のキャッシュで受け止められないので、要求がすべて Web サーバーまで届く。送信元が数万あり、1台ずつは少ないので、送信元ごとのレート制限にもかからない。", path: ["lb", "waf", "web"], on: ["waf-rate", "waf-thr", "waf-key", "web-auto"] },
+        { t: "Web サーバーが応答しきれず、LB のヘルスチェックで次々に外される。利用者には CDN から 502 や 504 のエラーページが返る。", path: ["web", "waf", "lb", "fw", "dcrt", "cdn", "transit", "isprt", "phone"], on: ["lb-health", "web-fo", "ph-avail", "ph-inc"] },
+      ],
+      check: "Web サーバーや WAF のログで、送信元が CDN や対策サービスのアドレスの範囲外かを見る。FW の ACL を CDN・対策サービスのアドレスだけに絞り、DNS の過去の記録やほかのサブドメインからオリジンの IP が漏れていないか調べる。",
+    },
+    {
+      id: "rtbh-wrong", l: "RTBH で守るはずのアドレスを止めてしまう",
+      after: 14,
+      at: "dcrt",
+      steps: [
+        { t: "境界ルーターで BLACKHOLE コミュニティを付ける経路を、試験用の 192.0.2.99/32 ではなく 192.0.2.80/32 にしてしまう（設定ミス）。", path: ["mon", "dcrt", "transit"], pk: [
+          { seg: ["dcrt", "transit"], dmac: "00:00:5E:00:53:22", smac: "00:00:5E:00:53:30", sip: "192.0.2.1", ttl: "1", dport: "179", "経路（NLRI）": "192.0.2.80/32", "コミュニティ": "65535:666", note: "印を付ける経路が守るアドレスになっている。" },
+        ], on: ["dc-bgp", "tr-comm", "tr-rtbh"] },
+        { t: "上流が 192.0.2.80 宛てを Null0 で捨てる。攻撃は止まるが、CDN からオリジンへ取りに行く通信も同じように捨てられる。", path: ["cdn", "transit"], on: ["tr-bh", "tr-null0", "cdn-rproxy"] },
+        { t: "キャッシュに写しのあるページは出るが、期限の切れたページやログインは CDN のエラーになる。使えなくするという攻撃の目的を、守る側が自分で果たした形になる。", path: ["phone", "isprt", "transit", "cdn", "transit", "isprt", "phone"], on: ["cdn-cache", "ph-avail", "ph-inc"] },
+      ],
+      check: "境界ルーターの BGP の広告内容（show ip bgp neighbors … advertised-routes）や上流の Looking Glass で、どの経路に 65535:666 が付いているかを確かめる。外から traceroute 192.0.2.80 が上流で止まるなら、宛先ごと捨てられている。",
+    },
+    {
+      id: "gre-mtu", l: "GRE トンネルの MSS 調整を忘れ、大きなパケットだけ落ちる",
+      after: 18,
+      at: "scrub",
+      steps: [
+        { t: "MSS の書き換えを入れ忘れたまま引き込みを始める。CDN からの大きな POST（画像の投稿など）は 1500 バイト・DF 付きで届き、外側の IP と GRE の 24 バイトを足すとトンネルの MTU を超える。", path: ["transit", "scrub"], pk: [
+          { seg: ["transit", "scrub"], dmac: "00:00:5E:00:53:C8", smac: "00:00:5E:00:53:23", sip: "203.0.113.70", dip: "192.0.2.80", ttl: "60", sport: "40001", dport: "443", "全長": "1500 バイト", "DF": "1", note: "MSS が 1460 のまま決まった接続なので、トンネルに入りきらない大きさで届く。" },
+        ], on: ["sc-gre", "sc-mtu", "sc-mss"] },
+        { t: "スクラビングセンターは DF 付きなので分割できずに捨て、「分割が必要」の ICMP を返す。それが途中のフィルタで落ちて送り手に届かず、送り手は大きさを下げられない（PMTUD のブラックホール）。", path: ["scrub", "transit", "cdn"], on: ["sc-grehdr", "sc-mtu"] },
+        { t: "接続と小さな GET は通るのに、大きな送信だけが固まって時間切れになる。利用者には投稿の画面がいつまでも終わらず、最後に CDN のエラー（504 など）が見える。", path: ["cdn", "transit", "isprt", "phone"], on: ["ph-avail", "sc-mss"] },
+      ],
+      check: "DF 付きの ping（ping -M do -s 1472 など）で大きさを変え、トンネルを通る上限を探す。トンネルの入口で MSS を 1436 に書き換えるか、トンネルの MTU を 1476 にそろえる。",
+    },
+  ],
+
 
   /* 段5のヘッダー図 */
   headers: {

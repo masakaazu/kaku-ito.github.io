@@ -515,33 +515,88 @@ export default {
 
   /* 手順の再生。path は封筒が動く機器の順、on は光らせる語、ip で片方だけの手順を表す */
   steps: [
-    { t: "AP の電源を入れる。PoE で電気をもらい、CAPWAP で東京の WLC に参加して、SSID CORP-WIFI とチャネル 36 の設定をもらう。", path: ["ap", "poesw", "l3", "wanrt", "hqrt", "wlc"], on: ["sw-poe", "ap-flex", "ap-trunk", "wlc-capwap", "wlc-ports", "wlc-profile", "wlc-states", "wlc-opt43", "sw-native", "wlc-rrm", "wlc-dtls"] },
+    { t: "AP の電源を入れる。PoE で電気をもらい、CAPWAP で東京の WLC に参加して、SSID CORP-WIFI とチャネル 36 の設定をもらう。", path: ["ap", "poesw", "l3", "wanrt", "hqrt", "wlc"], pk: [
+      { seg: ["ap", "l3"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:A1", sip: "10.20.10.11", dip: "10.1.10.5", ttl: "64", sport: "50500", dport: "5246", VLAN: "なし（ネイティブ VLAN 10）", CAPWAP: "制御（DTLS で暗号化）" },
+      { seg: ["l3", "wanrt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:01", sip: "10.20.10.11", dip: "10.1.10.5", ttl: "63", sport: "50500", dport: "5246", VLAN: "なし", CAPWAP: "制御（DTLS で暗号化）", note: "L3 スイッチが VLAN 10 から WAN 側へルーティングする。MAC が付け替わり TTL が1減る。" },
+      { seg: ["hqrt", "wlc"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:05", sip: "10.20.10.11", dip: "10.1.10.5", ttl: "61", sport: "50500", dport: "5246", VLAN: "なし", CAPWAP: "制御（DTLS で暗号化）", note: "IP-VPN を通って本社へ。事業者の網の中ではラベルで運ばれ、出口で元のパケットに戻る。TTL は通ったルーターの数だけ減る。" },
+    ], on: ["sw-poe", "ap-flex", "ap-trunk", "wlc-capwap", "wlc-ports", "wlc-profile", "wlc-states", "wlc-opt43", "sw-native", "wlc-rrm", "wlc-dtls"] },
     { t: "AP がビーコンを約 100TU ごとに送る。SSID・BSSID・AKM 802.1X（WPA3-Enterprise）・PMF 必須を知らせる。", path: ["ap", "pc"], on: ["ap-beacon", "ap-ssid", "ap-bssid", "ap-rsn", "ap-channel", "pc-passive", "ap-bcast", "ap-width", "ap-bond"] },
     { t: "PC がチャネルを切り替えながら、プローブ要求で CORP-WIFI を探す。AP がプローブ応答を返す。", path: ["pc", "ap", "pc"], on: ["pc-scan", "pc-active", "ap-probe", "ap-5g", "pc-rssi", "pc-wifi6", "ap-6g", "ap-24g"] },
     { t: "送る前に、電波が空いているのを確かめ、DIFS とランダムなバックオフだけ待つ。受け取った AP はすぐ ACK を返す。", path: ["pc", "ap", "pc"], on: ["pc-csma", "pc-difs", "pc-wack", "pc-frame", "pc-fc", "pc-hidden", "pc-rts", "pc-nav", "pc-color"] },
     { t: "802.11 の認証（Open System）。中身は確かめず、成功が返るだけ。", path: ["pc", "ap", "pc"], on: ["ap-mgmt", "ap-open"] },
     { t: "アソシエーション要求で AES-CCMP と PMF を申し込み、応答で AID をもらう。ここでは EAPOL しか通れない。", path: ["pc", "ap", "pc"], on: ["ap-assoc", "ap-pmf", "ap-port", "ap-bss", "pc-wpa3", "pc-8021x", "ap-gcmp"] },
     { t: "PC が EAPOL-Start を送る。オーセンティケーター（WLC）が EAP-Request/Identity で「だれか」と聞く。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-supp", "pc-eapol", "pc-eapstart", "wlc-auth", "pc-3roles", "pc-eap", "pc-eapcode"] },
-    { t: "PC が EAP-Response/Identity を返す。WLC は EAP を RADIUS の Access-Request に入れ、UDP 1812 で RADIUS サーバーへ送る。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "radius"], on: ["pc-identity", "wlc-nas", "rad-msg", "rad-port", "rad-eapmsg", "rad-ma", "rad-station", "wlc-secret"] },
+    { t: "PC が EAP-Response/Identity を返す。WLC は EAP を RADIUS の Access-Request に入れ、UDP 1812 で RADIUS サーバーへ送る。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "radius"], pk: [
+      { seg: ["pc", "ap"], dmac: "00:00:5E:00:53:A0", smac: "00:00:5E:00:53:21", "フレーム": "802.11（まだ暗号化なし）", "タイプ": "0x888E（EAPOL）", EAP: "Response/Identity（taro@example.jp）" },
+      { seg: ["wlc", "hqrt"], dmac: "00:00:5E:00:53:04", smac: "00:00:5E:00:53:50", sip: "10.1.10.5", dip: "10.1.20.10", ttl: "64", sport: "50010", dport: "1812", "フレーム": "Ethernet II", RADIUS: "Access-Request（EAP-Message・Message-Authenticator 入り）", note: "WLC が EAP を取り出し、RADIUS の Access-Request に入れ直す。IP も UDP も新しい。" },
+      { seg: ["hqrt", "radius"], dmac: "00:00:5E:00:53:60", smac: "00:00:5E:00:53:05", sip: "10.1.10.5", dip: "10.1.20.10", ttl: "63", sport: "50010", dport: "1812", "フレーム": "Ethernet II", RADIUS: "Access-Request（EAP-Message・Message-Authenticator 入り）", note: "本社ルーターがサーバーのセグメントへルーティングする。" },
+    ], on: ["pc-identity", "wlc-nas", "rad-msg", "rad-port", "rad-eapmsg", "rad-ma", "rad-station", "wlc-secret"] },
     { t: "RADIUS が Access-Challenge で EAP-TLS の開始を返し、PC が ClientHello を送る。", path: ["radius", "hqrt", "wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-eaptls", "rad-eap", "rad-attr"] },
     { t: "RADIUS がサーバー証明書を送る。PC は社内 CA の証明書で署名をたどり、radius.example.jp の本物か確かめる。", path: ["radius", "hqrt", "wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-servercert", "rad-ca", "pc-rootcert", "pc-mitm"] },
     { t: "PC がクライアント証明書と、秘密鍵で作った署名を送る。RADIUS は社内 CA の署名と失効を確かめる。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "radius"], on: ["pc-clientcert", "rad-ca", "rad-crl", "pc-x509", "pc-privkey", "pc-sig", "rad-pki", "rad-dir", "rad-ad", "rad-ldap"] },
-    { t: "RADIUS が Access-Accept を返す。EAP-Success、鍵の材料（MS-MPPE の鍵）、VLAN 20 を入れる。WLC は PMK を得て、PC を VLAN 20 に入れる。", path: ["radius", "hqrt", "wlc"], on: ["rad-mppe", "rad-vlan", "wlc-pmk", "wlc-override", "rad-aaa", "rad-authz", "wlc-msk", "rad-tunnel"] },
+    { t: "RADIUS が Access-Accept を返す。EAP-Success、鍵の材料（MS-MPPE の鍵）、VLAN 20 を入れる。WLC は PMK を得て、PC を VLAN 20 に入れる。", path: ["radius", "hqrt", "wlc"], pk: [
+      { seg: ["radius", "hqrt"], dmac: "00:00:5E:00:53:05", smac: "00:00:5E:00:53:60", sip: "10.1.20.10", dip: "10.1.10.5", ttl: "64", sport: "1812", dport: "50010", RADIUS: "Access-Accept", "属性": "EAP-Message（Success）・MS-MPPE の鍵・Tunnel-Private-Group-ID＝20" },
+      { seg: ["hqrt", "wlc"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:04", sip: "10.1.20.10", dip: "10.1.10.5", ttl: "63", sport: "1812", dport: "50010", RADIUS: "Access-Accept", "属性": "EAP-Message（Success）・MS-MPPE の鍵・Tunnel-Private-Group-ID＝20", note: "鍵の材料は共有シークレットで暗号化して運ぶ。WLC はここから PMK を取り出し、VLAN 20 を当てる。" },
+    ], on: ["rad-mppe", "rad-vlan", "wlc-pmk", "wlc-override", "rad-aaa", "rad-authz", "wlc-msk", "rad-tunnel"] },
     { t: "WLC が EAP-Success を PC へ送る。PC も EAP-TLS の結果から同じ PMK を自分で計算する（PMK はネットに流れない）。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["wlc-pmk", "pc-eaptls", "wlc-msk"] },
     { t: "4ウェイハンドシェイク①②。ANonce を受け取った PC が SNonce を作って PTK を計算し、MIC を付けて SNonce を返す。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc"], on: ["pc-4way", "pc-anonce", "pc-ptk"] },
     { t: "4ウェイハンドシェイク③④。GTK を暗号化して渡し、PC が確認を返す。TK が AP に入り、制御されたポートが開く。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc", "ap"], on: ["pc-4way", "pc-gtk", "ap-port", "ap-ccmp"] },
     { t: "ここから PC と AP の間のデータは AES-CCMP で暗号化し、MIC で改ざんを見つける。管理フレームも PMF で守る。", path: ["pc", "ap"], on: ["ap-ccmp", "ap-mic", "ap-pmf", "ap-aes"] },
     { t: "WLC が RADIUS に Accounting-Request（Start）を UDP 1813 で送り、接続の記録を残す。", path: ["wlc", "hqrt", "radius"], on: ["rad-acct", "rad-port"] },
-    { ip: 4, t: "PC が DHCPDISCOVER をブロードキャストで送る。AP は VLAN 20 のタグを付けて有線に出し、L3 スイッチまで届く。", path: ["pc", "ap", "poesw", "l3"], on: ["pc-dhcp", "ap-trunk", "sw-vlan", "sw-trunkport", "sw-dot1q", "pc-dora", "pc-discover", "pc-dhcpport"] },
-    { ip: 4, t: "L3 スイッチ（リレーエージェント）が giaddr 10.20.20.1 を書き、本社の DHCP サーバーへユニキャストで送り直す。", path: ["l3", "wanrt", "hqrt", "dhcp"], on: ["l3-relay", "l3-helper", "l3-giaddr", "l3-svi", "wan-ipvpn", "wan-mpls"] },
+    { ip: 4, t: "PC が DHCPDISCOVER をブロードキャストで送る。AP は VLAN 20 のタグを付けて有線に出し、L3 スイッチまで届く。", path: ["pc", "ap", "poesw", "l3"], pk: [
+      { seg: ["pc", "ap"], dmac: "FF:FF:FF:FF:FF:FF", smac: "00:00:5E:00:53:21", BSSID: "00:00:5E:00:53:A0", sip: "0.0.0.0", dip: "255.255.255.255", ttl: "64", sport: "68", dport: "67", "フレーム": "802.11（CCMP で暗号化）", VLAN: "なし（無線）" },
+      { seg: ["ap", "l3"], dmac: "FF:FF:FF:FF:FF:FF", smac: "00:00:5E:00:53:21", sip: "0.0.0.0", dip: "255.255.255.255", ttl: "64", sport: "68", dport: "67", "フレーム": "Ethernet II", VLAN: "20（タグ付き）", note: "AP が暗号を解いて 802.11 のフレームを Ethernet に作り直し、VLAN 20 のタグを付けて有線に出す。PoE スイッチはタグを見て運ぶだけ。" },
+    ], on: ["pc-dhcp", "ap-trunk", "sw-vlan", "sw-trunkport", "sw-dot1q", "pc-dora", "pc-discover", "pc-dhcpport"] },
+    { ip: 4, t: "L3 スイッチ（リレーエージェント）が giaddr 10.20.20.1 を書き、本社の DHCP サーバーへユニキャストで送り直す。", path: ["l3", "wanrt", "hqrt", "dhcp"], pk: [
+      { seg: ["pc", "l3"], dmac: "FF:FF:FF:FF:FF:FF", smac: "00:00:5E:00:53:21", sip: "0.0.0.0", dip: "255.255.255.255", ttl: "64", sport: "68", dport: "67", VLAN: "20（タグ付き）", giaddr: "0.0.0.0" },
+      { seg: ["l3", "wanrt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:01", sip: "10.20.20.1", dip: "10.1.20.20", ttl: "64", sport: "67", dport: "67", VLAN: "なし", giaddr: "10.20.20.1", note: "リレーエージェントがブロードキャストを受け止め、自分のアドレスから DHCP サーバー宛てのユニキャストで送り直す。giaddr で那覇の VLAN 20 からだと分かる。" },
+      { seg: ["hqrt", "dhcp"], dmac: "00:00:5E:00:53:70", smac: "00:00:5E:00:53:05", sip: "10.20.20.1", dip: "10.1.20.20", ttl: "61", sport: "67", dport: "67", VLAN: "なし", giaddr: "10.20.20.1", note: "IP-VPN を通るあいだに、通ったルーターの数だけ TTL が減る。" },
+    ], on: ["l3-relay", "l3-helper", "l3-giaddr", "l3-svi", "wan-ipvpn", "wan-mpls"] },
     { ip: 4, t: "DHCP サーバーが那覇の VLAN 20 のスコープから 10.20.20.101 を選び、OFFER をリレーへ返す。リレーが PC へ渡す。", path: ["dhcp", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["dhcp-scope", "dhcp-opt", "hq-rtable", "pc-offer"] },
     { ip: 4, t: "REQUEST と ACK も同じ道を往復し、アドレス・ゲートウェイ・DNS が決まる。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "dhcp", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-addr", "pc-gw", "pc-request", "pc-dhcpack", "pc-lease"] },
     { ip: 6, t: "L3 スイッチの RA に M フラグが立っている。PC は DHCPv6 の Solicit をマルチキャストで送る。", path: ["l3", "poesw", "ap", "pc", "ap", "poesw", "l3"], on: ["pc-v6", "pc-mflag"] },
-    { ip: 6, t: "L3 スイッチが Relay-Forward に包んで本社の DHCPv6 サーバーへ送り、Relay-Reply で 2001:db8:20:20::101 が返る。", path: ["l3", "wanrt", "hqrt", "dhcp", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["l3-relay6", "dhcp-v6", "pc-addr6", "wan-ipvpn"] },
+    { ip: 6, t: "L3 スイッチが Relay-Forward に包んで本社の DHCPv6 サーバーへ送り、Relay-Reply で 2001:db8:20:20::101 が返る。", path: ["l3", "wanrt", "hqrt", "dhcp", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], pk: [
+      { seg: ["pc", "l3"], dmac: "33:33:00:01:00:02", smac: "00:00:5E:00:53:21", sip: "fe80::21", dip: "ff02::1:2", ttl: "1", sport: "546", dport: "547", DHCPv6: "Solicit", VLAN: "20（タグ付き）" },
+      { seg: ["l3", "wanrt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:01", sip: "2001:db8:20:20::1", dip: "2001:db8:1:20::20", ttl: "64", sport: "547", dport: "547", DHCPv6: "Relay-Forward（中に Solicit）", VLAN: "なし", note: "リンクローカルのマルチキャストはルーターを越えないので、リレーが Relay-Forward に包み、DHCPv6 サーバー宛てのユニキャストで送り直す。" },
+      { seg: ["hqrt", "dhcp"], dmac: "00:00:5E:00:53:70", smac: "00:00:5E:00:53:05", sip: "2001:db8:20:20::1", dip: "2001:db8:1:20::20", ttl: "61", sport: "547", dport: "547", DHCPv6: "Relay-Forward（中に Solicit）", VLAN: "なし" },
+      { seg: ["l3", "pc"], dmac: "00:00:5E:00:53:21", smac: "00:00:5E:00:53:01", sip: "fe80::1", dip: "fe80::21", ttl: "64", sport: "547", dport: "546", DHCPv6: "Advertise（2001:db8:20:20::101）", VLAN: "20（タグ付き）", note: "Relay-Reply を受けたリレーが中身を取り出し、PC のリンクローカルアドレスへ返す。" },
+    ], on: ["l3-relay6", "dhcp-v6", "pc-addr6", "wan-ipvpn"] },
     { ip: 4, t: "PC がゲートウェイ 10.20.20.1 の MAC アドレスを ARP で調べる。これで社内のシステムを使える。", path: ["pc", "ap", "poesw", "l3", "poesw", "ap", "pc"], on: ["pc-garp", "pc-gw", "pc-gtk"] },
     { t: "Web 会議を始める。AP は OFDMA と MU-MIMO で近くの複数の PC へ同時に送り、WMM で音声のフレームを先に送る。", path: ["pc", "ap", "pc"], on: ["pc-wifi6", "pc-ofdma", "pc-mumimo", "pc-wmm", "pc-twt", "pc-color"] },
     { t: "会議室へ歩くと電波が弱くなる。802.11k のネイバーレポートで隣の AP を知り、802.11v の BSS Transition で移る先を勧められる。", path: ["pc", "ap", "pc"], on: ["pc-roam", "pc-11k", "pc-11v", "pc-rssi", "pc-ess"] },
     { t: "802.11r で、WLC が用意した PMK-R1 から隣の AP との鍵を作り、東京の RADIUS とやり直さずに移る。", path: ["pc", "ap"], on: ["pc-11r", "pc-pmkr", "wlc-pmk"] },
+  ],
+  faults: [
+    {
+      id: "secret-mismatch", l: "WLC と RADIUS の共有シークレットが違う",
+      after: 7, at: "wlc",
+      steps: [
+        { t: "WLC が Access-Request を送る。WLC に設定した共有シークレットが RADIUS 側と1文字違うので、Message-Authenticator の値が合わない。", path: ["wlc", "hqrt", "radius"], on: ["wlc-secret", "rad-ma", "rad-msg"] },
+        { t: "RADIUS は正しい NAS からの要求と確かめられないので、返事をせずに黙って捨てる。WLC は何度か送り直し、やがてタイムアウトする。", path: ["wlc", "hqrt", "radius"], on: ["rad-ma", "wlc-nas", "rad-port"] },
+        { t: "PC には EAP の続きが来ず、しばらく「接続中」のあと「このネットワークに接続できません」と出る。同じ WLC を使うほかの社員も全員つながらない。", path: ["pc"], on: ["pc-supp", "pc-eap"] },
+      ],
+      check: "RADIUS サーバーのログに、認証子が不正（共有シークレットの不一致）で捨てた記録があるかを見る。WLC の RADIUS の統計でタイムアウトばかり増えていれば、両方の共有シークレットを入れ直す。",
+    },
+    {
+      id: "client-cert-expired", l: "PC のクライアント証明書が期限切れ",
+      after: 10, at: "pc",
+      steps: [
+        { t: "PC がクライアント証明書と署名を送る。証明書の有効期限（notAfter）が先月で切れている。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "radius"], on: ["pc-clientcert", "pc-x509", "rad-ca"] },
+        { t: "RADIUS は署名は正しくても期限切れの証明書を受け付けず、Access-Reject に EAP-Failure を入れて返す。VLAN も鍵の材料も渡さない。", path: ["radius", "hqrt", "wlc"], on: ["rad-eap", "rad-authz", "pc-eapcode"] },
+        { t: "WLC が EAP-Failure を PC に送り、接続を切る。制御されたポートは閉じたまま。PC には「このネットワークに接続できません」と出て、何度やり直しても同じ。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["ap-port", "pc-eapcode"] },
+      ],
+      check: "RADIUS サーバーのログで拒否の理由（証明書の期限切れ）を見る。PC の証明書ストア（certmgr.msc）でクライアント証明書の有効期限を確かめ、社内 CA から取り直す。",
+    },
+    {
+      id: "dhcp-pool-exhausted", l: "DHCP のスコープのアドレスが尽きる",
+      after: 19, at: "dhcp",
+      steps: [
+        { t: "中継された DISCOVER が DHCP サーバーに届くが、那覇の VLAN 20 のスコープ（10.20.20.100〜199 の100個）は、私物のスマートフォンなども含めてリースで埋まっていて空きがない。", path: ["dhcp"], on: ["dhcp-scope", "pc-lease"] },
+        { t: "サーバーは OFFER を返さない。PC は間隔をあけて DISCOVER を送り直すが、答えは来ない。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "dhcp"], on: ["pc-discover", "l3-relay", "pc-dora"] },
+        { t: "PC は 169.254.x.x のアドレスを自分で付ける。Wi-Fi の表示は「接続済み」（認証は通っている）なのに「インターネットなし」で、社内のシステムも開けない。", path: ["pc"], on: ["pc-addr", "pc-gw"] },
+      ],
+      check: "PC の ipconfig で 169.254 で始まるアドレスなら DHCP の応答がない。DHCP サーバーでスコープの使用率を見て、尽きていればリース期間を短くするかスコープを広げる。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

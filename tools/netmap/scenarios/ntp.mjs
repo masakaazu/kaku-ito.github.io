@@ -630,15 +630,31 @@ export default {
     { ip: 4, t: "リゾルバーが A レコード 198.51.100.123 を返す。", path: ["resolver", "isprt", "rt", "pc"], on: ["pc-arec"] },
     { ip: 6, t: "リゾルバーが AAAA レコード 2001:db8:5::123 を返す。", path: ["resolver", "isprt", "rt", "pc"], on: ["pc-aaaa"] },
     { t: "PC がモード3（client）の NTP パケットを作る。送る直前の自分の時計の時刻 T1 を記録して、Transmit Timestamp に入れる。", path: ["pc"], on: ["pc-ntp", "pc-ntpv4", "pc-mode", "pc-client", "pc-ts"] },
-    { ip: 4, t: "UDP の宛先 123 番で送る。ルーターは NAPT で送信元を 203.0.113.5:61123 に書き換え、対応を覚える。", path: ["pc", "rt", "isprt", "ispntp"], on: ["pc-udp", "pc-port", "pc-wellknown", "pc-udphdr", "pc-ip4hdr", "rt-napt", "rt-global", "rt-udptimer"] },
-    { ip: 6, t: "UDP の宛先 123 番で送る。IPv6 では NAPT がなく、送信元 2001:db8:1::10 のまま届く。", path: ["pc", "rt", "isprt", "ispntp"], on: ["pc-udp", "pc-port", "pc-wellknown", "pc-udphdr", "pc-ip6hdr"] },
+    { ip: 4, t: "UDP の宛先 123 番で送る。ルーターは NAPT で送信元を 203.0.113.5:61123 に書き換え、対応を覚える。", path: ["pc", "rt", "isprt", "ispntp"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "192.168.1.10", dip: "198.51.100.123", ttl: "64", sport: "50123", dport: "123", "モード": "3（client）", "Transmit Timestamp": "T1 12:00:00.000" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "203.0.113.5", dip: "198.51.100.123", ttl: "63", sport: "61123", dport: "123", "モード": "3（client）", "Transmit Timestamp": "T1 12:00:00.000", note: "NAPT で送信元が 203.0.113.5:61123 に変わる。NTP の中身（タイムスタンプ）は書き換えない。" },
+      { seg: ["isprt", "ispntp"], dmac: "00:00:5E:00:53:7B", smac: "00:00:5E:00:53:11", sip: "203.0.113.5", dip: "198.51.100.123", ttl: "62", sport: "61123", dport: "123", "モード": "3（client）", "Transmit Timestamp": "T1 12:00:00.000" },
+    ], on: ["pc-udp", "pc-port", "pc-wellknown", "pc-udphdr", "pc-ip4hdr", "rt-napt", "rt-global", "rt-udptimer"] },
+    { ip: 6, t: "UDP の宛先 123 番で送る。IPv6 では NAPT がなく、送信元 2001:db8:1::10 のまま届く。", path: ["pc", "rt", "isprt", "ispntp"], pk: [
+      { seg: ["pc", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:0A", sip: "2001:db8:1::10", dip: "2001:db8:5::123", ttl: "64", sport: "50123", dport: "123", "モード": "3（client）", "Transmit Timestamp": "T1 12:00:00.000" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:02", sip: "2001:db8:1::10", dip: "2001:db8:5::123", ttl: "63", sport: "50123", dport: "123", "モード": "3（client）", "Transmit Timestamp": "T1 12:00:00.000", note: "IPv6 では NAPT がなく、アドレスとポートはそのまま。変わるのは MAC とホップリミットだけ。" },
+      { seg: ["isprt", "ispntp"], dmac: "00:00:5E:00:53:7B", smac: "00:00:5E:00:53:11", sip: "2001:db8:1::10", dip: "2001:db8:5::123", ttl: "62", sport: "50123", dport: "123", "モード": "3（client）", "Transmit Timestamp": "T1 12:00:00.000" },
+    ], on: ["pc-udp", "pc-port", "pc-wellknown", "pc-udphdr", "pc-ip6hdr"] },
     { t: "プロバイダの NTP サーバーが受けた時刻 T2 と、返す時刻 T3 を書き込み、モード4で応答する。ストラタム 3、Reference ID（同期先）、LI も入れる。", path: ["ispntp"], on: ["in-srv", "in-stratum", "in-refid", "nict-li"] },
-    { t: "応答が戻る。ルーターのステートフルパケットインスペクションは、内側から出た問い合わせの応答なので通す。", path: ["ispntp", "isprt", "rt", "pc"], on: ["rt-spi", "rt-napt"] },
+    { t: "応答が戻る。ルーターのステートフルパケットインスペクションは、内側から出た問い合わせの応答なので通す。", path: ["ispntp", "isprt", "rt", "pc"], pk: [
+      { seg: ["ispntp", "isprt"], dmac: "00:00:5E:00:53:11", smac: "00:00:5E:00:53:7B", sip: ["198.51.100.123", "2001:db8:5::123"], dip: ["203.0.113.5", "2001:db8:1::10"], ttl: "64", sport: "123", dport: ["61123", "50123"], "モード": "4（server）", "ストラタム": "3", "Originate Timestamp": "T1 12:00:00.000", "Receive Timestamp": "T2 12:00:00.502", "Transmit Timestamp": "T3 12:00:00.503", note: "サーバーは T1 を Originate に写し、受けた時刻 T2 と返す時刻 T3 を書き込む。" },
+      { seg: ["isprt", "rt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:10", sip: ["198.51.100.123", "2001:db8:5::123"], dip: ["203.0.113.5", "2001:db8:1::10"], ttl: "63", sport: "123", dport: ["61123", "50123"], "モード": "4（server）", "ストラタム": "3", "Originate Timestamp": "T1 12:00:00.000", "Receive Timestamp": "T2 12:00:00.502", "Transmit Timestamp": "T3 12:00:00.503" },
+      { seg: ["rt", "pc"], dmac: "00:00:5E:00:53:0A", smac: "00:00:5E:00:53:01", sip: ["198.51.100.123", "2001:db8:5::123"], dip: ["192.168.1.10", "2001:db8:1::10"], ttl: "62", sport: "123", dport: "50123", "モード": "4（server）", "ストラタム": "3", "Originate Timestamp": "T1 12:00:00.000", "Receive Timestamp": "T2 12:00:00.502", "Transmit Timestamp": "T3 12:00:00.503", note: "IPv4 ではルーターが NAPT の変換表を見て、宛先を PC の 192.168.1.10:50123 に戻す。T4 は PC が受けたときに自分で記録する（パケットには入らない）。" },
+    ], on: ["rt-spi", "rt-napt"] },
     { t: "PC が受けた時刻 T4 を記録する。4つの時刻から、往復遅延 4 ミリ秒、オフセット 0.5 秒（PC が遅れている）と計算する。", path: ["pc"], on: ["pc-calc", "pc-ts", "pc-offset", "pc-delay", "pc-half"] },
     { t: "iburst で続けて何回か問い合わせ、遅延のいちばん小さい測定を選ぶ。ばらつきからディスパージョンも見積もる。", path: ["pc", "rt", "isprt", "ispntp", "isprt", "rt", "pc"], on: ["pc-iburst", "pc-filter", "pc-disp", "pc-reach"] },
     { t: "0.5 秒は大きいので、時計を一度に進めて合わせる（ステップ）。経過時間を測る単調な時計は飛ばない。以後の小さなずれは少しずつ寄せる（スルー）。", path: ["pc"], on: ["pc-step", "pc-mono", "pc-tz"] },
     { t: "合ってきたら、問い合わせの間隔を 64 秒から 1024 秒へ伸ばす。PC はストラタム4になる。", path: ["pc"], on: ["pc-poll", "in-hier"] },
-    { t: "プロバイダの NTP サーバー自身も、東京・大手町の mfeed のストラタム2に問い合わせている。海底ケーブルと基幹回線を通り、IX で mfeed に直結する。", path: ["ispntp", "isprt", "core", "mfeed"], on: ["in-upstream", "in-secondary", "core-bgp", "mf-ix", "mf-servers"] },
+    { t: "プロバイダの NTP サーバー自身も、東京・大手町の mfeed のストラタム2に問い合わせている。海底ケーブルと基幹回線を通り、IX で mfeed に直結する。", path: ["ispntp", "isprt", "core", "mfeed"], pk: [
+      { seg: ["ispntp", "isprt"], dmac: "00:00:5E:00:53:11", smac: "00:00:5E:00:53:7B", sip: ["198.51.100.123", "2001:db8:5::123"], dip: ["192.0.2.12", "2001:db8:12::12"], ttl: "64", sport: "123", dport: "123", "モード": "3（client）", note: "サーバーどうしの問い合わせでは、送信元のポートも 123 を使うことが多い。" },
+      { seg: ["isprt", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:11", sip: ["198.51.100.123", "2001:db8:5::123"], dip: ["192.0.2.12", "2001:db8:12::12"], ttl: "63", sport: "123", dport: "123", "モード": "3（client）" },
+      { seg: ["core", "mfeed"], dmac: "00:00:5E:00:53:12", smac: "00:00:5E:00:53:21", sip: ["198.51.100.123", "2001:db8:5::123"], dip: ["192.0.2.12", "2001:db8:12::12"], ttl: "56", sport: "123", dport: "123", "モード": "3（client）", note: "海底ケーブルと基幹回線のルーターの数だけ TTL が減っている。" },
+    ], on: ["in-upstream", "in-secondary", "core-bgp", "mf-ix", "mf-servers"] },
     { t: "那覇と東京の往復は数十ミリ秒。行きと帰りで道や混み具合が違うと、その差の半分が誤差になる。応答のルート遅延とルート分散も見て、良い時刻源を選ぶ。", path: ["mfeed", "core", "isprt", "ispntp"], on: ["core-asym", "core-jitter", "core-queue", "mf-root", "pc-filter"] },
     { t: "mfeed のストラタム2は、小金井の NICT のストラタム1と専用線で同期している。", path: ["mfeed", "nictntp"], on: ["mf-line", "in-secondary", "nict-public"] },
     { t: "NICT のストラタム1は、原子時計の群れが作る日本標準時に直結している。タイムスタンプは 1900 年からの秒と端数の 64 ビットで表す。", path: ["jst", "nictntp"], on: ["jst", "jst-atomic", "jst-utc", "nict-era", "jst-gps"] },
@@ -646,10 +662,50 @@ export default {
     { t: "PC から ntp.nict.jp に直接問い合わせることもできる。ただし問い合わせは1時間平均20回までにし、ふだんは近いプロバイダのサーバーを使う。", path: ["pc", "rt", "isprt", "core", "nictntp"], on: ["nict-public", "nict-limit", "pc-sntp", "in-kod"] },
     { t: "うるう秒があるときは、ストラタム1が前もって LI を 1 にし、段を下って PC まで予告が届く。日本標準時では 8時59分60秒が入る。", path: ["jst", "nictntp", "mfeed", "core", "isprt", "ispntp", "isprt", "rt", "pc"], on: ["nict-leap", "nict-li", "nict-smear", "nict-end"] },
     { t: "偽の NTP サーバーにうその時刻を教えられないよう、対応した相手どうしは NTS で応答を守れる。最初に TCP 4460 番の TLS で鍵を決める。", path: ["pc", "rt", "isprt", "ispntp"], on: ["in-auth", "in-nts", "in-ntske"] },
-    { t: "攻撃の例：攻撃者が送信元を被害者 203.0.113.5 に偽り、古い ntpd に monlist（モード7）の要求を送る。", path: ["attacker", "core", "isprt", "ispntp"], on: ["atk-spoof", "atk-bot", "in-monlist", "in-mode7", "in-reflect"] },
-    { t: "サーバーは最大600件のアドレスの一覧という大きな応答を、被害者の家へ送ってしまう（増幅率は約557倍）。", path: ["ispntp", "isprt", "rt"], on: ["isp-ddos", "isp-reflect", "isp-amp"] },
+    { t: "攻撃の例：攻撃者が送信元を被害者 203.0.113.5 に偽り、古い ntpd に monlist（モード7）の要求を送る。", path: ["attacker", "core", "isprt", "ispntp"], pk: [
+      { seg: ["attacker", "core"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:66", sip: "203.0.113.5", dip: "198.51.100.123", ttl: "64", sport: "40000", dport: "123", "モード": "7（monlist の要求）", note: "送信元は攻撃者自身ではなく、被害者の家のアドレス 203.0.113.5 に偽ってある。" },
+      { seg: ["isprt", "ispntp"], dmac: "00:00:5E:00:53:7B", smac: "00:00:5E:00:53:11", sip: "203.0.113.5", dip: "198.51.100.123", ttl: "55", sport: "40000", dport: "123", "モード": "7（monlist の要求）", note: "送信元の確かめ（入口フィルタリング）がどこにもないと、偽りのまま届く。TTL は途中のルーターの数だけ減る。" },
+    ], on: ["atk-spoof", "atk-bot", "in-monlist", "in-mode7", "in-reflect"] },
+    { t: "サーバーは最大600件のアドレスの一覧という大きな応答を、被害者の家へ送ってしまう（増幅率は約557倍）。", path: ["ispntp", "isprt", "rt"], pk: [
+      { seg: ["ispntp", "isprt"], dmac: "00:00:5E:00:53:11", smac: "00:00:5E:00:53:7B", sip: "198.51.100.123", dip: "203.0.113.5", ttl: "64", sport: "123", dport: "40000", "モード": "7（monlist の応答。何十個ものパケット）", note: "サーバーは偽りの送信元を信じ、小さな要求に対して大きな応答を被害者へ返す。" },
+      { seg: ["isprt", "rt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:10", sip: "198.51.100.123", dip: "203.0.113.5", ttl: "63", sport: "123", dport: "40000", "モード": "7（monlist の応答。何十個ものパケット）", note: "家のルーターの NAPT には対応がないので捨てるが、そこまでの回線の帯域はもう埋まっている。" },
+    ], on: ["isp-ddos", "isp-reflect", "isp-amp"] },
     { t: "対策：サーバーは ntpd を更新し、外からのモード6・7に答えない。ネットワークの入口では、送信元を偽ったパケットを入口フィルタリングや uRPF で捨てる。", path: ["ispntp", "isprt"], on: ["in-monlist", "in-mode7", "isp-ingress", "isp-urpf"] },
     { t: "時計が合っていると、HTTPS の証明書の有効期間、Kerberos、TOTP の確認が正しく働き、ログを時刻で突き合わせられる。", path: ["pc"], on: ["pc-impact", "pc-certtime", "pc-tls", "pc-kerb", "pc-totp", "pc-replay", "pc-sync", "pc-corr"] },
+  ],
+
+  /* 障害モード。after はふつうの手順をいくつ使うか、at は壊れている機器 */
+  faults: [
+    {
+      id: "server-down", l: "NTP サーバーが止まり、時刻源が1つしかない",
+      after: 8, at: "ispntp",
+      steps: [
+        { t: "プロバイダの NTP サーバーが止まっていて、届いた問い合わせに答えない。PC は間を置いて送り直すが、やはり返事がない。", path: ["pc", "rt", "isprt", "ispntp"], on: ["pc-port", "pc-reach", "in-srv"] },
+        { t: "8回続けて答えがなく、reach は 0 になる。設定した時刻源がこれ1つだけなので、ほかに選べるものがない。", path: ["pc"], on: ["pc-reach", "pc-filter", "in-upstream"] },
+        { t: "PC はストラタム 16（未同期）のまま、水晶のずれで少しずつ時計が狂っていく。何週間かたってずれが数十秒を超えると、TOTP のワンタイムパスワードが「コードが正しくありません」と弾かれる。", path: ["pc"], on: ["pc-unsync", "pc-xtal", "pc-totp", "pc-impact"] },
+      ],
+      check: "chronyc sources や w32tm /query /status で、reach と最後に同期した時刻を見る。時刻源はプロバイダ・mfeed・NICT など複数を設定しておく。",
+    },
+    {
+      id: "rtc-dead", l: "RTC の電池切れで時計が大きく狂い、合わせられない",
+      after: 10, at: "pc",
+      steps: [
+        { t: "T4 を記録して計算すると、オフセットは約 8 億秒（約 26 年）。RTC の電池が切れていて、電源を入れたとき時計が 2000 年 1 月 1 日に戻っていた。", path: ["pc"], on: ["pc-calc", "pc-offset", "pc-rtc"] },
+        { t: "ずれが大きすぎるので、時刻同期のソフトは異常と見て合わせない。ntpd は -g なしだと 1000 秒を超えるずれで止まり、Windows タイムサービスも単体の PC では既定で 15 時間を超えるずれを直さない。", path: ["pc"], on: ["pc-step", "pc-w32", "pc-unsync"] },
+        { t: "ブラウザでは HTTPS のサイトがどれも「時計が遅れています」（NET::ERR_CERT_DATE_INVALID）になる。証明書の有効期間がまだ始まっていないように見えるため。", path: ["pc"], on: ["pc-certtime", "pc-tls", "pc-impact"] },
+      ],
+      check: "date や w32tm /stripchart /computer:ntp.nict.jp で、年月日ごとずれていないかを見る。手で大まかに合わせるか ntpd -g・chrony の makestep で一度に合わせ、RTC の電池を替える。",
+    },
+    {
+      id: "kod-rate", l: "問い合わせが多すぎて KoD で断られる",
+      after: 19, at: "pc",
+      steps: [
+        { t: "ntp.nict.jp に直接聞く設定で、自作のスクリプトが数秒おきに問い合わせを送っていた（設定の誤り）。", path: ["pc", "rt", "isprt", "core", "nictntp"], on: ["nict-public", "nict-limit", "pc-sntp"] },
+        { t: "流量制限をかけたサーバーは、多すぎる相手にストラタム 0・Reference ID「RATE」の KoD を返すか、答えずに捨てる（どちらにするかはサーバーの設定による）。", path: ["nictntp", "core", "isprt", "rt", "pc"], on: ["in-kod", "in-ratelimit"] },
+        { t: "正しいクライアントなら問い合わせの間隔を広げるが、このスクリプトは KoD を無視して送り続ける。時刻はいつまでも合わず、ログには応答なしやストラタム 0 が並ぶ。", path: ["pc"], on: ["pc-unsync", "in-kod", "pc-poll"] },
+      ],
+      check: "パケットキャプチャで、応答のストラタムが 0、Reference ID が RATE になっていないかを見る。問い合わせは NICT の目安（1時間平均20回）以内にし、ふだんは近いプロバイダのサーバーを使う。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

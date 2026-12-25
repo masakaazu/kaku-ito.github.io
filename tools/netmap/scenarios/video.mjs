@@ -548,8 +548,16 @@ export default {
     { t: "続けて CDN の DNS に聞く。ECS で利用者のサブネット 203.0.113.0/24 を付けるので、那覇からの問い合わせだと分かる。", path: ["resolver", "isprt", "ix", "gslb"], on: ["res-ecs", "isp-global", "gslb-geo", "gslb-anycast"] },
     { ip: 4, t: "CDN の DNS が、ヘルスチェックで動いていると分かっている大阪のエッジ 198.51.100.10 を TTL 20秒で答える（止まっていれば別の拠点へフェールオーバ）。", path: ["gslb", "ix", "isprt", "resolver", "isprt", "rt", "tv"], on: ["gslb-a", "gslb-health", "gslb-failover", "gslb-ttl", "res-cache", "tv-a"] },
     { ip: 6, t: "CDN の DNS が、ヘルスチェックで動いていると分かっている大阪のエッジ 2001:db8:cd::10 を TTL 20秒で答える（止まっていれば別の拠点へフェールオーバ）。", path: ["gslb", "ix", "isprt", "resolver", "isprt", "rt", "tv"], on: ["gslb-aaaa", "gslb-health", "gslb-failover", "gslb-ttl", "res-cache", "tv-aaaa"] },
-    { ip: 4, t: "大阪のエッジへ TCP の SYN。MSS を伝え合う。ルーターの NAPT で送信元が 203.0.113.5 になり、海底ケーブルと基幹回線で大阪へ。往復は数十ミリ秒。", path: ["tv", "rt", "isprt", "edge"], on: ["tv-tcp", "tv-3way", "tv-rtt", "tv-mss", "tv-mtu", "tv-encap", "tv-frame", "tv-tcphdr", "tv-ip4hdr", "rt-napt", "isp-peer", "isp-bgp"] },
-    { ip: 6, t: "大阪のエッジへ TCP の SYN。MSS を伝え合う。IPv6 は IPoE でそのまま出て、海底ケーブルと基幹回線で大阪へ。往復は数十ミリ秒。", path: ["tv", "rt", "isprt", "edge"], on: ["tv-tcp", "tv-3way", "tv-rtt", "tv-mss", "tv-mtu", "tv-encap", "tv-frame", "tv-tcphdr", "tv-ip6hdr", "rt-ipoe", "isp-peer", "isp-bgp"] },
+    { ip: 4, t: "大阪のエッジへ TCP の SYN。MSS を伝え合う。ルーターの NAPT で送信元が 203.0.113.5 になり、海底ケーブルと基幹回線で大阪へ。往復は数十ミリ秒。", path: ["tv", "rt", "isprt", "edge"], pk: [
+      { seg: ["tv", "rt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:20", sip: "192.168.1.20", dip: "198.51.100.10", ttl: "64", sport: "50000", dport: "443", MSS: "1460", "フレーム": "IEEE 802.11（WPA3 で暗号化）" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:01", sip: "203.0.113.5", dip: "198.51.100.10", ttl: "63", sport: "61001", dport: "443", MSS: "1460", "フレーム": "Ethernet II", note: "無線のフレームを有線の Ethernet に入れ直し、NAPT で送信元を 203.0.113.5:61001 に書き換える。TTL は1減る。" },
+      { seg: ["isprt", "edge"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:03", sip: "203.0.113.5", dip: "198.51.100.10", ttl: "58", sport: "61001", dport: "443", MSS: "1460", "フレーム": "Ethernet II", note: "海底ケーブルと基幹回線の途中のルーターの数だけ TTL が減る。" },
+    ], on: ["tv-tcp", "tv-3way", "tv-rtt", "tv-mss", "tv-mtu", "tv-encap", "tv-frame", "tv-tcphdr", "tv-ip4hdr", "rt-napt", "isp-peer", "isp-bgp"] },
+    { ip: 6, t: "大阪のエッジへ TCP の SYN。MSS を伝え合う。IPv6 は IPoE でそのまま出て、海底ケーブルと基幹回線で大阪へ。往復は数十ミリ秒。", path: ["tv", "rt", "isprt", "edge"], pk: [
+      { seg: ["tv", "rt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:20", sip: "2001:db8:1::20", dip: "2001:db8:cd::10", ttl: "64", sport: "50000", dport: "443", MSS: "1440", "フレーム": "IEEE 802.11（WPA3 で暗号化）" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:01", sip: "2001:db8:1::20", dip: "2001:db8:cd::10", ttl: "63", sport: "50000", dport: "443", MSS: "1440", "フレーム": "Ethernet II", note: "IPv6 は NAPT がなく、アドレスとポートはそのまま。変わるのはフレームと MAC とホップリミット。MSS は IPv6 ヘッダーが20バイト長いぶん小さい。" },
+      { seg: ["isprt", "edge"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:03", sip: "2001:db8:1::20", dip: "2001:db8:cd::10", ttl: "58", sport: "50000", dport: "443", MSS: "1440", "フレーム": "Ethernet II", note: "途中のルーターの数だけホップリミットが減る。" },
+    ], on: ["tv-tcp", "tv-3way", "tv-rtt", "tv-mss", "tv-mtu", "tv-encap", "tv-frame", "tv-tcphdr", "tv-ip6hdr", "rt-ipoe", "isp-peer", "isp-bgp"] },
     { t: "TLS 1.3 を1往復で結ぶ。ECDHE で使い捨ての鍵を作り、SNI の video.example.jp を見てエッジが動画配信サービスの証明書を出す。ALPN で HTTP/2 に決まる。TLS はエッジで終わる。", path: ["tv", "rt", "isprt", "edge", "isprt", "rt", "tv"], on: ["tv-tls13", "tv-kex", "tv-pfs", "tv-sni", "tv-alpn", "edge-tls", "edge-cert", "tv-h2"] },
     { t: "マスタープレイリストを GET する。エッジは URL の署名と期限を確かめ、署名を除いたキャッシュキーで写しを探す。TTL の内なのでそのまま 200 で返す（切れていれば条件付きリクエストでオリジンに確かめる。PC のブラウザなら CORS のヘッダーも付ける）。", path: ["tv", "rt", "isprt", "edge", "isprt", "rt", "tv"], on: ["tv-get", "tv-status", "edge-token", "edge-rproxy", "edge-key", "edge-ttl", "edge-cond", "edge-hit", "edge-cors", "tv-master"] },
     { t: "プレーヤーが HLS のバリアントの一覧を読み、テレビが解けるコーデックで、まずは速く始められる 3 Mbps の版を選ぶ（DASH なら MPD を読む）。", path: ["tv"], on: ["tv-stream", "tv-hls", "tv-dash", "tv-streaminf", "tv-bitrate", "tv-codec", "tv-h264"] },
@@ -558,14 +566,65 @@ export default {
     { t: "ライセンスサーバーが視聴権と CDM を確かめ、鍵管理システムからコンテンツ鍵を出す。鍵は CDM の公開鍵を使って包み（ハイブリッド暗号）、署名と再生の条件を付けて返す。", path: ["lic", "ix", "isprt", "rt", "tv"], on: ["lic-check", "lic-drm", "lic-multi", "lic-hsm", "lic-kms", "lic-pk", "lic-hybrid", "lic-sig", "lic-protect"] },
     { t: "CDM が TEE の中で鍵を取り出す。鍵はアプリにも OS にも見えない。", path: ["tv"], on: ["tv-cdm", "tv-tee"] },
     { t: "最初のセグメント seg_00001.m4s を GET する。この版はまだ誰も見ておらず、大阪のエッジにない（キャッシュミス）。同時に来た同じ要求は1つにまとめる。", path: ["tv", "rt", "isprt", "edge"], on: ["tv-player", "edge-cache", "edge-miss", "edge-key", "edge-collapse"] },
-    { t: "エッジが東京のオリジンへ取りに行く（大阪→東京の基幹回線）。オリジンシールドを置く CDN なら、まずそこに写しがないか見る。", path: ["edge", "origin"], on: ["edge-rproxy", "edge-shield", "origin"] },
+    { t: "エッジが東京のオリジンへ取りに行く（大阪→東京の基幹回線）。オリジンシールドを置く CDN なら、まずそこに写しがないか見る。", path: ["edge", "origin"], pk: [
+      { seg: ["tv", "edge"], sip: ["203.0.113.5", "2001:db8:1::20"], dip: ["198.51.100.10", "2001:db8:cd::10"], ttl: "58", sport: ["61001", "50000"], dport: "443", HTTP: "GET /w/123/720p/seg_00001.m4s?Expires=…&Signature=…" },
+      { seg: ["edge", "origin"], dmac: "00:00:5E:00:53:50", smac: "00:00:5E:00:53:41", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["192.0.2.100", "2001:db8:80::100"], ttl: "64", sport: "40001", dport: "443", HTTP: "GET /w/123/720p/seg_00001.m4s", note: "エッジはリバースプロキシとして、テレビとの TLS を終えたうえで、オリジンへは自分のアドレスから別の接続で取りに行く。IP・ポート・TTL がすべて新しくなる。" },
+    ], on: ["edge-rproxy", "edge-shield", "origin"] },
     { t: "オリジンが CMAF のセグメントを返す。あらかじめ版ごとにトランスコードし（4K の版は H.265）、IDR フレームで始まるように切って、共通暗号化（cbcs）で暗号化してある。中身が変わらないので Cache-Control は長い。", path: ["origin", "edge"], on: ["org-transcode", "org-gop", "org-idr", "tv-h265", "org-segment", "org-cmaf", "org-cenc", "org-mode", "edge-cc"] },
-    { t: "エッジは写しを置いてからテレビへ返す。接続の始めは TCP のスロースタートで少しずつ速くなる。次に那覇や西日本で同じ版を見る人には、大阪からすぐ返せる。", path: ["edge", "isprt", "rt", "tv"], on: ["edge-cache", "edge-ratio", "edge-hit", "tv-slowstart"] },
+    { t: "エッジは写しを置いてからテレビへ返す。接続の始めは TCP のスロースタートで少しずつ速くなる。次に那覇や西日本で同じ版を見る人には、大阪からすぐ返せる。", path: ["edge", "isprt", "rt", "tv"], pk: [
+      { seg: ["edge", "isprt"], dmac: "00:00:5E:00:53:03", smac: "00:00:5E:00:53:40", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["203.0.113.5", "2001:db8:1::20"], ttl: "64", sport: "443", dport: ["61001", "50000"], "フレーム": "Ethernet II" },
+      { seg: ["isprt", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:02", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["203.0.113.5", "2001:db8:1::20"], ttl: "58", sport: "443", dport: ["61001", "50000"], "フレーム": "Ethernet II", note: "途中のルーターの数だけ TTL が減っている。" },
+      { seg: ["rt", "tv"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:10", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["192.168.1.20", "2001:db8:1::20"], ttl: "57", sport: "443", dport: "50000", "フレーム": "IEEE 802.11（WPA3 で暗号化）", note: "IPv4 は NAPT の変換表で宛先を 192.168.1.20:50000 に戻す。有線から無線のフレームに入れ直して電波で送る。" },
+    ], on: ["edge-cache", "edge-ratio", "edge-hit", "tv-slowstart"] },
     { t: "CDM が AES の鍵でセグメントを復号し、H.264 を解いて表示する。数セグメント分をためてから再生を始める。", path: ["tv"], on: ["tv-cdm", "org-aes", "tv-codec", "tv-buffer", "tv-svideo", "tv-stream"] },
     { t: "6秒ごとに次のセグメントを同じ HTTP/2 の接続で取る（映像と音声は別のストリームで並べて）。18 Mbps で届いたので、プレーヤーは次から 6 Mbps の 1080p の版に上げ、その版の初期化セグメントを取ってから続ける。", path: ["tv", "rt", "isprt", "edge", "isprt", "rt", "tv"], on: ["tv-abr", "tv-abr-rate", "tv-throughput", "tv-h2", "tv-mux", "tv-window", "tv-bdp", "tv-map", "edge-hit"] },
-    { t: "夜になり回線が混むと、途中のルーターでパケットが捨てられる。SACK と高速再送で落ちた所だけ送り直し、エッジの輻輳制御（CUBIC など）は送る量を減らす。ECN なら捨てる前に印で知らせる。", path: ["tv", "rt", "isprt", "edge", "isprt", "rt", "tv"], on: ["tv-cc", "tv-loss", "tv-sack", "tv-fastretx", "tv-cubic", "tv-bbr", "tv-ecn", "tv-throughput"] },
+    { t: "夜になり回線が混むと、途中のルーターでパケットが捨てられる。SACK と高速再送で落ちた所だけ送り直し、エッジの輻輳制御（CUBIC など）は送る量を減らす。ECN なら捨てる前に印で知らせる。", path: ["tv", "rt", "isprt", "edge", "isprt", "rt", "tv"], pk: [
+      { seg: ["edge", "isprt"], dmac: "00:00:5E:00:53:03", smac: "00:00:5E:00:53:40", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["203.0.113.5", "2001:db8:1::20"], ttl: "64", sport: "443", dport: ["61001", "50000"], ECN: "ECT(0)", note: "ECN を使う接続では、送り手が「ECN に対応」の印 ECT を付けて送る。" },
+      { seg: ["isprt", "rt"], dmac: "00:00:5E:00:53:01", smac: "00:00:5E:00:53:02", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["203.0.113.5", "2001:db8:1::20"], ttl: "58", sport: "443", dport: ["61001", "50000"], ECN: "CE", note: "混んだルーターが、捨てる代わりに CE（混雑あり）に書き換える。対応しないルーターなら、ここで捨てる。" },
+      { seg: ["rt", "tv"], dmac: "00:00:5E:00:53:20", smac: "00:00:5E:00:53:10", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["192.168.1.20", "2001:db8:1::20"], ttl: "57", sport: "443", dport: "50000", ECN: "CE" },
+      { seg: ["tv", "rt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:20", sip: ["192.168.1.20", "2001:db8:1::20"], dip: ["198.51.100.10", "2001:db8:cd::10"], ttl: "64", sport: "50000", dport: "443", ECN: "ECT(0)", "TCP フラグ": "ACK・ECE", note: "受け手は ACK に ECE を立てて混雑を知らせる。エッジは送る量を減らし、CWR で応える。" },
+    ], on: ["tv-cc", "tv-loss", "tv-sack", "tv-fastretx", "tv-cubic", "tv-bbr", "tv-ecn", "tv-throughput"] },
     { t: "受け取る速さが落ち、ためた分が減り始める。プレーヤーは空になる前に 0.8〜3 Mbps の版へ下げ、再生を止めずに見続けられる。", path: ["tv"], on: ["tv-abr", "tv-abr-buf", "tv-buffer", "tv-rebuf", "org-ladder"] },
-    { t: "エッジは応答に Alt-Svc を付けている。次に再生を始めるときは、対応するアプリなら UDP 443 番の QUIC（HTTP/3）で、前の接続の鍵の材料を使って早くつなぐ。パケットが1つ落ちても、ほかのストリームは待たされない。", path: ["tv", "rt", "isprt", "edge", "isprt", "rt", "tv"], on: ["tv-h3", "tv-altsvc", "tv-quic", "tv-hol", "tv-resume"] },
+    { t: "エッジは応答に Alt-Svc を付けている。次に再生を始めるときは、対応するアプリなら UDP 443 番の QUIC（HTTP/3）で、前の接続の鍵の材料を使って早くつなぐ。パケットが1つ落ちても、ほかのストリームは待たされない。", path: ["tv", "rt", "isprt", "edge", "isprt", "rt", "tv"], pk: [
+      { seg: ["tv", "rt"], dmac: "00:00:5E:00:53:10", smac: "00:00:5E:00:53:20", sip: ["192.168.1.20", "2001:db8:1::20"], dip: ["198.51.100.10", "2001:db8:cd::10"], ttl: "64", sport: "50002", dport: "443", "運び方": "UDP（QUIC）", "フレーム": "IEEE 802.11（WPA3 で暗号化）" },
+      { seg: ["rt", "isprt"], dmac: "00:00:5E:00:53:02", smac: "00:00:5E:00:53:01", sip: ["203.0.113.5", "2001:db8:1::20"], dip: ["198.51.100.10", "2001:db8:cd::10"], ttl: "63", sport: ["61003", "50002"], dport: "443", "運び方": "UDP（QUIC）", "フレーム": "Ethernet II", note: "UDP なので NAPT は TCP とは別の対応を作る。QUIC は接続 ID で接続を見分けるので、ポートが変わっても続けられる。" },
+      { seg: ["isprt", "edge"], dmac: "00:00:5E:00:53:40", smac: "00:00:5E:00:53:03", sip: ["203.0.113.5", "2001:db8:1::20"], dip: ["198.51.100.10", "2001:db8:cd::10"], ttl: "58", sport: ["61003", "50002"], dport: "443", "運び方": "UDP（QUIC）", "フレーム": "Ethernet II" },
+    ], on: ["tv-h3", "tv-altsvc", "tv-quic", "tv-hol", "tv-resume"] },
+  ],
+  faults: [
+    {
+      id: "pmtud-blackhole", l: "MTU の小さい区間で大きいパケットだけ落ちる",
+      after: 12, at: "isprt",
+      steps: [
+        { t: "テレビが ClientHello を送る。小さいパケットなので問題なく大阪のエッジに届く。", path: ["tv", "rt", "isprt", "edge"], on: ["tv-tls13", "tv-sni"] },
+        { t: "エッジが ServerHello と証明書を MSS いっぱい（1500 バイトのパケット）で返す。ISP ルーターの先にトンネルがあって MTU が 1454 バイトしかなく、分割禁止のパケットは捨てられる。知らせの ICMP は途中のファイアウォールで止まり、エッジに届かない。", path: ["edge", "isprt"], pk: [
+          { seg: ["edge", "isprt"], dmac: "00:00:5E:00:53:03", smac: "00:00:5E:00:53:40", sip: ["198.51.100.10", "2001:db8:cd::10"], dip: ["203.0.113.5", "2001:db8:1::20"], ttl: "64", sport: "443", dport: ["61001", "50000"], "全長": "1500 バイト", "分割": ["禁止（DF=1）", "ルーターは分割しない（IPv6）"], note: "MTU 1454 の区間に入れず捨てられる。小さい ACK や ClientHello は通るので、TCP の接続まではできてしまう。" },
+        ], on: ["tv-mtu", "tv-mss", "edge-cert"] },
+        { t: "エッジは同じ大きさで何度も送り直すが、どれも同じ所で捨てられる（PMTUD のブラックホール）。", path: ["edge", "isprt"], on: ["tv-fastretx", "tv-loss"] },
+        { t: "テレビは証明書を受け取れず、くるくる回る表示のまま止まり、やがて「接続がタイムアウトしました」と出る。動画アプリのメニューのような小さい通信は動くことがある。", path: ["tv"], on: ["tv-player", "tv-tls13"] },
+      ],
+      check: "ping -M do -s 1472 198.51.100.10（Windows は ping -f -l 1472）で大きさを変えながら、通る最大の大きさを探す。ルーターで TCP の MSS を小さく書き換える設定（MSS クランプ）があれば入れる。",
+    },
+    {
+      id: "edge-403", l: "署名付き URL の鍵が合わず 403",
+      after: 13, at: "edge",
+      steps: [
+        { t: "テレビがマスタープレイリストを GET する。視聴 API は新しい鍵で URL に署名したが、エッジにはまだ古い公開鍵しか登録されていない。", path: ["tv", "rt", "isprt", "edge"], on: ["tv-get", "edge-token", "api-url"] },
+        { t: "エッジは署名を確かめられず、オリジンにもキャッシュにも進まずに 403 Forbidden を返す。", path: ["edge", "isprt", "rt", "tv"], on: ["edge-token", "tv-status"] },
+        { t: "アプリは視聴 API から URL をもらい直すが、同じ鍵で署名されているのでまた 403。画面に「この動画を再生できません（エラーコード 403）」と出る。", path: ["tv", "rt", "isprt", "ix", "api"], on: ["api-url", "tv-status"] },
+      ],
+      check: "curl -I でプレイリストの URL を開き、403 か、Expires が過ぎていないかを見る。期限内なら、API の署名鍵の ID とエッジに登録した公開鍵が合っているかを確かめる。",
+    },
+    {
+      id: "origin-down", l: "オリジンが止まりキャッシュにないセグメントが取れない",
+      after: 20, at: "origin",
+      steps: [
+        { t: "エッジがキャッシュミスしたセグメントを東京のオリジンへ取りに行くが、オリジンが止まっていて接続に答えない。", path: ["edge", "origin"], on: ["edge-miss", "edge-rproxy", "edge-shield"] },
+        { t: "エッジは待ちきれず、テレビに 504 Gateway Timeout を返す。同じ作品でもキャッシュに残っている人気の版や、ほかの作品はふつうに見られる。", path: ["edge", "isprt", "rt", "tv"], on: ["tv-status", "edge-hit", "edge-ratio"] },
+        { t: "プレーヤーは何度か取り直し、低い版も試すが取れない。ためた分がないので再生が始まらず、「再生中にエラーが発生しました」と出る。", path: ["tv"], on: ["tv-rebuf", "tv-buffer", "tv-abr"] },
+      ],
+      check: "応答のステータス（502・504）と、Age や X-Cache の欄でキャッシュから返ったかを見る。キャッシュにある作品は見られてキャッシュにない作品だけ失敗するなら、オリジン側を疑う。",
+    },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */
