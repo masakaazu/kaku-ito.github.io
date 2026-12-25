@@ -1273,6 +1273,22 @@
         seq: part.map((x) => x.t), opts: shuffle(part.map((x, k) => ({ t: x.t, k }))),
         why: `${i + 1}〜${i + 4}番目の手順。`, show: () => showStep(i) });
     }
+    // 7. 道順（その手順で封筒が通る機器を、通る順に押す。同じ機器を2回通らない3〜6台の手順だけ）
+    list.forEach((s, i) => {
+      const p = s.path.filter((id, k) => id !== s.path[k - 1]);
+      if (p.length < 3 || p.length > 6 || new Set(p).size !== p.length) return;
+      const pathDevs = p.map((id) => state.byId.get(id)).filter(Boolean);
+      if (pathDevs.length !== p.length) return;
+      // まぎらわしい機器：経路の機器と同じ区間か、隣の区間にある機器から2台
+      const zs = new Set(pathDevs.map((n) => n.zone));
+      const near = shuffle(devs.filter((x) => !p.includes(x.id) && zs.has(x.zone)));
+      const extra = (near.length >= 2 ? near : shuffle(devs.filter((x) => !p.includes(x.id)))).slice(0, 2);
+      const name = (n) => n.full || n.l;
+      if (new Set([...pathDevs, ...extra].map(name)).size !== pathDevs.length + extra.length) return;
+      qs.push({ type: "route", key: `${d.steps.indexOf(s)}`, q: `この手順で封筒が通る ${p.length} 台の機器を、通る順に押してください`, ctx: s.t,
+        seq: pathDevs.map(name), opts: shuffle([...pathDevs.map((n, k) => ({ t: name(n), k, id: n.id })), ...extra.map((n) => ({ t: name(n), k: -1, id: n.id }))]),
+        why: `${i + 1}番目の手順。`, show: () => { faultSel.value = ""; state.fault = ""; markBroken(); showStep(i); } });
+    });
     // 種類がかたよらないよう、種類ごとに混ぜて10問
     const by = {}; qs.forEach((q) => (by[q.type] ||= []).push(q));
     Object.keys(by).forEach((k) => { by[k] = shuffle(by[k]); });
@@ -1282,7 +1298,7 @@
   };
 
   const quiz = { qs: [], i: 0, score: 0 };
-  const QUIZ_KIND = { next: "手順", where: "語の場所", pk: "書き換わり", fault: "障害", val: "封筒の中身", order: "並べ替え" };
+  const QUIZ_KIND = { next: "手順", where: "語の場所", pk: "書き換わり", fault: "障害", val: "封筒の中身", order: "並べ替え", route: "道順" };
   const renderQuiz = () => {
     if (quiz.i >= quiz.qs.length) {
       const prev = progAll()[state.data.id]?.best;
@@ -1298,8 +1314,8 @@
       <p class="nm-kana">クイズ ${quiz.i + 1}／${quiz.qs.length}・${QUIZ_KIND[q.type]}</p>
       <h2>${esc(q.q)}</h2>
       ${q.ctx ? `<p class="nm-role">${esc(q.ctx)}</p>` : ""}
-      ${q.type === "order"
-        ? `<ol class="nm-quiz-opts is-order">${q.opts.map((o, j) => `<li><button type="button" data-ord="${j}"><b class="nm-ord-no"></b>${esc(o.t)}</button></li>`).join("")}</ol>`
+      ${q.type === "order" || q.type === "route"
+        ? `<ol class="nm-quiz-opts is-order${q.type === "route" ? " is-route" : ""}">${q.opts.map((o, j) => `<li><button type="button" data-ord="${j}"><b class="nm-ord-no"></b>${esc(o.t)}</button></li>`).join("")}</ol>`
         : `<ol class="nm-quiz-opts">${q.opts.map((o, j) => `<li><button type="button" data-ans="${j}">${esc(o.t)}</button></li>`).join("")}</ol>`}
       <div class="nm-quiz-after" hidden></div>`;
     quiz.picked = [];
@@ -1338,15 +1354,27 @@
     }
     // 並べ替え：押した順に番号を付け、4つ押したら採点（押し直しは、番号の付いたものをもう一度押す）
     const o = e.target.closest("[data-ord]");
-    if (o && !o.disabled && quiz.qs[quiz.i]?.type === "order") {
+    if (o && !o.disabled && ["order", "route"].includes(quiz.qs[quiz.i]?.type)) {
       const q = quiz.qs[quiz.i], j = Number(o.dataset.ord);
       const at = quiz.picked.indexOf(j);
       if (at >= 0) quiz.picked.splice(at, 1); else quiz.picked.push(j);
       panel.querySelectorAll("[data-ord]").forEach((b, x) => { const p = quiz.picked.indexOf(x); b.querySelector(".nm-ord-no").textContent = p >= 0 ? String(p + 1) : ""; b.classList.toggle("is-picked", p >= 0); });
-      if (quiz.picked.length === q.opts.length) {
+      if (q.type === "route") {
+        // 押した機器を図でも印にする
+        clearMarks("is-looked");
+        quiz.picked.forEach((x) => state.byId.get(q.opts[x].id)?.el.classList.add("is-looked"));
+      }
+      if (quiz.picked.length === q.seq.length) {
         const right = quiz.picked.every((x, k) => q.opts[x].k === k);
-        panel.querySelectorAll("[data-ord]").forEach((b, x) => { b.disabled = true; b.classList.add(quiz.picked.indexOf(x) === q.opts[x].k ? "is-right" : "is-wrong"); });
-        afterAnswer(q, right, right ? "" : `<ol class="nm-ord-answer">${q.seq.map((t) => `<li>${esc(short(t, 80))}</li>`).join("")}</ol>`);
+        panel.querySelectorAll("[data-ord]").forEach((b, x) => {
+          b.disabled = true;
+          const p = quiz.picked.indexOf(x);
+          if (p >= 0) b.classList.add(p === q.opts[x].k ? "is-right" : "is-wrong");
+          else if (q.opts[x].k >= 0) b.classList.add("is-wrong");
+        });
+        if (q.type === "route") clearMarks("is-looked");
+        const ans = q.type === "route" ? `<p class="nm-ord-answer">${q.seq.map(esc).join(" → ")}</p>` : `<ol class="nm-ord-answer">${q.seq.map((t) => `<li>${esc(short(t, 80))}</li>`).join("")}</ol>`;
+        afterAnswer(q, right, right ? "" : ans);
       }
       return;
     }
