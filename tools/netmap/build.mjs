@@ -22,6 +22,19 @@ const CERTS = [
   { id: "sc", label: "支援士", name: "支援士", dir: "sc/terms", link: (e) => `../sc/terms/${e.file}.html` },
 ];
 
+/* 線画（Tabler Icons）の名前 → 立体風の絵（assets/icons/iso）の名前 */
+const ISO_MAP = {
+  "device-desktop": "pc", "device-laptop": "laptop", "device-mobile": "phone", "device-tv": "tv", "device-gamepad-2": "console",
+  router: "router", network: "switch", "binary-tree-2": "switch",
+  "arrows-split-2": "lb", "arrows-exchange": "lb", "arrows-shuffle": "lb",
+  server: "server", "server-cog": "server", "server-bolt": "server", inbox: "server", folders: "server", "mail-forward": "server",
+  "mail-cog": "server", settings: "server", archive: "server", "world-www": "server", "server-2": "rack",
+  "address-book": "dns", database: "db", wall: "firewall",
+  "shield-lock": "shield", "shield-check": "shield", "shield-search": "shield", filter: "shield", "radar-2": "radar",
+  world: "globe", "building-broadcast-tower": "tower", antenna: "tower", "access-point": "ap",
+  cloud: "cloud", "cloud-network": "cloud",
+};
+
 /* 用語名の比べ方：全角半角・空白・長音・中黒の違いを無視する */
 const norm = (s) =>
   s.normalize("NFKC").replace(/[\s・ー‐－-]/g, "").toLowerCase();
@@ -123,8 +136,20 @@ const build = async (id) => {
     icons[name] = svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/<path stroke="none"[^>]*\/>/, "").replace(/\s+/g, " ").trim();
   }
 
+  /* 立体風の絵（tools/netmap/iso.mjs で作る自作の SVG）。機器の絵の名前から選び、ないものは線画のまま */
+  const isoOf = (icon) => ISO_MAP[icon];
+  const decoOf = (label) => (/自宅|家/.test(label) ? "house" : /データセンター|クラウド|リージョン/.test(label) ? "dc" : /事務所|支社|本社|会社|オフィス|執務室|社内/.test(label) ? "office" : null);
+  const iso = {};
+  const addIso = (name) => {
+    if (!name || iso[name]) return;
+    const svg = fs.readFileSync(path.join(ROOT, "assets/icons/iso", `${name}.svg`), "utf8");
+    iso[name] = { vb: svg.match(/viewBox="([^"]+)"/)[1], inner: svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").trim() };
+  };
+  devices.forEach((d, i) => { const m = isoOf(src.devices[i].icon); if (m) { d.iso = m; addIso(m); } });
+  const zones = src.zones.map((z) => { const deco = z.deco ?? decoOf(z.label); if (deco) addIso(deco); return deco ? { ...z, deco } : z; });
+
   const json = {
-    id: src.id, title: src.title, lead: src.lead, zones: src.zones, geo: src.geo, sources: src.sources,
+    id: src.id, title: src.title, lead: src.lead, zones, geo: src.geo, iso, sources: src.sources,
     devices, links: src.links, steps: src.steps, headers: src.headers, icons,
   };
   fs.mkdirSync(OUT, { recursive: true });
