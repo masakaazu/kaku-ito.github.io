@@ -107,6 +107,8 @@ const build = async (id) => {
         const e = find(c.id, look, !exact);
         if (!e) continue;
         marks.push({ c: c.id, label: c.label, href: c.link(e), field: `${c.name} ${e.fieldLabel}` });
+        // 用語集 → 全体図の逆引き（資格:見出し → [シナリオ, 語の id]）
+        (TERM_INDEX[`${c.id}:${e.name}`] ||= []).push([src.id, n.id]);
         if (!info && e.meaning) info = { name: e.name, kana: e.kana, en: e.en, meaning: e.meaning, point: e.point, from: `${c.name} 用語集 ${e.fieldLabel}`, href: c.link(e) };
       }
       if (marks.length) out.marks = marks;
@@ -168,6 +170,7 @@ const build = async (id) => {
   return { id: src.id, title: src.title, lead: src.lead, order: src.order };
 };
 
+const TERM_INDEX = {};
 const only = process.argv[2];
 const all = fs.readdirSync(path.join(ROOT, "tools/netmap/scenarios")).filter((f) => f.endsWith(".mjs")).map((f) => f.replace(/\.mjs$/, ""));
 const list = [];
@@ -175,3 +178,10 @@ for (const id of only ? [only] : all) list.push(await build(id));
 // 一覧はシナリオの order の順（ないものは後ろ）
 list.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 if (!only) fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify({ scenarios: list.map(({ order, ...s }) => s) }, null, 1));
+// 用語集のページの「全体図で見る」に使う逆引き。シナリオの並びは一覧と同じ順
+if (!only) {
+  const rank = new Map(list.map((s, i) => [s.id, i]));
+  for (const k of Object.keys(TERM_INDEX)) TERM_INDEX[k].sort((a, b) => rank.get(a[0]) - rank.get(b[0]));
+  fs.writeFileSync(path.join(OUT, "terms.json"), JSON.stringify(TERM_INDEX));
+  console.log(`用語集からの逆引き: ${Object.keys(TERM_INDEX).length}語`);
+}
