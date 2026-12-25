@@ -942,11 +942,22 @@
      今の手順の並び（障害・層の絞り込みも反映）を、機器の縦線と矢印で描いてパネルに出す。行を押すとその手順へ移る */
   const renderLadder = (open = true) => {
     const f = curFault();
-    const svgText = window.NetmapLadder ? window.NetmapLadder.svg({ devices: state.data.devices, zones: state.data.zones, steps: steps(), at: f ? f.at : "", cur: state.step, colW: 30 }) : "";
+    const L = window.NetmapLadder;
+    const list = steps();
+    const time = L && state.data.geo ? L.timing(state.data) : null;
+    const svgText = L ? L.svg({ devices: state.data.devices, zones: state.data.zones, steps: list, at: f ? f.at : "", cur: state.step, colW: 30, time }) : "";
+    let sumText = "";
+    if (time) {
+      const all = list.map((s) => time.step(s));
+      const ms = all.reduce((a, t) => a + t.ms, 0), far = all.reduce((a, t) => a + t.far, 0);
+      sumText = `<p class="nm-ld-total">伝わる時間の目安：全体で約 <b>${L.fmtMs(ms)} ms</b>。遠い地点の間を <b>${far}</b> 回わたります。</p>
+        <p class="nm-src">光ファイバーの中を光が進む時間だけの見積もりです（1 km あたり 5 マイクロ秒、道のりは2地点の直線距離の1.5倍）。機器の処理や混雑、サーバーの計算の時間は入れていないので、実際はもっとかかります。右の数字は、その手順で増える時間と、ここまでの合計です。</p>`;
+    }
     panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
       <p class="nm-kana">はしご図・${esc(state.data.title)}${f ? `・障害「${esc(f.l)}」` : ""}</p>
       <h2>手順の流れ</h2>
       <p class="nm-src">縦の線が機器、上から下へ時間が進みます。矢印は1区間ずつの通り道です。行を押すと、その手順へ移ります。${f ? "赤は障害の手順、✕は止まった所です。" : ""}</p>
+      ${sumText}
       <div class="nm-ld-wrap">${svgText}</div>`;
     const cur = panel.querySelector(".nm-ld-row.is-cur");
     if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -989,6 +1000,17 @@
     stepCount.textContent = `${state.step + 1}／${list.length}`;
     if (state.step === list.length - 1 && !curFault() && !state.lyf) progSet(state.data.id, { done: true });
     stepText.textContent = s.t;
+    if (state.data.geo && window.NetmapLadder) {
+      // 手順の時間の目安（伝わる時間だけ）。遠い地点をまたぐ手順だけ出す
+      const time = window.NetmapLadder.timing(state.data), t = time.step(s);
+      if (t.far) {
+        const upto = list.slice(0, state.step + 1).reduce((a, x) => a + time.step(x).ms, 0);
+        const m = document.createElement("span");
+        m.className = "nm-ms";
+        m.textContent = `⏱ この手順 約${window.NetmapLadder.fmtMs(t.ms)} ms（ここまで約${window.NetmapLadder.fmtMs(upto)} ms）`;
+        stepText.append(" ", m);
+      }
+    }
     stepText.classList.toggle("is-bad", !!s.bad);
     const f = curFault();
     checkBox.hidden = !(s.last && f && f.check);
