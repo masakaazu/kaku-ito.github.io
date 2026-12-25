@@ -5,6 +5,8 @@
   携帯会社のコアネットワークは 5G の SA 方式（5GC）で描き、LTE（EPC）で同じ役をする機器を語の中で添える。
   コアネットワークを大阪に置くのは仮の例。5GC の各機能（AMF・SMF・UPF・UDM・AUSF）の役割、
   N2・N3・N4・N6、GTP-U、5G AKA、SUCI、PDU セッションと DNN（APN）は 3GPP の仕様書で確かめた。
+  無線の層（SSB・ランダムアクセス・PDCP・RLC・MAC・HARQ・Xn）は TS 38.300、PFCP のルール（PDR・FAR・QER・URR）は TS 29.244、
+  5G-GUTI・IMSI・S-NSSAI の形は TS 23.003、鍵の階層・SQN・NEA／NIA は TS 33.501、464XLAT・NAT64・CGN の振る舞いは RFC で確かめた。
 
   例の値は説明用に予約されたもの（RFC 5737 の 192.0.2.0/24・198.51.100.0/24・203.0.113.0/24、
   RFC 3849 の 2001:db8::/32、RFC 2606 に準じた example.jp）を使う。スマホの IPv4 アドレスは私設の 10/8 の例。
@@ -16,7 +18,12 @@ const TS33501 = { label: "3GPP TS 33.501（5G システムのセキュリティ�
 const TS23401 = { label: "3GPP TS 23.401（LTE の EPC の構成）V16.8.0", href: "https://www.etsi.org/deliver/etsi_ts/123400_123499/123401/16.08.00_60/ts_123401v160800p.pdf" };
 const TS29281 = { label: "3GPP TS 29.281（GTP-U）V16.1.0", href: "https://www.etsi.org/deliver/etsi_ts/129200_129299/129281/16.01.00_60/ts_129281v160100p.pdf" };
 const TS38331 = { label: "3GPP TS 38.331（5G NR の RRC）V16.1.0", href: "https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/16.01.00_60/ts_138331v160100p.pdf" };
-const SYS5G = { label: "3GPP「5G System Overview」", href: "https://www.3gpp.org/technologies/5g-system-overview" };
+const TS38300 = { label: "3GPP TS 38.300（NR と NG-RAN の全体の説明）V16.2.0", href: "https://www.etsi.org/deliver/etsi_ts/138300_138399/138300/16.02.00_60/ts_138300v160200p.pdf" };
+const TS23502 = { label: "3GPP TS 23.502（5G システムの手順）V16.5.0", href: "https://www.etsi.org/deliver/etsi_ts/123500_123599/123502/16.05.00_60/ts_123502v160500p.pdf" };
+const TS29244 = { label: "3GPP TS 29.244（PFCP：N4 のプロトコル）V16.4.0", href: "https://www.etsi.org/deliver/etsi_ts/129200_129299/129244/16.04.00_60/ts_129244v160400p.pdf" };
+const TS23003 = { label: "3GPP TS 23.003（番号と識別子）V16.3.0", href: "https://www.etsi.org/deliver/etsi_ts/123000_123099/123003/16.03.00_60/ts_123003v160300p.pdf" };
+const TS38415 = { label: "3GPP TS 38.415（PDU セッションのユーザープレーンのプロトコル）V16.2.0", href: "https://www.etsi.org/deliver/etsi_ts/138400_138499/138415/16.02.00_60/ts_138415v160200p.pdf" };
+const SYS5G ={ label: "3GPP「5G System Overview」", href: "https://www.3gpp.org/technologies/5g-system-overview" };
 const SOUMU5G = { label: "総務省 令和2年版 情報通信白書「特定基地局の開設計画の認定」", href: "https://www.soumu.go.jp/johotsusintokei/whitepaper/ja/r02/html/nd112240.html" };
 
 export default {
@@ -62,7 +69,10 @@ export default {
     ],
   },
   sources: [
-    SYS5G, TS23501, TS33501, TS23401, TS29281, TS38331, SOUMU5G,
+    SYS5G, TS23501, TS23502, TS33501, TS23401, TS29281, TS29244, TS38300, TS38331, TS38415, TS23003, SOUMU5G,
+    RFC(6146, "ステートフル NAT64"), RFC(6052, "IPv4／IPv6 変換のアドレス"), RFC(7050, "変換用プレフィックスの発見"),
+    RFC(4787, "NAT の振る舞いの要件（UDP）"), RFC(7422, "CGN のログを減らす決め打ちの割り当て"), RFC(6302, "サーバーのログの推奨"),
+    RFC(9000, "QUIC"), RFC(9114, "HTTP/3"), RFC(6066, "TLS の拡張（SNI）"), RFC(9260, "SCTP"), RFC(1034, "DNS の概念"), RFC(1035, "DNS の仕様"),
     RFC(4861, "IPv6 の近隣探索"), RFC(4862, "SLAAC"), RFC(6888, "CGN の要件"), RFC(6598, "CGN 用の共有アドレス"),
     RFC(6877, "464XLAT"), RFC(6147, "DNS64"), RFC(9293, "TCP"), RFC(768, "UDP"), RFC(791, "IPv4"), RFC(8200, "IPv6"),
     RFC(8446, "TLS 1.3"), RFC(9110, "HTTP の意味"), RFC(4271, "BGP-4"),
@@ -82,7 +92,15 @@ export default {
           r: "網に「自分は正しい加入者だ」と証明する計算と、網が本物かを確かめる計算をする。",
           rel: ["udm-aka"],
           c: [
+            { id: "ph-sim", l: "SIMカード", ly: "L2", r: "USIM が動く IC カード（UICC）。差し替えれば、同じ契約を別の端末で使える。", rel: ["ph-esim"] },
             { id: "ph-esim", l: "eSIM", ly: "L2", r: "カードを差す代わりに、端末に組み込んだ SIM に契約の情報を書き込んで使う。中で動く USIM の働きは同じ。" },
+            {
+              id: "ph-k", l: "加入者の鍵 K", t: false, ly: "L2", v: "128 ビットまたは 256 ビット",
+              d: "加入者ごとに USIM とホーム網（UDM の中の ARPF）だけが持つ長期の秘密の鍵。認証の計算と、そこから作る暗号の鍵のもとになる。",
+              s: [TS33501],
+              r: "電波にもコアネットワークにも流さない。網と同じ K を持っていることを、5G AKA の答えで示す。",
+              rel: ["udm-arpf", "udm-keys"],
+            },
             {
               id: "ph-supi", l: "SUPI", full: "SUPI（加入者の永続的な識別子）", t: false, ly: "L2", v: "imsi-（MCC＋MNC＋加入者番号）",
               d: "5G で加入者を世界で一意に表す識別子。LTE の EPC とつなぐため、携帯電話では IMSI の形にする。国の番号（MCC）と携帯会社の番号（MNC）を含む。",
@@ -91,10 +109,17 @@ export default {
               c: [
                 {
                   id: "ph-suci", l: "SUCI", full: "SUCI（秘匿した加入者識別子）", t: false, ly: "L2",
-                  d: "SUPI を携帯会社（ホーム網）の公開鍵で暗号化した識別子。復号できるのはホーム網の UDM だけ。",
+                  d: "SUPI のうち加入者番号（MSIN）の部分を、携帯会社（ホーム網）の公開鍵で暗号化した識別子。国と携帯会社の番号は見えたままで、復号できるのはホーム網の UDM だけ。",
                   s: [TS23501, TS33501],
                   r: "登録のとき、SUPI の代わりにこれを送る。電波を傍受されても加入者が分からない。",
                   rel: ["udm-sidf"],
+                },
+                {
+                  id: "ph-imsi", l: "IMSI", full: "IMSI（国際移動加入者識別番号）", t: false, ly: "L2", v: "MCC 440（日本）＋MNC＋MSIN（最大15けた）",
+                  d: "携帯電話の加入者を世界で一意に表す最大15けたの番号。国の番号 MCC（3けた）、携帯会社の番号 MNC（2〜3けた）、加入者の番号 MSIN からなる。",
+                  s: [TS23003],
+                  r: "このスマホの SUPI の中身。どの国のどの携帯会社の加入者かが分かるので、ローミングでもホーム網を探せる。",
+                  rel: ["udm-roam"],
                 },
               ],
             },
@@ -115,6 +140,38 @@ export default {
               r: "通信が途切れると INACTIVE や IDLE に移って電池を節約し、待ち受けの間は呼び出し（ページング）を聞く。",
               rel: ["amf-page"],
             },
+            {
+              id: "ph-ssb", l: "SSBと報知情報", t: false, ly: "L2", v: "SSB（同期信号＋PBCH）→ MIB・SIB1",
+              d: "基地局が決まった間隔で送る同期信号と報知チャネルのまとまり（SS/PBCH ブロック）。端末はこれでセルを見つけて時刻を合わせ、MIB と SIB1 でセルの設定を知る。",
+              s: [TS38300],
+              r: "電源を入れたスマホが最初に探す信号。SIB1 にはどの携帯会社のセルか、ランダムアクセスのやり方などが書いてある。",
+              rel: ["gnb-cell"],
+            },
+            {
+              id: "ph-rach", l: "ランダムアクセス", t: false, ly: "L2", v: "プリアンブル → 応答（RAR）→ RRC の接続要求 → 競合の解決",
+              d: "端末が基地局に最初に呼びかける手順。決まった信号（プリアンブル）を送り、基地局の応答で送信のタイミングと上りの枠をもらう。同時に送った端末どうしの競合はその後のやり取りで解く。",
+              s: [TS38300],
+              r: "まだ上りの枠を持たないスマホが、RRC の接続を申し込むきっかけを作る。",
+            },
+            {
+              id: "ph-drb", l: "無線ベアラ", full: "無線ベアラ（SRB と DRB）", t: false, ly: "L2", v: "SRB（制御）／DRB（データ）",
+              d: "端末と基地局の間の論理的な通り道。RRC と NAS のメッセージを運ぶ SRB と、ユーザーのデータを運ぶ DRB がある。QoS フローを DRB に振り分けるのは SDAP の役目。",
+              s: [TS38300],
+              r: "PDU セッションができると、基地局がスマホに DRB を設定し、Web のパケットはそこを通る。",
+              rel: ["ph-qfi"],
+              c: [
+                { id: "ph-pdcp", l: "PDCP", t: false, ly: "L2", d: "無線ベアラごとに、暗号化と改ざん検知、ヘッダーの圧縮、順序の整え直しと重複の除去をする副層。", s: [TS38300], r: "無線区間の暗号化を実際に行う層。ハンドオーバーのときも順番と抜けを整える。", rel: ["gnb-as"] },
+                { id: "ph-rlc", l: "RLC", t: false, ly: "L2", v: "AM（確認あり）モード", d: "PDCP からのデータを、無線で送れる大きさに必要に応じて分ける副層。AM モードでは届いたかを確かめ、抜けを ARQ で再送する。", s: [TS38300], r: "電波が弱くて落ちた分を、TCP より先に無線の区間で送り直す。" },
+                { id: "ph-mac", l: "MAC（無線）", full: "MAC（NR の媒体アクセス制御）", t: false, ly: "L2", d: "NR の MAC 副層。基地局のスケジューリングに従って送るデータを詰め、HARQ で素早く再送する。イーサネットの MAC アドレスとは別のもの。", s: [TS38300], r: "基地局から割り当てられた枠に、スマホのデータを詰めて送る。", rel: ["gnb-sched"] },
+              ],
+            },
+            {
+              id: "ph-meas", l: "測定報告", t: false, ly: "L2", v: "例：隣のセルの電波がいまのセルより強い",
+              d: "基地局に指示された条件で、端末がいまのセルと隣のセルの電波の強さや品質を測り、条件を満たしたら基地局へ知らせる RRC のメッセージ。",
+              s: [TS38331],
+              r: "基地局はこの報告を見て、ハンドオーバーするかどうかを決める。",
+              rel: ["gnb-ho"],
+            },
           ],
         },
         {
@@ -129,6 +186,30 @@ export default {
               d: "端末が網に「ここにいて、使えます」と知らせる手順。認証と鍵の取り決めを経て、網から一時的な識別子をもらう。",
               s: [TS23501],
               r: "電源を入れたら最初に行う。登録が済むまではデータの通信はできない。",
+              c: [
+                {
+                  id: "ph-guti", l: "5G-GUTI", full: "5G-GUTI（一時的な識別子）", t: false, ly: "L2", v: "GUAMI（どの AMF か）＋ 5G-TMSI（32ビット）",
+                  d: "AMF が登録の済んだ端末に割り当てる一時的な識別子。どの AMF かを表す GUAMI と、その AMF の中で端末を表す 5G-TMSI からなり、ときどき付け替える。",
+                  s: [TS23003, TS33501],
+                  r: "2回目からの登録や呼び出しでは SUCI の代わりにこれを使う。付け替えるので、番号から加入者を追いにくい。",
+                  rel: ["amf-reg"],
+                },
+              ],
+            },
+            {
+              id: "ph-nassec", l: "NASのセキュリティ", t: false, ly: "L2",
+              d: "端末と AMF の間の NAS のメッセージを暗号化し、改ざんを検知する仕組み。認証のあと、AMF が使うアルゴリズムを Security Mode Command で指定して始める。",
+              s: [TS33501],
+              r: "認証が済んだら、以後の登録や PDU セッションの要求は、基地局からも読めない形で AMF に届く。",
+              rel: ["udm-keys", "gnb-as"],
+              c: [
+                {
+                  id: "ph-nea", l: "NEAとNIA", full: "NEA・NIA（暗号と完全性のアルゴリズム）", t: false, ly: "L2", v: "128-NEA2（AES）・128-NIA2（AES）",
+                  d: "5G の暗号化（NEA）と完全性保護（NIA）のアルゴリズム。1 は SNOW 3G、2 は AES、3 は ZUC をもとにし、鍵は 128 ビット。",
+                  s: [TS33501],
+                  r: "NAS と無線区間の両方で、AMF や基地局が端末の対応しているものから選ぶ。",
+                },
+              ],
             },
           ],
         },
@@ -159,6 +240,47 @@ export default {
               s: [TS23501],
               r: "DHCP の代わりに、ここで DNS サーバーのアドレスをもらう。",
               rel: ["dns"],
+              c: [
+                { id: "ph-mtu", l: "MTU", ly: "L3", r: "網の中では GTP-U・UDP・外側の IP のヘッダーが付くぶん、スマホのパケットは小さめが望ましい。IPv4 は PCO、IPv6 は RA で MTU を知らせることができる。", rel: ["gnb-n3", "ph-mss"] },
+              ],
+            },
+            {
+              id: "ph-pdutype", l: "PDUセッションタイプ", t: false, ly: "L3", v: "IPv4v6（ここでの例）",
+              d: "PDU セッションで運ぶものの種類。IPv4・IPv6・IPv4v6（両方）・イーサネット・Unstructured がある。端末が要求し、SMF が契約と網の方針で決める。",
+              s: [TS23501],
+              r: "ここでは IPv4v6 で、1つのセッションに IPv4 アドレスと IPv6 のプレフィックスの両方をもらう。",
+              rel: ["smf-ip"],
+              c: [
+                { id: "ph-dual", l: "デュアルスタック", ly: "L3", r: "IPv4v6 のセッションなら、スマホは IPv4 と IPv6 の両方で話せる。相手に AAAA があれば IPv6 を使うのがふつう。" },
+                {
+                  id: "ph-v6only", l: "IPv6シングルスタック", t: false, ly: "L3",
+                  d: "端末に IPv6 アドレスだけを割り当て、IPv4 アドレスを配らない運用。IPv4 だけのサーバーへは、DNS64／NAT64 や 464XLAT で変換してつなぐ。",
+                  s: [RFC(6877, "464XLAT"), TS23501],
+                  r: "携帯会社によっては PDU セッションタイプを IPv6 にして IPv4 を配らない。端末ごとに IPv4 アドレスを配って管理する必要がなくなる。",
+                  rel: ["cgn-464"],
+                },
+                {
+                  id: "ph-clat", l: "CLAT", full: "CLAT（端末側の変換）", t: false, ly: "L3",
+                  d: "464XLAT の端末側の変換。アプリが出す IPv4 のパケットを、状態を持たない変換で IPv6 のパケットにして送る。",
+                  s: [RFC(6877, "464XLAT")],
+                  r: "IPv6 だけのスマホでも、IPv4 のアドレスを直接使うアプリが動く。変換した IPv6 は網の PLAT で IPv4 に戻る。",
+                  rel: ["cgn-plat", "dns-v4only"],
+                },
+              ],
+            },
+            {
+              id: "ph-ssc", l: "SSCモード", full: "SSC モード（セッションとサービスの継続性）", t: false, ly: "L3", v: "SSC モード 1",
+              d: "端末が動いたときに PDU セッションの出口（アンカーの UPF）をどう扱うかの型。1 は出口を変えない、2 は切ってから作り直す、3 は新しい出口を作ってから古いほうを切る。",
+              s: [TS23501],
+              r: "インターネットへのふつうの通信は SSC モード 1 の例。移動しても IP アドレスが変わらない。",
+              rel: ["upf-anchor"],
+            },
+            {
+              id: "ph-qfi", l: "QoSフロー", full: "QoS フロー（QFI）", t: false, ly: "L3", v: "QFI 1（例）",
+              d: "PDU セッションの中で、同じ扱い（QoS）を受けるパケットのまとまり。6 ビットの QFI で見分け、SMF が決めた 5QI などの値が付く。",
+              s: [TS23501],
+              r: "スマホは上りのパケットを QoS のルールでフローに振り分ける。Web はふつうの優先度のフローに入る。",
+              rel: ["smf-qos", "gnb-pdusc"],
             },
           ],
         },
@@ -167,9 +289,33 @@ export default {
           r: "ブラウザが https://www.example.jp/ を開く。TCP と TLS の上で HTTP を送る流れは自宅の光回線と同じ。",
           rel: ["web-tls"],
           c: [
-            { id: "ph-3way", l: "3ウェイハンドシェイク", ly: "L4", r: "SYN → SYN/ACK → ACK で Web サーバーと TCP の接続を作る。", c: [{ id: "hdr-tcp", hdr: "tcp" }] },
+            {
+              id: "ph-3way", l: "3ウェイハンドシェイク", ly: "L4", r: "SYN → SYN/ACK → ACK で Web サーバーと TCP の接続を作る。",
+              c: [
+                { id: "ph-mss", l: "MSS", ly: "L4", r: "SYN のオプションで伝え合う。MTU が小さいぶん MSS も小さくすれば、網の中で分割されずに済む。", rel: ["ph-mtu"] },
+                { id: "hdr-tcp", hdr: "tcp" },
+              ],
+            },
             { id: "ph-port", l: "ポート番号", ly: "L4", v: "50000 → 443", r: "宛先は HTTPS の 443 番。IPv4 では CGN が送信元のポート番号を置き換える。", rel: ["cgn-napt"] },
-            { id: "ph-tls", l: "TLS 1.3", ly: "TLS", r: "無線の区間は基地局との間で暗号化されるが、それとは別に端から端まで TLS で暗号化する。携帯会社からも中身は見えない。", rel: ["gnb-as"] },
+            {
+              id: "ph-tls", l: "TLS 1.3", ly: "TLS", r: "無線の区間は基地局との間で暗号化されるが、それとは別に端から端まで TLS で暗号化する。携帯会社からも中身は見えない。", rel: ["gnb-as"],
+              c: [
+                {
+                  id: "ph-sni", l: "SNI", full: "SNI（Server Name Indication）", t: false, ly: "TLS", v: "server_name：www.example.jp",
+                  d: "TLS の ClientHello に、つなぎたいサーバーの名前を入れる拡張。1つのアドレスで複数のサイトを持つサーバーが、どの証明書を出すかを決められる。",
+                  s: [RFC(6066, "TLS の拡張（SNI）")],
+                  r: "中身は暗号化されても、ふつうの SNI は平文なので、携帯会社からは行き先の名前が見える。",
+                  rel: ["web-tls"],
+                },
+              ],
+            },
+            {
+              id: "ph-quic", l: "QUIC", ly: "L4",
+              r: "サーバーが対応していれば、ブラウザは TCP の代わりに UDP の QUIC で HTTP/3 を使うこともある。接続を番号（コネクション ID）で表すので、Wi-Fi とモバイル回線を行き来してアドレスが変わっても接続を続けられる。",
+              c: [
+                { id: "ph-h3", l: "HTTP/3", ly: "L7", r: "QUIC の上で動く HTTP。ここでは TCP の HTTPS で説明するが、スマホのブラウザでは HTTP/3 も多く使われる。" },
+              ],
+            },
             { id: "ph-ip4hdr", l: "IPv4 ヘッダー", ly: "L3", ip: 4, r: "送信元 10.160.0.5、宛先 192.0.2.80。CGN を通ると送信元が 203.0.113.7 に変わる。", c: [{ id: "hdr-ip4", hdr: "ip4" }] },
             { id: "ph-ip6hdr", l: "IPv6 ヘッダー", ly: "L3", ip: 6, r: "送信元 2001:db8:5:1::a、宛先 2001:db8:80::80。書き換えなしで届く。", c: [{ id: "hdr-ip6", hdr: "ip6" }] },
           ],
@@ -197,6 +343,16 @@ export default {
               s: [SOUMU5G],
               r: "幅が広いほど速く送れる。28GHz 帯は特に速いが、届く範囲が狭い。",
             },
+            {
+              id: "gnb-sched", l: "スケジューリング", t: false, ly: "L2",
+              d: "基地局の MAC が、どの端末にどの時間とどの周波数の枠（リソースブロック）を使わせるかを、電波の状態や QoS を見て細かい時間ごとに決めること。上りも下りも基地局が割り当てる。",
+              s: [TS38300],
+              r: "スマホは割り当てられた枠でだけ送れる。混んでいるセルでは1台あたりの枠が減り、速度が落ちる。",
+              rel: ["ph-mac", "smf-qos"],
+              c: [
+                { id: "gnb-harq", l: "HARQ", t: false, ly: "L2", d: "MAC の再送の仕組み。受け側が受信の成否（ACK／NACK）をすぐ返し、失敗したら送り直して前の受信と合わせて復号する。", s: [TS38300], r: "電波の誤りの多くはここで素早く直り、RLC や TCP の再送まで行かずに済む。", rel: ["ph-rlc"] },
+              ],
+            },
           ],
         },
         {
@@ -205,7 +361,13 @@ export default {
           s: [TS38331],
           r: "スマホは電波の強いセルを選んでつなぐ。移動して別のセルに移るときはハンドオーバーで切り替える。",
           c: [
-            { id: "gnb-ho", l: "ハンドオーバー", ly: "L2", r: "歩きながらでも、通信を切らずに隣の基地局へ切り替える。UPF までの通り道は付け替えるだけ。", rel: ["upf-anchor"] },
+            {
+              id: "gnb-ho", l: "ハンドオーバー", ly: "L2", r: "歩きながらでも、通信を切らずに隣の基地局へ切り替える。UPF までの通り道は付け替えるだけ。", rel: ["upf-anchor", "ph-meas"],
+              c: [
+                { id: "gnb-xn", l: "Xn", full: "Xn（基地局どうしの間）", t: false, ly: "L3", d: "隣り合う 5G の基地局どうしを結ぶ区間。ハンドオーバーの準備のやり取りや、切り替えの間に届いたデータの転送に使う。", s: [TS38300], r: "いまの基地局が隣の基地局にハンドオーバーを頼み、届きかけのデータを渡す。" },
+                { id: "gnb-pathsw", l: "パスの切り替え", full: "パスの切り替え（Path Switch）", t: false, ly: "L3", d: "Xn のハンドオーバーのあと、新しい基地局が AMF に知らせ、SMF が N4 で UPF の下りの宛先（基地局のアドレスと TEID）を付け替える手順。", s: [TS23502], r: "UPF からの下りの GTP-U が、新しい基地局へ向くようになる。", rel: ["smf-n4", "gnb-teid"] },
+              ],
+            },
           ],
         },
         {
@@ -231,6 +393,14 @@ export default {
               c: [{ id: "hdr-gtpu", hdr: "gtpu" }],
             },
             { id: "gnb-udp", l: "UDP", ly: "L4", r: "GTP-U は UDP に乗る。再送は中身の TCP に任せる。", c: [{ id: "hdr-udp", hdr: "udp" }] },
+            {
+              id: "gnb-pdusc", l: "PDUセッションコンテナ", t: false, ly: "L3", v: "QFI 1（例）",
+              d: "5G の N3 で GTP-U に付ける拡張ヘッダー。パケットがどの QoS フローのものか（QFI）などを運ぶ。",
+              s: [TS38415, TS29281],
+              r: "基地局と UPF は、この QFI を見て、どの無線ベアラやルールでパケットを扱うかを決める。",
+              rel: ["ph-qfi"],
+            },
+            { id: "gnb-ipsec", l: "IPsec", ly: "L3", r: "N2・N3 は携帯会社の網の中の区間だが、基地局は IPsec で守れるよう実装することが求められる。使うかどうかは携帯会社が決める。" },
           ],
         },
         {
@@ -239,6 +409,9 @@ export default {
           s: [SYS5G, TS23501],
           r: "スマホの NAS のメッセージを包んで AMF へ届ける。",
           rel: ["amf"],
+          c: [
+            { id: "gnb-sctp", l: "SCTP", t: false, ly: "L4", d: "TCP のように確実に届けつつ、メッセージの区切りを保ち、1つの接続の中に複数の流れ（ストリーム）や複数のアドレスを持てるトランスポートのプロトコル。", s: [RFC(9260, "SCTP")], r: "N2 の制御のメッセージ（NGAP）を運ぶ。経路の一方が切れても別のアドレスで続けられる。" },
+          ],
         },
         { id: "gnb-sa", l: "5G の SA 方式と NSA 方式", ly: "L2", r: "ここでは 5G のコア（5GC）につながる SA 方式。NSA 方式なら制御は LTE の基地局と EPC が受け持つ。", rel: ["amf-mme"] },
       ],
@@ -251,10 +424,31 @@ export default {
       s: [TS23501, SYS5G],
       r: "スマホの登録を受け付け、認証を AUSF・UDM に頼み、セッションの要求は SMF へ取り次ぐ。",
       c: [
-        { id: "amf-reg", l: "登録の管理", t: false, ly: "L2", d: "どの端末が網に登録しているかを管理し、認証が済んだ端末に一時的な識別子（5G-GUTI）を割り当てること。", s: [TS23501], r: "認証が済んだら、以後 SUCI の代わりに使う一時的な番号（5G-GUTI）を渡す。", rel: ["ph-reg"] },
-        { id: "amf-page", l: "ページング", t: false, ly: "L2", d: "待ち受け中（IDLE）の端末宛てにデータが来たとき、その端末がいそうな範囲の基地局から呼び出すこと。", s: [TS23501, TS38331], r: "スマホが休んでいる間に返事が届いたら、呼び出して接続を戻させる。", rel: ["ph-rrcstate"] },
-        { id: "amf-slice", l: "ネットワークスライシング", ly: "L3", v: "S-NSSAI：SST 1（eMBB）", r: "どのスライスを使うかを決める。Web はふつうの大容量向け（SST 1 の eMBB）。" },
+        { id: "amf-reg", l: "登録の管理", t: false, ly: "L2", d: "どの端末が網に登録しているかを管理し、認証が済んだ端末に一時的な識別子（5G-GUTI）を割り当てること。", s: [TS23501], r: "認証が済んだら、以後 SUCI の代わりに使う一時的な番号（5G-GUTI）を渡す。", rel: ["ph-reg", "ph-guti"],
+          c: [
+            { id: "amf-seaf", l: "SEAF", full: "SEAF（訪問先の網の認証の窓口）", t: false, ly: "L2", d: "AMF の中にある、認証の窓口の機能。AUSF から認証の材料を受け取り、端末の答えを確かめ、成功したら鍵（KSEAF）から AMF の鍵を作る。", s: [TS33501], r: "スマホの RES* から作った値を期待値と比べ、合えば NAS の暗号の鍵のもとを手に入れる。", rel: ["udm-res", "udm-keys"] },
+          ],
+        },
+        { id: "amf-page", l: "ページング", t: false, ly: "L2", d: "待ち受け中（IDLE）の端末宛てにデータが来たとき、その端末がいそうな範囲の基地局から呼び出すこと。", s: [TS23501, TS38331], r: "スマホが RRC_IDLE で休んでいる間に返事が届いたら、呼び出して接続を戻させる。RRC_INACTIVE のときは基地局が呼び出す。", rel: ["ph-rrcstate", "upf-buf"],
+          c: [
+            { id: "amf-ta", l: "トラッキングエリアと登録エリア", t: false, ly: "L2", v: "TAI＝携帯会社の番号＋TAC", d: "トラッキングエリアは、居場所を管理する基地局のまとまり（TAI で表す）。AMF は端末ごとにいくつかの TAI を登録エリアとして渡し、端末はその外へ出たときや一定の時間ごとに登録をし直す。", s: [TS23501, TS23003], r: "AMF は登録エリアの基地局だけでスマホを呼び出す。全国の基地局で呼ばずに済む。" },
+          ],
+        },
+        { id: "amf-slice", l: "ネットワークスライシング", ly: "L3", v: "S-NSSAI：SST 1（eMBB）", r: "どのスライスを使うかを決める。Web はふつうの大容量向け（SST 1 の eMBB）。",
+          c: [
+            { id: "amf-snssai", l: "S-NSSAI", t: false, ly: "L3", v: "SST 1（＋ SD は省略）", d: "スライスを表す識別子。スライスの種類を表す 8 ビットの SST（1 は eMBB、2 は URLLC、3 は MIoT など）と、同じ種類の中を分ける 24 ビットの SD（なくてもよい）からなる。", s: [TS23501, TS23003], r: "登録のときスマホが使いたいスライスを伝え、AMF が使ってよいものを返す。PDU セッションも S-NSSAI ごとに作る。" },
+          ],
+        },
         { id: "amf-mme", l: "MME（LTE）", t: false, ly: "L2", d: "LTE のコア（EPC）で、NAS の処理と暗号化、待ち受け中の端末の呼び出し、ゲートウェイの選択などをする機能。5G の AMF に近い役。", s: [TS23401], r: "LTE でつなぐと、AMF の代わりに MME が登録と移動を扱う。" },
+        {
+          id: "amf-sba", l: "SBA", full: "SBA（サービスベースのアーキテクチャ）", t: false, ly: "L7",
+          d: "5G のコアネットワークの機能（AMF・SMF・UDM など）が、互いの働きを「サービス」として、HTTP/2 の API（SBI）で呼び合う作り。",
+          s: [TS23501],
+          r: "AMF が AUSF に認証を頼む、SMF に PDU セッションを頼む、といったコアの中のやり取りは HTTP/2 の要求と応答で行う。",
+          c: [
+            { id: "amf-nrf", l: "NRF", full: "NRF（機能の登録と発見）", t: false, ly: "L7", d: "コアネットワークの各機能の登録を受け付け、ほかの機能から問い合わせがあれば、使える相手（例：どの SMF）を教える機能。", s: [TS23501], r: "AMF は NRF に問い合わせて、このスマホのセッションを任せる SMF を見つける。" },
+          ],
+        },
       ],
     },
     {
@@ -263,7 +457,11 @@ export default {
       s: [TS23501, SYS5G],
       r: "スマホが本当に契約している加入者かを確かめ、使ってよいサービスを教える。",
       c: [
-        { id: "udm-sidf", l: "SUCIの復号", t: false, ly: "L2", d: "UDM の中の SIDF が、秘密鍵で SUCI を元の SUPI に戻すこと。ホーム網の中だけで行う。", s: [TS33501], r: "スマホが送った SUCI を SUPI に戻し、どの加入者かを知る。", rel: ["ph-suci"] },
+        { id: "udm-sidf", l: "SUCIの復号", t: false, ly: "L2", d: "UDM の中の SIDF が、秘密鍵で SUCI を元の SUPI に戻すこと。ホーム網の中だけで行う。", s: [TS33501], r: "スマホが送った SUCI を SUPI に戻し、どの加入者かを知る。", rel: ["ph-suci"],
+          c: [
+            { id: "udm-ecc", l: "楕円曲線暗号", ly: "L2", v: "ECIES（Profile A：Curve25519／Profile B：secp256r1）", r: "SUCI の暗号化は ECIES。スマホが使い捨ての鍵とホーム網の公開鍵で共通の鍵を作り、それで加入者番号を暗号化する。" },
+          ],
+        },
         {
           id: "udm-aka", l: "5G AKA", t: false, ly: "L2",
           d: "USIM と網が同じ秘密の鍵を持っていることを、乱数への答えで互いに確かめる 5G の認証方式。成功すると両方で暗号の鍵を作る。",
@@ -273,11 +471,39 @@ export default {
           c: [
             { id: "udm-rand", l: "RANDとAUTN", t: false, ly: "L2", d: "網から端末に送る乱数（RAND）と、網が本物であることを示す値（AUTN）。USIM が AUTN を確かめてから答えを計算する。", s: [TS33501], r: "USIM は AUTN を確かめて、偽の基地局や古いやり取りの使い回しを見抜く。" },
             { id: "udm-res", l: "RES*", t: false, ly: "L2", d: "USIM の計算から端末が作って返す答え。網は前もって計算した期待値と比べて端末を認証する。", s: [TS33501], r: "答えが期待値と合えば、スマホは正しい加入者だと分かる。" },
+            {
+              id: "udm-sqn", l: "SQN", full: "SQN（認証の通し番号）", t: false, ly: "L2",
+              d: "認証のたびに網が進める通し番号。AUTN に隠して入れ、USIM は自分の覚えている値と比べて、古い番号なら受け付けない。",
+              s: [TS33501],
+              r: "盗聴した古い RAND・AUTN を送り直されても、USIM が見抜ける。",
+              c: [
+                { id: "udm-replay", l: "リプレイ攻撃", ly: "L2", r: "偽の基地局が以前の認証のやり取りを使い回す攻撃。SQN と AUTN の検査で防ぐ。" },
+              ],
+            },
+            {
+              id: "udm-keys", l: "鍵の階層", t: false, ly: "L2", v: "K → CK・IK → KAUSF → KSEAF → KAMF → NAS の鍵・KgNB → 無線区間の鍵",
+              d: "5G AKA の結果から、用途ごとの鍵を順に導き出す仕組み。上の鍵から下の鍵は作れるが、下の鍵から上の鍵は分からない。",
+              s: [TS33501],
+              r: "K そのものは使わず、AUSF・AMF・基地局がそれぞれ自分の鍵だけを持つ。基地局が破られても NAS の鍵や K は漏れない。",
+              rel: ["ph-k", "ph-nassec", "gnb-as"],
+            },
             { id: "udm-cr", l: "チャレンジレスポンス認証", ly: "L2", r: "毎回違う乱数に、共有の鍵で計算した答えを返す考え方。鍵そのものは電波に流れない。" },
           ],
         },
         { id: "udm-sub", l: "契約の情報", t: false, ly: "L3", d: "加入者が使える DNN・スライス・通信速度の上限・ローミングの可否など。UDM が持ち、AMF や SMF に渡す。", s: [TS23501], r: "「この加入者は DNN internet を使ってよい」と SMF に答える。" },
-        { id: "udm-roam", l: "ローミング", ly: "L2", r: "海外では現地の会社の網につなぐが、認証はホーム網の UDM・AUSF が行う。" },
+        {
+          id: "udm-roam", l: "ローミング", ly: "L2", r: "海外では現地の会社の網につなぐが、認証はホーム網の UDM・AUSF が行う。",
+          c: [
+            { id: "udm-sepp", l: "SEPP", full: "SEPP（網どうしの境界の守り）", t: false, ly: "L7", d: "携帯会社どうしのコアネットワークの境界に置き、相手の網との制御のやり取りを TLS などで守り、中身を検査する機能。", s: [TS23501, TS33501], r: "ローミング先の網からホーム網の AUSF・UDM への問い合わせは、両方の SEPP を通る。" },
+          ],
+        },
+        {
+          id: "udm-arpf", l: "ARPF", full: "ARPF（認証の材料を作る機能）", t: false, ly: "L2",
+          d: "UDM の中で加入者の鍵 K を保管し、RAND・AUTN・期待する答え・KAUSF などの認証の材料を計算する機能。",
+          s: [TS33501],
+          r: "K を UDM の外へ出さずに、認証に要る値だけを AUSF へ渡す。",
+          rel: ["ph-k"],
+        },
       ],
     },
     {
@@ -289,8 +515,15 @@ export default {
         { id: "smf-sess", l: "PDUセッションの確立", t: false, ly: "L3", d: "端末の要求を受けて契約を確かめ、UPF を選び、基地局と UPF の間のトンネルを作らせる手順。", s: [TS23501], r: "スマホの要求を受けて、通り道を作り、結果を AMF 経由で返す。", rel: ["ph-pdu"] },
         { id: "smf-ip", l: "IPアドレスの割り当て", t: false, ly: "L3", v4: "10.160.0.5", v6: "2001:db8:5:1::/64", d: "SMF が PDU セッションごとに、IPv4 アドレスや IPv6 の /64 プレフィックスを端末に割り当てること。", s: [TS23501], r: "IPv4 は NAS のメッセージでアドレスを渡す。IPv6 は /64 だけを決め、RA で知らせる。", rel: ["ph-addr"] },
         { id: "smf-n4", l: "N4（PFCP）", t: false, ly: "L3", d: "SMF が UPF に、パケットの見分け方・転送先・QoS などのルールを設定する区間。プロトコルは PFCP。", s: [TS23501], r: "「この TEID で来たら N6 へ」「宛先 10.160.0.5 は基地局へ包んで送る」と UPF に教える。", rel: ["upf"] },
-        { id: "smf-qos", l: "QoS", full: "QoS フロー（5QI）", ly: "L3", v: "5QI 9（例：Web などの TCP の通信）", r: "通信の種類ごとに優先度や遅延の目安を決める。Web はふつうの優先度の 5QI 8・9 の例。" },
+        { id: "smf-qos", l: "QoS", full: "QoS フロー（5QI）", ly: "L3", v: "5QI 9（例：Web などの TCP の通信）", r: "通信の種類ごとに優先度や遅延の目安を決める。Web はふつうの優先度の 5QI 8・9 の例。", rel: ["ph-qfi"],
+          c: [
+            { id: "smf-5qi", l: "5QI", full: "5QI（QoS の特性を表す番号）", t: false, ly: "L3", v: "5QI 9：Non-GBR・優先度 90・遅延の目安 300ms・誤り率 10⁻⁶", d: "QoS フローの扱い（帯域を保証するか、優先度、パケットの遅延の目安、誤り率など）をまとめて表す番号。標準の値は表で決まっていて、LTE の QCI にあたる。", s: [TS23501], r: "Web の TCP の通信は 5QI 9 などのふつうの扱い。音声通話（VoLTE や VoNR）は 5QI 1 の帯域保証つき。" },
+            { id: "smf-gbr", l: "GBRとNon-GBR", t: false, ly: "L3", d: "GBR は決まった帯域（GFBR）を保証する QoS フロー、Non-GBR は保証のない QoS フロー。", s: [TS23501], r: "Web は Non-GBR。混んでいれば遅くなるが、その分ほかの通信と帯域を分け合える。" },
+            { id: "smf-ambr", l: "AMBR", full: "AMBR（合計の最大速度）", t: false, ly: "L3", v: "Session-AMBR・UE-AMBR", d: "Non-GBR のフローを合わせた速度の上限。PDU セッションごとの Session-AMBR と、端末ごとの UE-AMBR がある。", s: [TS23501], r: "契約の速度の上限はこれで効かせる。上りと下りで別の値を持つ。", rel: ["upf-qer"] },
+          ],
+        },
         { id: "smf-gw", l: "S-GW・P-GW（LTE）", t: false, ly: "L3", d: "LTE の EPC のゲートウェイ。S-GW は基地局からのデータを受ける拠点、P-GW は外のネットワークへの出口で、端末の IP アドレスも割り当てる。", s: [TS23401], r: "LTE では P-GW が SMF と UPF の役を、S-GW が基地局側の UPF の役を受け持つ。" },
+        { id: "smf-pcf", l: "PCF", full: "PCF（方針の管理）", t: false, ly: "L3", d: "5G のコアネットワークで、QoS や課金などの方針（ポリシー）を決めて SMF や AMF に渡す機能。LTE の PCRF にあたる。", s: [TS23501], r: "SMF は PDU セッションを作るとき PCF に方針をもらい、QoS のルールを決める。" },
       ],
     },
 
@@ -302,9 +535,40 @@ export default {
       r: "基地局から届いた GTP-U をほどいてインターネット側へ出し、返事は包み直して基地局へ送る。",
       c: [
         { id: "upf-n3", l: "N3 の終端", t: false, ly: "L3", v: "198.51.100.20", d: "基地局からの GTP-U のトンネルの、UPF 側の端。TEID でセッションを見分けて包みを外す。", s: [TS23501, TS29281], r: "TEID 0x0000A001 を見てスマホのセッションだと知り、外側のヘッダーを外す。", rel: ["gnb-teid"] },
-        { id: "upf-anchor", l: "PDUセッションアンカー", t: false, ly: "L3", d: "PDU セッションの外側の出入口になる UPF。端末が基地局を移っても、ここは変わらない。", s: [TS23501], r: "スマホが移動して基地局が変わっても、IP アドレスとこの出口は同じまま。", rel: ["gnb-ho"] },
+        { id: "upf-anchor", l: "PDUセッションアンカー", t: false, ly: "L3", d: "PDU セッションの外側の出入口になる UPF。端末が基地局を移っても、ここは変わらない。", s: [TS23501], r: "スマホが移動して基地局が変わっても、IP アドレスとこの出口は同じまま。", rel: ["gnb-ho", "ph-ssc"],
+          c: [
+            { id: "upf-n9", l: "N9", full: "N9（UPF どうしの間）", t: false, ly: "L3", d: "UPF と UPF の間の区間。途中の UPF からアンカーの UPF へ、GTP-U でパケットを運ぶ。", s: [TS23501], r: "スマホの近くに途中の UPF を置く構成では、アンカーまでを N9 でつなぐ。" },
+          ],
+        },
         { id: "upf-n6", l: "N6", full: "N6（データネットワークへの出口）", t: false, ly: "L3", d: "UPF とデータネットワーク（インターネットなど）の間の区間。ここから先はふつうの IP パケットとして流れる。", s: [TS23501], r: "包みを外したパケットを、IPv4 なら CGN へ、IPv6 ならそのままインターネットへ。" },
         { id: "upf-ra", l: "RA", ly: "L3", ip: 6, v: "プレフィックス 2001:db8:5:1::/64", r: "SMF が作った RA を UPF 経由でスマホに送る。スマホはこれでアドレスを作る。", rel: ["ph-slaac"] },
+        {
+          id: "upf-rules", l: "PFCPのルール", t: false, ly: "L3", v: "PFCP（UDP 8805）",
+          d: "SMF が N4 の PFCP で UPF に設定する、パケットの扱いのルールの組。見分けるルール（PDR）に、転送・QoS・使用量の記録のルールを結び付ける。",
+          s: [TS29244],
+          r: "UPF は自分では判断せず、SMF から設定されたルールのとおりにパケットを処理する。",
+          rel: ["smf-n4"],
+          c: [
+            { id: "upf-pdr", l: "PDR", full: "PDR（パケットを見分けるルール）", t: false, ly: "L3", v: "上り：TEID 0x0000A001／下り：宛先 10.160.0.5", d: "届いたパケットがどのセッション・どのフローのものかを、TEID・アドレス・ポートなどで見分けるルール。優先度の高いものから当てはめる。", s: [TS29244], r: "上りは TEID で、下りは宛先のスマホのアドレスでパケットを見分ける。" },
+            { id: "upf-far", l: "FAR", full: "FAR（転送のルール）", t: false, ly: "L3", v: "下り：GTP-U で包み、基地局 198.51.100.10・TEID 0x0000B001 へ", d: "見分けたパケットを転送するか、捨てるか、ためるかと、転送するならどこへどう包んで送るかを決めるルール。", s: [TS29244], r: "下りのパケットを、基地局の TEID で GTP-U に包んで送らせる。ハンドオーバーではこの宛先を書き換える。", rel: ["gnb-pathsw"] },
+            { id: "upf-qer", l: "QER", full: "QER（QoS を効かせるルール）", t: false, ly: "L3", d: "通してよいか（ゲート）と速度の上限などを決め、QFI を付けるルール。", s: [TS29244], r: "AMBR などの上限を超えた分を抑え、下りのパケットに QFI を付ける。", rel: ["smf-ambr"] },
+            { id: "upf-urr", l: "URR", full: "URR（使用量を報告するルール）", t: false, ly: "L3", d: "通ったデータの量や時間を数え、決まった量や時間に達したら SMF に報告するルール。", s: [TS29244], r: "データ量の課金や、「今月の上限を超えたら速度を落とす」のもとになる数字を数える。" },
+          ],
+        },
+        {
+          id: "upf-buf", l: "下りのバッファリング", t: false, ly: "L3",
+          d: "端末が待ち受け中（IDLE）でつながっていないとき、届いた下りのパケットを UPF（または SMF）がためておき、SMF に知らせて呼び出しを始めさせること。",
+          s: [TS23502],
+          r: "スマホが休んでいる間に届いた返事をため、AMF のページングでスマホが戻ったら送り出す。",
+          rel: ["amf-page"],
+        },
+        {
+          id: "upf-ulcl", l: "ULCL", full: "ULCL（上りの振り分け）", t: false, ly: "L3",
+          d: "PDU セッションの途中に置いた UPF が、宛先を見て一部の通信だけを近くのネットワークへ出し、残りをアンカーの UPF へ送る機能。",
+          s: [TS23501],
+          r: "動画や MEC のような近くのサーバー宛てだけを那覇の近くで出せば、大阪まで往復せずに済む。この例では使わない。",
+          rel: ["upf-n9"],
+        },
       ],
     },
     {
@@ -314,7 +578,13 @@ export default {
       c: [
         { id: "dns-a", l: "Aレコード", ly: "L7", ip: 4, v: "www.example.jp → 192.0.2.80", r: "IPv4 の宛先。" },
         { id: "dns-aaaa", l: "AAAAレコード", ly: "L7", ip: 6, v: "www.example.jp → 2001:db8:80::80", r: "IPv6 の宛先。" },
-        { id: "dns-64", l: "DNS64", ly: "L7", ip: 6, r: "IPv6 だけで運用する携帯会社では、AAAA がない名前に AAAA を作って返し、NAT64 で IPv4 のサーバーへつなぐ（464XLAT）。ここではサーバーに AAAA があるので使わない。" },
+        { id: "dns-64", l: "DNS64", ly: "L7", ip: 6, r: "IPv6 だけで運用する携帯会社では、A しかない名前に AAAA を作って返し、NAT64 で IPv4 のサーバーへつなぐ。ここではサーバーに AAAA があるので合成しない。", rel: ["cgn-plat"],
+          c: [
+            { id: "dns-v4only", l: "ipv4only.arpa", t: false, ly: "L7", ip: 6, v: "AAAA → 64:ff9b::c000:aa（合成された答えの例）", d: "IPv4 のアドレス（192.0.0.170・192.0.0.171）しか持たないと決められた名前。AAAA を問い合わせて答えが返れば DNS64 があり、その答えから変換用のプレフィックスが分かる。", s: [RFC(7050, "変換用プレフィックスの発見")], r: "スマホの CLAT は、これを引いて網の NAT64 のプレフィックスを知る。", rel: ["ph-clat", "cgn-pref64"] },
+          ],
+        },
+        { id: "dns-rec", l: "再帰的な問い合わせ", t: false, ly: "L7", d: "クライアントが「最終的な答えを返してほしい」と頼む問い合わせ。受けたリゾルバーが、ルート・TLD・権威サーバーへ順に問い合わせて答えを集める。", s: [RFC(1034, "DNS の概念")], r: "スマホのスタブリゾルバーはこの DNS サーバーに1回聞くだけ。たどる手間はリゾルバーが負う。" },
+        { id: "dns-ttl", l: "TTL（DNS）", full: "TTL（キャッシュしてよい秒数）", t: false, ly: "L7", v: "例：300 秒", d: "リソースレコードをキャッシュしてよい時間（秒）。権威サーバーが答えに付ける。", s: [RFC(1035, "DNS の仕様")], r: "TTL の間は、同じ名前を聞いた別のスマホにもキャッシュから答えるので、東京まで聞きに行かずに済む。" },
       ],
     },
     {
@@ -323,9 +593,30 @@ export default {
       s: [RFC(6888, "CGN の要件")],
       r: "スマホの私設のアドレスを、インターネットで通じるアドレスに置き換える。IPv6 は変換せずに通す。",
       c: [
-        { id: "cgn-napt", l: "NAPT", ly: "L4", ip: 4, v: "10.160.0.5:50000 → 203.0.113.7:40001", r: "送信元のアドレスとポート番号を書き換え、対応を覚える。返事は逆に戻す。", rel: ["ph-port"] },
-        { id: "cgn-limit", l: "ポート数の制限", t: false, ly: "L4", ip: 4, v: "例：1契約者あたり 1024 個", d: "CGN が1人の契約者に割り当てる外側のポート番号の数に上限を設けること。1人が使い切ってほかの契約者が通信できなくなるのを防ぐ。", s: [RFC(6888, "CGN の要件")], r: "1つの 203.0.113.7 を多くのスマホで分け合うので、1台が使えるポート番号には上限がある。" },
+        { id: "cgn-napt", l: "NAPT", ly: "L4", ip: 4, v: "10.160.0.5:50000 → 203.0.113.7:40001", r: "送信元のアドレスとポート番号を書き換え、対応を覚える。返事は逆に戻す。", rel: ["ph-port"],
+          c: [
+            { id: "cgn-eim", l: "EIM", full: "EIM（宛先によらない対応付け）", t: false, ly: "L4", ip: 4, d: "同じ内側のアドレスとポートからの通信には、宛先がどこでも同じ外側のアドレスとポートを使う NAT の振る舞い。CGN も守ることが求められる。", s: [RFC(4787, "NAT の振る舞いの要件（UDP）"), RFC(6888, "CGN の要件")], r: "ゲームや通話のアプリが、STUN で知った自分の外側のアドレスを相手に教えても通じる。" },
+            { id: "cgn-timeout", l: "対応の保持時間", t: false, ly: "L4", ip: 4, v: "UDP：2分以上（推奨 5分）", d: "NAT が通信のない対応付けを消すまでの時間。UDP は 2 分より短くしてはならず、5 分以上が推奨される。", s: [RFC(4787, "NAT の振る舞いの要件（UDP）")], r: "対応が消えると外からの通知が届かなくなるため、アプリは定期的に通信して保つが、そのぶん電池を使う。" },
+          ],
+        },
+        { id: "cgn-limit", l: "ポート数の制限", t: false, ly: "L4", ip: 4, v: "例：1契約者あたり 1024 個", d: "CGN が1人の契約者に割り当てる外側のポート番号の数に上限を設けること。1人が使い切ってほかの契約者が通信できなくなるのを防ぐ。", s: [RFC(6888, "CGN の要件")], r: "1つの 203.0.113.7 を多くのスマホで分け合うので、1台が使えるポート番号には上限がある。",
+          c: [
+            { id: "cgn-pba", l: "ポートのまとめ割り当て", t: false, ly: "L4", ip: 4, v: "例：40000〜41023 をこのスマホに", d: "外側のポート番号を1つずつではなく、決まった範囲（ブロック）ごと契約者に割り当てる方法。記録が「この時間、この範囲はこの契約者」の1行で済む。", s: [RFC(6888, "CGN の要件"), RFC(7422, "CGN のログを減らす決め打ちの割り当て")], r: "ポートの使い方の効率と、記録の量を減らすことの釣り合いをとる。" },
+          ],
+        },
+        { id: "cgn-log", l: "変換の記録", t: false, ly: "L4", ip: 4, d: "CGN で、いつどの契約者にどの外側のアドレスとポートを割り当てたかを残すこと。アドレスを共有するので、送信元の調査にはポート番号と正確な時刻が要る。", s: [RFC(6888, "CGN の要件"), RFC(6302, "サーバーのログの推奨")], r: "203.0.113.7:40001 からの通信がどのスマホかは、この記録と時刻を合わせないと分からない。", rel: ["web-src"] },
         { id: "cgn-shared", l: "共有アドレス", t: false, ly: "L3", ip: 4, v: "100.64.0.0/10", d: "CGN の内側で使うために予約された IPv4 アドレスの範囲。契約者の家の私設アドレスとぶつからない。", s: [RFC(6598, "CGN 用の共有アドレス")], r: "携帯会社によっては、スマホに 10/8 ではなくこの範囲を配る。" },
+        {
+          id: "cgn-464", l: "464XLAT", t: false, ly: "L3",
+          d: "IPv6 だけの網の上で、IPv4 の通信を通す仕組み。端末側の CLAT が IPv4 を IPv6 に変換し、網の側の PLAT（ステートフルな NAT64）が IPv4 に戻す。",
+          s: [RFC(6877, "464XLAT")],
+          r: "IPv6 シングルスタックの携帯会社では、この CGN の位置に PLAT を置き、IPv4 のサーバーへの通信を通す。",
+          rel: ["ph-v6only", "ph-clat"],
+          c: [
+            { id: "cgn-plat", l: "NAT64", full: "NAT64（PLAT）", ly: "L3", r: "464XLAT の網側の変換。IPv6 のパケットを IPv4 にして、共有のグローバル IPv4 アドレスで出す。", rel: ["dns-64"] },
+            { id: "cgn-pref64", l: "64:ff9b::/96", t: false, ly: "L3", v: "192.0.2.80 → 64:ff9b::c000:250", d: "IPv4 アドレスを IPv6 アドレスの中に埋め込むために決められた共通のプレフィックス（Well-Known Prefix）。下位 32 ビットに IPv4 アドレスを入れる。", s: [RFC(6052, "IPv4／IPv6 変換のアドレス")], r: "この形の宛先に送られたパケットを、NAT64 が IPv4 の 192.0.2.80 宛てに変換する。" },
+          ],
+        },
       ],
     },
 
@@ -334,7 +625,13 @@ export default {
       id: "ix", l: "BGPルーター", full: "インターネットのルーター（IX でつなぐ）", zone: "net", col: 0, row: 1, icon: "world", t: "BGP",
       r: "携帯会社の AS とデータセンターの AS を IX でつなぎ、BGP で経路を交換する。",
       c: [
-        { id: "ix-as", l: "AS", full: "AS（自律システム）", t: false, ly: "L3", d: "1つの組織の方針で運用されるネットワークのまとまり。AS 番号で区別し、AS どうしは BGP で経路を交換する。", s: [RFC(4271, "BGP-4")], r: "携帯会社もデータセンターもそれぞれ1つの AS。" },
+        { id: "ix-as", l: "AS", full: "AS（自律システム）", t: false, ly: "L3", d: "1つの組織の方針で運用されるネットワークのまとまり。AS 番号で区別し、AS どうしは BGP で経路を交換する。", s: [RFC(4271, "BGP-4")], r: "携帯会社もデータセンターもそれぞれ1つの AS。",
+          c: [
+            { id: "ix-ebgp", l: "eBGP", t: false, ly: "L3", d: "違う AS のルーターどうしで張る BGP のつながり。同じ AS の中のつながりは iBGP と呼ぶ。", s: [RFC(4271, "BGP-4")], r: "IX のスイッチを挟んで、携帯会社のルーターとデータセンターのルーターが eBGP で経路を教え合う。" },
+            { id: "ix-aspath", l: "AS_PATH", t: false, ly: "L3", v: "例：AS 64500 → AS 64501", d: "BGP の経路に付く属性で、その経路が通ってきた AS の番号の並び。ループの防止と、経路の選択に使う。", s: [RFC(4271, "BGP-4")], r: "Web サーバーへの経路は、データセンターの AS から直接もらったものなので AS_PATH が短い。" },
+          ],
+        },
+        { id: "ix-prefix", l: "プレフィックス", tc: ["ccna"], ly: "L3", v4: "192.0.2.0/24", v6: "2001:db8:80::/48", r: "データセンターが BGP で広告する宛先のネットワーク。携帯会社のルーターはここへ向かう経路を IX の相手に向ける。" },
         { id: "ix-ix", l: "IX", full: "IX（インターネットエクスチェンジ）", t: false, ly: "L3", d: "多くのプロバイダやデータセンターが集まって、ネットワークを相互につなぐ場所。", s: [{ label: "JPNIC「インターネット用語1分解説：IX」", href: "https://www.nic.ad.jp/ja/basics/terms/ix.html" }], r: "大手町の IX で、携帯会社とデータセンターのネットワークがつながる。" },
       ],
     },
@@ -348,7 +645,11 @@ export default {
       r: "スマホからの要求に答える。相手が光回線の PC でもスマホでも、届くのはふつうの IP パケット。",
       c: [
         { id: "web-tls", l: "サーバ証明書", ly: "TLS", v: "CN／SAN：www.example.jp", r: "TLS 1.3 のハンドシェイクで送り、www.example.jp の持ち主であることを示す。", rel: ["ph-tls"] },
-        { id: "web-src", l: "送信元のアドレス", t: false, ly: "L3", v4: "203.0.113.7:40001", v6: "2001:db8:5:1::a", d: "サーバーが受け取ったパケットの送信元。NAT を通っていれば、変換後のアドレスとポート番号が見える。", s: [RFC(791, "IPv4")], r: "IPv4 では CGN のアドレスしか見えず、多くのスマホが同じアドレスに見える。記録にはポート番号も残す。" },
+        { id: "web-src", l: "送信元のアドレス", t: false, ly: "L3", v4: "203.0.113.7:40001", v6: "2001:db8:5:1::a", d: "サーバーが受け取ったパケットの送信元。NAT を通っていれば、変換後のアドレスとポート番号が見える。", s: [RFC(791, "IPv4")], r: "IPv4 では CGN のアドレスしか見えず、多くのスマホが同じアドレスに見える。記録にはポート番号も残す。",
+          c: [
+            { id: "web-portlog", l: "送信元ポートの記録", t: false, ly: "L4", ip: 4, v: "203.0.113.7:40001 と正確な時刻", d: "アドレスを共有する利用者を見分けられるよう、インターネットに面したサーバーが送信元のアドレスに加えて、送信元のポート番号と正確な時刻を記録すること。", s: [RFC(6302, "サーバーのログの推奨")], r: "あとで問い合わせるとき、CGN の変換の記録と突き合わせれば、どのスマホの通信か分かる。", rel: ["cgn-log"] },
+          ],
+        },
         { id: "web-status", l: "ステータスコード", ly: "L7", v: "200 OK", r: "要求の結果を表す3けたの番号。200 は成功。" },
       ],
     },
@@ -361,29 +662,36 @@ export default {
 
   /* 手順の再生。path は封筒が動く機器の順、on は光らせる語、ip で片方だけの手順を表す */
   steps: [
-    { t: "スマホの電源を入れる。基地局の同期の信号と報知情報を受けて、つなぐセルを選ぶ。", path: ["phone", "gnb"], on: ["gnb-cell", "gnb-radio", "gnb-band"] },
-    { t: "ランダムアクセスで基地局に呼びかけ、RRC の接続を作る。スマホは RRC_CONNECTED になる。", path: ["phone", "gnb", "phone"], on: ["ph-rrc", "ph-rrcstate"] },
-    { t: "NAS の登録の申し込みを送る。加入者の番号は SUCI（SUPI を暗号化したもの）にして入れる。基地局は N2 で AMF へ運ぶ。", path: ["phone", "gnb", "amf"], on: ["ph-nas", "ph-reg", "ph-suci", "gnb-n2", "amf-reg"] },
-    { t: "AMF が AUSF・UDM に認証を頼む。UDM は SUCI を SUPI に戻し、RAND・AUTN と期待する答えを作る。", path: ["amf", "udm"], on: ["udm-sidf", "ph-supi", "udm-aka"] },
-    { t: "AMF が RAND と AUTN をスマホへ送る。USIM は AUTN で網が本物かを確かめ、答え RES* を返す。網は期待値と比べてスマホを認証する（5G AKA）。", path: ["amf", "gnb", "phone", "gnb", "amf", "udm"], on: ["ph-usim", "udm-rand", "udm-res", "udm-cr"] },
-    { t: "認証から作った鍵で、NAS と無線区間の暗号化を始める。AMF は登録を受け付け、一時的な番号（5G-GUTI）とスライスを渡す。", path: ["amf", "gnb", "phone"], on: ["amf-reg", "gnb-as", "amf-slice"] },
-    { t: "PDU セッションを要求する。DNN（internet）を指定し、AMF が SMF へ取り次ぐ。", path: ["phone", "gnb", "amf", "smf"], on: ["ph-pdu", "ph-dnn", "smf-sess"] },
-    { t: "SMF が UDM で契約を確かめ、UPF を選んで N4 でルール（TEID、転送先、QoS）を設定する。", path: ["smf", "udm", "smf", "upf"], on: ["udm-sub", "smf-n4", "smf-qos"] },
-    { ip: 4, t: "SMF が IPv4 アドレス 10.160.0.5 を割り当て、PCO で DNS サーバーのアドレスを付けて返す。基地局には UPF 側の TEID が届き、GTP-U の通り道ができる。", path: ["smf", "amf", "gnb", "phone"], on: ["smf-ip", "ph-addr", "ph-pco", "gnb-n3", "gnb-teid"] },
-    { ip: 6, t: "SMF が /64 のプレフィックス 2001:db8:5:1::/64 を決め、PCO で DNS サーバーのアドレスを付けて返す。基地局には UPF 側の TEID が届く。", path: ["smf", "amf", "gnb", "phone"], on: ["smf-ip", "ph-pco", "gnb-n3", "gnb-teid"] },
-    { ip: 6, t: "UPF 経由で RA が届く。スマホはプレフィックスに自分のインタフェース ID を足してアドレスを作る（SLAAC）。", path: ["upf", "gnb", "phone"], on: ["upf-ra", "ph-slaac", "ph-addr"] },
-    { t: "ブラウザに https://www.example.jp/ と入れる。DNS の問い合わせが電波で基地局へ届き、GTP-U に包まれて UPF へ、そこから DNS サーバーへ。", path: ["phone", "gnb", "upf", "dns"], on: ["ph-https", "gnb-tunnel", "gnb-udp", "upf-n3", "dns"] },
-    { ip: 4, t: "DNS サーバーがルートから順にたどり、A レコード 192.0.2.80 を得てスマホへ返す。", path: ["dns", "ix", "dns", "upf", "gnb", "phone"], on: ["dns-a"] },
-    { ip: 6, t: "DNS サーバーがルートから順にたどり、AAAA レコード 2001:db8:80::80 を得てスマホへ返す。", path: ["dns", "ix", "dns", "upf", "gnb", "phone"], on: ["dns-aaaa", "dns-64"] },
-    { t: "TCP の SYN を送る。電波の区間は OFDMA・MIMO で割り当てられた枠で送り、基地局が復号して GTP-U に包む。", path: ["phone", "gnb"], on: ["ph-3way", "ph-port", "gnb-ofdma", "gnb-mimo", "gnb-as"] },
-    { t: "GTP-U のパケットは海底ケーブルと基幹回線を通って大阪の UPF へ。UPF は TEID でセッションを見分け、包みを外して N6 へ出す。", path: ["gnb", "upf"], on: ["gnb-teid", "upf-n3", "upf-anchor", "upf-n6"] },
-    { ip: 4, t: "CGN が送信元を 10.160.0.5:50000 から 203.0.113.7:40001 に書き換え、東京の IX を通って Web サーバーへ。", path: ["upf", "cgn", "ix", "web"], on: ["cgn-napt", "cgn-limit", "ph-ip4hdr", "ix-as", "ix-ix"] },
-    { ip: 6, t: "IPv6 は CGN で書き換えずに、送信元 2001:db8:5:1::a のまま東京の IX を通って Web サーバーへ。", path: ["upf", "cgn", "ix", "web"], on: ["ph-ip6hdr", "ix-as", "ix-ix"] },
-    { t: "Web サーバーが SYN/ACK を返す。UPF は宛先のアドレスでスマホのセッションを見つけ、基地局の TEID で包んで送る。基地局が電波でスマホへ届け、ACK で接続ができる。", path: ["web", "ix", "cgn", "upf", "gnb", "phone"], on: ["web-src", "smf-n4", "gnb-n3", "ph-3way"] },
-    { t: "TLS 1.3 のハンドシェイク。サーバー証明書を確かめて鍵を決める。携帯会社の機器から見えるのは暗号化された中身だけ。", path: ["phone", "gnb", "upf", "cgn", "ix", "web", "ix", "cgn", "upf", "gnb", "phone"], on: ["ph-tls", "web-tls"] },
-    { t: "暗号化した GET を送り、200 OK と HTML が同じ道を戻る。IPv4 では CGN が宛先を 10.160.0.5:50000 に戻す。", path: ["phone", "gnb", "upf", "cgn", "ix", "web", "ix", "cgn", "upf", "gnb", "phone"], on: ["web-status", "cgn-napt"] },
-    { t: "しばらく使わないと RRC_INACTIVE や RRC_IDLE に移って電池を節約する。届くデータがあれば AMF がページングで呼び出す。", path: ["amf", "gnb", "phone"], on: ["ph-rrcstate", "amf-page"] },
-    { t: "歩いて隣のセルに移ると、ハンドオーバーで基地局を切り替える。UPF はアンカーのままなので、IP アドレスも TCP の接続も切れない。", path: ["phone", "gnb", "upf"], on: ["gnb-ho", "upf-anchor"] },
+    { t: "スマホの電源を入れ、USIM（SIM カード）を読む。基地局が送る SSB で同期をとり、SIB1 などの報知情報を見て、つなぐセルを選ぶ。", path: ["phone", "gnb"], on: ["ph-sim", "ph-ssb", "gnb-cell", "gnb-radio", "gnb-band"] },
+    { t: "ランダムアクセスでプリアンブルを送り、基地局の応答で上りの枠をもらって RRC の接続を作る。制御用の無線ベアラ（SRB）ができ、スマホは RRC_CONNECTED になる。", path: ["phone", "gnb", "phone"], on: ["ph-rach", "ph-rrc", "ph-rrcstate", "ph-drb"] },
+    { t: "NAS の登録の申し込みを送る。加入者の番号は SUCI（IMSI の形の SUPI のうち、加入者番号を暗号化したもの）にして入れる。基地局は N2（SCTP の上の NGAP）で AMF へ運ぶ。", path: ["phone", "gnb", "amf"], on: ["ph-nas", "ph-reg", "ph-suci", "ph-imsi", "gnb-n2", "gnb-sctp", "amf-reg"] },
+    { t: "AMF が NRF で見つけた AUSF に、SBA の HTTP/2 の API で認証を頼み、AUSF が UDM に問い合わせる。UDM は SUCI を ECIES で復号して SUPI に戻し、ARPF が K から RAND・AUTN と期待する答えを作る。", path: ["amf", "udm"], on: ["amf-sba", "amf-nrf", "udm-sidf", "udm-ecc", "ph-supi", "udm-arpf", "udm-aka"] },
+    { t: "AMF が RAND と AUTN をスマホへ送る。USIM は AUTN で網が本物か、SQN が古くないか（リプレイ攻撃でないか）を確かめ、K で答え RES* を計算して返す。AMF の SEAF と AUSF が期待値と比べてスマホを認証する（5G AKA）。", path: ["amf", "gnb", "phone", "gnb", "amf", "udm"], on: ["ph-usim", "ph-k", "udm-rand", "udm-sqn", "udm-replay", "udm-res", "amf-seaf", "udm-cr"] },
+    { t: "認証の結果から鍵の階層をたどり、NAS の鍵と基地局の鍵を作る。AMF が Security Mode Command で NEA・NIA のアルゴリズムを選び、NAS の暗号化と改ざん検知を始める。", path: ["amf", "gnb", "phone"], on: ["udm-keys", "ph-nassec", "ph-nea"] },
+    { t: "AMF は登録を受け付け、一時的な番号 5G-GUTI、登録エリア（TAI の一覧）、使ってよいスライス（S-NSSAI）を渡す。基地局との間でも無線区間の暗号化が始まる。", path: ["amf", "gnb", "phone"], on: ["amf-reg", "ph-guti", "amf-ta", "amf-slice", "amf-snssai", "gnb-as"] },
+    { t: "PDU セッションを要求する。DNN（internet）、S-NSSAI、PDU セッションタイプ IPv4v6、SSC モード 1 を指定し、AMF が SMF へ取り次ぐ。", path: ["phone", "gnb", "amf", "smf"], on: ["ph-pdu", "ph-dnn", "ph-pdutype", "ph-ssc", "smf-sess"] },
+    { t: "SMF が UDM で契約を、PCF で方針を確かめ、QoS フロー（5QI 9 の Non-GBR）と Session-AMBR を決める。", path: ["smf", "udm", "smf"], on: ["udm-sub", "smf-pcf", "smf-qos", "smf-5qi", "smf-gbr", "smf-ambr", "ph-qfi"] },
+    { t: "SMF が大阪の UPF をアンカーに選び、N4 の PFCP でルールを設定する。TEID で見分ける PDR、N6 へ出す FAR、AMBR を効かせる QER、使用量を数える URR。この例では、近くに途中の UPF（ULCL）を置いて N9 でつなぐ形はとらない。", path: ["smf", "upf"], on: ["smf-n4", "upf-rules", "upf-pdr", "upf-far", "upf-qer", "upf-urr", "upf-ulcl", "upf-n9"] },
+    { ip: 4, t: "SMF が IPv4 アドレス 10.160.0.5 を割り当て、PCO で DNS サーバーのアドレスと MTU を付けて返す。基地局には UPF 側の TEID が届き、スマホとの間にデータ用の無線ベアラ（DRB）を設定する。", path: ["smf", "amf", "gnb", "phone"], on: ["smf-ip", "ph-addr", "ph-pco", "ph-mtu", "ph-dual", "gnb-n3", "gnb-teid", "ph-drb"] },
+    { ip: 6, t: "SMF が /64 のプレフィックス 2001:db8:5:1::/64 を決め、PCO で DNS サーバーのアドレスを付けて返す。基地局には UPF 側の TEID が届き、スマホとの間にデータ用の無線ベアラ（DRB）を設定する。", path: ["smf", "amf", "gnb", "phone"], on: ["smf-ip", "ph-pco", "ph-dual", "gnb-n3", "gnb-teid", "ph-drb"] },
+    { t: "基地局は自分の側の TEID を返し、SMF が N4 で UPF の FAR に下りの宛先として書き込む。これで上りも下りも GTP-U の通り道ができる。", path: ["gnb", "amf", "smf", "upf"], on: ["gnb-teid", "smf-n4", "upf-far"] },
+    { ip: 6, t: "UPF 経由で RA が届く。スマホはプレフィックスに自分のインタフェース ID を足してアドレスを作る（SLAAC）。MTU も RA で知らせることができる。", path: ["upf", "gnb", "phone"], on: ["upf-ra", "ph-slaac", "ph-addr", "ph-mtu"] },
+    { t: "ブラウザに https://www.example.jp/ と入れる。DNS の再帰的な問い合わせが DRB で基地局へ届き、GTP-U に包まれて UPF へ。UPF は PDR で見分けて DNS サーバーへ出す。", path: ["phone", "gnb", "upf", "dns"], on: ["ph-https", "dns-rec", "gnb-tunnel", "gnb-udp", "upf-n3", "upf-pdr", "dns"] },
+    { ip: 4, t: "DNS サーバーがルートから順に権威サーバーをたどり、A レコード 192.0.2.80 を得てスマホへ返す。答えは TTL の間キャッシュしておく。", path: ["dns", "ix", "dns", "upf", "gnb", "phone"], on: ["dns-a", "dns-ttl"] },
+    { ip: 6, t: "DNS サーバーがルートから順に権威サーバーをたどり、AAAA レコード 2001:db8:80::80 を得てスマホへ返す。AAAA があるので DNS64 の合成はしない。答えは TTL の間キャッシュしておく。", path: ["dns", "ix", "dns", "upf", "gnb", "phone"], on: ["dns-aaaa", "dns-64", "dns-ttl"] },
+    { t: "TCP の SYN（MSS を付ける）を送る。基地局のスケジューリングで割り当てられた枠に、PDCP で暗号化し RLC・MAC を通したデータを OFDMA・MIMO で送る。電波の誤りは HARQ ですぐ送り直す。", path: ["phone", "gnb"], on: ["ph-3way", "ph-port", "ph-mss", "ph-pdcp", "ph-rlc", "ph-mac", "gnb-sched", "gnb-harq", "gnb-ofdma", "gnb-mimo"] },
+    { t: "基地局が復号したパケットを、QFI を入れた PDU セッションコンテナ付きの GTP-U に包み、海底ケーブルと基幹回線で大阪の UPF へ（N3 は IPsec で守ることもある）。UPF は PDR で TEID を見分け、包みを外して N6 へ出す。", path: ["gnb", "upf"], on: ["gnb-as", "gnb-pdusc", "gnb-ipsec", "gnb-teid", "upf-n3", "upf-pdr", "upf-anchor", "upf-n6"] },
+    { ip: 4, t: "CGN が送信元を 10.160.0.5:50000 から 203.0.113.7:40001 に書き換える。ポートはこのスマホに割り当てたブロックから選び、宛先によらず同じ対応を使い、割り当てを記録に残す。通信のない対応は一定の時間で消える。", path: ["upf", "cgn"], on: ["cgn-napt", "cgn-limit", "cgn-pba", "cgn-eim", "cgn-log", "cgn-timeout", "ph-ip4hdr"] },
+    { ip: 6, t: "IPv6 は CGN で書き換えずに、送信元 2001:db8:5:1::a のまま通す。", path: ["upf", "cgn"], on: ["ph-ip6hdr"] },
+    { t: "東京の IX で、携帯会社のルーターはデータセンターから eBGP で受け取ったプレフィックスの経路（AS_PATH はデータセンターの AS だけ）に従って、Web サーバーへ送る。", path: ["cgn", "ix", "web"], on: ["ix", "ix-as", "ix-ix", "ix-ebgp", "ix-aspath", "ix-prefix"] },
+    { t: "Web サーバーは送信元を記録して SYN/ACK を返す（IPv4 では CGN のアドレスなので、ポート番号と時刻も残す）。UPF は PDR で宛先のアドレスからスマホのセッションを見つけ、FAR のとおり基地局の TEID で包み、QER で QFI を付けて送る。基地局が電波でスマホへ届け、ACK で接続ができる。", path: ["web", "ix", "cgn", "upf", "gnb", "phone"], on: ["web-src", "web-portlog", "upf-pdr", "upf-far", "upf-qer", "gnb-n3", "ph-3way"] },
+    { t: "TLS 1.3 のハンドシェイク。ClientHello の SNI で www.example.jp を伝え、サーバー証明書を確かめて鍵を決める。携帯会社の機器から見えるのは暗号化された中身だけ（SNI の名前は見える）。", path: ["phone", "gnb", "upf", "cgn", "ix", "web", "ix", "cgn", "upf", "gnb", "phone"], on: ["ph-tls", "ph-sni", "web-tls"] },
+    { t: "暗号化した GET を送り、200 OK と HTML が同じ道を戻る。IPv4 では CGN が宛先を 10.160.0.5:50000 に戻す。UPF の URR は通ったデータの量を数える。", path: ["phone", "gnb", "upf", "cgn", "ix", "web", "ix", "cgn", "upf", "gnb", "phone"], on: ["web-status", "cgn-napt", "upf-urr"] },
+    { t: "サーバーが HTTP/3 に対応していれば、次からは UDP の QUIC で HTTP/3 を使うこともある。QUIC は接続をコネクション ID で表すので、Wi-Fi に切り替わってアドレスが変わっても続けられる。", path: ["phone", "gnb", "upf", "cgn", "ix", "web"], on: ["ph-quic", "ph-h3"] },
+    { t: "しばらく使わないと RRC_INACTIVE や RRC_IDLE に移って電池を節約する。IDLE のスマホ宛てに届いたデータは UPF がためておき、SMF の知らせで AMF が登録エリアの基地局からページングで呼び出す（INACTIVE なら基地局が呼び出す）。", path: ["upf", "smf", "amf", "gnb", "phone"], on: ["ph-rrcstate", "upf-buf", "amf-page", "amf-ta"] },
+    { t: "歩いて隣のセルの電波が強くなると、スマホの測定報告を見て基地局が Xn でハンドオーバーする。新しい基地局が AMF に知らせ、SMF が N4 で UPF の FAR の下りの宛先を付け替える。アンカーの UPF は変わらないので、IP アドレスも TCP の接続も切れない。", path: ["phone", "gnb", "amf", "smf", "upf"], on: ["ph-meas", "gnb-ho", "gnb-xn", "gnb-pathsw", "upf-far", "upf-anchor"] },
+    { ip: 6, t: "（別の形）IPv6 シングルスタックの携帯会社なら IPv4 は配られない。スマホの CLAT が ipv4only.arpa を引いて 64:ff9b::/96 を知り、IPv4 だけのアプリのパケットを IPv6 に変換して送る。CGN の位置の PLAT（NAT64）が IPv4 に戻す（464XLAT）。", path: ["phone", "gnb", "upf", "dns", "upf", "cgn"], on: ["ph-v6only", "ph-clat", "dns-v4only", "cgn-pref64", "cgn-464", "cgn-plat"] },
+    { t: "海外へ持って行くと、現地の網の AMF が、IMSI の国と携帯会社の番号からホーム網を探し、SEPP を通してホーム網の AUSF・UDM に認証を頼む（ローミング）。", path: ["amf", "udm"], on: ["udm-roam", "udm-sepp", "ph-imsi"] },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

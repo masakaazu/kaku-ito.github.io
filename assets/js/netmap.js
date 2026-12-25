@@ -320,11 +320,12 @@
     state.places.forEach((pl) => {
       el("circle", { cx: pl.pin.x, cy: pl.pin.y, r: 6, class: "nm-pin", "data-r": 6 }, g);
       // 名前は点の左（lab: "left"）か下（lab: "below"）に置く
-      const below = pl.lab === "below";
-      const t = label(pl.pin, pl.label, "nm-place", 15, below ? "middle" : "end");
-      t.dataset.off = below ? "0,26" : "-12,-4";
-      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, below ? "middle" : "end");
-      sub.dataset.off = below ? "0,44" : "-12,14";
+      // 名前は点の左（lab: "left"）・下（"below"）・上（"above"）に置く
+      const below = pl.lab === "below", above = pl.lab === "above";
+      const t = label(pl.pin, pl.label, "nm-place", 15, below || above ? "middle" : "end");
+      t.dataset.off = below ? "0,26" : above ? "0,-30" : "-12,-4";
+      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, below || above ? "middle" : "end");
+      sub.dataset.off = below ? "0,44" : above ? "0,-14" : "-12,14";
     });
   };
 
@@ -335,7 +336,8 @@
     return g;
   };
 
-  const anchor = (n) => (n.lv === 1 ? { x: n.x + n.w / 2, y: n.y + 26 } : { x: n.x + (n.headW * unit(n.lv)) / 2, y: n.y + (n.headH * unit(n.lv)) / 2 });
+  // 立体風の絵の機器は、線（ケーブル）を足もとの台の真ん中につなぐ
+  const anchor = (n) => (n.lv === 1 ? { x: n.x + n.w / 2, y: n.y + (n.iso ? 45 : 26) } : { x: n.x + (n.headW * unit(n.lv)) / 2, y: n.y + (n.headH * unit(n.lv)) / 2 });
 
   const draw = () => {
     const d = state.data;
@@ -345,13 +347,20 @@
       const sym = el("symbol", { id: `nm-ic-${name}`, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }, defs);
       sym.innerHTML = inner;
     }
+    // 立体風の絵（色は netmap.css の iso-* のクラスで付ける）
+    for (const [name, pic] of Object.entries(d.iso || {})) {
+      const sym = el("symbol", { id: `nm-iso-${name}`, viewBox: pic.vb, class: "nm-iso" }, defs);
+      sym.innerHTML = pic.inner;
+    }
     gWorld = el("g", { class: "nm-world" }, svgEl);
     if (state.places.length) drawGeo(el("g", { class: "nm-geo" }, gWorld));
     const gZones = el("g", {}, gWorld);
     state.zones.forEach((z) => {
       const g = el("g", { class: "nm-zone" }, gZones);
       el("rect", { x: z.x, y: z.y, width: z.w, height: z.h }, g);
-      const t = el("text", { x: z.x + 18, y: z.y + 16, class: "nm-zone-label", "data-room": z.w - 30 }, g);
+      // 自宅・事務所・データセンターの区間には、右上に建物の絵を添える
+      if (z.deco && d.iso?.[z.deco]) el("use", { href: `#nm-iso-${z.deco}`, x: z.x + z.w - 86, y: z.y + 8, width: 76, height: 64, class: "nm-zone-deco", preserveAspectRatio: "xMidYMax meet" }, g);
+      const t = el("text", { x: z.x + 18, y: z.y + 16, class: "nm-zone-label", "data-room": z.w - 30 - (z.deco ? 90 : 0) }, g);
       t.textContent = z.label;
     });
     gLinks = el("g", { class: "nm-links" }, gWorld);
@@ -394,8 +403,14 @@
     const val = valueOf(n);
     if (lv === 1) {
       const cx = n.x + n.w / 2;
-      n.bgEl = el("rect", { x: cx - 26, y: n.y, width: 52, height: 52, rx: 14, class: "nm-icon-bg" }, head);
-      icon(n.icon, head, cx - 17, n.y + 9, 34);
+      if (n.iso && state.data.iso?.[n.iso]) {
+        // 立体風の絵：足もとの菱形の台（光る・選ぶの印もここに出る）と、斜め上から見た機器
+        n.bgEl = el("path", { d: `M${cx - 30} ${n.y + 45}L${cx} ${n.y + 34}L${cx + 30} ${n.y + 45}L${cx} ${n.y + 56}Z`, class: "nm-icon-bg nm-iso-plate" }, head);
+        el("use", { href: `#nm-iso-${n.iso}`, x: cx - 32, y: n.y - 14, width: 64, height: 64, preserveAspectRatio: "xMidYMax meet" }, head);
+      } else {
+        n.bgEl = el("rect", { x: cx - 26, y: n.y, width: 52, height: 52, rx: 14, class: "nm-icon-bg" }, head);
+        icon(n.icon, head, cx - 17, n.y + 9, 34);
+      }
       const t = el("text", { x: cx, y: n.y + 58, "text-anchor": "middle", class: "nm-lbl", "data-px": PX[1] }, head);
       t.textContent = n.l;
       if (val) {
@@ -485,7 +500,7 @@
       g.style.opacity = near;
       g.style.display = near > 0 ? "" : "none";
     });
-    svgEl.querySelectorAll(".nm-zone-label").forEach((t) => { t.style.opacity = near; });
+    svgEl.querySelectorAll(".nm-zone-label, .nm-zone-deco").forEach((t) => { t.style.opacity = near; });
     svgEl.querySelectorAll(".nm-place, .nm-place-sub, .nm-pin").forEach((t) => { t.style.opacity = 1 - near; t.style.display = near < 1 ? "" : "none"; });
     svgEl.querySelectorAll("text[data-gpx]").forEach((t) => {
       t.setAttribute("font-size", Number(t.dataset.gpx) / k);

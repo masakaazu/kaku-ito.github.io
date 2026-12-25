@@ -68,7 +68,7 @@ export default {
     RFC(5321, "SMTP"), RFC(5322, "メールの形式"), RFC(6409, "メールのサブミッション"), RFC(3207, "SMTP の STARTTLS"),
     RFC(4954, "SMTP AUTH"), RFC(4616, "SASL PLAIN"), RFC(8314, "メールの暗黙の TLS"), RFC(2045, "MIME"),
     RFC(5598, "インターネットメールの構成"), RFC(7208, "SPF"), RFC(6376, "DKIM"), RFC(9989, "DMARC"),
-    RFC(8601, "Authentication-Results"), RFC(8461, "MTA-STS"), RFC(7435, "日和見セキュリティ"), RFC(6647, "グレーリスティング"),
+    RFC(8601, "Authentication-Results"), RFC(8461, "MTA-STS"), RFC(7672, "SMTP の DANE"), RFC(8617, "ARC"), RFC(7435, "日和見セキュリティ"), RFC(6647, "グレーリスティング"),
     RFC(3464, "配送状態通知"), RFC(9051, "IMAP4rev2"), RFC(1939, "POP3"), RFC(1035, "DNS の仕組み"),
     RFC(8446, "TLS 1.3"), RFC(9293, "TCP"), RFC(768, "UDP"), RFC(791, "IPv4"), RFC(8200, "IPv6"), RFC(3022, "NAPT"), RFC(4271, "BGP-4"),
   ],
@@ -211,6 +211,7 @@ export default {
           c: [
             { id: "pc-plain", l: "AUTH PLAIN", t: false, ly: "L7", v: "AUTH PLAIN AHRhcm8A…", d: "ID とパスワードを Base64 にしてそのまま送る SASL の認証方式。暗号ではないので、TLS の中でだけ使う。", s: [RFC(4616, "SASL PLAIN"), RFC(4954, "SMTP AUTH")], r: "TLS の中で送る。成功なら 235、失敗なら 535 が返る。" },
             { id: "pc-oauth", l: "OAuth", ly: "L7", v: "AUTH OAUTHBEARER …", r: "大手のメールサービスでは、パスワードの代わりに OAuth のアクセストークンで認証する方式（SASL の OAUTHBEARER など）も使う。" },
+            { id: "pc-popbefore", l: "POP before SMTP", ly: "L7", r: "SMTP-AUTH が広まる前の古いやり方。ここでは使わず、SMTP の中で SMTP-AUTH で名乗る。" },
           ],
         },
       ],
@@ -315,6 +316,7 @@ export default {
               r: "相手が EHLO で STARTTLS を見せたら、25 番のまま暗号化してから中身を送る。",
               c: [
                 { id: "smtp-opp", l: "日和見暗号化", t: false, ly: "TLS", d: "相手が対応していれば暗号化し、対応していなければ平文のまま送るやり方。証明書を厳しく確かめないことが多く、途中で STARTTLS を消されると気づけない。", s: [RFC(7435, "日和見セキュリティ"), RFC(3207, "SMTP の STARTTLS")], r: "サーバーどうしの STARTTLS はふつうこれ。暗号化できなくても配送はあきらめない。" },
+                { id: "smtp-dane", l: "DANE", t: false, ly: "TLS", v: "_25._tcp.mx.example.com TLSA 3 1 1 …", d: "受信サーバーの証明書（または公開鍵）のハッシュ値を DNSSEC で署名した TLSA レコードに載せ、送信側がそれと照らし合わせて確かめる仕組み。", s: [RFC(7672, "SMTP の DANE")], r: "example.com が DNSSEC と TLSA を用意していれば、STARTTLS を消されたり偽の証明書を出されたりしても気づける。", rel: ["dcres-dnssec"] },
                 { id: "smtp-mtasts", l: "MTA-STS", t: false, ly: "TLS", d: "受信側のドメインが「TLS で、正しい証明書でだけ送って」という方針を HTTPS で公開し、送信側に守らせる仕組み。", s: [RFC(8461, "MTA-STS")], r: "example.com が方針を出していれば、証明書を確かめられないときは送らずに再試行する。" },
               ],
             },
@@ -434,7 +436,7 @@ export default {
           rel: ["smtp-dkim", "jp-dkimkey"],
           c: [
             { id: "mx-dsig", l: "デジタル署名", ly: "L7", r: "公開鍵で検証できれば、example.jp の秘密鍵で署名され、途中で書き換えられていないと分かる。", c: [{ id: "mx-pubkey", l: "公開鍵と秘密鍵", ly: "L7", r: "検証に使うのは DNS に載った公開鍵。秘密鍵は送信サーバーから出ない。" }] },
-            { id: "mx-forward", l: "転送と認証", t: false, ly: "L7", d: "メールを転送すると送信元の IP アドレスが変わるので SPF は失敗しやすい。DKIM は中身が変わらなければ署名が残る。", s: [RFC(9989, "DMARC")], r: "転送されてきたメールでも、DKIM が pass なら DMARC を通れる。" },
+            { id: "mx-forward", l: "転送と認証", t: false, ly: "L7", d: "メールを転送すると送信元の IP アドレスが変わるので SPF は失敗しやすい。DKIM は中身が変わらなければ署名が残る。", s: [RFC(9989, "DMARC")], r: "転送されてきたメールでも、DKIM が pass なら DMARC を通れる。", c: [{ id: "mx-arc", l: "ARC", t: false, ly: "L7", v: "ARC-Seal・ARC-Message-Signature・ARC-Authentication-Results", d: "Authenticated Received Chain。メーリングリストなどの中継者が、受け取った時点の認証の結果を署名付きのヘッダーで残し、次の受け手に伝える仕組み（実験的な RFC）。", s: [RFC(8617, "ARC")], r: "メーリングリストを通って件名などが書き換わり DKIM が壊れても、途中の認証の結果を信頼できる中継者のものなら参考にできる。" }] },
           ],
         },
         {
@@ -503,7 +505,7 @@ export default {
           d: "メールサーバーの中にある、利用者ごとのメールの置き場（受信箱やフォルダ）。",
           s: [RFC(9051, "IMAP4rev2")],
           r: "受け取ったメールが hanako の INBOX に入る。",
-          c: [{ id: "mbox-mda", l: "MDA（配送）", t: false, ly: "L7", d: "Mail Delivery Agent。MTA から受け取ったメールを、宛先の利用者のメールボックスへ書き込む役。", s: [RFC(5598, "インターネットメールの構成")], r: "受信サーバーから渡されたメールを INBOX に書き込む。" }],
+          c: [{ id: "mbox-mda", l: "MDA（配送）", t: false, ly: "L7", d: "Mail Delivery Agent。MTA から受け取ったメールを、宛先の利用者のメールボックスへ書き込む役。", s: [RFC(5598, "インターネットメールの構成")], r: "受信サーバーから渡されたメールを INBOX に書き込む。", c: [{ id: "mbox-returnpath", l: "Return-Path", t: false, ly: "L7", v: "Return-Path: <taro@example.jp>", d: "最後に配送したサーバーが、エンベロープの送信者（MAIL FROM）をメールの先頭に書き足すヘッダー。届かなかったときの通知の宛先を残す。", s: [RFC(5321, "SMTP")], r: "受信箱に入れるとき足す。SPF が検査したのはこのアドレスのドメイン。", rel: ["pc-mailfrom"] }] }],
         },
         {
           id: "mbox-imaps", l: "IMAPS", ly: "TLS", v: "TCP 993",
@@ -522,7 +524,7 @@ export default {
             { id: "mbox-fetch", l: "FETCH", t: false, ly: "L7", d: "IMAP で、メールのヘッダー・本文・印（既読など）を取り出すコマンド。", s: [RFC(9051, "IMAP4rev2")], r: "まずヘッダーで一覧を出し、開いたときに本文を取り出す。" },
           ],
         },
-        { id: "mbox-pop3", l: "POP3", ly: "L7", r: "比べると、POP3 はメールを PC に取り出してサーバーから消すのがふつう。TLS で守るなら POP3S（995 番）。" },
+        { id: "mbox-pop3", l: "POP3", ly: "L7", r: "比べると、POP3 はメールを PC に取り出してサーバーから消すのがふつう。TLS で守るなら POP3S（995 番）。", c: [{ id: "mbox-apop", l: "APOP", ly: "L7", r: "POP3 でパスワードを平文で流さないための古い認証。MD5 を使うので今は勧められず、POP3S を使う。" }] },
       ],
     },
 
@@ -541,8 +543,8 @@ export default {
         },
         { id: "rpc-mfa", l: "多要素認証", ly: "L7", r: "パスワードだけで読めると、盗まれたときに受信箱を丸ごと見られる。会社では OAuth と多要素認証の組み合わせが多い。" },
         { id: "rpc-sync", l: "フォルダの同期", t: false, ly: "L7", d: "IMAP では既読などの印やフォルダがサーバー側にあるので、どの端末から見ても同じ状態になる。", s: [RFC(9051, "IMAP4rev2")], r: "PC で読めば、スマートフォンのメールソフトでも既読になる。" },
-        { id: "rpc-bec", l: "ビジネスメール詐欺", ly: "L7", r: "DMARC が pass でも、似たドメインや乗っ取られた本物のアカウントからのメールは防げない。送金の依頼などは別の手段で確かめる。" },
-        { id: "rpc-smime", l: "S/MIME", ly: "L7", r: "ここまでの TLS は区間ごとの暗号化で、サーバーの中では平文。送った人から受け取る人までを守るなら S/MIME で署名・暗号化する。" },
+        { id: "rpc-bec", l: "ビジネスメール詐欺", ly: "L7", r: "DMARC が pass でも、似たドメインや乗っ取られた本物のアカウントからのメールは防げない。送金の依頼などは別の手段で確かめる。", c: [{ id: "rpc-phish", l: "フィッシング", ly: "L7", r: "本物そっくりのログイン画面へ誘うメールも、送信ドメイン認証だけでは防ぎきれない。リンク先のドメインを確かめる。" }] },
+        { id: "rpc-smime", l: "S/MIME", ly: "L7", r: "ここまでの TLS は区間ごとの暗号化で、サーバーの中では平文。送った人から受け取る人までを守るなら S/MIME で署名・暗号化する。", c: [{ id: "rpc-pgp", l: "PGP", ly: "L7", r: "S/MIME と同じく送った人から受け取る人までを守る方式。認証局ではなく、利用者どうしが鍵を信頼し合う（信頼の輪）。" }] },
       ],
     },
   ],

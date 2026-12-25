@@ -15,6 +15,8 @@ const SMB2 = { label: "Microsoft「[MS-SMB2] SMB2 Packet Header - SYNC」", href
 const SMBSEC = { label: "Microsoft Learn「SMB Security Enhancements」", href: "https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security" };
 const DCLOC = { label: "Microsoft Learn「Locating Active Directory Domain Controllers」", href: "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/dc-locator" };
 const SKEW = { label: "Microsoft Learn「Maximum tolerance for computer clock synchronization」", href: "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/maximum-tolerance-for-computer-clock-synchronization" };
+const SPN = { label: "Microsoft Learn「Service principal names」", href: "https://learn.microsoft.com/en-us/windows/win32/ad/service-principal-names" };
+const SIDS = { label: "Microsoft Learn「Security Identifiers」", href: "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers" };
 const PERM = { label: "Dell「NTFS File Folder and Share Permissions in Windows」", href: "https://www.dell.com/support/kbdoc/en-us/000137238/understanding-file-and-folder-permissions-in-windows" };
 
 export default {
@@ -41,7 +43,7 @@ export default {
     IEEE1, RFC(2131, "DHCP"), RFC(1542, "BOOTP の中継"), RFC(826, "ARP"), RFC(4861, "IPv6 の近隣探索"), RFC(4862, "SLAAC"),
     RFC(8106, "RA の DNS 設定"), RFC(2782, "DNS SRV レコード"), RFC(4120, "Kerberos V5"), RFC(4511, "LDAP"),
     RFC(4178, "SPNEGO"), RFC(5798, "VRRP v3"), RFC(5905, "NTP v4"), RFC(9293, "TCP"), RFC(791, "IPv4"),
-    SMB2, SMBSEC, DCLOC, SKEW, PERM,
+    SMB2, SMBSEC, DCLOC, SKEW, PERM, SPN, SIDS,
   ],
   devices: [
     /* ---------------- 執務室 ---------------- */
@@ -57,6 +59,10 @@ export default {
           rel: ["c1-relay", "dc-dhcp"],
           c: [
             { id: "pc-discover", l: "DHCPDISCOVER", ly: "L7", v: "0.0.0.0 → 255.255.255.255", r: "VLAN 10 の中にブロードキャストで送る。ルーター（L3 スイッチ）はふつうブロードキャストを越えさせない。", rel: ["acc-flood"] },
+            { id: "pc-offer", l: "DHCPOFFER", ly: "L7", v: "10.1.10.21", r: "DC の DHCP サーバーが、リレーエージェント（giaddr 10.1.10.2）経由で返す「このアドレスを使えます」。" },
+            { id: "pc-request", l: "DHCPREQUEST", ly: "L7", r: "PC が受け取った OFFER を選び、「この 10.1.10.21 を使います」と正式に頼む。" },
+            { id: "pc-ack", l: "DHCPACK", ly: "L7", r: "サーバーが承認する。ここで初めて PC は 10.1.10.21・ゲートウェイ・DNS サーバーを使い始める。" },
+            { id: "pc-lease", l: "リース", tc: ["ccna"], ly: "L7", v: "8日（Windows の DHCP サーバーの既定）", r: "期間の半分を過ぎると PC は同じ DC に更新を頼み、同じアドレスを使い続ける。", rel: ["dc-scope"] },
           ],
         },
         {
@@ -95,6 +101,7 @@ export default {
               s: [RFC(826, "ARP")],
               r: "VLAN 10 の全員に届くが、ほかの VLAN には届かない。",
             },
+            { id: "pc-arpcache", l: "ARPキャッシュ", t: "ARP キャッシュ", ly: "L2", v: "10.1.10.1 → 00:00:5E:00:01:0A", r: "答えをしばらく覚え、ゲートウェイ宛てのたびに ARP を出さずに済ませる。うその応答で書き換えられる弱点もある。", rel: ["acc-arpspoof"] },
           ],
         },
         {
@@ -102,6 +109,10 @@ export default {
           d: "IPv6 で、同じリンクの相手の MAC アドレスを ICMPv6 の近隣要請（NS）と近隣広告（NA）で調べる仕組み。ARP の代わり。",
           s: [RFC(4861, "IPv6 の近隣探索")],
           r: "ゲートウェイ fe80::1 の MAC アドレスを NS で尋ね、マスターの L3 スイッチが NA で答える。",
+          c: [
+            { id: "pc-ns", l: "近隣要請", ly: "L3", v: "宛先 ff02::1:ff00:1（要請ノードマルチキャスト）", r: "ブロードキャストではなく、fe80::1 の末尾24ビットから作ったマルチキャスト宛てに送る。" },
+            { id: "pc-na", l: "近隣広告", ly: "L3", v: "00:00:5E:00:02:0A", r: "VRRP マスターが IPv6 用の仮想 MAC で答える。" },
+          ],
         },
         {
           id: "pc-locator", l: "DCの探索", full: "DC ロケーター（ドメインコントローラーの探索）", t: false, ly: "L7",
@@ -170,13 +181,43 @@ export default {
                   s: [RFC(4120, "Kerberos V5")],
                   r: "AS-REQ と TGS-REQ は DC の 88 番へ送る。",
                 },
+                {
+                  id: "pc-spn", l: "SPN", full: "SPN（サービスプリンシパル名）", t: false, ly: "L7", v: "cifs/fs1.ad.example.jp",
+                  d: "Service Principal Name。サービスの実体を一意に表す名前で、「サービスの種類/ホスト名」の形。Kerberos は SPN でサービスとそのアカウント（鍵）を結び付ける。",
+                  s: [SPN],
+                  r: "PC は UNC パスのサーバー名から SPN を組み立てて TGS-REQ に入れる。DC はこの SPN が登録された fs1 のアカウントの鍵でチケットを暗号化する。",
+                  rel: ["pc-tgsreq"],
+                },
+                {
+                  id: "pc-sesskey", l: "セッション鍵", t: false, ly: "L7",
+                  d: "Kerberos で、KDC がチケットごとに作り、利用者とサーバーの両方に渡す使い捨ての共通鍵。利用者にはチケットと別に暗号化して渡し、サーバーにはチケットの中に入れて渡す。",
+                  s: [RFC(4120, "Kerberos V5")],
+                  r: "PC はこの鍵でオーセンティケーターを作り、fs1 はチケットから同じ鍵を取り出して確かめる。",
+                },
+                {
+                  id: "pc-apreq", l: "AP-REQ", t: false, ly: "L7",
+                  d: "Kerberos で、利用者がサービスチケットとオーセンティケーターをサーバーに渡して認証を求めるメッセージ。",
+                  s: [RFC(4120, "Kerberos V5")],
+                  r: "SMB の SESSION_SETUP の中に SPNEGO で包んで入れる。KDC を通らず、PC から fs1 へ直接渡る。",
+                  rel: ["pc-sessetup"],
+                },
+                {
+                  id: "pc-authr", l: "オーセンティケーター", t: false, ly: "L7", v: "名前＋時刻（セッション鍵で暗号化）",
+                  d: "Kerberos で、利用者の名前と現在時刻をセッション鍵で暗号化したもの。チケットを盗んだだけの者には作れないので、本人がいま送っていることを示す（802.1X のオーセンティケータとは別物）。",
+                  s: [RFC(4120, "Kerberos V5")],
+                  r: "fs1 は時刻が許容範囲（既定5分）の中か、同じものを前に受け取っていないかを確かめる。",
+                  rel: ["pc-ntp"],
+                },
               ],
             },
-            { id: "pc-sso", l: "シングルサインオン", ly: "L7", r: "一度ログオンすれば、ファイルサーバーやプリンターには TGT で自動的に入れる。" },
+            { id: "pc-sso", l: "シングルサインオン", ly: "L7", r: "一度ログオンすれば、ファイルサーバーやプリンターには、TGT で裏でサービスチケットをもらって自動的に入れる。" },
             {
               id: "pc-ntp", l: "時刻同期", ly: "L7", v: "許すずれ：5分（既定）",
               r: "Kerberos はタイムスタンプで使い回しの攻撃を防ぐので、PC と DC の時計のずれが既定で5分を超えると認証できない。PC は DC に時刻を合わせる。",
               rel: ["dc-ntp"],
+              c: [
+                { id: "pc-replay", l: "リプレイ攻撃", ly: "L7", r: "盗んだ AS-REQ やオーセンティケーターを後で送り直しても、時刻が古いので拒否される。時刻を比べるために時計をそろえる。" },
+              ],
             },
           ],
         },
@@ -203,6 +244,21 @@ export default {
               d: "SMB2 系の最新の版（方言）。接続のはじめの交渉で暗号化やハッシュの方式も決め、交渉のやり取りが書き換えられていないかを確かめる（事前認証の完全性）。",
               s: [SMBSEC],
               r: "NEGOTIATE で PC とサーバーが両方使える一番新しい版として選ぶ。",
+              c: [
+                {
+                  id: "pc-preint", l: "事前認証の完全性", t: false, ly: "L7", v: "SHA-512",
+                  d: "SMB 3.1.1 で必須の機能。NEGOTIATE と SESSION_SETUP のやり取りをハッシュでつなぎ、その値をセッションの鍵の材料にする。途中で書き換えて古い版へ下げさせる攻撃を見つけると接続を切る。",
+                  s: [SMBSEC, SMB2],
+                  r: "誰かが NEGOTIATE を書き換えて暗号化なしの SMB 2 に下げようとしても、ハッシュが合わず気づける。",
+                },
+                {
+                  id: "pc-sign", l: "SMB 署名", t: false, ly: "L7", v: "AES-128-GMAC（3.1.1）",
+                  d: "SMB のメッセージごとに、セッションの鍵で作った検査値を SMB2 ヘッダーの Signature に入れ、改ざんやなりすましを見つける機能。SMB 3.1.1 では AES-128-GMAC か AES-128-CMAC を使う。",
+                  s: [SMBSEC],
+                  r: "暗号化した共有では、暗号化の方式（AES-GCM）が改ざんの検出も兼ねるので、署名の設定にかかわらず守られる。",
+                  rel: ["fs-enc"],
+                },
+              ],
             },
             {
               id: "pc-smbseq", l: "SMB のやり取り", t: false, ly: "L7",
@@ -242,6 +298,7 @@ export default {
           c: [
             { id: "acc-bdomain", l: "ブロードキャストドメイン", ly: "L2", r: "VLAN ごとに分かれる。DHCPDISCOVER や ARP は VLAN 10 の中にしか広がらない。" },
             { id: "acc-portvlan", l: "ポートVLAN", ly: "L2", r: "どのポートをどの VLAN にするかを、スイッチの設定で決めておく方式。この事務所はこれ。" },
+            { id: "acc-normal", l: "標準範囲VLAN", ly: "L2", v: "10・20・30・100・999", r: "この事務所の VLAN はどれも 2〜1001 の標準範囲。VID は12ビットで 1〜4094 まで使え、1006 以上は拡張範囲。" },
           ],
         },
         {
@@ -249,8 +306,18 @@ export default {
           r: "PC をつなぐポート。VLAN を1つだけ持ち、タグのないフレームを受け取って VLAN 10 のものとして扱う。",
           c: [
             { id: "acc-pvid", l: "PVID", ly: "L2", v: "10", r: "タグのないフレームをどの VLAN に入れるかの番号。" },
-            { id: "acc-portfast", l: "PortFast", ly: "L2", r: "PC だけをつなぐポートは STP の待ち時間を飛ばし、すぐ転送を始める（RSTP ではエッジポート）。" },
+            { id: "acc-portfast", l: "PortFast", ly: "L2", r: "PC だけをつなぐポートは STP の待ち時間を飛ばし、すぐ転送を始める（RSTP ではエッジポート）。", c: [
+              { id: "acc-edge", l: "エッジポート", ly: "L2", r: "PC の抜き差しでリンクが上下しても、トポロジーの変化として扱わないので、MAC アドレステーブルを消さずに済む。" },
+            ] },
             { id: "acc-bpduguard", l: "BPDUガード", ly: "L2", r: "PC のポートに誰かがスイッチをつないで BPDU が来たら、ポートを止めてループを防ぐ。" },
+            {
+              id: "acc-portsec", l: "ポートセキュリティ", ly: "L2", v: "最大 MAC 数 1・違反時 shutdown",
+              r: "ポート1につないでよいのは、この PC の MAC 00:00:5E:00:53:21 だけにする。私物の機器を差し替えるとポートが止まる。",
+              c: [
+                { id: "acc-sticky", l: "スティッキー学習", ly: "L2", r: "最初につないだ PC の MAC を自動で覚え、設定に書き込む。1台ずつ手で MAC を打たなくてよい。" },
+                { id: "acc-errdis", l: "err-disabled", ly: "L2", r: "違反や BPDU ガードで止められたポートの状態。管理者が原因を取り除いて戻すまで通信できない。" },
+              ],
+            },
           ],
         },
         {
@@ -268,6 +335,8 @@ export default {
                 { id: "acc-babygiant", l: "ベビージャイアント", ly: "L2", v: "最大 1522 バイト", r: "タグの4バイトの分、フレームが1518バイトより大きくなる。トランクの機器はこれを受け取れる必要がある。" },
               ],
             },
+            { id: "acc-hopping", l: "VLANホッピング", tc: ["ccna"], ly: "L2", r: "来客用 VLAN 30 の端末が、二重タグや DTP でサーバー室の VLAN 100 へ入り込む攻撃。ネイティブ VLAN を 999 にし、DTP を止めて防ぐ。", rel: ["acc-native", "acc-dtp"] },
+            { id: "acc-dtp", l: "DTP", tc: ["ccna"], ly: "L2", v: "トランクは nonegotiate、PC 側は access 固定", r: "トランクにするかを自動で交渉する Cisco の仕組み。勝手にトランクを作られないよう、全ポートで交渉を止める。" },
           ],
         },
         {
@@ -279,6 +348,7 @@ export default {
               r: "両端のスイッチが LACPDU をやり取りして、どの線を束に入れるかを自動で決める（IEEE 802.1AX）。",
               c: [{ id: "acc-lacpdu", l: "LACPDU", ly: "L2", r: "定期的に送り合う制御フレーム。届かなくなった線は束から外す。" }],
             },
+            { id: "acc-po", l: "ポートチャネル", ly: "L2", v: "Po1（トランク）", r: "2本の物理ポートを束ねた論理インタフェース。トランクや許可 VLAN の設定はここに入れ、STP も1本のポートとして扱う。" },
             { id: "acc-hash", l: "負荷分散", tc: ["ccna"], ly: "L2", v: "送信元と宛先の IP の組み合わせ", r: "フレームのアドレスからハッシュで線を選ぶ。同じ PC とサーバーの通信は同じ線を通るので、順番が入れ替わらない。" },
           ],
         },
@@ -288,6 +358,8 @@ export default {
           c: [
             { id: "acc-bpdu", l: "BPDU", ly: "L2", r: "スイッチどうしが送り合う STP の制御フレーム。ブリッジ ID やパスコストを伝える。" },
             { id: "acc-rootport", l: "ルートポート", ly: "L2", v: "コア1台目への束（ポートチャネル）", r: "ルートブリッジに一番近いポート。ふだんはここだけで上へ送る。" },
+            { id: "acc-cost", l: "パスコスト", ly: "L2", v: "束 2Gbps：10000／1Gbps：20000（長い方式）", r: "ルートブリッジまでのコストの合計を比べる。束のほうがコア2台目経由より小さいので、束がルートポートになる。" },
+            { id: "acc-desig", l: "指定ポート", ly: "L2", r: "線ごとにルートブリッジに近い側のポート。アクセススイッチとコア2台目の線では、コア2台目側が指定ポートになり、こちらは代替ポートになる。" },
             { id: "acc-alt", l: "代替ポート", ly: "L2", v: "コア2台目への線", r: "ふだんは止めておく予備のポート（RSTP の alternate）。ルートポートが切れるとすぐ転送を始める。" },
             { id: "acc-storm", l: "ブロードキャストストーム", ly: "L2", r: "STP がないと、ブロードキャストがループを回り続けて LAN が止まる。これを防ぐのが STP の目的。" },
           ],
@@ -296,6 +368,22 @@ export default {
           id: "acc-mactable", l: "MACアドレステーブル", ly: "L2",
           r: "VLAN ごとに、どの MAC アドレスがどのポートの先にいるかを覚える。",
           c: [{ id: "acc-flood", l: "フラッディング", ly: "L2", r: "ブロードキャストは同じ VLAN の全ポートとトランクに出す。VLAN 20 や 30 のポートには出さない。" }],
+        },
+        {
+          id: "acc-snoop", l: "DHCP スヌーピング", ly: "L2", v: "VLAN 10・20・30 で有効",
+          r: "誰かが私物のルーターをつないで偽の DHCP サーバーになっても、その応答を捨てる。PC は本物の DC からだけ設定をもらう。",
+          c: [
+            { id: "acc-trust", l: "信頼ポート", ly: "L2", v: "コアへの束 Po1", r: "本物の DHCP サーバー（リレーするコア）のほうを向くポートだけを信頼にする。PC のポートから来た OFFER や ACK は捨てる。" },
+            { id: "acc-binding", l: "バインディングテーブル", ly: "L2", v: "00:00:5E:00:53:21・10.1.10.21・VLAN 10・ポート1", r: "ACK を見て、どのポートの誰にどのアドレスが配られたかを記録する。DAI がこれを使う。" },
+          ],
+        },
+        {
+          id: "acc-dai", l: "DAI", full: "DAI（ダイナミック ARP インスペクション）", ly: "L2",
+          r: "PC のポートから来た ARP を、バインディングテーブルと照らし合わせる。合わない IP と MAC の組の ARP は捨てる。",
+          rel: ["acc-binding"],
+          c: [
+            { id: "acc-arpspoof", l: "ARPスプーフィング", t: "ARP スプーフィング", ly: "L2", r: "悪意の端末が「10.1.10.1 は自分の MAC」とうそを言い、ゲートウェイになりすまして通信を盗み見る攻撃。DAI はこのうその ARP を捨てる。", rel: ["pc-arpcache"] },
+          ],
         },
       ],
     },
@@ -319,16 +407,19 @@ export default {
           rel: ["c2-backup"],
           c: [
             {
-              id: "c1-vip", l: "仮想IPアドレス", t: false, ly: "L3", v: "10.1.10.1",
+              id: "c1-vip", l: "仮想IPアドレス", t: false, ly: "L3", v4: "10.1.10.1", v6: "fe80::1",
               d: "VRRP のグループで共有する IP アドレス。端末はこれをデフォルトゲートウェイにし、どの機器が実際に応答しているかを気にしない。",
               s: [RFC(5798, "VRRP v3")],
               r: "PC のデフォルトゲートウェイ。マスターが持つ。",
             },
-            { id: "c1-vmac", l: "仮想 MAC アドレス", ly: "L2", v: "00:00:5E:00:01:0A", r: "ARP の答えに使う MAC。マスターが替わっても同じ値なので、PC の ARP キャッシュを直さなくてよい。" },
+            { id: "c1-adv", l: "VRRP の広告", ly: "L3", v: "1秒ごと・宛先 224.0.0.18（IPv6 は ff02::12）", r: "マスターだけが送り続ける。2台目はこれが約3秒届かないと、1台目が止まったと判断する。", rel: ["c2-backup"] },
+            { id: "c1-vmac", l: "仮想 MAC アドレス", ly: "L2", v4: "00:00:5E:00:01:0A", v6: "00:00:5E:00:02:0A", r: "ARP の答えに使う MAC。マスターが替わっても同じ値なので、PC の ARP キャッシュを直さなくてよい。" },
             { id: "c1-preempt", l: "プリエンプト", ly: "L3", r: "1台目が直って戻ってきたら、優先度の高い1台目がマスターに戻る。" },
           ],
         },
-        { id: "c1-relay", l: "リレーエージェント", ly: "L7", ip: 4, v: "転送先 10.1.100.10", r: "VLAN 10 の DHCPDISCOVER を受けて、別の VLAN の DHCP サーバーへユニキャストで中継する。送り元 VLAN のアドレス 10.1.10.2 を付けるので、サーバーはどの範囲から配るかが分かる。", rel: ["dc-scope"] },
+        { id: "c1-relay", l: "リレーエージェント", ly: "L7", ip: 4, v: "転送先 10.1.100.10", r: "VLAN 10 の DHCPDISCOVER を受けて、別の VLAN の DHCP サーバーへユニキャストで中継する。送り元 VLAN のアドレス 10.1.10.2 を付けるので、サーバーはどの範囲から配るかが分かる。", rel: ["dc-scope"], c: [
+          { id: "c1-giaddr", l: "giaddr", ly: "L7", ip: 4, v: "10.1.10.2", r: "DHCP のメッセージに書き込む、VLAN 10 の SVI のアドレス。DC はこれを見て VLAN 10 のスコープを選び、返事をここへ送る。" },
+        ] },
         { id: "c1-ra", l: "RA", ly: "L3", ip: 6, v: "2001:db8:a:10::/64", r: "VLAN 10 にプレフィックスと DNS サーバーを知らせる。", rel: ["pc-slaac"] },
         {
           id: "c1-root", l: "ルートブリッジ", ly: "L2",
@@ -356,8 +447,11 @@ export default {
           d: "VRRP でマスターの広告を聞いて待っている機器。広告が一定時間届かないと、自分がマスターになって仮想 IP アドレスに応答する。",
           s: [RFC(5798, "VRRP v3")],
           r: "1台目の広告が途切れたら、10.1.10.1 と仮想 MAC を引き継ぐ。",
+          c: [
+            { id: "c2-garp", l: "Gratuitous ARP", ly: "L2", ip: 4, v: "10.1.10.1 → 00:00:5E:00:01:0A", r: "マスターになった直後に出す。アクセススイッチの MAC アドレステーブルで、仮想 MAC の行き先をコア2台目のポートに書き換えさせる（IPv6 では非要請の NA）。", rel: ["acc-mactable"] },
+          ],
         },
-        { id: "c2-secondary", l: "root primary と root secondary", ly: "L2", v: "プライオリティ 8192", r: "2番目に小さいプライオリティにして、1台目が止まったら次のルートブリッジになるようにする。" },
+        { id: "c2-secondary", l: "root primary と root secondary", ly: "L2", v: "プライオリティ 8192（手で設定）", r: "1台目 4096 の次に小さい値にして、1台目が止まったら次のルートブリッジになるようにする。root secondary のコマンドなら自動で 28672 になる。" },
       ],
     },
 
@@ -379,6 +473,13 @@ export default {
               r: "sato さんは「経理部」グループに入っている。共有 keiri の権限はこのグループに付ける。",
               rel: ["fs-ace"],
             },
+            {
+              id: "dc-sid", l: "SID", full: "SID（セキュリティ識別子）", t: false, ly: "L7", v: "S-1-5-21-…-1105",
+              d: "Windows で利用者やグループを一意に表す番号。ドメインの SID と、アカウントごとの RID をつないで作り、使い回さない。",
+              s: [SIDS],
+              r: "PAC やアクセストークン、ACE の中では、名前ではなくこの番号で sato さんや経理部を表す。",
+              rel: ["fs-token", "fs-ace"],
+            },
           ],
         },
         {
@@ -388,6 +489,13 @@ export default {
           r: "AD では DC が KDC を兼ねる。PC にはチケットを渡すだけで、ファイルサーバーとの間には入らない。",
           c: [
             { id: "dc-as", l: "認証サービス（AS）", t: false, ly: "L7", d: "KDC のうち、利用者を確かめて TGT を発行する部分。", s: [RFC(4120, "Kerberos V5")], r: "事前認証の時刻を復号できたら、sato さんに TGT を渡す。" },
+            {
+              id: "dc-krbtgt", l: "krbtgt アカウント", t: false, ly: "L7", v: "RID 502",
+              d: "AD のドメインに必ずある、KDC のサービスが使うアカウント。TGT はこのアカウントの鍵で暗号化されるので、KDC だけが TGT を読める。",
+              s: [SIDS, RFC(4120, "Kerberos V5")],
+              r: "sato さんの TGT を暗号化する鍵。PC は TGT の中身を読めず、TGS-REQ でそのまま DC に見せる。",
+              rel: ["pc-tgt"],
+            },
             { id: "dc-tgs", l: "チケット発行サービス（TGS）", t: false, ly: "L7", d: "KDC のうち、TGT を確かめてサービスごとのチケットを発行する部分。", s: [RFC(4120, "Kerberos V5")], r: "TGT を見て、fs1 の鍵で暗号化したサービスチケットを作る。" },
             {
               id: "dc-pac", l: "PAC", t: false, ly: "L7",
@@ -403,7 +511,8 @@ export default {
           r: "社内のドメイン ad.example.jp の名前を答える。DC は自分の SRV レコードを自動で登録する。",
           c: [
             { id: "dc-srvrec", l: "SRV レコード", t: false, ly: "L7", v: "_ldap._tcp.ad.example.jp", d: "サービスを提供するサーバーの名前・ポート番号・優先度を引く DNS のレコード。", s: [RFC(2782, "DNS SRV レコード")], r: "DC が自分を「このドメインの LDAP サーバー」として登録しておく。" },
-            { id: "dc-arec", l: "Aレコード", ly: "L7", v: "fs1.ad.example.jp → 10.1.100.20", r: "ファイルサーバーの名前から IP アドレスを答える（IPv6 では AAAA レコード）。" },
+            { id: "dc-arec", l: "Aレコード", ly: "L7", ip: 4, v: "fs1.ad.example.jp → 10.1.100.20", r: "ファイルサーバーの名前から IPv4 アドレスを答える。" },
+            { id: "dc-aaaa", l: "AAAAレコード", ly: "L7", ip: 6, v: "fs1.ad.example.jp → 2001:db8:a:100::20", r: "ファイルサーバーの名前から IPv6 アドレスを答える。" },
           ],
         },
         {
@@ -411,7 +520,7 @@ export default {
           r: "中継されてきた DHCP の要求に答え、PC に設定を配る。",
           c: [
             {
-              id: "dc-scope", l: "スコープ", t: false, ly: "L7", v: "10.1.10.100〜10.1.10.199",
+              id: "dc-scope", l: "スコープ", t: false, ly: "L7", v: "10.1.10.20〜10.1.10.199",
               d: "DHCP サーバーが1つのサブネットに配るアドレスの範囲と、一緒に配るゲートウェイ・DNS サーバーなどの設定のまとまり。",
               s: [RFC(2131, "DHCP")],
               r: "中継の印（giaddr 10.1.10.2）から VLAN 10 のスコープを選ぶ。",
@@ -480,31 +589,34 @@ export default {
 
   /* 手順の再生。path は封筒が動く機器の順、on は光らせる語、ip で片方だけの手順を表す */
   steps: [
-    { t: "朝、スイッチどうしが BPDU を送り合い、プライオリティの一番小さいコア1台目がルートブリッジになる。アクセススイッチのコア2台目への線は代替ポートとして止める。", path: ["core1", "accsw", "core2"], on: ["c1-root", "c1-prio", "c1-bid", "acc-stp", "acc-bpdu", "acc-rootport", "acc-alt", "c2-secondary"] },
-    { t: "アクセススイッチとコア1台目の2本の線は、LACPDU を送り合って1本の束（リンクアグリゲーション）になる。", path: ["accsw", "core1"], on: ["acc-lag", "acc-lacp", "acc-lacpdu"] },
-    { t: "PC を執務室のポート1につなぐ。アクセスポートで VLAN 10 に入り、PortFast なのですぐ転送が始まる。", path: ["pc", "accsw"], on: ["acc-access", "acc-pvid", "acc-portfast", "acc-vlan", "acc-portvlan"] },
+    { t: "朝、スイッチどうしが BPDU を送り合い、プライオリティの一番小さいコア1台目がルートブリッジになる。アクセススイッチのコア2台目への線は代替ポートとして止める。", path: ["core1", "accsw", "core2"], on: ["c1-root", "c1-prio", "c1-bid", "acc-stp", "acc-bpdu", "acc-cost", "acc-rootport", "acc-desig", "acc-alt", "c2-secondary"] },
+    { t: "アクセススイッチとコア1台目の2本の線は、LACPDU を送り合って1本の束（ポートチャネル Po1）になる。トランクの設定は Po1 に入れ、DTP の交渉は止めておく。", path: ["accsw", "core1"], on: ["acc-lag", "acc-lacp", "acc-lacpdu", "acc-po", "acc-dtp"] },
+    { t: "PC を執務室のポート1につなぐ。アクセスポートで VLAN 10 に入り、PortFast（エッジポート）なのですぐ転送が始まる。ポートセキュリティがこの PC の MAC を覚える。", path: ["pc", "accsw"], on: ["acc-access", "acc-pvid", "acc-portfast", "acc-edge", "acc-vlan", "acc-portvlan", "acc-normal", "acc-portsec", "acc-sticky"] },
     { ip: 4, t: "PC が DHCPDISCOVER をブロードキャストで送る。スイッチは VLAN 10 のポートとトランクにだけ流し、トランクでは VID 10 のタグを付ける。", path: ["pc", "accsw", "core1"], on: ["pc-dhcp", "pc-discover", "acc-flood", "acc-bdomain", "acc-trunk", "acc-dot1q", "acc-tag"] },
-    { ip: 4, t: "コア1台目のリレーエージェントが、受け取った DISCOVER をサーバー VLAN の DHCP サーバー（DC）へユニキャストで中継する。", path: ["core1", "dc"], on: ["c1-relay", "dc-dhcp", "dc-scope"] },
-    { ip: 4, t: "DC が VLAN 10 のスコープから 10.1.10.21 を選んで返す。OFFER・REQUEST・ACK のあと、IP アドレス・サブネットマスク・ゲートウェイ 10.1.10.1・DNS サーバー 10.1.100.10 が決まる。", path: ["dc", "core1", "accsw", "pc"], on: ["pc-ipconf", "pc-addr", "pc-mask", "pc-gw", "pc-dnsaddr", "acc-tag"] },
+    { ip: 4, t: "コア1台目のリレーエージェントが、受け取った DISCOVER をサーバー VLAN の DHCP サーバー（DC）へユニキャストで中継する。", path: ["core1", "dc"], on: ["c1-relay", "c1-giaddr", "dc-dhcp", "dc-scope"] },
+    { ip: 4, t: "DC が VLAN 10 のスコープから 10.1.10.21 を選び、giaddr のコア1台目経由で OFFER を返す。アクセススイッチは信頼ポート（コアへの束）から来た応答だけを通す。", path: ["dc", "core1", "accsw", "pc"], on: ["pc-offer", "c1-giaddr", "dc-scope", "acc-snoop", "acc-trust", "acc-tag"] },
+    { ip: 4, t: "REQUEST・ACK のあと、IP アドレス・サブネットマスク・ゲートウェイ 10.1.10.1・DNS サーバー 10.1.100.10 とリース期間が決まる。アクセススイッチは ACK を見てバインディングテーブルに記録する。", path: ["pc", "accsw", "core1", "dc", "core1", "accsw", "pc"], on: ["pc-request", "pc-ack", "pc-lease", "pc-ipconf", "pc-addr", "pc-mask", "pc-gw", "pc-dnsaddr", "acc-binding"] },
     { ip: 6, t: "コア1台目が VLAN 10 に RA を出す。PC はプレフィックス 2001:db8:a:10::/64 から自分のアドレスを作り、RDNSS で DNS サーバーを知る。", path: ["core1", "accsw", "pc"], on: ["c1-ra", "pc-slaac", "pc-rdnss", "pc-addr", "pc-gw", "pc-dnsaddr"] },
-    { ip: 4, t: "DNS サーバーは別の VLAN にいるので、ゲートウェイ 10.1.10.1 の MAC を ARP で尋ねる。VRRP のマスター（コア1台目）が仮想 MAC 00:00:5E:00:01:0A で答える。", path: ["pc", "accsw", "core1", "accsw", "pc"], on: ["pc-arp", "pc-arpreq", "pc-mask", "c1-vrrp", "c1-vip", "c1-vmac"] },
-    { ip: 6, t: "ゲートウェイ fe80::1 の MAC を近隣要請（NS）で尋ね、VRRP マスターのコア1台目が近隣広告（NA）で答える。", path: ["pc", "accsw", "core1", "accsw", "pc"], on: ["pc-ndp", "c1-vrrp", "c1-vmac"] },
+    { ip: 4, t: "DNS サーバーは別の VLAN にいるので、ゲートウェイ 10.1.10.1 の MAC を ARP で尋ねる。VRRP のマスター（コア1台目）が仮想 MAC 00:00:5E:00:01:0A で答える。", path: ["pc", "accsw", "core1", "accsw", "pc"], on: ["pc-arp", "pc-arpreq", "pc-arpcache", "pc-mask", "c1-vrrp", "c1-vip", "c1-vmac"] },
+    { ip: 4, t: "同じ VLAN の悪意の端末が「10.1.10.1 は自分」とうその ARP 応答を出しても、DAI がバインディングテーブルと合わないので捨てる。PC の ARP キャッシュは書き換わらない。", path: ["accsw"], on: ["acc-dai", "acc-arpspoof", "acc-binding", "pc-arpcache"] },
+    { ip: 6, t: "ゲートウェイ fe80::1 の MAC を近隣要請（NS）で尋ね、VRRP マスターのコア1台目が近隣広告（NA）で答える。", path: ["pc", "accsw", "core1", "accsw", "pc"], on: ["pc-ndp", "pc-ns", "pc-na", "c1-vrrp", "c1-vip", "c1-vmac"] },
     { t: "DC を探すため、SRV レコード _ldap._tcp.ad.example.jp を DNS に問い合わせる。コア1台目が SVI で VLAN 10 から VLAN 100 へルーティングして DC に届ける。", path: ["pc", "accsw", "core1", "dc"], on: ["pc-locator", "pc-srv", "c1-svi", "c1-ivr", "c1-connected", "dc-dns", "dc-srvrec"] },
     { t: "答えは dc1.ad.example.jp。PC は LDAP の UDP 検索（LDAP ping）を送り、DC が動いていることを確かめて覚える。", path: ["dc", "core1", "accsw", "pc", "accsw", "core1", "dc"], on: ["pc-cldap", "dc-ldap", "dc-ad", "dc-dir"] },
-    { t: "PC の時計を DC に合わせる。Kerberos は時刻のずれが既定で5分を超えると認証できない。", path: ["pc", "accsw", "core1", "dc", "core1", "accsw", "pc"], on: ["pc-ntp", "dc-ntp"] },
+    { t: "PC の時計を DC に合わせる。Kerberos は時刻のずれが既定で5分を超えると認証できない。", path: ["pc", "accsw", "core1", "dc", "core1", "accsw", "pc"], on: ["pc-ntp", "dc-ntp", "pc-replay"] },
     { t: "社員がユーザー名とパスワードを入れる。PC はパスワードから作った鍵で現在時刻を暗号化し、AS-REQ として DC の 88 番へ送る（事前認証）。", path: ["pc", "accsw", "core1", "dc"], on: ["pc-logon", "pc-kerb", "pc-asreq", "pc-preauth", "pc-kport", "dc-kdc", "dc-as"] },
-    { t: "DC の認証サービスが時刻を復号できたので本人と判断し、TGT を返す。ログオンが終わり、以後はパスワードを入れ直さなくてよい。", path: ["dc", "core1", "accsw", "pc"], on: ["pc-tgt", "dc-as", "pc-sso"] },
-    { t: "エクスプローラーで \\\\fs1.ad.example.jp\\keiri を開く。まずサーバー名を DNS に問い合わせ、A レコード 10.1.100.20 を得る。", path: ["pc", "accsw", "core1", "dc", "core1", "accsw", "pc"], on: ["pc-smb", "pc-unc", "dc-arec"] },
-    { t: "TGT を見せて、fs1 の SMB 用（cifs/fs1.ad.example.jp）のサービスチケットを TGS-REQ で求める。DC は所属グループ（PAC）を入れたチケットを返す。", path: ["pc", "accsw", "core1", "dc", "core1", "accsw", "pc"], on: ["pc-tgsreq", "pc-st", "dc-tgs", "dc-pac", "dc-group"] },
+    { t: "DC の認証サービスが時刻を復号できたので本人と判断し、krbtgt の鍵で暗号化した TGT と、その TGT 用のセッション鍵を返す。ログオンが終わり、以後はパスワードを入れ直さなくてよい。", path: ["dc", "core1", "accsw", "pc"], on: ["pc-tgt", "dc-as", "dc-krbtgt", "pc-sesskey", "dc-sid", "pc-sso"] },
+    { t: "エクスプローラーで \\\\fs1.ad.example.jp\\keiri を開く。まずサーバー名を DNS に問い合わせ、A レコード 10.1.100.20（IPv6 では AAAA レコード）を得る。", path: ["pc", "accsw", "core1", "dc", "core1", "accsw", "pc"], on: ["pc-smb", "pc-unc", "dc-arec", "dc-aaaa"] },
+    { t: "TGT を見せて、SPN cifs/fs1.ad.example.jp のサービスチケットを TGS-REQ で求める。DC は所属グループの SID（PAC）を入れ、fs1 の鍵で暗号化したチケットと新しいセッション鍵を返す。", path: ["pc", "accsw", "core1", "dc", "core1", "accsw", "pc"], on: ["pc-tgsreq", "pc-spn", "pc-st", "pc-sesskey", "dc-tgs", "dc-pac", "dc-group", "dc-sid"] },
     { t: "ファイルサーバーの TCP 445 番へ SYN を送る。アクセススイッチはハッシュで束の1本を選び、コア1台目がサーバー VLAN へルーティングする。", path: ["pc", "accsw", "core1", "fs"], on: ["pc-tcp", "pc-3way", "pc-445", "pc-tcphdr", "pc-ip4hdr", "acc-hash", "c1-ivr"] },
-    { t: "SMB2 の NEGOTIATE で、版を SMB 3.1.1、暗号化を AES-128-GCM に決める。", path: ["pc", "accsw", "core1", "fs", "core1", "accsw", "pc"], on: ["pc-smbseq", "pc-negotiate", "pc-dialect", "pc-smbhdr", "fs-smb"] },
-    { t: "SESSION_SETUP でサービスチケットを渡す。ファイルサーバーは自分の鍵で復号し、DC に聞かずに sato さんと所属グループを知ってアクセストークンを作る。", path: ["pc", "accsw", "core1", "fs"], on: ["pc-sessetup", "pc-st", "fs-token", "dc-pac", "pc-sso"] },
+    { t: "SMB2 の NEGOTIATE で、版を SMB 3.1.1、暗号化を AES-128-GCM に決める。", path: ["pc", "accsw", "core1", "fs", "core1", "accsw", "pc"], on: ["pc-smbseq", "pc-negotiate", "pc-dialect", "pc-preint", "pc-smbhdr", "fs-smb"] },
+    { t: "SESSION_SETUP の中に AP-REQ（サービスチケットとオーセンティケーター）を入れて渡す。ファイルサーバーは自分の鍵でチケットを復号し、時刻を確かめ、DC に聞かずに sato さんと所属グループを知ってアクセストークンを作る。", path: ["pc", "accsw", "core1", "fs"], on: ["pc-sessetup", "pc-apreq", "pc-authr", "pc-st", "pc-sesskey", "fs-token", "dc-pac", "pc-sso"] },
     { t: "TREE_CONNECT で共有 keiri につなぐ。共有のアクセス許可で、経理部グループに「変更」があることを確かめる。", path: ["pc", "accsw", "core1", "fs"], on: ["pc-treeconn", "fs-share", "fs-shareperm"] },
-    { t: "CREATE で 予算.xlsx を開く。NTFS の ACL の ACE とトークンのグループを照らし合わせ、共有と NTFS の厳しいほうで読み書きを許す。", path: ["pc", "accsw", "core1", "fs"], on: ["pc-create", "fs-ntfs", "fs-acl", "fs-ace", "fs-perm", "fs-dac", "fs-least"] },
-    { t: "READ でファイルの中身が返る。SMB の中は AES で暗号化されていて、途中のスイッチからは読めない。", path: ["fs", "core1", "accsw", "pc"], on: ["pc-read", "fs-enc", "fs-aes", "fs-raid"] },
-    { t: "来客用 VLAN 30 のノート PC がサーバー室へつなごうとしても、コア1台目の ACL で捨てられる。", path: ["accsw", "core1"], on: ["c1-acl", "c1-deny", "acc-vlan"] },
+    { t: "CREATE で 予算.xlsx を開く。NTFS の ACL の ACE とトークンのグループを照らし合わせ、共有と NTFS の厳しいほうで読み書きを許す。", path: ["pc", "accsw", "core1", "fs"], on: ["pc-create", "fs-ntfs", "fs-acl", "fs-ace", "dc-sid", "fs-perm", "fs-dac", "fs-least"] },
+    { t: "READ でファイルの中身が返る。SMB の中は AES-GCM で暗号化され改ざんの検出も兼ねるので、途中のスイッチからは読めず書き換えもできない。", path: ["fs", "core1", "accsw", "pc"], on: ["pc-read", "fs-enc", "fs-aes", "pc-sign", "fs-raid"] },
+    { t: "来客用 VLAN 30 のノート PC がサーバー室へつなごうとしても、コア1台目の ACL で捨てられる。二重タグで VLAN 100 へ飛び移ろうとしても、ネイティブ VLAN が 999 なので届かない。", path: ["accsw", "core1"], on: ["c1-acl", "c1-deny", "acc-vlan", "acc-hopping", "acc-native"] },
+    { t: "誰かが PC を外して私物の機器をポート1に差すと、MAC が覚えたものと違うので、ポートセキュリティがポートを err-disabled にする。", path: ["accsw"], on: ["acc-portsec", "acc-sticky", "acc-errdis"] },
     { t: "束の線が1本抜けても、LACP が残りの1本だけで通信を続ける。PC の SMB 接続は切れない。", path: ["pc", "accsw", "core1", "fs"], on: ["acc-lag", "acc-lacp", "acc-lacpdu"] },
-    { t: "コア1台目が止まると、2台目が VRRP の広告が来ないのに気づいてマスターになり、10.1.10.1 と仮想 MAC を引き継ぐ。STP では代替ポートがすぐ転送を始め、通信は2台目を通る。", path: ["pc", "accsw", "core2", "fs"], on: ["c2-backup", "c1-vmac", "c1-vip", "acc-alt", "c2-secondary", "c1-preempt"] },
+    { t: "コア1台目が止まると、2台目が VRRP の広告が来ないのに気づいてマスターになり、10.1.10.1 と仮想 MAC を引き継いで Gratuitous ARP を出す。STP では代替ポートがすぐ転送を始め、通信は2台目を通る。1台目が直ればプリエンプトでマスターに戻る。", path: ["pc", "accsw", "core2", "fs"], on: ["c2-backup", "c1-adv", "c2-garp", "c1-vmac", "c1-vip", "acc-alt", "c2-secondary", "c1-preempt"] },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */

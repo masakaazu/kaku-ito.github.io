@@ -82,7 +82,15 @@ export default {
           id: "pc-nic", l: "無線LANインタフェースカード", ly: "L2",
           r: "電波を送受信する部品。AP を探し、802.11 のフレームを組み立てて送る。",
           c: [
-            { id: "pc-wifi6", l: "Wi-Fi 6", ly: "L2", v: "IEEE 802.11ax", r: "PC と AP がともに対応している規格。人の多い事務所でも効率よく電波を分け合う。" },
+            {
+              id: "pc-wifi6", l: "Wi-Fi 6", ly: "L2", v: "IEEE 802.11ax", r: "PC と AP がともに対応している規格。人の多い事務所でも効率よく電波を分け合う。",
+              c: [
+                { id: "pc-ofdma", l: "OFDMA", ly: "L2", r: "AP が 20MHz のチャネルを小さな RU に分け、近くの複数の PC へ同じ時間に送る。小さなパケットの多い事務所で効く。", rel: ["pc-mumimo"] },
+                { id: "pc-mumimo", l: "MU-MIMO", ly: "L2", r: "AP が複数のアンテナで空間を分け、離れた席の PC どうしへ同時に送る。PC の側も対応が要る。", rel: ["pc-ofdma"] },
+                { id: "pc-color", l: "BSSカラー", ly: "L2", v: "例：色 5", r: "同じ 36ch を使う隣のビルの AP の弱い電波なら、待たずに送ってよいと見分ける。" },
+                { id: "pc-twt", l: "TWT", ly: "L2", r: "AP と起きて話す時刻を決め、それまで眠って電池を節約する。ノート PC より IoT の端末で効く。" },
+              ],
+            },
             { id: "pc-rssi", l: "RSSI", ly: "L2", v: "例：−55dBm", r: "同じ SSID の AP が複数見えたら、電波の強い AP を選んでつなぐ。" },
             {
               id: "pc-scan", l: "スキャン", t: false, ly: "L2",
@@ -110,6 +118,14 @@ export default {
                   s: [IEEE11],
                   r: "AP がフレームを受け取るたびに返す。届かなければ PC は Retry の印を立てて送り直す。",
                 },
+                {
+                  id: "pc-nav", l: "NAV", t: false, ly: "L2", v: "Duration の値（µs）",
+                  d: "Network Allocation Vector。他の端末のフレームの Duration／ID 欄を読んで、その時間は電波が使われていると見なし送るのを控える仕組み（仮想キャリアセンス）。",
+                  s: [IEEE11],
+                  r: "PC は他人のフレームや CTS の Duration を読んで、その間は送らずに待つ。",
+                  rel: ["pc-rts"],
+                },
+                { id: "pc-wmm", l: "WMM", ly: "L2", v: "音声・映像・ふつう・裏方の4つ", r: "Web 会議の音声は待ち時間を短くして先に電波を取る。どの種類かは QoS 制御の欄の優先度（TID）で示す。" },
                 { id: "pc-hidden", l: "隠れ端末問題", ly: "L2", r: "AP からは見えるが互いに電波が届かない端末どうしは、空きを確かめても衝突する。", c: [{ id: "pc-rts", l: "RTS/CTS", ly: "L2", r: "大きなフレームの前に RTS を送り、AP の CTS を聞いたほかの端末に、その間待ってもらう。" }] },
               ],
             },
@@ -185,7 +201,7 @@ export default {
               c: [
                 { id: "pc-anonce", l: "ANonce と SNonce", t: false, ly: "L2", d: "4ウェイハンドシェイクで、オーセンティケーター（ANonce）と端末（SNonce）がそれぞれ作る1回だけの乱数。PMK と2つの MAC アドレスと合わせて PTK を計算する。", s: [IEEE11], r: "毎回ちがう乱数を混ぜるので、同じ PMK でも接続ごとに鍵が変わる。" },
                 { id: "pc-ptk", l: "PTK", t: false, ly: "L2", d: "Pairwise Transient Key。端末と AP の1対1の通信を守る鍵の束。EAPOL-Key を守る KCK・KEK と、データを暗号化する TK に分けて使う。", s: [IEEE11], r: "メッセージ2でこの鍵から作った MIC を付け、PC が同じ PMK を持っていることを示す。" },
-                { id: "pc-gtk", l: "GTK", ly: "L2", r: "メッセージ3で暗号化して届く。ブロードキャスト（DHCPDISCOVER の返事など）を読むのに使う。" },
+                { id: "pc-gtk", l: "GTK", ly: "L2", r: "メッセージ3で暗号化して届く。AP から届くブロードキャストやマルチキャスト（ほかの端末の ARP 要求、RA など）を読むのに使う。" },
               ],
             },
           ],
@@ -195,7 +211,16 @@ export default {
           r: "事務所の中を歩いて別の AP の電波のほうが強くなると、つながったまま移る。",
           c: [
             { id: "pc-ess", l: "ESS", ly: "L2", r: "那覇の AP も東京の AP も同じ SSID を出しているので、どこでも同じ設定でつながる。" },
-            { id: "pc-11r", l: "802.11r", ly: "L2", r: "移るたびに RADIUS まで EAP-TLS をやり直すと東京との往復で時間がかかる。鍵の手続きを短くして途切れを減らす。" },
+            { id: "pc-11k", l: "802.11k", ly: "L2", r: "つないでいる AP に近くの AP の一覧（ネイバーレポート）をもらい、全部のチャネルを探さずに移る先の候補を知る。" },
+            { id: "pc-11v", l: "802.11v", ly: "L2", r: "AP（WLC）が BSS Transition で「隣の AP に移ってはどうか」と勧める。移るかどうかは PC が決める。" },
+            { id: "pc-11r", l: "802.11r", ly: "L2", r: "移るたびに RADIUS まで EAP-TLS をやり直すと東京との往復で時間がかかる。鍵の手続きを短くして途切れを減らす。", rel: ["pc-pmkr"] },
+            {
+              id: "pc-pmkr", l: "PMK-R0 と PMK-R1", t: false, ly: "L2",
+              d: "802.11r（FT）の鍵の階層。最初の 802.1X 認証で得た MSK から PMK-R0 を作り、そこから AP ごとの PMK-R1 を作る。移った先の AP は PMK-R1 から新しい PTK を作るので、認証サーバーまで戻らずに済む。",
+              s: [IEEE11],
+              r: "最初の接続で WLC が PMK-R0 を持ち、移る先の AP 用の PMK-R1 を作っておく。",
+              rel: ["wlc-msk"],
+            },
           ],
         },
         {
@@ -249,7 +274,9 @@ export default {
                 { id: "ap-5g", l: "5GHz帯", ly: "L2", r: "電子レンジなどの干渉が少ない。そのぶん壁で弱まりやすい。" },
                 { id: "ap-dfs", l: "DFS", ly: "L2", r: "52〜144ch を使うときは、レーダーを見つけたらチャネルを移る。36ch は対象外。" },
                 { id: "ap-24g", l: "2.4GHz帯", ly: "L2", r: "重ならないチャネルが 1・6・11 などわずかで混みやすい。古い端末向けに残すことが多い。" },
-                { id: "ap-width", l: "チャネル幅", ly: "L2", v: "20MHz", r: "幅を広げると速くなるが、使えるチャネルの数が減る。AP の多い事務所では狭くする。" },
+                { id: "ap-width", l: "チャネル幅", ly: "L2", v: "20MHz", r: "幅を広げると速くなるが、使えるチャネルの数が減る。AP の多い事務所では狭くする。", rel: ["ap-bond"] },
+                { id: "ap-bond", l: "チャネルボンディング", ly: "L2", v: "例：36ch＋40ch で 40MHz", r: "隣り合うチャネルをつなげて速くする方法。この事務所は AP が多いので使わず、20MHz のままにしている。" },
+                { id: "ap-6g", l: "6GHz帯", ly: "L2", r: "この AP と PC は Wi-Fi 6 なので使わない。使うには Wi-Fi 6E 以降の対応が要り、WPA3 と PMF が必須になる。" },
               ],
             },
           ],
@@ -261,7 +288,7 @@ export default {
             {
               id: "ap-beacon", l: "ビーコン", ly: "L2", v: "約 100TU（102.4ms）ごと",
               r: "SSID・チャネル・速さ・RSN（WPA3-Enterprise、PMF 必須）を知らせ続ける。",
-              c: [{ id: "ap-rsn", l: "AKM", ly: "L2", v: "802.1X（WPA3-Enterprise）", r: "ビーコンの RSN の欄で「鍵は 802.1X の認証で決める」と知らせる。PSK や SAE ではない。" }],
+              c: [{ id: "ap-rsn", l: "AKM", ly: "L2", v: "802.1X（WPA3-Enterprise）", r: "ビーコンの RSN の欄で「鍵は 802.1X の認証で決める」と知らせる。PSK や SAE ではない。802.11r に対応した端末向けに FT-802.1X も並べる。" }],
             },
             { id: "ap-probe", l: "プローブ", ly: "L2", r: "PC のプローブ要求に、ビーコンと同じような中身のプローブ応答を返す。" },
             {
@@ -286,7 +313,7 @@ export default {
         {
           id: "ap-ccmp", l: "AES-CCMP", ly: "L2",
           r: "4ウェイハンドシェイクで決まった TK で、PC とのデータフレームを暗号化し、改ざんを見つける MIC を付ける。",
-          c: [{ id: "ap-aes", l: "AES", ly: "L2", v: "鍵 128 ビット", r: "CCMP の中で使う共通鍵暗号。WPA3-Enterprise でも、ふつうは WPA2 と同じ AES-CCMP を使う。" }, { id: "ap-mic", l: "MIC", full: "MIC（メッセージ完全性コード）", t: false, ly: "L2", v: "8バイト（CCMP-128）", d: "Message Integrity Code。フレームが途中で書き換えられていないかを確かめるための値。鍵を持つ者しか正しく計算できない。", s: [IEEE11], r: "暗号化したフレームの後ろに付け、受け手が計算し直して一致を確かめる。" }],
+          c: [{ id: "ap-aes", l: "AES", ly: "L2", v: "鍵 128 ビット", r: "CCMP の中で使う共通鍵暗号。WPA3-Enterprise でも、ふつうは WPA2 と同じ AES-CCMP を使う。" }, { id: "ap-gcmp", l: "GCMP", ly: "L2", v: "GCMP-256", r: "WPA3-Enterprise の 192 ビットモードで使う、より強い暗号。今回の例は CCMP-128 で、192 ビットモードは使わない。" }, { id: "ap-mic", l: "MIC", full: "MIC（メッセージ完全性コード）", t: false, ly: "L2", v: "8バイト（CCMP-128）", d: "Message Integrity Code。フレームが途中で書き換えられていないかを確かめるための値。鍵を持つ者しか正しく計算できない。", s: [IEEE11], r: "暗号化したフレームの後ろに付け、受け手が計算し直して一致を確かめる。" }],
         },
         {
           id: "ap-flex", l: "FlexConnect", ly: "L2", tc: ["ccna"],
@@ -355,6 +382,7 @@ export default {
           r: "AP と WLC の間のトンネル。AP は起動すると WLC を見つけて参加し、設定をもらう。",
           c: [
             { id: "wlc-ports", l: "UDP 5246 と 5247", ly: "L4", r: "ここでは制御の 5246 だけが WAN を通る。データ（5247）は FlexConnect のローカルスイッチングなので使わない。" },
+            { id: "wlc-dtls", l: "DTLS", ly: "L4", r: "AP と WLC の制御のメッセージ（UDP 5246）を暗号化する。WAN を通っても SSID の設定などを読まれない。" },
             { id: "wlc-split", l: "スプリットMAC", ly: "L2", r: "ビーコンや ACK など急ぐ仕事は AP、認証や設定の管理は WLC が受け持つ。" },
             { id: "wlc-profile", l: "WLAN プロファイル", ly: "L2", v: "SSID CORP-WIFI、WPA3、AKM 802.1X", r: "AP に配る SSID とセキュリティの設定。" },
             {
@@ -370,7 +398,20 @@ export default {
           rel: ["pc-supp", "rad-eap"],
           c: [
             { id: "wlc-nas", l: "NAS", full: "NAS（RADIUS クライアント）", ly: "L7", tc: ["ccna", "sc"], v: "10.1.10.5", r: "RADIUS から見たクライアント。RADIUS サーバーとは共有の秘密（シークレット）を決めておく。" },
-            { id: "wlc-pmk", l: "PMK", ly: "L2", r: "Access-Accept で RADIUS から受け取った鍵の材料（MSK）の先頭 256 ビット。これを元に PC と 4ウェイハンドシェイクを行う。" },
+            {
+              id: "wlc-secret", l: "共有シークレット", t: false, ly: "L7", v: "WLC と RADIUS に同じ文字列を設定",
+              d: "RADIUS クライアント（NAS）と RADIUS サーバーが前もって決めておく秘密の文字列。応答の Authenticator の計算や、パスワード・鍵の属性の暗号化に使い、ネットワークには流さない。",
+              s: [RFC(2865, "RADIUS"), RFC(2548, "Microsoft の RADIUS 属性")],
+              r: "RADIUS サーバーは、知らない NAS や秘密の違う NAS からの問い合わせには答えない。",
+            },
+            {
+              id: "wlc-msk", l: "MSK", t: false, ly: "L2", v: "64 バイト",
+              d: "Master Session Key。EAP の認証が成功したとき、端末と認証サーバーの両方で作られる鍵の材料。認証サーバーから NAS に渡され、下の層の鍵の元になる。",
+              s: [RFC(3748, "EAP"), RFC(5216, "EAP-TLS")],
+              r: "EAP-TLS の結果から PC と RADIUS がそれぞれ計算し、RADIUS は MS-MPPE の属性に入れて WLC に渡す。",
+              rel: ["wlc-pmk", "rad-mppe"],
+            },
+            { id: "wlc-pmk", l: "PMK", ly: "L2", r: "Access-Accept で受け取った MSK の先頭 256 ビット。これを元に PC と 4ウェイハンドシェイクを行う（802.11r で接続したときは MSK から PMK-R0 を作る）。", rel: ["wlc-msk"] },
             { id: "wlc-rrm", l: "RRM", ly: "L2", r: "那覇の AP どうしの電波を見て、チャネルと送信の強さを自動で決める。" },
             { id: "wlc-override", l: "AAA Override", ly: "L2", r: "RADIUS が返した VLAN 20 で、PC を入れる VLAN を決める。" },
           ],
@@ -402,6 +443,19 @@ export default {
                 { id: "rad-eapmsg", l: "EAP-Message", t: false, ly: "L7", v: "属性 79", d: "RADIUS のパケットに EAP のメッセージをそのまま入れて運ぶための属性。使うときは Message-Authenticator も必ず付ける。", s: [RFC(3579, "RADIUS で EAP を運ぶ")], r: "PC の EAP をこの属性に入れて、WLC と RADIUS の間を往復させる。" },
                 { id: "rad-ma", l: "Message-Authenticator", ly: "L7", v: "属性 80", r: "パケットが書き換えられていないことと、正しい NAS から来たことを確かめる。" },
                 { id: "rad-mppe", l: "MS-MPPE-Recv-Key／Send-Key", t: false, ly: "L7", d: "Microsoft の RADIUS の属性で、認証で生まれた鍵の材料を NAS に渡すためのもの。共有の秘密で暗号化して入れる。", s: [RFC(2548, "Microsoft の RADIUS 属性"), RFC(3580, "802.1X と RADIUS")], r: "EAP-TLS で生まれた MSK を、Access-Accept でこれに入れて WLC に渡す。" },
+                {
+                  id: "rad-station", l: "Called-Station-Id と Calling-Station-Id", t: false, ly: "L7", v: "00-00-5E-00-53-A0:CORP-WIFI と 00-00-5E-00-53-21",
+                  d: "RADIUS の属性 30 と 31。802.1X では、Called-Station-Id に AP の MAC アドレス（無線では後ろに「:SSID」）、Calling-Station-Id に端末の MAC アドレスを入れる。",
+                  s: [RFC(2865, "RADIUS"), RFC(3580, "802.1X と RADIUS")],
+                  r: "どの AP・どの SSID に、どの PC がつなごうとしているかを RADIUS に伝える。記録や、SSID ごとの許可に使う。",
+                },
+                {
+                  id: "rad-tunnel", l: "Tunnel-Type と Tunnel-Medium-Type", t: false, ly: "L7", v: "Tunnel-Type＝13（VLAN）、Tunnel-Medium-Type＝6（802）",
+                  d: "RADIUS の属性 64 と 65。802.1X で VLAN を割り当てるときは、Tunnel-Private-Group-ID（VLAN の番号）と一緒にこの2つを返す。",
+                  s: [RFC(3580, "802.1X と RADIUS")],
+                  r: "Access-Accept に「これは VLAN の指定」と示す値を入れ、VLAN 20 の指示を WLC に正しく読ませる。",
+                  rel: ["rad-vlan"],
+                },
                 { id: "rad-vlan", l: "動的 VLAN", ly: "L7", v: "Tunnel-Private-Group-ID＝20", r: "社員の証明書なので、社員用の VLAN 20 に入れるよう WLC に指示する。" },
               ],
             },
@@ -461,19 +515,19 @@ export default {
 
   /* 手順の再生。path は封筒が動く機器の順、on は光らせる語、ip で片方だけの手順を表す */
   steps: [
-    { t: "AP の電源を入れる。PoE で電気をもらい、CAPWAP で東京の WLC に参加して、SSID CORP-WIFI とチャネル 36 の設定をもらう。", path: ["ap", "poesw", "l3", "wanrt", "hqrt", "wlc"], on: ["sw-poe", "ap-flex", "ap-trunk", "wlc-capwap", "wlc-ports", "wlc-profile", "wlc-states", "wlc-opt43", "sw-native", "wlc-rrm"] },
-    { t: "AP がビーコンを約 100TU ごとに送る。SSID・BSSID・AKM 802.1X（WPA3-Enterprise）・PMF 必須を知らせる。", path: ["ap", "pc"], on: ["ap-beacon", "ap-ssid", "ap-bssid", "ap-rsn", "ap-channel", "pc-passive", "ap-bcast", "ap-width"] },
-    { t: "PC がチャネルを切り替えながら、プローブ要求で CORP-WIFI を探す。AP がプローブ応答を返す。", path: ["pc", "ap", "pc"], on: ["pc-scan", "pc-active", "ap-probe", "ap-5g", "pc-rssi", "pc-wifi6"] },
-    { t: "送る前に、電波が空いているのを確かめ、DIFS とランダムなバックオフだけ待つ。受け取った AP はすぐ ACK を返す。", path: ["pc", "ap", "pc"], on: ["pc-csma", "pc-difs", "pc-wack", "pc-frame", "pc-fc", "pc-hidden", "pc-rts"] },
+    { t: "AP の電源を入れる。PoE で電気をもらい、CAPWAP で東京の WLC に参加して、SSID CORP-WIFI とチャネル 36 の設定をもらう。", path: ["ap", "poesw", "l3", "wanrt", "hqrt", "wlc"], on: ["sw-poe", "ap-flex", "ap-trunk", "wlc-capwap", "wlc-ports", "wlc-profile", "wlc-states", "wlc-opt43", "sw-native", "wlc-rrm", "wlc-dtls"] },
+    { t: "AP がビーコンを約 100TU ごとに送る。SSID・BSSID・AKM 802.1X（WPA3-Enterprise）・PMF 必須を知らせる。", path: ["ap", "pc"], on: ["ap-beacon", "ap-ssid", "ap-bssid", "ap-rsn", "ap-channel", "pc-passive", "ap-bcast", "ap-width", "ap-bond"] },
+    { t: "PC がチャネルを切り替えながら、プローブ要求で CORP-WIFI を探す。AP がプローブ応答を返す。", path: ["pc", "ap", "pc"], on: ["pc-scan", "pc-active", "ap-probe", "ap-5g", "pc-rssi", "pc-wifi6", "ap-6g", "ap-24g"] },
+    { t: "送る前に、電波が空いているのを確かめ、DIFS とランダムなバックオフだけ待つ。受け取った AP はすぐ ACK を返す。", path: ["pc", "ap", "pc"], on: ["pc-csma", "pc-difs", "pc-wack", "pc-frame", "pc-fc", "pc-hidden", "pc-rts", "pc-nav", "pc-color"] },
     { t: "802.11 の認証（Open System）。中身は確かめず、成功が返るだけ。", path: ["pc", "ap", "pc"], on: ["ap-mgmt", "ap-open"] },
-    { t: "アソシエーション要求で AES-CCMP と PMF を申し込み、応答で AID をもらう。ここでは EAPOL しか通れない。", path: ["pc", "ap", "pc"], on: ["ap-assoc", "ap-pmf", "ap-port", "ap-bss", "pc-wpa3", "pc-8021x"] },
+    { t: "アソシエーション要求で AES-CCMP と PMF を申し込み、応答で AID をもらう。ここでは EAPOL しか通れない。", path: ["pc", "ap", "pc"], on: ["ap-assoc", "ap-pmf", "ap-port", "ap-bss", "pc-wpa3", "pc-8021x", "ap-gcmp"] },
     { t: "PC が EAPOL-Start を送る。オーセンティケーター（WLC）が EAP-Request/Identity で「だれか」と聞く。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-supp", "pc-eapol", "pc-eapstart", "wlc-auth", "pc-3roles", "pc-eap", "pc-eapcode"] },
-    { t: "PC が EAP-Response/Identity を返す。WLC は EAP を RADIUS の Access-Request に入れ、UDP 1812 で RADIUS サーバーへ送る。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "radius"], on: ["pc-identity", "wlc-nas", "rad-msg", "rad-port", "rad-eapmsg", "rad-ma"] },
+    { t: "PC が EAP-Response/Identity を返す。WLC は EAP を RADIUS の Access-Request に入れ、UDP 1812 で RADIUS サーバーへ送る。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "radius"], on: ["pc-identity", "wlc-nas", "rad-msg", "rad-port", "rad-eapmsg", "rad-ma", "rad-station", "wlc-secret"] },
     { t: "RADIUS が Access-Challenge で EAP-TLS の開始を返し、PC が ClientHello を送る。", path: ["radius", "hqrt", "wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-eaptls", "rad-eap", "rad-attr"] },
     { t: "RADIUS がサーバー証明書を送る。PC は社内 CA の証明書で署名をたどり、radius.example.jp の本物か確かめる。", path: ["radius", "hqrt", "wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-servercert", "rad-ca", "pc-rootcert", "pc-mitm"] },
     { t: "PC がクライアント証明書と、秘密鍵で作った署名を送る。RADIUS は社内 CA の署名と失効を確かめる。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc", "hqrt", "radius"], on: ["pc-clientcert", "rad-ca", "rad-crl", "pc-x509", "pc-privkey", "pc-sig", "rad-pki", "rad-dir", "rad-ad", "rad-ldap"] },
-    { t: "RADIUS が Access-Accept を返す。EAP-Success、鍵の材料（MS-MPPE の鍵）、VLAN 20 を入れる。WLC は PMK を得て、PC を VLAN 20 に入れる。", path: ["radius", "hqrt", "wlc"], on: ["rad-mppe", "rad-vlan", "wlc-pmk", "wlc-override", "rad-aaa", "rad-authz"] },
-    { t: "WLC が EAP-Success を PC へ送る。PC も EAP-TLS の結果から同じ PMK を自分で計算する（PMK はネットに流れない）。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["wlc-pmk", "pc-eaptls"] },
+    { t: "RADIUS が Access-Accept を返す。EAP-Success、鍵の材料（MS-MPPE の鍵）、VLAN 20 を入れる。WLC は PMK を得て、PC を VLAN 20 に入れる。", path: ["radius", "hqrt", "wlc"], on: ["rad-mppe", "rad-vlan", "wlc-pmk", "wlc-override", "rad-aaa", "rad-authz", "wlc-msk", "rad-tunnel"] },
+    { t: "WLC が EAP-Success を PC へ送る。PC も EAP-TLS の結果から同じ PMK を自分で計算する（PMK はネットに流れない）。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["wlc-pmk", "pc-eaptls", "wlc-msk"] },
     { t: "4ウェイハンドシェイク①②。ANonce を受け取った PC が SNonce を作って PTK を計算し、MIC を付けて SNonce を返す。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc", "ap", "poesw", "l3", "wanrt", "hqrt", "wlc"], on: ["pc-4way", "pc-anonce", "pc-ptk"] },
     { t: "4ウェイハンドシェイク③④。GTK を暗号化して渡し、PC が確認を返す。TK が AP に入り、制御されたポートが開く。", path: ["wlc", "hqrt", "wanrt", "l3", "poesw", "ap", "pc", "ap"], on: ["pc-4way", "pc-gtk", "ap-port", "ap-ccmp"] },
     { t: "ここから PC と AP の間のデータは AES-CCMP で暗号化し、MIC で改ざんを見つける。管理フレームも PMF で守る。", path: ["pc", "ap"], on: ["ap-ccmp", "ap-mic", "ap-pmf", "ap-aes"] },
@@ -484,8 +538,10 @@ export default {
     { ip: 4, t: "REQUEST と ACK も同じ道を往復し、アドレス・ゲートウェイ・DNS が決まる。", path: ["pc", "ap", "poesw", "l3", "wanrt", "hqrt", "dhcp", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["pc-addr", "pc-gw", "pc-request", "pc-dhcpack", "pc-lease"] },
     { ip: 6, t: "L3 スイッチの RA に M フラグが立っている。PC は DHCPv6 の Solicit をマルチキャストで送る。", path: ["l3", "poesw", "ap", "pc", "ap", "poesw", "l3"], on: ["pc-v6", "pc-mflag"] },
     { ip: 6, t: "L3 スイッチが Relay-Forward に包んで本社の DHCPv6 サーバーへ送り、Relay-Reply で 2001:db8:20:20::101 が返る。", path: ["l3", "wanrt", "hqrt", "dhcp", "hqrt", "wanrt", "l3", "poesw", "ap", "pc"], on: ["l3-relay6", "dhcp-v6", "pc-addr6", "wan-ipvpn"] },
-    { ip: 4, t: "PC がゲートウェイ 10.20.20.1 の MAC アドレスを ARP で調べる。これで社内のシステムを使える。", path: ["pc", "ap", "poesw", "l3", "poesw", "ap", "pc"], on: ["pc-garp", "pc-gw"] },
-    { t: "会議室へ歩くと、隣の AP の電波が強くなる。802.11r で鍵の手続きを短くし、東京の RADIUS とやり直さずに移る（帰り道の要点は同じ）。", path: ["pc", "ap"], on: ["pc-roam", "pc-ess", "pc-11r", "pc-rssi"] },
+    { ip: 4, t: "PC がゲートウェイ 10.20.20.1 の MAC アドレスを ARP で調べる。これで社内のシステムを使える。", path: ["pc", "ap", "poesw", "l3", "poesw", "ap", "pc"], on: ["pc-garp", "pc-gw", "pc-gtk"] },
+    { t: "Web 会議を始める。AP は OFDMA と MU-MIMO で近くの複数の PC へ同時に送り、WMM で音声のフレームを先に送る。", path: ["pc", "ap", "pc"], on: ["pc-wifi6", "pc-ofdma", "pc-mumimo", "pc-wmm", "pc-twt", "pc-color"] },
+    { t: "会議室へ歩くと電波が弱くなる。802.11k のネイバーレポートで隣の AP を知り、802.11v の BSS Transition で移る先を勧められる。", path: ["pc", "ap", "pc"], on: ["pc-roam", "pc-11k", "pc-11v", "pc-rssi", "pc-ess"] },
+    { t: "802.11r で、WLC が用意した PMK-R1 から隣の AP との鍵を作り、東京の RADIUS とやり直さずに移る。", path: ["pc", "ap"], on: ["pc-11r", "pc-pmkr", "wlc-pmk"] },
   ],
 
   /* 段5のヘッダー図。fields は [名前, ビット数, 説明]。ビット数 0 は長さが変わる欄 */
