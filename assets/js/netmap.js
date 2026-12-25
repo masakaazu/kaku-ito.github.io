@@ -398,7 +398,7 @@
     if (n.kids && n.kids.length && !n.hdr) {
       n.frameEl = el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10 * u, class: "nm-frame", "data-lv": lv }, gFrames);
     }
-    const g = el("g", { class: "nm-node", "data-id": n.id, "data-lv": lv }, gNodes);
+    const g = el("g", { class: "nm-node", "data-id": n.id, "data-lv": lv, ...(n.ly ? { "data-ly": n.ly } : {}) }, gNodes);
     n.el = g;
     if (n.hdr) return drawHeader(n, g);
     const head = el("g", { class: "nm-head", tabindex: 0, role: "button", "aria-label": n.full || n.l }, g);
@@ -701,8 +701,37 @@
       ${rel.length ? `<h3>関係する語</h3><div class="nm-chips">${rel.map(chip).join("")}</div>` : ""}
       ${kids.length ? `<h3>もっと細かい語（段${n.lv + 1}）</h3><div class="nm-chips">${kids.map(chip).join("")}</div>` : ""}
       ${hdrKid ? `<h3>ヘッダー図（段5）</h3><div class="nm-chips"><button type="button" data-go="${esc(hdrKid.id)}">${esc(state.data.headers[hdrKid.hdr].title)}を見る</button></div>` : ""}
+      ${n.qs ? `<h3>この語が出る問題</h3><div class="nm-qs"><p class="nm-src">読み込んでいます…</p></div>` : ""}
       ${sources.length ? `<h3>出典</h3><p class="nm-src">${sources.join("<br>")}</p>` : ""}
     `;
+    if (n.qs) renderQs(n);
+  };
+
+  /* 語のパネルの「この語が出る問題」：用語集の問題演習（common/netmap/questions.json）をその場で解ける。
+     答えは用語集と同じ記録 ID で recordAnswer に送るので、用語集の「間違えた問題」にもつながる */
+  let questionsP = null;
+  const renderQs = async (n) => {
+    questionsP ||= fetch("netmap/questions.json").then((r) => r.json()).catch(() => ({}));
+    const all = await questionsP;
+    const box = panel.querySelector(".nm-qs");
+    if (!box || state.sel !== n.id) return;
+    const list = n.qs.map((id) => [id, all[id]]).filter(([, q]) => q);
+    if (!list.length) { box.innerHTML = '<p class="nm-src">問題を読み込めませんでした。</p>'; return; }
+    box.innerHTML = list.map(([id, q]) => `<details data-qid="${esc(id)}"><summary>${esc(short(q.q, 60))}<span class="nm-q-src">${esc(q.src)}</span></summary>
+      <p>${esc(q.q)}</p>
+      <ol class="nm-quiz-opts">${q.o.map((o, j) => `<li><button type="button" data-qa="${j}">${"アイウエ"[j]}　${esc(o)}</button></li>`).join("")}</ol>
+      <div class="nm-q-after" hidden></div></details>`).join("");
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-qa]");
+      if (!b || b.disabled) return;
+      const d = b.closest("details"), id = d.dataset.qid, q = all[id];
+      const j = Number(b.dataset.qa), right = j === q.a;
+      d.querySelectorAll("[data-qa]").forEach((x, k) => { x.disabled = true; if (k === q.a) x.classList.add("is-right"); else if (k === j) x.classList.add("is-wrong"); });
+      if (typeof window.recordAnswer === "function") window.recordAnswer(id, q.sec, right);
+      const after = d.querySelector(".nm-q-after");
+      after.hidden = false;
+      after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : `不正解（正解は${"アイウエ"[q.a]}）`}</p>${q.e ? `<p class="nm-q-exp">${esc(q.e)}</p>` : ""}`;
+    });
   };
 
   const selectField = (n, fi) => {
@@ -759,10 +788,13 @@
   const steps = () => {
     const ok = (s) => !s.ip || s.ip === state.ip;
     const f = curFault();
-    if (!f) return state.data.steps.filter(ok);
-    return [...state.data.steps.slice(0, f.after).filter(ok), ...f.steps.filter(ok).map((s, i, a) => ({ ...s, bad: true, last: i === a.length - 1 }))];
+    const list = !f ? state.data.steps.filter(ok)
+      : [...state.data.steps.slice(0, f.after).filter(ok), ...f.steps.filter(ok).map((s, i, a) => ({ ...s, bad: true, last: i === a.length - 1 }))];
+    // 層で絞っているときは、その層の語が光る手順だけ（障害の手順は流れが切れないよう残す）
+    if (!state.lyf) return list;
+    return list.filter((s) => s.bad || s.on.some((id) => state.byId.get(id)?.ly === state.lyf));
   };
-  const faultStart = () => { const f = curFault(); return f ? state.data.steps.slice(0, f.after).filter((s) => !s.ip || s.ip === state.ip).length : 0; };
+  const faultStart = () => { const i = steps().findIndex((s) => s.bad); return i < 0 ? 0 : i; };
   const fillFaults = () => {
     const fs = state.data.faults || [];
     faultSel.innerHTML = '<option value="">なし（ふつうの通信）</option>' + fs.map((f) => `<option value="${esc(f.id)}">${esc(f.l)}</option>`).join("");
@@ -951,6 +983,71 @@
   root.querySelector('[data-step="next"]').addEventListener("click", () => showStep(state.step + 1));
   root.querySelector('[data-step="prev"]').addEventListener("click", () => showStep(state.step - 1));
 
+  /* ---------- 苦手な語 ----------
+     回答記録（quiz_results）で最後の答えが不正解の、用語集の語（ap-10-名前 など）と問題を集め、
+     その語に赤い点を付ける。ログインしていなければ何もしない */
+  let weakIds = null;
+  const weakPanel = root.querySelector(".nm-weak-list");
+  const isWeak = (n) => weakIds && ((n.marks || []).some((m) => weakIds.has(m.id)) || (n.qs || []).some((q) => weakIds.has(q)));
+  const markWeak = () => {
+    svgEl.querySelectorAll(".nm-weak").forEach((e) => e.remove());
+    if (!weakIds || !weakIds.size || !state.data) { if (weakPanel) weakPanel.hidden = true; return; }
+    const weak = [...state.byId.values()].filter((n) => !n.hdr && shown(n) && isWeak(n));
+    weak.forEach((n) => {
+      const head = n.el.querySelector(".nm-head");
+      if (!head) return;
+      if (n.lv === 1) el("circle", { cx: n.x + n.w / 2 + 24, cy: n.y + 4, r: 6, class: "nm-weak" }, head);
+      else { const u = unit(n.lv); el("circle", { cx: n.x + 2 * u, cy: n.y + 2 * u, r: 4 * u, class: "nm-weak" }, head); }
+    });
+    // 一覧は同じ名前を1つにまとめる（同じ語が別の機器にも出るため）
+    const seenL = new Set();
+    const weakList = weak.filter((n) => (seenL.has(n.l) ? false : seenL.add(n.l)));
+    state.weak = weakList;
+    const btn = root.querySelector("[data-weak]");
+    btn.hidden = !weakList.length;
+    btn.textContent = `苦手な語（${weakList.length}）`;
+    if (weakPanel) {
+      weakPanel.hidden = !weakList.length;
+      weakPanel.innerHTML = weakList.length ? `<h3>このシナリオの苦手な語（${weakList.length}）</h3><div class="nm-chips">${weakList.slice(0, 40).map(chip).join("")}</div>` : "";
+    }
+  };
+  // 「苦手な語」ボタン：パネルに一覧を出す（語を押すとその語へ）
+  root.querySelector("[data-weak]").addEventListener("click", () => {
+    const weak = state.weak || [];
+    clearSel();
+    panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
+      <h2>苦手な語（${weak.length}）</h2>
+      <p class="nm-role">用語集のクイズや問題演習で、最後の答えが不正解だった語です。語を押すと、その語に寄って意味と問題が出ます。</p>
+      <div class="nm-chips">${weak.map(chip).join("")}</div>`;
+    openPanel();
+  });
+  const loadWeak = async () => {
+    if (!window.StudySync || !window.StudySync.fetchAllStats) return;
+    try {
+      const rows = await window.StudySync.fetchAllStats();
+      weakIds = new Set(rows.filter((r) => r.last_answer_correct === false).map((r) => r.question_id));
+      markWeak();
+    } catch (error) { console.error("[netmap]", error); }
+  };
+  // 空のパネル（使い方）の苦手な語のチップから語へ飛ぶ
+  weakPanel?.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (!go) return;
+    e.preventDefault();
+    e.stopPropagation();
+    select(go.dataset.go, { zoom: true });
+  });
+
+  /* ---------- 層で絞る ----------
+     凡例の層を押すと、その層の語だけを残して薄くし、「次へ」もその層の語が光る手順だけにする */
+  root.querySelectorAll("[data-lyf]").forEach((b) => b.addEventListener("click", () => {
+    const ly = b.dataset.lyf;
+    state.lyf = state.lyf === ly ? "" : ly;
+    root.querySelectorAll("[data-lyf]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.lyf === state.lyf)));
+    if (state.lyf) svgEl.setAttribute("data-lyf", state.lyf); else svgEl.removeAttribute("data-lyf");
+    showStep(-1);
+  }));
+
   /* ---------- クイズ ----------
      シナリオのデータから自動で作る4種類：次に起こる手順／語が働く機器／欄が書き換わる区間／障害の原因。
      答えは recordAnswer("netmap-<シナリオ>-<種類>-<鍵>", "ネットワーク全体図", 正解か) で回答記録に残す */
@@ -1093,6 +1190,7 @@
     else svg.call(zoom.transform, fitTransform());
     refresh();
     markBroken();
+    markWeak();
     showStep(-1);
   };
 
@@ -1112,6 +1210,7 @@
       svg.call(zoom.transform, fitTransform());
     }
     refresh();
+    markWeak();
     showStep(-1);
   };
 
@@ -1141,6 +1240,7 @@
       const first = has(want) ? want : has(saved.s) ? saved.s : index.scenarios[0].id;
       scenarioSel.value = first;
       await loadScenario(first, !has(want));
+      loadWeak();
       if (has(want) && wantNode && state.byId.get(wantNode)) {
         const n = state.byId.get(wantNode);
         if (n.ip && n.ip !== state.ip) root.querySelector(`[data-ip="${n.ip}"]`).click();
