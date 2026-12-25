@@ -24,6 +24,7 @@ const CERTS = [
 
 /* 線画（Tabler Icons）の名前 → 立体風の絵（assets/icons/iso）の名前 */
 const ISO_MAP = {
+  "device-landline-phone": "deskphone", temperature: "sensor", "device-cctv": "camera",
   "device-desktop": "pc", "device-laptop": "laptop", "device-mobile": "phone", "device-tv": "tv", "device-gamepad-2": "console",
   router: "router", network: "switch", "binary-tree-2": "switch",
   "arrows-split-2": "lb", "arrows-exchange": "lb", "arrows-shuffle": "lb",
@@ -197,7 +198,8 @@ const build = async (id) => {
     const svg = fs.readFileSync(path.join(ROOT, "assets/icons/iso", `${name}.svg`), "utf8");
     iso[name] = { vb: svg.match(/viewBox="([^"]+)"/)[1], inner: svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").trim() };
   };
-  devices.forEach((d, i) => { const m = isoOf(src.devices[i].icon); if (m) { d.iso = m; addIso(m); } });
+  // 立体の絵がない機器は、サーバーの絵に元の線の絵を札（badge）として添える
+  devices.forEach((d, i) => { const m = isoOf(src.devices[i].icon) || "server"; d.iso = m; addIso(m); if (!isoOf(src.devices[i].icon)) d.badge = true; });
   const zones = src.zones.map((z) => { const deco = z.deco ?? decoOf(z.label); if (deco) addIso(deco); return deco ? { ...z, deco } : z; });
 
   const json = {

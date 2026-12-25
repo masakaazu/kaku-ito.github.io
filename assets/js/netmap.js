@@ -410,6 +410,11 @@
         // 立体風の絵：足もとの菱形の台（光る・選ぶの印もここに出る）と、斜め上から見た機器
         n.bgEl = el("path", { d: `M${cx - 30} ${n.y + 45}L${cx} ${n.y + 34}L${cx + 30} ${n.y + 45}L${cx} ${n.y + 56}Z`, class: "nm-icon-bg nm-iso-plate" }, head);
         el("use", { href: `#nm-iso-${n.iso}`, x: cx - 32, y: n.y - 14, width: 64, height: 64, preserveAspectRatio: "xMidYMax meet" }, head);
+        if (n.badge) {
+          // 何の機器かを、元の線の絵の札で示す
+          el("circle", { cx: cx + 17, cy: n.y + 4, r: 11, class: "nm-badge" }, head);
+          icon(n.icon, head, cx + 9, n.y - 4, 16, "nm-icon nm-badge-icon");
+        }
       } else {
         n.bgEl = el("rect", { x: cx - 26, y: n.y, width: 52, height: 52, rx: 14, class: "nm-icon-bg" }, head);
         icon(n.icon, head, cx - 17, n.y + 9, 34);
