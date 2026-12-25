@@ -670,6 +670,8 @@
   const select = (id, opts = {}) => {
     const n = state.byId.get(id);
     if (!n) return;
+    // 推理モードの間は、図の語を押すと「その機器を調べる」になる
+    if (mystery.on && !opts.force) { investigate(n); return; }
     clearSel();
     state.sel = id;
     n.el.classList.add("is-sel");
@@ -786,6 +788,26 @@
       if (n && isPhone()) zoomToNode(n);
     }
   });
+
+  /* ---------- 進み具合（端末に保存） ----------
+     シナリオごとに、手順を最後まで見たか・クイズの最高点・推理の正解数を覚え、シナリオの一覧に印を付ける */
+  const PROG = "nm-progress";
+  const progAll = () => { try { return JSON.parse(localStorage.getItem(PROG) || "{}"); } catch { return {}; } };
+  const progSet = (id, patch) => {
+    const all = progAll();
+    all[id] = { ...(all[id] || {}), ...patch };
+    try { localStorage.setItem(PROG, JSON.stringify(all)); } catch { /* 保存できなくても動きは変わらない */ }
+    labelScenarios();
+  };
+  const labelScenarios = () => {
+    const all = progAll();
+    [...scenarioSel.options].forEach((o) => {
+      const p = all[o.value] || {};
+      const base = o.dataset.title || (o.dataset.title = o.textContent);
+      const marks = [p.done ? "✓" : "", p.best != null ? `クイズ${p.best}/10` : "", p.myst ? `推理${p.myst}` : ""].filter(Boolean).join("・");
+      o.textContent = marks ? `${base}（${marks}）` : base;
+    });
+  };
 
   /* ---------- 手順の再生 ---------- */
   // 障害を選んでいるときは、ふつうの手順の after 個目までに、障害の手順をつなげる
@@ -937,6 +959,7 @@
     }
     const s = list[state.step];
     stepCount.textContent = `${state.step + 1}／${list.length}`;
+    if (state.step === list.length - 1 && !curFault() && !state.lyf) progSet(state.data.id, { done: true });
     stepText.textContent = s.t;
     stepText.classList.toggle("is-bad", !!s.bad);
     const f = curFault();
@@ -1053,6 +1076,85 @@
     showStep(-1);
   }));
 
+  /* ---------- 推理モード ----------
+     障害を1つ伏せて選び、最後に利用者に見える症状だけを出す。図の機器を押すと、その機器で見えること（障害の手順のうち
+     その機器を通るもの）が手がかりとして出る。調べるのは3台まで。最後に原因を3つの障害から選ぶ。
+     答えは recordAnswer("netmap-<シナリオ>-mystery-<障害>", "ネットワーク全体図", 正解か) */
+  const mystery = { on: false, f: null, looked: [] };
+  const MYSTERY_MAX = 3;
+  const renderMystery = (msg = "") => {
+    const f = mystery.f;
+    const ok = (s) => !s.ip || s.ip === state.ip;
+    const last = f.steps.filter(ok).slice(-1)[0];
+    const left = MYSTERY_MAX - mystery.looked.length;
+    panel.innerHTML = `<button type="button" class="nm-close" data-close data-mystery-end>やめる</button>
+      <p class="nm-kana">推理モード・${esc(state.data.title)}</p>
+      <h2>何が起きている？</h2>
+      <h3>症状</h3><p class="nm-role">${esc(last ? last.t : "")}</p>
+      <h3>調べた機器（あと${left}台）</h3>
+      ${mystery.looked.length ? `<ul class="nm-clues">${mystery.looked.map((c) => `<li><b>${esc(c.l)}</b>${esc(c.t)}</li>`).join("")}</ul>` : `<p class="nm-src">地図を拡大して、図の機器を押してください（どの段の語を押しても、その機器を調べます）。3台まで調べられます。</p>`}
+      ${msg ? `<p class="nm-src">${esc(msg)}</p>` : ""}
+      <h3>原因はどれ？</h3>
+      <ol class="nm-quiz-opts">${mystery.opts.map((o, j) => `<li><button type="button" data-myans="${j}">${esc(o.l)}</button></li>`).join("")}</ol>
+      <div class="nm-quiz-after" hidden></div>`;
+  };
+  const startMystery = () => {
+    const fs = state.data.faults || [];
+    if (fs.length < 2) { panel.innerHTML = "<p>このシナリオには障害がないので、推理モードは使えません。</p>"; openPanel(); return; }
+    faultSel.value = ""; state.fault = ""; markBroken(); showStep(-1); clearSel();
+    mystery.on = true;
+    mystery.f = pick(fs);
+    mystery.opts = shuffle(fs);
+    mystery.looked = [];
+    root.classList.add("is-mystery");
+    renderMystery();
+    openPanel();
+  };
+  const endMystery = () => { mystery.on = false; root.classList.remove("is-mystery"); clearMarks("is-looked"); };
+  const investigate = (n) => {
+    const dev = deviceOf(n);
+    const f = mystery.f;
+    if (mystery.looked.some((c) => c.id === dev.id)) { renderMystery(`${dev.l} はもう調べました。`); openPanel(); return; }
+    if (mystery.looked.length >= MYSTERY_MAX) { renderMystery("調べられるのは3台までです。原因を選んでください。"); openPanel(); return; }
+    const ok = (s) => !s.ip || s.ip === state.ip;
+    // その機器を通る障害の手順を手がかりにする。壊れた機器そのものなら、最初に通る手順を「ここで止まっている」として出す
+    const fsteps = f.steps.filter(ok);
+    const symptom = fsteps[fsteps.length - 1];
+    const hits = fsteps.filter((s) => s !== symptom && s.path.includes(dev.id));
+    let t;
+    if (dev.id === f.at) t = `：この機器で様子がおかしい。${hits.length ? hits[0].t : ""}`;
+    else if (hits.length) t = `：通信はここを通っている。${hits[0].t}`;
+    else if (symptom && symptom.path.includes(dev.id)) t = "：利用者の端末。症状のとおりで、ほかに手がかりはない。";
+    else t = "：この機器では、ふだんと違うところは見つからない。";
+    mystery.looked.push({ id: dev.id, l: dev.full || dev.l, t });
+    dev.el.classList.add("is-looked");
+    renderMystery();
+    if (isPhone()) openPanel();
+  };
+  root.querySelector("[data-mystery]").addEventListener("click", startMystery);
+  panel.addEventListener("click", (e) => {
+    if (e.target.closest("[data-mystery-end]")) { endMystery(); return; }
+    if (e.target.closest("[data-mystery-again]")) { startMystery(); return; }
+    const b = e.target.closest("[data-myans]");
+    if (!b || b.disabled || !mystery.f) return;
+    const pickF = mystery.opts[Number(b.dataset.myans)], right = pickF === mystery.f;
+    panel.querySelectorAll("[data-myans]").forEach((x, k) => { x.disabled = true; if (mystery.opts[k] === mystery.f) x.classList.add("is-right"); else if (x === b) x.classList.add("is-wrong"); });
+    if (typeof window.recordAnswer === "function") window.recordAnswer(`netmap-${state.data.id}-mystery-${mystery.f.id}`, "ネットワーク全体図", right);
+    if (right) progSet(state.data.id, { myst: (progAll()[state.data.id]?.myst || 0) + 1 });
+    const f = mystery.f;
+    endMystery();
+    const after = panel.querySelector(".nm-quiz-after");
+    after.hidden = false;
+    after.innerHTML = `<p class="nm-quiz-res ${right ? "is-right" : "is-wrong"}">${right ? "正解" : "不正解"}（${esc(f.l)}）</p>
+      <p>壊れていたのは <b>${esc(state.byId.get(f.at)?.l || f.at)}</b>。</p>
+      ${f.check ? `<p class="nm-check"><b>切り分け</b>${esc(f.check)}</p>` : ""}
+      <div class="nm-chips"><button type="button" data-mystery-show>障害の流れを見る</button><button type="button" data-mystery-again>もう一問</button></div>`;
+    after.querySelector("[data-mystery-show]").addEventListener("click", () => {
+      faultSel.value = f.id; faultSel.dispatchEvent(new Event("change"));
+      if (isPhone()) panel.classList.remove("is-open");
+    });
+  });
+
   /* ---------- クイズ ----------
      シナリオのデータから自動で作る4種類：次に起こる手順／語が働く機器／欄が書き換わる区間／障害の原因。
      答えは recordAnswer("netmap-<シナリオ>-<種類>-<鍵>", "ネットワーク全体図", 正解か) で回答記録に残す */
@@ -1155,6 +1257,8 @@
   const QUIZ_KIND = { next: "手順", where: "語の場所", pk: "書き換わり", fault: "障害", val: "封筒の中身", order: "並べ替え" };
   const renderQuiz = () => {
     if (quiz.i >= quiz.qs.length) {
+      const prev = progAll()[state.data.id]?.best;
+      if (quiz.qs.length === 10 && (prev == null || quiz.score > prev)) progSet(state.data.id, { best: quiz.score });
       panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
         <h2>クイズの結果</h2><p class="nm-quiz-score">${quiz.qs.length}問中 ${quiz.score}問 正解</p>
         <p>答えは回答記録に残りました（ログインしているとき）。</p>
@@ -1183,6 +1287,7 @@
       <div class="nm-chips"><button type="button" data-quiz-show>図で見る</button><button type="button" data-quiz-next class="nm-quiz-next">${quiz.i + 1 < quiz.qs.length ? "次の問題" : "結果を見る"}</button></div>`;
   };
   const startQuiz = () => {
+    endMystery();
     quiz.qs = makeQuiz(); quiz.i = 0; quiz.score = 0;
     if (!quiz.qs.length) { panel.innerHTML = "<p>このシナリオではクイズを作れませんでした。</p>"; openPanel(); return; }
     clearSel();
@@ -1258,6 +1363,7 @@
     root.querySelector("[data-lead]").textContent = state.data.lead;
     document.title = `ネットワーク全体図｜${state.data.title}`;
     fillFaults();
+    endMystery();
     root.querySelector("[data-read]").href = `netmap-read.html?s=${encodeURIComponent(id)}&ip=${state.ip}`;
     clearSel();
     layout();
@@ -1292,6 +1398,7 @@
     try {
       const index = await (await fetch("netmap/index.json")).json();
       scenarioSel.innerHTML = index.scenarios.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join("");
+      labelScenarios();
       // 用語集の「全体図で見る」から来たときは ?s=シナリオ&n=語 を開いて、その語に寄る
       const q = new URLSearchParams(location.search);
       const want = q.get("s"), wantNode = q.get("n");
