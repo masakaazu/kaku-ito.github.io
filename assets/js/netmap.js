@@ -531,7 +531,7 @@
     gWorld.setAttribute("transform", t.toString());
     state.k = t.k;
     state.t = t;
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); updateMini(); });
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); updateMini(); moveBubble(); });
   };
 
   const refresh = () => {
@@ -901,8 +901,44 @@
   let packetPos = null;
   let packetAnim = 0;
 
+  /* 封筒の吹き出し：今の手順の最初の一文を、封筒の少し上に出す（画面の外にはみ出さないよう寄せる） */
+  const bubble = root.querySelector(".nm-bubble");
+  // 手順の文は下の欄に出さず、全部この吹き出しに出す（下の欄は手順を始める前の案内だけ）
+  const setBubble = (s) => {
+    if (!bubble) return;
+    if (!s) { bubble.hidden = true; root.classList.remove("has-bubble"); return; }
+    // 封筒の中身は開け閉めできる（スマホでは図が隠れるので最初は閉じる。開けたかどうかは覚える）
+    const pref = localStorage.getItem("nm-bub-pk-open");
+    const open = pref ? pref === "1" : !isPhone();
+    bubble.innerHTML = stepText.innerHTML + (state.bubPk ? `<details class="nm-bub-det"${open ? " open" : ""}><summary>封筒の中身</summary><div class="nm-bub-pk">${state.bubPk(0)}</div></details>` : "");
+    const det = bubble.querySelector(".nm-bub-det");
+    if (det) det.addEventListener("toggle", () => { localStorage.setItem("nm-bub-pk-open", det.open ? "1" : "0"); moveBubble(); });
+    bubble.classList.toggle("is-bad", !!s.bad);
+    bubble.hidden = false;
+    root.classList.add("has-bubble");
+    moveBubble();
+  };
+  const moveBubble = () => {
+    if (!bubble || bubble.hidden || !packetPos || !state.t) return;
+    const { w, h } = viewSize();
+    const x = state.t.applyX(packetPos.x), y = state.t.applyY(packetPos.y);
+    const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+    // 封筒が画面の外にあるときは、地図の上の真ん中に出しておく
+    if (x < -20 || x > w + 20 || y < -20 || y > h + 20) { bubble.style.left = `${Math.max(8, (w - bw) / 2)}px`; bubble.style.top = "10px"; return; }
+    // 封筒を隠さない置き場所を、上・下・横（右か左の空いているほう）の順に探す
+    const G = 28, clampX = (v) => Math.max(8, Math.min(w - bw - (isPhone() ? 62 : 96), v)), clampY = (v) => Math.max(8, Math.min(h - bh - 8, v));
+    let left, top;
+    if (y - bh - G >= 8) { left = clampX(x - bw / 2); top = y - bh - G; }
+    else if (y + G + bh <= h - 8) { left = clampX(x - bw / 2); top = y + G; }
+    else {
+      top = clampY(y - bh / 2);
+      left = x + G + bw <= w - 100 ? x + G : x - G - bw >= 8 ? x - G - bw : clampX(x < w / 2 ? x + G : x - G - bw);
+    }
+    bubble.style.left = `${left}px`; bubble.style.top = `${top}px`;
+  };
   const placePacket = (p) => {
     packetPos = p;
+    moveBubble();
     const s = 1 / state.k;
     gPacket.setAttribute("transform", `translate(${p.x} ${p.y}) scale(${s})`);
     if (miniDot && !mini.hasAttribute("hidden")) { miniDot.setAttribute("visibility", "visible"); miniDot.setAttribute("cx", p.x); miniDot.setAttribute("cy", p.y); }
@@ -948,7 +984,7 @@
   const pkVal = (v) => (Array.isArray(v) ? v[state.ip === 4 ? 0 : 1] : v);
   const renderPkt = (s) => {
     const pk = (s && s.pk) || [];
-    if (!pk.length) { pktBox.hidden = true; pktBox.innerHTML = ""; return null; }
+    if (!pk.length) { pktBox.hidden = true; pktBox.innerHTML = ""; state.bubPk = null; return null; }
     const name = (id) => state.byId.get(id)?.l ?? id;
     const keys = [...PK_ROWS.map(([k]) => k)];
     pk.forEach((c) => Object.keys(c).forEach((k) => { if (!["seg", "note"].includes(k) && !keys.includes(k)) keys.push(k); }));
@@ -977,13 +1013,37 @@
     pktBox.innerHTML = html;
     pktBox.querySelector("details").addEventListener("toggle", (e) => localStorage.setItem("nm-pkt-open", e.target.open ? "1" : "0"));
     pktBox.hidden = false;
-    // 封筒が path の何番目の機器から出たかで、その区間の列を光らせる
+    // 吹き出しに出す、1つの区間の封筒の中身（前の区間から書き換わった欄に印）
+    const bubPk = (col) => {
+      const c = pk[col];
+      if (!c) return "";
+      let h = `<p class="nm-bub-pk-head">封筒の中身：${esc(name(c.seg[0]))} → ${esc(name(c.seg[1]))}${pk.length > 1 ? `（${col + 1}/${pk.length}区間）` : ""}</p><table>`;
+      rows.forEach((k) => {
+        const v = pkVal(c[k]), prev = col ? pkVal(pk[col - 1][k]) : undefined;
+        if (v == null) return;
+        const chg = col > 0 && prev != null && v !== prev;
+        h += `<tr${chg ? ' class="is-chg"' : ""}><th>${esc(label(k))}</th><td>${chg ? `<span class="nm-bub-old"><s>${esc(prev)}</s> → </span>` : ""}${esc(v)}</td></tr>`;
+      });
+      h += "</table>";
+      const note = pkVal(c.note);
+      if (note) h += `<p class="nm-bub-pk-note">${esc(note)}</p>`;
+      return h;
+    };
+    state.bubPk = bubPk;
+    let bubCol = -1;
+    // 封筒が path の何番目の機器から出たかで、その区間の列を光らせる（吹き出しの中身もその区間に替える）
     return (dj) => {
       const from = s.path[dj];
       let col = -1;
       pk.forEach((c, j) => { const at = s.path.indexOf(c.seg[0]); if (at >= 0 && at <= dj) col = j; });
       if (col < 0 && from) col = 0;
       pktBox.querySelectorAll("[data-col]").forEach((e) => e.classList.toggle("is-now", Number(e.dataset.col) === col));
+      // 前の手順の封筒の動きが残っていても、今の手順の吹き出しだけを書き替える
+      if (col !== bubCol && col >= 0 && state.bubPk === bubPk) {
+        bubCol = col;
+        const box = bubble && bubble.querySelector(".nm-bub-pk");
+        if (box) { box.innerHTML = bubPk(col); moveBubble(); }
+      }
     };
   };
 
@@ -1038,6 +1098,7 @@
       stepText.textContent = "「次へ」で、通信の手順を1つずつ進めます。";
       gPacket.setAttribute("visibility", "hidden");
       packetPos = null;
+      setBubble(null);
       renderPkt(null);
       checkBox.hidden = true;
       stepText.classList.remove("is-bad");
@@ -1066,6 +1127,7 @@
     if (!checkBox.hidden) checkBox.innerHTML = `<b>切り分け</b>${esc(f.check)}`;
     gPacket.classList.toggle("is-bad", !!s.bad);
     const onHop = renderPkt(s);
+    setBubble(s);
     const on = s.on.map((id) => state.byId.get(id)).filter(Boolean);
     on.forEach((n) => n.el.classList.add("is-on"));
     s.path.forEach((id) => state.byId.get(id)?.el.classList.add("is-on"));
@@ -1083,12 +1145,14 @@
       const minX = Math.min(...px), maxX = Math.max(...px), minY = Math.min(...py), maxY = Math.max(...py);
       const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
       const MAX_K = kOf(2) * 0.9;
-      const fit = Math.min(w / ((maxX - minX) * 1.25 + 260), h / ((maxY - minY) * 1.3 + 220));
+      // 右端の段ボタン（約110px）に機器が隠れないよう、その分を除いた幅に収めて、真ん中も左へずらす
+      const side = Math.min(110, w * 0.2);
+      const fit = Math.min((w - side) / ((maxX - minX) * 1.25 + 260), h / ((maxY - minY) * 1.3 + 220));
       const k = Math.max(Math.min(fit, MAX_K), 0.004);
       const t = state.t || d3.zoomIdentity;
-      const inView = ps.every((p) => { const x = t.applyX(p.x), y = t.applyY(p.y); return x > 40 && x < w - 40 && y > 40 && y < h - 40; });
+      const inView = ps.every((p) => { const x = t.applyX(p.x), y = t.applyY(p.y); return x > 40 && x < w - side - 20 && y > 40 && y < h - 40; });
       if (inView && t.k <= MAX_K * 1.05 && t.k >= k * 0.55) { runPacket(s.path, onHop); return; }
-      zoomTo(k, cx, cy, 700);
+      zoomTo(k, cx + side / 2 / k, cy, 700);
       setTimeout(() => runPacket(s.path, onHop), 720);
     } else {
       runPacket(s.path, onHop);
