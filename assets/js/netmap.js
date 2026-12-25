@@ -475,6 +475,53 @@
     });
   };
 
+  /* ---------- 今どこの小さな地図 ----------
+     寄っているときだけ、右下に全体の小さな地図を出す。今見ている範囲を枠で、封筒の位置を点で示す。押すとそこへ移る */
+  const mini = root.querySelector(".nm-mini");
+  let miniView = null, miniDot = null;
+  const buildMini = () => {
+    if (!mini) return;
+    const W = state.world;
+    mini.setAttribute("viewBox", `${W.x} ${W.y} ${W.w} ${W.h}`);
+    mini.innerHTML = "";
+    if (state.places.length && state.japan) el("path", { d: state.japan.d, class: "nm-mini-land", transform: `scale(${GEO_M})` }, mini);
+    state.zones.forEach((z) => el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, class: "nm-mini-zone" }, mini));
+    const r = Math.max(W.w, W.h) / 120;
+    state.data.devices.forEach((d) => { const n = state.byId.get(d.id); if (n) { const a = anchor(n); el("circle", { cx: a.x, cy: a.y, r, class: "nm-mini-dev" }, mini); } });
+    miniView = el("rect", { class: "nm-mini-view", "vector-effect": "non-scaling-stroke" }, mini);
+    miniDot = el("circle", { r: r * 2.2, class: "nm-mini-dot", visibility: "hidden" }, mini);
+    updateMini();
+  };
+  const updateMini = () => {
+    if (!mini || !miniView || !state.t) return;
+    const t = state.t, { w, h } = viewSize();
+    const fitK = fitTransform().k;
+    // SVG の要素には hidden の性質がないので、属性で出し入れする
+    const off = t.k < fitK * 2.2;
+    mini.toggleAttribute("hidden", off);
+    if (off) return;
+    // 深く寄ると枠が点のように小さくなるので、小さな地図の上で見える大きさは保つ
+    const W = state.world, min = Math.max(W.w, W.h) / 25;
+    const vw = Math.max(w / t.k, min), vh = Math.max(h / t.k, min * 0.75);
+    const cx = (w / 2 - t.x) / t.k, cy = (h / 2 - t.y) / t.k;
+    miniView.setAttribute("x", cx - vw / 2); miniView.setAttribute("y", cy - vh / 2);
+    miniView.setAttribute("width", vw); miniView.setAttribute("height", vh);
+    const vis = gPacket && gPacket.getAttribute("visibility") !== "hidden" && packetPos;
+    miniDot.setAttribute("visibility", vis ? "visible" : "hidden");
+    if (vis) { miniDot.setAttribute("cx", packetPos.x); miniDot.setAttribute("cy", packetPos.y); }
+  };
+  if (mini) {
+    const go = (e) => {
+      const b = mini.getBoundingClientRect(), W = state.world;
+      // viewBox は縦横比を保って真ん中に置かれるので、その分を差し引いて世界の座標に直す
+      const s = Math.min(b.width / W.w, b.height / W.h);
+      const ox = (b.width - W.w * s) / 2, oy = (b.height - W.h * s) / 2;
+      const x = W.x + (e.clientX - b.left - ox) / s, y = W.y + (e.clientY - b.top - oy) / s;
+      zoomTo(state.t.k, x, y, 400);
+    };
+    mini.addEventListener("click", go);
+  }
+
   /* ---------- 倍率に合わせる ---------- */
   const levelOf = (k) => Math.max(1, Math.min(LEVELS, 1 + Math.floor(Math.log(k * 1.0001) / Math.log(R))));
 
@@ -484,7 +531,7 @@
     gWorld.setAttribute("transform", t.toString());
     state.k = t.k;
     state.t = t;
-    if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); });
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; refresh(); updateMini(); });
   };
 
   const refresh = () => {
@@ -858,6 +905,7 @@
     packetPos = p;
     const s = 1 / state.k;
     gPacket.setAttribute("transform", `translate(${p.x} ${p.y}) scale(${s})`);
+    if (miniDot && !mini.hasAttribute("hidden")) { miniDot.setAttribute("visibility", "visible"); miniDot.setAttribute("cx", p.x); miniDot.setAttribute("cy", p.y); }
   };
 
   const runPacket = (path, onHop) => {
@@ -1470,6 +1518,7 @@
     const t = state.t;
     layout();
     draw();
+    buildMini();
     if (keepView && t) svg.call(zoom.transform, t);
     else svg.call(zoom.transform, fitTransform());
     refresh();
@@ -1491,6 +1540,7 @@
     clearSel();
     layout();
     draw();
+    buildMini();
     if (restore && saved.s === id && saved.k && Math.abs((saved.vw || 0) - canvasBox.clientWidth) < 200) {
       svg.call(zoom.transform, d3.zoomIdentity.translate(saved.x, saved.y).scale(saved.k));
     } else {
