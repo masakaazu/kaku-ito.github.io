@@ -938,9 +938,37 @@
     };
   };
 
+  /* ---------- はしご図 ----------
+     今の手順の並び（障害・層の絞り込みも反映）を、機器の縦線と矢印で描いてパネルに出す。行を押すとその手順へ移る */
+  const renderLadder = (open = true) => {
+    const f = curFault();
+    const svgText = window.NetmapLadder ? window.NetmapLadder.svg({ devices: state.data.devices, zones: state.data.zones, steps: steps(), at: f ? f.at : "", cur: state.step, colW: 30 }) : "";
+    panel.innerHTML = `<button type="button" class="nm-close" data-close>閉じる</button>
+      <p class="nm-kana">はしご図・${esc(state.data.title)}${f ? `・障害「${esc(f.l)}」` : ""}</p>
+      <h2>手順の流れ</h2>
+      <p class="nm-src">縦の線が機器、上から下へ時間が進みます。矢印は1区間ずつの通り道です。行を押すと、その手順へ移ります。${f ? "赤は障害の手順、✕は止まった所です。" : ""}</p>
+      <div class="nm-ld-wrap">${svgText}</div>`;
+    const cur = panel.querySelector(".nm-ld-row.is-cur");
+    if (cur) cur.scrollIntoView({ block: "nearest" });
+    if (open) openPanel();
+  };
+  const ladderShown = () => !!panel.querySelector(".nm-ld-wrap");
+  root.querySelector("[data-ladder]").addEventListener("click", () => { endMystery(); clearSel(); renderLadder(); });
+  const ladderGo = (e) => {
+    const r = e.target.closest(".nm-ld-row");
+    if (!r || !panel.contains(r)) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    showStep(Number(r.dataset.k));
+    if (isPhone()) panel.classList.remove("is-open");
+  };
+  panel.addEventListener("click", ladderGo);
+  panel.addEventListener("keydown", ladderGo);
+
   const showStep = (i) => {
     const list = steps();
     state.step = Math.max(-1, Math.min(list.length - 1, i));
+    if (ladderShown()) renderLadder(false);
     clearMarks("is-on");
     state.linkEls.forEach((l) => l.e.classList.remove("is-path"));
     root.querySelector('[data-step="prev"]').disabled = state.step <= 0;

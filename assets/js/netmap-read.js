@@ -39,7 +39,7 @@
     if (notes.length) h += `<p class="nm-pkt-note">${notes.map(esc).join("　")}</p>`;
     return `${h}</div>`;
   };
-  const stepLi = (s) => `<li${s.bad ? ' class="is-bad"' : ""}><p>${esc(s.t)}</p><p class="nm-read-path">${s.path.map((id) => esc(name(id))).join(" → ")}</p>${pkTable(s.pk)}</li>`;
+  const stepLi = (s, k, pre = "st") => `<li id="${pre}-${k + 1}"${s.bad ? ' class="is-bad"' : ""}><p>${esc(s.t)}</p><p class="nm-read-path">${s.path.map((id) => esc(name(id))).join(" → ")}</p>${pkTable(s.pk)}</li>`;
 
   const render = () => {
     const d = state.data;
@@ -47,15 +47,28 @@
     root.querySelector("[data-title]").textContent = d.title;
     root.querySelector("[data-lead]").textContent = d.lead;
     root.querySelector("[data-back]").href = `netmap.html?s=${encodeURIComponent(d.id)}`;
-    root.querySelectorAll("[data-ip]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.ip) === state.ip)));
-    root.querySelector("[data-steps]").innerHTML = d.steps.filter(ok).map(stepLi).join("");
+    // はしご図の行を押したら、その手順の説明へ飛ぶ
+  root.addEventListener("click", (e) => {
+    const r = e.target.closest(".nm-ld-row");
+    if (!r) return;
+    const box = r.closest("[data-fault-ladder]");
+    const start = box ? Number(box.nextElementSibling.getAttribute("start")) : 1;
+    const id = box ? `f-${box.dataset.faultLadder}-${Number(r.dataset.k) + start}` : `st-${Number(r.dataset.k) + 1}`;
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  root.querySelectorAll("[data-ip]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.ip) === state.ip)));
+    const list = d.steps.filter(ok);
+    root.querySelector("[data-steps]").innerHTML = list.map((s, k) => stepLi(s, k)).join("");
+    const ladder = (steps, at, start) => window.NetmapLadder.svg({ devices: d.devices, zones: d.zones, steps, at, start, colW: 46 });
+    root.querySelector("[data-ladder]").innerHTML = ladder(list, "", 1);
     const fs = d.faults || [];
     root.querySelector("[data-faults-sec]").hidden = !fs.length;
     root.querySelector("[data-faults]").innerHTML = fs.map((f) => {
       const startAt = d.steps.slice(0, f.after).filter(ok).length;
       return `<article class="nm-read-fault"><h3>${esc(f.l)}</h3>
         <p class="nm-read-path">壊れている所：${esc(name(f.at))}。ふつうの手順の ${startAt} 番目のあとから：</p>
-        <ol class="nm-read-steps" start="${startAt + 1}">${f.steps.filter(ok).map((s) => stepLi({ ...s, bad: true })).join("")}</ol>
+        <div class="nm-ld-wrap is-read" data-fault-ladder="${esc(f.id)}">${ladder(f.steps.filter(ok).map((s, i, a) => ({ ...s, bad: true, last: i === a.length - 1 })), f.at, startAt + 1)}</div>
+        <ol class="nm-read-steps" start="${startAt + 1}">${f.steps.filter(ok).map((s, k) => stepLi({ ...s, bad: true }, k + startAt, `f-${f.id}`)).join("")}</ol>
         ${f.check ? `<p class="nm-check"><b>切り分け</b>${esc(f.check)}</p>` : ""}</article>`;
     }).join("");
     const srcs = [...(d.sources || []), ...((d.geo && d.geo.sources) || [])];
