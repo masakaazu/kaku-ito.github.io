@@ -251,7 +251,7 @@
     });
     // 地図の文字（左の西ルート、下の那覇の名前）が切れないよう、左と下を広めにあける
     const bw = x1 - x0, bh = y1 - y0;
-    const pad = { l: bw * 0.2, r: bw * 0.06, t: bh * 0.06, b: bh * 0.18 };
+    const pad = { l: bw * 0.2, r: bw * 0.06, t: bh * 0.06, b: bh * 0.26 }; // 下は左下の層の凡例と那覇の説明が重ならない分も
     state.world = { x: x0 - pad.l, y: y0 - pad.t, w: bw + pad.l + pad.r, h: bh + pad.t + pad.b };
   };
 
@@ -322,13 +322,13 @@
     });
     state.places.forEach((pl) => {
       el("circle", { cx: pl.pin.x, cy: pl.pin.y, r: 6, class: "nm-pin", "data-r": 6 }, g);
-      // 名前は点の左（lab: "left"）か下（lab: "below"）に置く
-      // 名前は点の左（lab: "left"）・下（"below"）・上（"above"）に置く
-      const below = pl.lab === "below", above = pl.lab === "above";
-      const t = label(pl.pin, pl.label, "nm-place", 15, below || above ? "middle" : "end");
-      t.dataset.off = below ? "0,26" : above ? "0,-30" : "-12,-4";
-      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, below || above ? "middle" : "end");
-      sub.dataset.off = below ? "0,44" : above ? "0,-14" : "-12,14";
+      // 名前は点の左（lab: "left"）・右（"right"）・下（"below"）・上（"above"）に置く
+      const below = pl.lab === "below", above = pl.lab === "above", right = pl.lab === "right";
+      const anc = below || above ? "middle" : right ? "start" : "end";
+      const t = label(pl.pin, pl.label, "nm-place", 15, anc);
+      t.dataset.off = below ? "0,26" : above ? "0,-30" : right ? "12,-4" : "-12,-4";
+      const sub = label(pl.pin, pl.sub, "nm-place-sub", 12, anc);
+      sub.dataset.off = below ? "0,44" : above ? "0,-14" : right ? "12,14" : "-12,14";
     });
   };
 
