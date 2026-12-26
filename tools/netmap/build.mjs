@@ -131,6 +131,7 @@ const build = async (id) => {
       return { id: n.id, hdr: n.hdr, lv: 5 };
     }
     if (ids.has(n.id)) throw new Error(`id が重なっている: ${n.id}`);
+    if (depth > 5) throw new Error(`段5より深い語（画面に描けない）: ${n.id}`);
     ids.add(n.id);
     words += 1;
     const out = { id: n.id, l: n.l, lv: depth };
