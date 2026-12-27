@@ -1,0 +1,1922 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #14 シェル環境 図解</title>
+<style>
+@font-face { font-family: "BSlash"; src: local("DejaVu Sans"); unicode-range: U+005C; }
+@font-face { font-family: "BSlashMono"; src: local("DejaVu Sans Mono"); unicode-range: U+005C; }
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "BSlash", "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "BSlash", "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "BSlashMono", "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　シェル環境　#14</div>
+  <h1>シェル環境</h1>
+  <p>出題範囲 105.1 ― ログインシェルと非ログインシェル、/etc/profile・/etc/bash.bashrc・~/.bash_profile・~/.bash_login・~/.profile・~/.bashrc・~/.bash_logout の読まれる順番、source と .、/etc/skel、環境変数と PATH、alias と function</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>105.1（重み 4）。「どのシェルが・どのファイルを・どの順で読むか」</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 シェルの種類<span>ログイン／非ログイン × 対話型／非対話型。su・su -・sudo -i・bash -l</span></div>
+      <div class="box b2">2 起動ファイルの順番<span>/etc/profile → ~/.bash_profile・~/.bash_login・~/.profile の最初の 1 つ。~/.bashrc。~/.bash_logout</span></div>
+      <div class="box b3">3 source と /etc/skel<span>. ファイル（今のシェルで読む）。新しい利用者への雛形 /etc/skel・useradd -m</span></div>
+      <div class="box b4">4 環境変数と PATH<span>export・env・set・unset、環境の引き継ぎ、PATH の前と後ろ、PS1</span></div>
+      <div class="box b5">5 エイリアスと関数<span>alias・unalias、function・名前()、local・return・export -f・unset -f</span></div>
+    </div>
+    <div>
+      <div class="cap">設定を「ずっと」残すには、起動ファイルに書く</div>
+      <table class="mx">
+        <tr><th style="width:38%">書きたいもの</th><th>置き場所（Debian・Ubuntu）</th></tr>
+        <tr><td class="t">自分の環境変数・PATH</td><td>~/.profile（または ~/.bash_profile）</td></tr>
+        <tr><td class="t">自分の alias・関数・PS1</td><td>~/.bashrc（~/.bash_aliases）</td></tr>
+        <tr><td class="t">全員の環境変数</td><td>/etc/profile.d/*.sh（/etc/profile）</td></tr>
+        <tr><td class="t">全員の alias・PS1</td><td>/etc/bash.bashrc（Red Hat 系は /etc/bashrc）</td></tr>
+        <tr><td class="t">これから作る利用者</td><td>/etc/skel（useradd -m でコピー）</td></tr>
+        <tr><td class="t">ログアウト時の後片付け</td><td>~/.bash_logout</td></tr>
+      </table>
+      <div class="point"><b>芯：</b>環境変数は<b>子に引き継がれる</b>のでログイン時に 1 回（~/.profile）。エイリアスと関数は<b>引き継がれない</b>ので、シェルを起動するたびに（~/.bashrc）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 105.1 で問われること<small>Key Knowledge Areas と、出てくるファイル・コマンド</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:68%">Key Knowledge Areas（原文の意味）</th><th>この資料の章</th></tr>
+        <tr><td style="text-align:left">ログイン時や新しいシェルを起動するときに、環境変数（PATH など）を設定する</td><td>1・2・3・5</td></tr>
+        <tr><td style="text-align:left">よく使う一連のコマンドを Bash の<b>関数</b>にする</td><td>7</td></tr>
+        <tr><td style="text-align:left">新しい利用者のための<b>スケルトンディレクトリ</b>を管理する</td><td>4</td></tr>
+        <tr><td style="text-align:left">正しいディレクトリでコマンドサーチパスを設定する</td><td>5</td></tr>
+      </table>
+      <div class="point"><b>説明文：</b>『Candidates should be able to customize shell environments to meet users' needs. Candidates should be able to modify global and user profiles.』（全員用と利用者ごとの profile を直せること）</div>
+    </div>
+    <div>
+      <div class="cap">used files, terms and utilities</div>
+      <table class="mx">
+        <tr><td class="t">.</td><td class="t">source</td><td class="t">/etc/bash.bashrc</td><td class="t">/etc/profile</td></tr>
+        <tr><td class="t">env</td><td class="t">export</td><td class="t">set</td><td class="t">unset</td></tr>
+        <tr><td class="t">~/.bash_profile</td><td class="t">~/.bash_login</td><td class="t">~/.profile</td><td class="t">~/.bashrc</td></tr>
+        <tr><td class="t">~/.bash_logout</td><td class="t">function</td><td class="t">alias</td><td class="a">（15 個）</td></tr>
+      </table>
+      <div class="point warn"><b>#06 との分担：</b>変数の作り方・クォート・type・which・コマンドを探す順番は #06（103.1）で扱った。ここでは<b>起動ファイル・/etc/skel・関数・source・環境の引き継ぎ</b>を厚くする。シェルスクリプト（if・for・test）は #15（105.2）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>8 つの章と、試したやり方</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left"><b>シェルの種類</b>：ログイン／非ログイン・対話型／非対話型、su・sudo・bash の起動オプション</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left"><b>起動ファイルの読まれる順番</b>：目印を入れて確かめる</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left"><b>起動ファイルの中身</b>：/etc/profile・/etc/bash.bashrc・~/.profile・~/.bashrc</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left"><b>source と /etc/skel</b>：. と ./ の違い、useradd -m・-k</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left"><b>環境変数と PATH</b>：引き継ぎ、PATH の足し方、PS1</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left"><b>エイリアス</b>：クォートの違いと落とし穴</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left"><b>関数</b>：書き方・引数・local・return・export -f</td></tr>
+        <tr><td class="t">8</td><td style="text-align:left">まとめ：早見表、トラブル表、狙われやすい 10</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">どう確かめたか</div>
+      <ol class="steps">
+        <li>Ubuntu 24.04（bash 5.2.21・util-linux 2.39.3 の su・shadow 4.13 の useradd・sudo 1.9.15）を使った</li>
+        <li>テスト用の利用者 <b>lp14u</b> を useradd -m で作り、そのホームの起動ファイルの最初と最後に <b>echo "[start .profile]"</b> のような目印を入れた</li>
+        <li>su - lp14u・su lp14u・sudo -i などで起動し、目印が出る順番を見た（対話型は script コマンドで端末をまねた）</li>
+        <li>/etc/profile・/etc/bash.bashrc など本物の全員用のファイルは<b>書き換えず</b>、中身を読むだけにした</li>
+      </ol>
+      <div class="point"><b>出力について：</b>ホスト名は vm。PATH はこの機械の /etc/profile.d が多くの場所を足しているので、途中を「…」で略した。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>シェルの種類</h1>
+  <p>「ログインしたときのシェルか」と「人とやりとりするシェルか」。2 つの軸の組み合わせで、読む起動ファイルが決まる。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>2 つの軸で 4 種類：ログインか・対話型か</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="312" viewBox="0 0 400 312">
+        <g font-size="13" text-anchor="middle">
+          <text x="172" y="20" fill="#1f3a68" font-weight="700">ログインシェル</text><text x="324" y="20" fill="#1f3a68" font-weight="700">非ログインシェル</text>
+          <rect x="100" y="30" width="145" height="135" rx="8" fill="#1f3a68"/>
+          <text x="172" y="62" fill="#fff" font-weight="700">対話型</text><text x="172" y="80" fill="#fff" font-weight="700">ログインシェル</text>
+          <text x="172" y="104" fill="#fff" font-size="11">コンソール・ssh</text><text x="172" y="120" fill="#fff" font-size="11">su -・sudo -i・bash -l</text><text x="172" y="144" fill="#fff" font-size="11">$0 ＝ -bash</text>
+          <rect x="252" y="30" width="145" height="135" rx="8" fill="#5b80bf"/>
+          <text x="324" y="62" fill="#fff" font-weight="700">対話型</text><text x="324" y="80" fill="#fff" font-weight="700">非ログインシェル</text>
+          <text x="324" y="104" fill="#fff" font-size="11">端末エミュレーター</text><text x="324" y="120" fill="#fff" font-size="11">bash・su・sudo -s</text><text x="324" y="144" fill="#fff" font-size="11">$0 ＝ bash</text>
+          <rect x="100" y="172" width="145" height="135" rx="8" fill="#c9daf2"/>
+          <text x="172" y="204" fill="#1f3a68" font-weight="700">非対話型</text><text x="172" y="222" fill="#1f3a68" font-weight="700">ログインシェル</text>
+          <text x="172" y="246" fill="#1f3a68" font-size="11">bash -l script.sh</text><text x="172" y="262" fill="#1f3a68" font-size="11">su - 名前 -c 'cmd'</text><text x="172" y="286" fill="#1f3a68" font-size="11">（まれ）</text>
+          <rect x="252" y="172" width="145" height="135" rx="8" fill="#e8eef8" stroke="#c9daf2"/>
+          <text x="324" y="204" fill="#1f3a68" font-weight="700">非対話型</text><text x="324" y="222" fill="#1f3a68" font-weight="700">非ログインシェル</text>
+          <text x="324" y="246" fill="#1f3a68" font-size="11">./script.sh・cron</text><text x="324" y="262" fill="#1f3a68" font-size="11">bash -c 'cmd'</text><text x="324" y="286" fill="#1f3a68" font-size="11">$0 ＝ スクリプト名</text>
+          <text x="50" y="94" fill="#1f3a68" font-weight="700">対話型</text><text x="50" y="112" fill="#6e6e73" font-size="10">プロンプトあり</text>
+          <text x="50" y="236" fill="#1f3a68" font-weight="700">非対話型</text><text x="50" y="254" fill="#6e6e73" font-size="10">スクリプト</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>ログインシェル</dt><dd>利用者名とパスワードでログインした直後のシェル。bash の定義では「$0 の 1 文字目が <b>-</b>」か「<b>--login</b>（-l）で起動」したもの</dd>
+        <dt>非ログインシェル</dt><dd>ログインのあとで起動したシェル。bash と打った子のシェル、GUI の端末の中のシェル、su（- なし）</dd>
+        <dt>対話型シェル</dt><dd>-c もスクリプトもなく、標準入力と標準エラー出力が端末のもの（または <b>-i</b>）。PS1 が設定され、<b>$-</b> に i が入る</dd>
+        <dt>非対話型シェル</dt><dd>スクリプトや -c の文字列を実行するシェル。プロンプトを出さない</dd>
+      </dl>
+      <div class="point"><b>覚え方：</b>読むファイルを決めるのは主に「ログインか」。対話型か非対話型かは、~/.bashrc を読むか（と中で return するか）に効く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>どの起動のしかたが、どの種類のシェルになるか</h1>
+  <table class="mx">
+    <tr><th style="width:34%">起動のしかた</th><th style="width:13%">ログイン</th><th style="width:13%">対話型</th><th style="width:14%">echo $0</th><th>読む主なファイル</th></tr>
+    <tr><td style="text-align:left">コンソール（Ctrl+Alt+F2）でログイン</td><td class="t">○</td><td class="t">○</td><td>-bash</td><td style="text-align:left">/etc/profile → ~/.profile など</td></tr>
+    <tr><td style="text-align:left">ssh user@host（端末つき）</td><td class="t">○</td><td class="t">○</td><td>-bash</td><td style="text-align:left">同上</td></tr>
+    <tr><td style="text-align:left">su - user ／ su -l ／ su --login</td><td class="t">○</td><td class="t">○</td><td>-bash</td><td style="text-align:left">同上（ホームに移る）</td></tr>
+    <tr><td style="text-align:left">sudo -i ／ sudo -i -u user</td><td class="t">○</td><td class="t">○</td><td>-bash</td><td style="text-align:left">同上（ホームに移る）</td></tr>
+    <tr><td style="text-align:left">bash -l ／ bash --login</td><td class="t">○</td><td class="t">○</td><td>bash</td><td style="text-align:left">同上（$0 に - が付かない）</td></tr>
+    <tr><td style="text-align:left">GUI の端末エミュレーターを開く</td><td class="x">×</td><td class="t">○</td><td>bash</td><td style="text-align:left">~/.bashrc（Debian 系は /etc/bash.bashrc も）</td></tr>
+    <tr><td style="text-align:left">bash と打つ ／ su user ／ sudo -s</td><td class="x">×</td><td class="t">○</td><td>bash ／ /bin/bash</td><td style="text-align:left">同上（今のディレクトリのまま）</td></tr>
+    <tr><td style="text-align:left">./script.sh ／ bash -c 'cmd' ／ cron</td><td class="x">×</td><td class="x">×</td><td>スクリプト名</td><td style="text-align:left">なし（BASH_ENV があればそれ）</td></tr>
+    <tr><td style="text-align:left">bash -l script.sh ／ su - user -c 'cmd'</td><td class="t">○</td><td class="x">×</td><td>スクリプト名／-bash</td><td style="text-align:left">/etc/profile → ~/.profile など</td></tr>
+  </table>
+  <div class="point"><b>確かめた例：</b>sudo -i -u lp14u で echo $0 → <b>-bash</b>、sudo -s -u lp14u では <b>/bin/bash</b>。bash -l では <b>bash</b> のまま（それでも shopt login_shell は on）。</div>
+</section>
+
+<section class="slide">
+  <h1>今のシェルの種類を確かめる：$0・$-・shopt login_shell</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># ログインシェル（su -）</i>
+lp14u@vm:~$ <b>echo $0</b>
+<span class="hl">-bash</span>
+lp14u@vm:~$ <b>shopt login_shell</b>
+login_shell     <span class="hl">on</span>
+lp14u@vm:~$ <b>echo $-</b>
+h<span class="hl">i</span>mBHs
+
+<i># 非ログインの対話型（sudo -s）</i>
+lp14u@vm:/root/lp14w$ <b>echo $0</b>
+/bin/bash
+
+<i># bash -l（ログインだが - が付かない）</i>
+lp14u@vm:~$ <b>echo $0</b>
+bash
+
+<i># 非対話型</i>
+# <b>bash -c 'echo $-'</b>
+hBc
+# <b>./t.sh</b>        <i>← 中で echo $0 と $-</i>
+script: $0=./t.sh flags=hB</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">調べ方</th><th>読み方</th></tr>
+        <tr><td class="t">echo $0</td><td style="text-align:left"><b>-bash</b>＝ログインシェル（先頭の -）。bash・/bin/bash＝非ログイン。スクリプトの中ではスクリプト名</td></tr>
+        <tr><td class="t">shopt login_shell</td><td style="text-align:left">on ならログインシェル。-l で起動して $0 に - がないときも確実</td></tr>
+        <tr><td class="t">echo $-</td><td style="text-align:left"><b>i</b> が入っていれば対話型。c は -c で起動</td></tr>
+        <tr><td class="t">ps</td><td style="text-align:left">COMMAND 欄が -bash か bash か。TTY が tty1 ならコンソール、pts/0 なら端末エミュレーターか ssh</td></tr>
+      </table>
+      <div class="point"><b>~/.bashrc の先頭：</b>Ubuntu の ~/.bashrc は「case $- in *i*) ;; *) return;; esac」で、$- に i がない（非対話型）とき、すぐに読むのをやめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ps で見分ける：-bash はログインシェル、bash は子のシェル</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">user2@debian:~$ <b>ps aux | grep bash</b>
+user2  5270 ... pts/0  Ss  23:03 0:00 <span class="hl">bash</span>
+user2  5411 ... tty1   S+  23:03 0:00 <span class="hl">-bash</span>
+user2  5452 ... pts/0  S+  23:04 0:00 grep --color=auto bash</pre>
+      <div class="mini">LPI 学習教材の例（列の一部を略した）。</div>
+      <table class="mx" style="margin-top:10px">
+        <tr><th style="width:22%">行</th><th>読み方</th></tr>
+        <tr><td class="t">pts/0 の bash</td><td style="text-align:left">GUI の端末エミュレーターの中の<b>対話型の非ログインシェル</b></td></tr>
+        <tr><td class="t">tty1 の -bash</td><td style="text-align:left">仮想コンソール（Ctrl+Alt+F1）でログインした<b>対話型ログインシェル</b></td></tr>
+        <tr><td class="t">grep の行</td><td style="text-align:left">引数に bash を含むので出ただけ</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">シェルは入れ子になる（SHLVL）</div>
+<pre class="cli small"># <b>echo $SHLVL</b>
+1
+# <b>bash -c 'echo $SHLVL; bash -c "echo \$SHLVL"'</b>
+2
+2</pre>
+      <div class="point">bash を 1 段起動するごとに SHLVL が 1 増える（-c で最後のコマンドを exec に置き換える場合などは増えないこともある）。Ubuntu の ~/.bash_logout は「SHLVL が 1 のときだけ画面を消す」。</div>
+      <div class="point warn"><b>tty と pts：</b>tty は端末装置（コンソール）、pts は仮想端末（端末エミュレーター・ssh）。GUI の端末で開くシェルはふつう非ログインシェル。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>su と su -：- があるかで、環境がまるで違う</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">比べること</th><th>su lp14u</th><th>su - lp14u</th></tr>
+        <tr><td class="t">シェル</td><td>非ログイン</td><td>ログイン</td></tr>
+        <tr><td class="t">読むファイル</td><td>~/.bashrc</td><td>/etc/profile → ~/.profile（→ ~/.bashrc）</td></tr>
+        <tr><td class="t">ディレクトリ</td><td>今の場所のまま</td><td>lp14u のホーム</td></tr>
+        <tr><td class="t">export した変数</td><td>残る</td><td>消える（作り直し）</td></tr>
+        <tr><td class="t">HOME・USER</td><td>lp14u のもの</td><td>lp14u のもの</td></tr>
+        <tr><td class="t">~/bin が PATH に</td><td>入らない</td><td>入る（~/.profile）</td></tr>
+        <tr><td class="t">別の書き方</td><td>―</td><td>su -l、su --login</td></tr>
+      </table>
+      <div class="point">利用者名を省くと root。<b>su -</b>＝root のログインシェル。1 つだけ実行するのは <b>-c 'コマンド'</b>。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>cd /tmp; export LP14VAR=fromroot</b>
+# <b>su lp14u -c 'pwd; echo "[$LP14VAR]"'</b>
+<span class="hl">/tmp</span>
+<span class="hl">[fromroot]</span>
+# <b>su - lp14u -c 'pwd; echo "[$LP14VAR]"'</b>
+[start .profile]
+[start .bashrc]
+[end .profile]
+<span class="hl">/home/lp14u</span>
+<span class="hl">[]</span></pre>
+      <div class="mini">-c なので非対話型。~/.bashrc は先頭の case $- で return したため [end .bashrc] が出ない。</div>
+      <div class="point warn"><b>注意：</b>root から su するとパスワードは聞かれない。一般利用者からは、<b>切り替え先</b>の利用者のパスワードを聞かれる（sudo は自分のパスワード）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sudo でシェルを起動する：-i はログイン、-s は非ログイン</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">コマンド</th><th>起動するシェル</th></tr>
+        <tr><td class="t">sudo -i</td><td style="text-align:left">root の対話型<b>ログイン</b>シェル（ホームに移る）</td></tr>
+        <tr><td class="t">sudo -i -u user2</td><td style="text-align:left">user2 の対話型ログインシェル</td></tr>
+        <tr><td class="t">sudo -i コマンド</td><td style="text-align:left">root のログインシェルで実行して戻る</td></tr>
+        <tr><td class="t">sudo -s</td><td style="text-align:left">root の対話型<b>非ログイン</b>シェル（今の場所のまま）</td></tr>
+        <tr><td class="t">sudo -u user2 -s</td><td style="text-align:left">user2 の対話型非ログインシェル</td></tr>
+        <tr><td class="t">sudo su - ／ sudo su</td><td style="text-align:left">su - と su と同じ（ログイン／非ログイン）</td></tr>
+      </table>
+      <div class="point"><b>man sudo：</b>-i は『login-specific resource files such as .profile, .bash_profile, or .login will be read by the shell』。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>sudo -i -u lp14u</b>
+[start .profile]
+[start .bashrc]
+[end .bashrc]
+[end .profile]
+lp14u@vm:~$ <b>echo "$0 $PWD"</b>
+<span class="hl">-bash /home/lp14u</span>
+
+# <b>cd /root/lp14w &amp;&amp; sudo -s -u lp14u</b>
+[start .bashrc]
+[end .bashrc]
+lp14u@vm:/root/lp14w$ <b>echo "$0 $PWD"</b>
+<span class="hl">/bin/bash /root/lp14w</span></pre>
+      <div class="point warn"><b>環境：</b>Ubuntu の /etc/sudoers は <b>Defaults env_reset</b> と <b>secure_path</b>。export した変数は sudo の先に渡らない（-E で残す）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>bash の起動オプション：種類を決める・読むファイルを変える</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-l ／ --login</td><td style="text-align:left">ログインシェルとして動く（/etc/profile・~/.profile などを読む）</td></tr>
+        <tr><td class="t">-i</td><td style="text-align:left">対話型にする（~/.bashrc を読む）</td></tr>
+        <tr><td class="t">--noprofile</td><td style="text-align:left">ログイン用（/etc/profile・~/.bash_profile・~/.bash_login・~/.profile）を<b>読まない</b></td></tr>
+        <tr><td class="t">--norc</td><td style="text-align:left">~/.bashrc（と /etc/bash.bashrc）を<b>読まない</b></td></tr>
+        <tr><td class="t">--rcfile ファイル</td><td style="text-align:left">~/.bashrc の<b>代わりに</b>そのファイルを読む</td></tr>
+        <tr><td class="t">-c '文字列'</td><td style="text-align:left">文字列をコマンドとして実行して終わる（非対話型）</td></tr>
+        <tr><td class="t">--posix</td><td style="text-align:left">POSIX モード（起動時は ENV のファイルだけ）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>bash -i -c 'echo i:$-'</b>
+[start .bashrc]
+[end .bashrc]
+i:hiBHc
+$ <b>bash --norc -i -c 'echo norc'</b>
+norc                 <i>← ~/.bashrc の目印なし</i>
+$ <b>bash --rcfile ~/envfile -i -c 'echo rcfile'</b>
+[BASH_ENV file]      <i>← envfile の中身</i>
+rcfile
+$ <b>bash --noprofile -l -c 'echo noprofile'</b>
+noprofile            <i>← ~/.profile の目印なし</i></pre>
+      <div class="mini">lp14u で実行（-i を端末なしで使ったので出た job control の警告は略した）。</div>
+      <div class="point"><b>まぎらわしい組：</b>no<b>profile</b>＝ログイン用を止める、no<b>rc</b>＝~/.bashrc を止める、<b>rcfile</b>＝~/.bashrc を差し替える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：シェルの種類</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>端末で echo $0 の結果が -bash。このシェルは？<br>→ <b>ログインシェル</b>（$0 の先頭が -）</div>
+      <div class="ex"><span class="lbl">例題2</span>root から user2 の対話型ログインシェルを起動する su のコマンドは？<br>→ <b>su - user2</b>（su -l user2・su --login user2）</div>
+      <div class="ex"><span class="lbl">例題3</span>sudo で root の対話型ログインシェルを起動するオプションは？<br>→ <b>sudo -i</b>（-s は非ログイン）</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題4</span>cron から動くシェルスクリプトは、どの種類のシェル？<br>→ <b>非対話型の非ログインシェル</b></div>
+      <div class="ex"><span class="lbl">例題5</span>~/.bashrc の代わりに ~/test.rc を読ませて対話型の bash を起動したい。<br>→ <b>bash --rcfile ~/test.rc</b></div>
+      <div class="ex"><span class="lbl">例題6</span>bash -l で起動したシェルが本当にログインシェルか確かめたい。<br>→ <b>shopt login_shell</b>（$0 は bash のまま）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>起動ファイルの読まれる順番</h1>
+  <p>ログインシェルは /etc/profile のあと「3 つのうち最初の 1 つ」。非ログインの対話型は ~/.bashrc。スクリプトは何も読まない。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>ログインシェル：/etc/profile → 3 つのうち最初の 1 つ</h1>
+  <svg width="856" height="300" viewBox="0 0 856 300">
+    <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <rect x="0" y="20" width="150" height="60" rx="8" fill="#1f3a68"/><text x="75" y="46" fill="#fff" font-weight="700">ログイン</text><text x="75" y="66" fill="#fff" font-size="11">su -・ssh・sudo -i</text>
+      <rect x="190" y="20" width="160" height="60" rx="8" fill="#2f5596"/><text x="270" y="46" fill="#fff" font-weight="700">/etc/profile</text><text x="270" y="66" fill="#fff" font-size="11">全員共通（sh 系も読む）</text>
+      <rect x="190" y="110" width="160" height="44" rx="8" fill="#c9daf2"/><text x="270" y="137" fill="#1f3a68" font-size="12">/etc/bash.bashrc（Debian）</text>
+      <rect x="190" y="164" width="160" height="44" rx="8" fill="#c9daf2"/><text x="270" y="191" fill="#1f3a68" font-size="12">/etc/profile.d/*.sh</text>
+      <line x1="152" y1="50" x2="187" y2="50" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
+      <line x1="270" y1="82" x2="270" y2="107" stroke="#5b80bf" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+      <text x="300" y="98" fill="#6e6e73" font-size="10">. で読む</text>
+      <line x1="352" y1="50" x2="400" y2="50" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
+      <rect x="404" y="20" width="170" height="44" rx="8" fill="#5b80bf"/><text x="489" y="47" fill="#fff" font-weight="700">① ~/.bash_profile</text>
+      <rect x="404" y="80" width="170" height="44" rx="8" fill="#5b80bf"/><text x="489" y="107" fill="#fff" font-weight="700">② ~/.bash_login</text>
+      <rect x="404" y="140" width="170" height="44" rx="8" fill="#5b80bf"/><text x="489" y="167" fill="#fff" font-weight="700">③ ~/.profile</text>
+      <text x="489" y="76" fill="#b25000" font-size="11">なければ ↓</text><text x="489" y="136" fill="#b25000" font-size="11">なければ ↓</text>
+      <text x="489" y="210" fill="#b25000" font-size="12" font-weight="700">最初に見つかった 1 つだけ</text>
+      <rect x="640" y="90" width="170" height="54" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="725" y="114" fill="#1f3a68" font-weight="700">~/.bashrc</text><text x="725" y="133" fill="#1f3a68" font-size="11">中から . で読まれる</text>
+      <line x1="576" y1="162" x2="638" y2="128" stroke="#5b80bf" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+      <line x1="576" y1="42" x2="638" y2="104" stroke="#5b80bf" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a2)"/>
+      <text x="725" y="66" fill="#6e6e73" font-size="10">Red Hat 系の ~/.bash_profile</text>
+      <text x="725" y="170" fill="#6e6e73" font-size="10">Debian 系の ~/.profile</text>
+      <rect x="404" y="240" width="406" height="44" rx="8" fill="#fde7cf"/><text x="607" y="267" fill="#b25000" font-weight="700">終了するとき：~/.bash_logout</text>
+      <rect x="0" y="240" width="350" height="44" rx="8" fill="#f5f5f7" stroke="#d2d2d7"/><text x="175" y="267" fill="#1d1d1f" font-size="12">--noprofile で ①〜③ と /etc/profile を全部止める</text>
+    </g>
+  </svg>
+  <div class="point"><b>man bash：</b>『it looks for ~/.bash_profile, ~/.bash_login, and ~/.profile, in that order, and reads and executes commands from the first one that exists and is readable』。~/.bash_profile を作ると、~/.profile は<b>読まれなくなる</b>。</div>
+</section>
+
+<section class="slide">
+  <h1>非ログインシェル：対話型は ~/.bashrc、非対話型は BASH_ENV</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="210" viewBox="0 0 400 210">
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="13" text-anchor="middle">
+          <rect x="0" y="10" width="120" height="56" rx="8" fill="#1f3a68"/><text x="60" y="34" fill="#fff" font-weight="700">対話型</text><text x="60" y="53" fill="#fff" font-size="11">bash・su・端末</text>
+          <rect x="150" y="10" width="120" height="56" rx="8" fill="#5b80bf"/><text x="210" y="34" fill="#fff" font-size="12" font-weight="700">/etc/bash.bashrc</text><text x="210" y="53" fill="#fff" font-size="10">Debian 系の bash</text>
+          <rect x="295" y="10" width="105" height="56" rx="8" fill="#5b80bf"/><text x="347" y="43" fill="#fff" font-weight="700">~/.bashrc</text>
+          <line x1="122" y1="38" x2="147" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <line x1="272" y1="38" x2="292" y2="38" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <rect x="0" y="110" width="120" height="56" rx="8" fill="#c9daf2"/><text x="60" y="134" fill="#1f3a68" font-weight="700">非対話型</text><text x="60" y="153" fill="#1f3a68" font-size="11">./script.sh・cron</text>
+          <rect x="150" y="110" width="250" height="56" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="275" y="134" fill="#1f3a68" font-weight="700">$BASH_ENV のファイルだけ</text><text x="275" y="153" fill="#1f3a68" font-size="11">なければ何も読まない（PATH は探さない）</text>
+          <line x1="122" y1="138" x2="147" y2="138" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <text x="200" y="196" fill="#b25000" font-size="12">/etc/profile・~/.profile は、どちらも読まない</text>
+        </g>
+      </svg>
+      <div class="point"><b>man bash：</b>『When an interactive shell that is not a login shell is started, bash reads and executes commands from ~/.bashrc』。--norc で止め、--rcfile で差し替える。</div>
+    </div>
+    <div>
+<pre class="cli small"><i># 対話型の非ログイン（su）</i>
+# <b>su lp14u</b>
+[start .bashrc]
+[end .bashrc]
+
+<i># 非対話型：何も読まない</i>
+$ <b>./t.sh</b>
+script: $0=./t.sh flags=hB
+./t.sh: line 3: type: <span class="hl">ll: not found</span>
+
+<i># BASH_ENV を渡すと、それだけ読む</i>
+$ <b>BASH_ENV=~/envfile ./t.sh</b>
+<span class="hl">[BASH_ENV file]</span>
+script: $0=./t.sh flags=hB
+./t.sh: line 3: type: ll: not found</pre>
+      <div class="point warn"><b>だから：</b>~/.bashrc の alias（ll など）や関数は、スクリプトの中では使えない。スクリプトに要るものはスクリプトに書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「最初の 1 つだけ」を目印で確かめる</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">3 つともある</div>
+<pre class="cli small"># <b>su - lp14u</b>
+<span class="hl">[.bash_profile]</span>
+lp14u@vm:~$ <b>type ll</b>
+-bash: type: ll: not found
+lp14u@vm:~$ <b>exit</b>
+logout
+[start .bash_logout]
+[end .bash_logout]</pre>
+      <div class="mini">~/.profile も ~/.bashrc も読まれず、ll（~/.bashrc の alias）が使えない。</div>
+    </div>
+    <div>
+      <div class="cap">~/.bash_profile を外す</div>
+<pre class="cli small"># <b>su - lp14u</b>
+<span class="hl">[.bash_login]</span>
+lp14u@vm:~$ <b>exit</b>
+logout
+[start .bash_logout]
+[end .bash_logout]</pre>
+      <div class="mini">2 番目の ~/.bash_login が読まれた。~/.profile はまだ読まれない。</div>
+    </div>
+    <div>
+      <div class="cap">~/.bash_login も外す</div>
+<pre class="cli small"># <b>su - lp14u</b>
+<span class="hl">[start .profile]</span>
+[start .bashrc]
+[end .bashrc]
+[end .profile]
+lp14u@vm:~$ <b>exit</b>
+logout
+[start .bash_logout]
+[end .bash_logout]</pre>
+      <div class="mini">やっと ~/.profile。その中から ~/.bashrc が読まれる。</div>
+    </div>
+  </div>
+  <div class="point"><b>試し方：</b>lp14u のホームの各ファイルの 1 行目に echo "[start ファイル名]"、最後に echo "[end ファイル名]" を足し、~/.bash_profile と ~/.bash_login は目印だけの 1 行のファイルにした。外すのは mv で名前を変えただけ。</div>
+  <div class="point warn"><b>落とし穴：</b>Ubuntu で ~/.bash_profile を新しく作ると、~/.profile にある「~/bin を PATH に足す」「~/.bashrc を読む」が効かなくなる。作るなら中で <b>. ~/.profile</b> と読む。</div>
+</section>
+
+<section class="slide">
+  <h1>入れ子の順番：[start] と [end] の並びで「どこから読まれたか」が分かる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli"># <b>su - lp14u</b>
+[start .profile]     <i>← ~/.profile を読み始める</i>
+[start .bashrc]      <i>← その途中で ~/.bashrc</i>
+[end .bashrc]
+[end .profile]       <i>← ~/.profile の残り</i>
+lp14u@vm:~$</pre>
+      <div class="point">~/.bashrc の [start] と [end] が ~/.profile の [start] と [end] の<b>間</b>にある＝~/.profile の中で <b>. "$HOME/.bashrc"</b> が実行された。</div>
+      <div class="point">/etc/profile と /etc/bash.bashrc も同じ関係（/etc/profile の中で . /etc/bash.bashrc）。LPI 学習教材では、目印を最後の行に入れたので「bash.bashrc → profile → .bashrc → .profile」の順に出ている。</div>
+    </div>
+    <div>
+      <div class="cap">LPI 学習教材の例（目印は各ファイルの最後）</div>
+<pre class="cli small">root@debian:~# <b>su - user2</b>
+Hello from /etc/bash.bashrc
+Hello from /etc/profile
+Hello from /home/user2/.bashrc
+Hello from /home/user2/.profile</pre>
+      <table class="mx" style="margin-top:10px">
+        <tr><th style="width:44%">出た行</th><th>意味</th></tr>
+        <tr><td class="t">/etc/bash.bashrc</td><td style="text-align:left">/etc/profile が途中で読んだ</td></tr>
+        <tr><td class="t">/etc/profile</td><td style="text-align:left">/etc/profile が最後まで終わった</td></tr>
+        <tr><td class="t">~/.bashrc</td><td style="text-align:left">~/.profile が途中で読んだ</td></tr>
+        <tr><td class="t">~/.profile</td><td style="text-align:left">~/.profile が最後まで終わった</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>非対話型でもログインシェルになる：bash -l と su - -c</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>bash -l ./t.sh</b>
+[start .profile]
+[start .bashrc]      <i>← 非対話型なので途中で return</i>
+[end .profile]
+script: $0=./t.sh flags=hB
+./t.sh: line 3: type: ll: not found
+
+# <b>su - lp14u -c 'echo body; exit 0'</b>    <i>（~/.bash_profile あり）</i>
+[.bash_profile]
+body
+<span class="hl">[start .bash_logout]</span>
+[end .bash_logout]</pre>
+      <div class="mini">非対話型のログインシェルは、exit を実行したときだけ ~/.bash_logout を読む。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">ログインシェルのファイル</th><th>非対話型のとき</th></tr>
+        <tr><td class="t">/etc/profile</td><td>読む</td></tr>
+        <tr><td class="t">~/.bash_profile など</td><td>読む（最初の 1 つ）</td></tr>
+        <tr><td class="t">~/.bashrc</td><td>~/.profile から呼ばれても、先頭の case $- で return</td></tr>
+        <tr><td class="t">~/.bash_logout</td><td>exit を実行したとき</td></tr>
+      </table>
+      <div class="point"><b>man bash：</b>『When bash is invoked as an interactive login shell, or as a non-interactive shell with the --login option, it first reads and executes commands from the file /etc/profile』。</div>
+      <div class="point warn">ssh でパイプから流し込む（cat script.sh | ssh user@host）のも、非対話型のログインシェルになる例（LPI 学習教材）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/.bash_logout：ログインシェルが終わるときだけ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:50%">終わり方</th><th>~/.bash_logout</th></tr>
+        <tr><td style="text-align:left">su - lp14u のあと exit（logout）</td><td class="t">読む</td></tr>
+        <tr><td style="text-align:left">sudo -i -u lp14u のあと exit</td><td class="t">読む</td></tr>
+        <tr><td style="text-align:left">bash -l のあと exit</td><td class="t">読む</td></tr>
+        <tr><td style="text-align:left">su lp14u（非ログイン）のあと exit</td><td class="x">読まない</td></tr>
+        <tr><td style="text-align:left">bash と打った子のシェルの exit</td><td class="x">読まない</td></tr>
+        <tr><td style="text-align:left">非対話型のログインシェルが exit を実行</td><td class="t">読む</td></tr>
+      </table>
+      <div class="point"><b>man bash：</b>『When an interactive login shell exits, or a non-interactive login shell executes the exit builtin command, bash reads and executes commands from the file ~/.bash_logout』。全員用の logout ファイルは bash にはない。</div>
+    </div>
+    <div>
+      <div class="cap">Ubuntu の /etc/skel/.bash_logout</div>
+<pre class="cli small"># ~/.bash_logout: executed by bash(1) when login shell exits.
+
+# when leaving the console clear the screen to increase privacy
+
+if [ "$SHLVL" = 1 ]; then
+    [ -x /usr/bin/clear_console ] &amp;&amp; /usr/bin/clear_console -q
+fi</pre>
+      <div class="point">使いみち：画面を消す、一時ファイルを消す、ログアウトの記録を残す、リモートのセッションの後片付け。</div>
+      <div class="point warn"><b>名前：</b>~/.bash_logout（アンダースコア）。~/.logout や ~/.bash_exit ではない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>早見マトリクス：シェルの種類 × 読むファイル（Debian・Ubuntu）</h1>
+  <table class="mx">
+    <tr><th style="width:26%">シェル</th><th>/etc/profile</th><th>/etc/bash.bashrc</th><th>~/.bash_profile<br>~/.bash_login</th><th>~/.profile</th><th>~/.bashrc</th><th>~/.bash_logout</th></tr>
+    <tr><td class="t">対話型ログイン<br>（su -・ssh）</td><td class="t">○</td><td class="a">○（/etc/profile から）</td><td class="t">あれば○<br>（最初の 1 つ）</td><td class="a">上 2 つがなければ○</td><td class="a">○（~/.profile から）</td><td class="t">終了時○</td></tr>
+    <tr><td class="t">対話型非ログイン<br>（bash・su・端末）</td><td class="x">×</td><td class="t">○</td><td class="x">×</td><td class="x">×</td><td class="t">○</td><td class="x">×</td></tr>
+    <tr><td class="t">非対話型非ログイン<br>（./script.sh）</td><td class="x">×</td><td class="x">×</td><td class="x">×</td><td class="x">×</td><td class="x">×</td><td class="x">×</td></tr>
+    <tr><td class="t">非対話型ログイン<br>（bash -l script）</td><td class="t">○</td><td class="x">×（PS1 がない）</td><td class="t">あれば○</td><td class="a">上 2 つがなければ○</td><td class="a">return</td><td class="a">exit で○</td></tr>
+  </table>
+  <div class="cols" style="margin-top:6px">
+    <div class="point"><b>○（濃）</b>＝bash 自身が読む。<b>○（淡）</b>＝別のファイルの中から . で読まれる（ディストリビューションの書き方しだい）。<b>return</b>＝読まれるが、非対話型なので先頭ですぐ戻る。</div>
+    <div class="point warn"><b>本番の問い方：</b>「対話型の非ログインシェルで読まれるのは？」→ ~/.bashrc。「ログインシェルで最初に読まれるシステム全体のファイルは？」→ /etc/profile。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：sh の名前で起動したとき・ssh で 1 コマンドだけ動かすとき</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">場面</th><th>読むファイル</th></tr>
+        <tr><td class="t">sh の名前でログイン</td><td style="text-align:left">/etc/profile → ~/.profile（~/.bash_profile は読まない）</td></tr>
+        <tr><td class="t">sh の名前で対話型</td><td style="text-align:left">環境変数 <b>ENV</b> のファイル（~/.bashrc は読まない）</td></tr>
+        <tr><td class="t">sh の名前で非対話型</td><td style="text-align:left">何も読まない</td></tr>
+        <tr><td class="t">--posix</td><td style="text-align:left">対話型なら ENV のファイルだけ</td></tr>
+        <tr><td class="t">ssh host コマンド</td><td style="text-align:left">bash がネットワークから起動されたと判断すると ~/.bashrc を読む</td></tr>
+      </table>
+      <div class="point">Ubuntu の /bin/sh は bash ではなく dash。ここの表は「bash を sh という名前で起動した」場合。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>exec -a sh bash -l -c 'echo as-sh'</b>
+[start .profile]
+[start .bashrc]
+[end .profile]
+as-sh
+
+$ <b>ENV=~/envfile exec -a sh bash -i -c 'echo as-sh-i'</b>
+[BASH_ENV file]       <i>← ENV に書いたファイル</i>
+as-sh-i</pre>
+      <div class="mini">exec -a sh で $0 を sh にして起動した（lp14u。~/.bash_profile・~/.bash_login は外した状態）。</div>
+      <div class="point warn"><b>範囲の外：</b>出題範囲の一覧にはないが、「~/.profile は sh 系で共通、~/.bash_profile は bash 専用」の理由がここにある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：起動ファイルの読まれる順番</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>~/.bash_profile と ~/.profile の両方がある。ログインシェルの bash が読むのは？<br>→ <b>~/.bash_profile だけ</b>（最初の 1 つ）</div>
+      <div class="ex"><span class="lbl">例題2</span>~/.bash_profile がなく ~/.bash_login と ~/.profile がある。読むのは？<br>→ <b>~/.bash_login</b></div>
+      <div class="ex"><span class="lbl">例題3</span>端末エミュレーターを開くたびに使いたい alias の置き場所は？<br>→ <b>~/.bashrc</b></div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題4</span>ログインシェルを終えるときに一時ファイルを消したい。書く場所は？<br>→ <b>~/.bash_logout</b></div>
+      <div class="ex"><span class="lbl">例題5</span>シェルスクリプトだけが起動時に読むファイルを指定する変数は？<br>→ <b>BASH_ENV</b></div>
+      <div class="ex"><span class="lbl">例題6</span>su（- なし）で lp14u になった。読まれる lp14u の起動ファイルは？<br>→ <b>~/.bashrc</b>（Debian 系は /etc/bash.bashrc も）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>起動ファイルの中身</h1>
+  <p>Ubuntu 24.04 の実物を読む。全員用は /etc/profile・/etc/profile.d・/etc/bash.bashrc、利用者用は ~/.profile・~/.bashrc。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>/etc/profile：全員のログインシェルが最初に読む</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small"># /etc/profile: system-wide .profile file for the Bourne shell ...
+if [ "${PS1-}" ]; then
+  if [ "${BASH-}" ] &amp;&amp; [ "$BASH" != "/bin/sh" ]; then
+    # The file bash.bashrc already sets the default PS1.
+    if [ -f /etc/bash.bashrc ]; then
+      <span class="hl">. /etc/bash.bashrc</span>
+    fi
+  else
+    if [ "$(id -u)" -eq 0 ]; then
+      PS1='# '
+    else
+      PS1='$ '
+    fi
+  fi
+fi
+if [ -d /etc/profile.d ]; then
+  for i in <span class="hl">/etc/profile.d/*.sh</span>; do
+    if [ -r $i ]; then
+      . $i
+    fi
+  done
+  unset i
+fi</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">部分</th><th>していること</th></tr>
+        <tr><td class="t">if [ "${PS1-}" ]</td><td style="text-align:left">PS1 がある＝<b>対話型</b>のときだけ</td></tr>
+        <tr><td class="t">bash なら</td><td style="text-align:left"><b>/etc/bash.bashrc</b> を . で読む（PS1 などはそちらで設定）</td></tr>
+        <tr><td class="t">bash 以外の sh</td><td style="text-align:left">PS1 を root は「# 」、ほかは「$ 」に</td></tr>
+        <tr><td class="t">for i in …</td><td style="text-align:left"><b>/etc/profile.d/*.sh</b> を順に . で読む</td></tr>
+      </table>
+      <div class="point"><b>ほかの例：</b>LPI 学習教材の Debian の /etc/profile は、id -u で root かどうかを見て PATH を決め、export PATH している。</div>
+      <div class="point warn"><b>直接書き換えない：</b>パッケージの更新で置き換わることがある。全員の設定を足すなら /etc/profile.d/ に .sh を置く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/profile.d/：全員用の設定を「1 つのファイル」で足す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>ls /etc/profile.d</b>
+01-locale-fix.sh  debuginfod.csh  debuginfod.sh
+gradle.sh  java.sh  maven.sh  nodejs.sh  ...</pre>
+      <div class="mini">この機械ではパッケージや道具ごとに .sh が置かれている（一部を略した）。</div>
+      <div class="cap" style="margin-top:12px">自分で足す例：/etc/profile.d/myenv.sh</div>
+<pre class="cli small"># 全員のログインシェルで読まれる
+export EDITOR=vim
+export JAVA_HOME=/usr/lib/jvm/default-java
+PATH="$PATH:/opt/app/bin"
+export PATH</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:40%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">名前</td><td style="text-align:left"><b>.sh</b> で終わるものだけ読まれる（.csh は csh 系用）</td></tr>
+        <tr><td class="t">順番</td><td style="text-align:left">名前の順（だから 01- のような番号を付ける）</td></tr>
+        <tr><td class="t">実行権</td><td style="text-align:left">要らない（. で読むので、読めればよい）</td></tr>
+        <tr><td class="t">いつ</td><td style="text-align:left">ログインシェル（/etc/profile を読むとき）だけ</td></tr>
+        <tr><td class="t">効かせる</td><td style="text-align:left">再ログイン、または source /etc/profile</td></tr>
+      </table>
+      <div class="point">LPI 学習教材：『/etc/profile がこのディレクトリにある起動ファイルを追加で読み込みます』。</div>
+      <div class="point warn">非ログインシェルだけで使う alias をここに書いても、端末を開いたときの bash（非ログイン）では読まれない。alias は /etc/bash.bashrc へ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/bash.bashrc：対話型の bash が全員共通に読む（Debian 系）</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small"># System-wide .bashrc file for interactive bash(1) shells.
+
+# To enable the settings / commands in this file for
+# login shells as well, this file has to be sourced in
+# /etc/profile.
+
+# If not running interactively, don't do anything
+<span class="hl">[ -z "$PS1" ] &amp;&amp; return</span>
+
+# check the window size after each command ...
+shopt -s checkwinsize
+...
+# set a fancy prompt (non-color, overwrite the one in
+# /etc/profile)
+if ! [ -n "${SUDO_USER}" -a -n "${SUDO_PS1}" ]; then
+  <span class="hl">PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\$ '</span>
+fi
+...
+function command_not_found_handle { ... }</pre>
+      <div class="mini">Ubuntu 24.04 の実物から抜き出した（… は略）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">部分</th><th>していること</th></tr>
+        <tr><td class="t">[ -z "$PS1" ] &amp;&amp; return</td><td style="text-align:left">非対話型なら何もしないで戻る</td></tr>
+        <tr><td class="t">shopt -s checkwinsize</td><td style="text-align:left">コマンドのたびに端末の大きさ（LINES・COLUMNS）を見直す</td></tr>
+        <tr><td class="t">PS1=…</td><td style="text-align:left">全員のプロンプト（利用者@ホスト:ディレクトリ$）</td></tr>
+        <tr><td class="t">command_not_found_handle</td><td style="text-align:left">ないコマンドを打ったとき、入れるパッケージを案内する関数</td></tr>
+      </table>
+      <div class="point"><b>誰が読むか：</b>非ログインの対話型 bash は bash 自身が ~/.bashrc の前に読む。ログインシェルでは /etc/profile が読む（前のページ）。</div>
+      <div class="point warn"><b>Red Hat 系：</b>同じ役目は <b>/etc/bashrc</b>。bash 自身は読まず、~/.bashrc の中から読む（LPI 学習教材も /etc/bashrc に触れている）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/.profile（/etc/skel/.profile）：~/.bashrc を読み、~/bin を PATH に足す</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small"># ~/.profile: executed by the command interpreter for
+# login shells.
+# This file is not read by bash(1), if ~/.bash_profile
+# or ~/.bash_login exists.
+...
+#umask 022
+
+# if running bash
+if [ -n "$BASH_VERSION" ]; then
+    # include .bashrc if it exists
+    if [ -f "$HOME/.bashrc" ]; then
+	<span class="hl">. "$HOME/.bashrc"</span>
+    fi
+fi
+
+# set PATH so it includes user's private bin if it exists
+if [ -d "$HOME/bin" ] ; then
+    <span class="hl">PATH="$HOME/bin:$PATH"</span>
+fi
+
+# set PATH so it includes user's private bin if it exists
+if [ -d "$HOME/.local/bin" ] ; then
+    PATH="$HOME/.local/bin:$PATH"
+fi</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">部分</th><th>していること</th></tr>
+        <tr><td class="t">冒頭の注意</td><td style="text-align:left">~/.bash_profile か ~/.bash_login があると、<b>このファイルは読まれない</b></td></tr>
+        <tr><td class="t">$BASH_VERSION</td><td style="text-align:left">bash で動いているときだけ ~/.bashrc を読む（sh 系で共通のファイルだから）</td></tr>
+        <tr><td class="t">$HOME/bin</td><td style="text-align:left">あれば PATH の<b>先頭</b>に足す</td></tr>
+        <tr><td class="t">$HOME/.local/bin</td><td style="text-align:left">同じく先頭に足す</td></tr>
+      </table>
+      <div class="point">PATH は前から export されている環境変数なので、ここで代入するだけで子にも渡る。新しい変数なら export が要る。</div>
+      <div class="point warn">~/bin を<b>あとから作った</b>ときは、再ログイン（か . ~/.profile）するまで PATH に入らない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/.bashrc（/etc/skel/.bashrc）：対話型の設定と alias の置き場所</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># ~/.bashrc: executed by bash(1) for non-login shells.
+
+# If not running interactively, don't do anything
+<span class="hl">case $- in
+    *i*) ;;
+      *) return;;
+esac</span>
+
+HISTCONTROL=ignoreboth
+shopt -s histappend
+HISTSIZE=1000
+HISTFILESIZE=2000
+shopt -s checkwinsize
+...
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+...
+if [ -f ~/.bash_aliases ]; then
+    <span class="hl">. ~/.bash_aliases</span>
+fi
+...
+    . /usr/share/bash-completion/bash_completion</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">部分</th><th>していること</th></tr>
+        <tr><td class="t">case $- in</td><td style="text-align:left">$- に i がなければ（非対話型）return で読むのをやめる</td></tr>
+        <tr><td class="t">HISTCONTROL など</td><td style="text-align:left">履歴の設定（重複と空白で始まる行を残さない、1000 行）</td></tr>
+        <tr><td class="t">shopt -s histappend</td><td style="text-align:left">履歴ファイルを上書きせず追記</td></tr>
+        <tr><td class="t">alias ll など</td><td style="text-align:left">よく使う alias</td></tr>
+        <tr><td class="t">~/.bash_aliases</td><td style="text-align:left">あれば読む。自分の alias はこちらに分けられる</td></tr>
+        <tr><td class="t">bash_completion</td><td style="text-align:left">Tab 補完を賢くする</td></tr>
+      </table>
+      <div class="point"><b>なぜ alias はここ？</b>alias と関数は子のシェルに引き継がれないので、シェルを起動するたびに作り直す必要がある。~/.bashrc は対話型のシェルを起動するたびに読まれる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Debian 系と Red Hat 系：ファイルの名前と、つなぎ方の違い</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">役目</th><th>Debian・Ubuntu</th><th>Red Hat 系</th></tr>
+        <tr><td class="t">全員・ログイン</td><td>/etc/profile</td><td>/etc/profile</td></tr>
+        <tr><td class="t">全員・追加分</td><td>/etc/profile.d/*.sh</td><td>/etc/profile.d/*.sh</td></tr>
+        <tr><td class="t">全員・対話型</td><td>/etc/bash.bashrc</td><td>/etc/bashrc</td></tr>
+        <tr><td class="t">利用者・ログイン</td><td>~/.profile</td><td>~/.bash_profile</td></tr>
+        <tr><td class="t">利用者・対話型</td><td>~/.bashrc</td><td>~/.bashrc</td></tr>
+        <tr><td class="t">利用者・終了</td><td>~/.bash_logout</td><td>~/.bash_logout</td></tr>
+      </table>
+      <div class="point warn"><b>出題範囲に出るのは /etc/bash.bashrc。</b>/etc/bashrc は出題範囲の一覧にない（LPI 学習教材は「/etc/profile が /etc/bashrc などを読むものが多い」と説明）。</div>
+    </div>
+    <div>
+      <div class="cap">つなぎ方（どれがどれを . で読むか）</div>
+<pre class="cli small"><i>Debian・Ubuntu</i>
+/etc/profile ──. ──▶ /etc/bash.bashrc
+             ──. ──▶ /etc/profile.d/*.sh
+~/.profile   ──. ──▶ ~/.bashrc ──. ──▶ ~/.bash_aliases
+
+<i>Red Hat 系（よくある形）</i>
+/etc/profile ──. ──▶ /etc/profile.d/*.sh
+~/.bash_profile ──. ──▶ ~/.bashrc ──. ──▶ /etc/bashrc</pre>
+      <div class="point"><b>共通の考え方：</b>ログイン用のファイルから対話型用のファイルを読む。だからログインシェルでも alias が使える。逆（~/.bashrc から ~/.profile）はしない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>何をどこに書くか：判断の早見表</h1>
+  <table class="mx">
+    <tr><th style="width:34%">したいこと</th><th style="width:28%">書く場所</th><th>理由</th></tr>
+    <tr><td style="text-align:left">自分の PATH に ~/bin を足す</td><td class="t">~/.profile</td><td style="text-align:left">環境変数は子に引き継がれるので、ログイン時に 1 回でよい</td></tr>
+    <tr><td style="text-align:left">自分だけの alias・関数</td><td class="t">~/.bashrc（~/.bash_aliases）</td><td style="text-align:left">引き継がれないので、シェルを起動するたびに作る</td></tr>
+    <tr><td style="text-align:left">自分のプロンプト（PS1）・履歴の設定</td><td class="t">~/.bashrc</td><td style="text-align:left">PS1・HISTSIZE はふつう export しないシェル変数</td></tr>
+    <tr><td style="text-align:left">全員の環境変数（JAVA_HOME など）</td><td class="t">/etc/profile.d/名前.sh</td><td style="text-align:left">/etc/profile を書き換えずに済む</td></tr>
+    <tr><td style="text-align:left">全員の alias・プロンプト</td><td class="t">/etc/bash.bashrc</td><td style="text-align:left">対話型の bash が全員読む</td></tr>
+    <tr><td style="text-align:left">ログアウトで画面や一時ファイルを消す</td><td class="t">~/.bash_logout</td><td style="text-align:left">ログインシェルの終了時に読まれる</td></tr>
+    <tr><td style="text-align:left">これから作る利用者に配る</td><td class="t">/etc/skel/</td><td style="text-align:left">useradd -m・adduser でホームにコピー</td></tr>
+    <tr><td style="text-align:left">スクリプトでも使いたい設定</td><td class="t">スクリプトの中（または BASH_ENV）</td><td style="text-align:left">非対話型は起動ファイルを読まない</td></tr>
+  </table>
+  <div class="point"><b>LPI 学習教材：</b>『システムの再起動後も関数を永続化する場合は、それらを /etc/bash.bashrc（グローバル）や ~/.bashrc（ローカル）などのシェル初期化スクリプトに置いておく必要があります』（変数・エイリアスも同じ）。</div>
+</section>
+
+<section class="slide">
+  <h1>例題：起動ファイルの中身と置き場所</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>/etc/profile を変えずに、全員のログイン時に変数を設定したい。<br>→ <b>/etc/profile.d/名前.sh</b> を置く</div>
+      <div class="ex"><span class="lbl">例題2</span>Ubuntu で、ログインシェルなのに ~/.bashrc の alias が使える理由は？<br>→ <b>~/.profile が . "$HOME/.bashrc" で読む</b></div>
+      <div class="ex"><span class="lbl">例題3</span>~/.bash_profile を作ったら ~/bin が PATH から消えた。なぜ？<br>→ <b>~/.profile が読まれなくなった</b>（最初の 1 つだけ）</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題4</span>Debian 系で、全員の対話型 bash のプロンプトを変える場所は？<br>→ <b>/etc/bash.bashrc</b>（Red Hat 系は /etc/bashrc）</div>
+      <div class="ex"><span class="lbl">例題5</span>~/.bashrc の先頭「case $- in *i*) ;; *) return;; esac」の意味は？<br>→ <b>非対話型なら読むのをやめる</b></div>
+      <div class="ex"><span class="lbl">例題6</span>自分の alias を ~/.bashrc とは別のファイルに分けたい（Ubuntu）。<br>→ <b>~/.bash_aliases</b>（~/.bashrc が読む）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>source と /etc/skel</h1>
+  <p>source（.）は「今のシェルで読む」。/etc/skel は「新しい利用者のホームの雛形」。どちらも起動ファイルを配ったり効かせたりする道具。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>source（.）と ./ の違い：今のシェルで読むか、子のシェルで動かすか</h1>
+  <svg width="856" height="230" viewBox="0 0 856 230">
+    <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <text x="200" y="18" fill="#1f3a68" font-weight="700">./script.sh ／ bash script.sh</text>
+      <rect x="20" y="34" width="160" height="70" rx="8" fill="#1f3a68"/><text x="100" y="62" fill="#fff" font-weight="700">今のシェル</text><text x="100" y="84" fill="#fff" font-size="11">PWD=/root/lp14w</text>
+      <rect x="230" y="34" width="160" height="70" rx="8" fill="#5b80bf"/><text x="310" y="62" fill="#fff" font-weight="700">子のシェル</text><text x="310" y="84" fill="#fff" font-size="11">cd /tmp・X14=…</text>
+      <line x1="182" y1="56" x2="227" y2="56" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/><text x="205" y="48" fill="#6e6e73" font-size="10">起動</text>
+      <line x1="228" y1="88" x2="184" y2="88" stroke="#b25000" stroke-width="2" stroke-dasharray="5 4"/><text x="205" y="104" fill="#b25000" font-size="10">×戻らない</text>
+      <rect x="20" y="130" width="370" height="80" rx="8" fill="#f5f5f7" stroke="#d2d2d7"/>
+      <text x="205" y="156" fill="#1d1d1f" font-size="12">子が終わると、cd も変数も alias も消える</text>
+      <text x="205" y="178" fill="#1d1d1f" font-size="12">実行権（x）が要る（bash script.sh なら不要）</text>
+      <text x="205" y="200" fill="#1d1d1f" font-size="12">$0 はスクリプト名</text>
+      <text x="640" y="18" fill="#1f3a68" font-weight="700">source script.sh ／ . script.sh</text>
+      <rect x="460" y="34" width="360" height="70" rx="8" fill="#1f3a68"/><text x="640" y="62" fill="#fff" font-weight="700">今のシェルの中でそのまま実行</text><text x="640" y="84" fill="#fff" font-size="11">cd /tmp・X14=… が今のシェルに効く</text>
+      <rect x="460" y="130" width="360" height="80" rx="8" fill="#e8eef8" stroke="#c9daf2"/>
+      <text x="640" y="156" fill="#1f3a68" font-size="12">終わったあとも、cd・変数・alias・関数が残る</text>
+      <text x="640" y="178" fill="#1f3a68" font-size="12">実行権は要らない（読めればよい）</text>
+      <text x="640" y="200" fill="#1f3a68" font-size="12">起動ファイルを書き換えたあとに使う</text>
+    </g>
+  </svg>
+  <div class="point"><b>man bash：</b>『The . command (source) reads and execute commands from filename in the current shell environment and returns the exit status of the last command executed from filename.』source は bash の別名で、. は POSIX の名前（dash などの sh でも使える）。</div>
+</section>
+
+<section class="slide">
+  <h1>試す：同じファイルを bash で動かす・. で読む</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat cdtest.sh</b>
+cd /tmp
+X14=set_in_script
+echo "args: $# [$1]"
+
+# <b>bash cdtest.sh a</b>          <i>← 子のシェル</i>
+args: 1 [a]
+# <b>pwd; echo "X14=[$X14]"</b>
+<span class="hl">/root/lp14w</span>
+<span class="hl">X14=[]</span>
+
+# <b>source ./cdtest.sh b c</b>    <i>← 今のシェル</i>
+args: 2 [b]
+# <b>pwd; echo "X14=[$X14]"</b>
+<span class="hl">/tmp</span>
+<span class="hl">X14=[set_in_script]</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">見どころ</th><th>読み方</th></tr>
+        <tr><td class="t">bash cdtest.sh</td><td style="text-align:left">子の中で /tmp に移っても、親は /root/lp14w のまま</td></tr>
+        <tr><td class="t">source ./cdtest.sh</td><td style="text-align:left">今のシェルが /tmp に移り、X14 も残った</td></tr>
+        <tr><td class="t">引数 b c</td><td style="text-align:left">source でも引数を渡せる（$# は 2、$1 は b）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:12px">起動ファイルを書き換えたらすぐ効かせる</div>
+<pre class="cli small">$ <b>echo "alias hi='echo We salute you.'" &gt;&gt; ~/.bashrc</b>
+$ <b>. ~/.bashrc</b>
+$ <b>hi</b>
+We salute you.</pre>
+      <div class="mini">LPI 学習教材の例。&gt; と &gt;&gt; を間違えると ~/.bashrc が 1 行になってしまう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>source の細かい決まり：探し方・実行権・return</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">決まり</th><th>中身</th></tr>
+        <tr><td class="t">/ を含む名前</td><td style="text-align:left">そのファイルを読む（./cdtest.sh、~/.bashrc）</td></tr>
+        <tr><td class="t">/ を含まない名前</td><td style="text-align:left"><b>PATH</b> から探す。bash（POSIX モードでない）は見つからなければ今のディレクトリも探す</td></tr>
+        <tr><td class="t">実行権</td><td style="text-align:left">要らない（『filename does not need to be executable』）</td></tr>
+        <tr><td class="t">終了ステータス</td><td style="text-align:left">最後に実行したコマンドのもの</td></tr>
+        <tr><td class="t">途中でやめる</td><td style="text-align:left"><b>return</b>（exit だとシェルごと終わる）</td></tr>
+        <tr><td class="t">. の後ろ</td><td style="text-align:left">空白が要る（. ~/.bashrc）</td></tr>
+      </table>
+      <div class="point warn"><b>見た目が似ている：</b><b>. ./a.sh</b>（今のシェルで読む）と <b>./a.sh</b>（今のディレクトリの a.sh を子で実行）。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>ls -l cdtest.sh</b>
+-rw-r--r-- 1 root root 47 Dec 27 06:37 cdtest.sh
+# <b>./cdtest.sh</b>
+bash: ./cdtest.sh: <span class="hl">Permission denied</span>
+# <b>echo $?</b>
+126
+# <b>. cdtest.sh</b>       <i>← 実行権なしでも読める</i>
+args: 0 []
+
+# <b>cd / ; . cdtest.sh</b>
+bash: cdtest.sh: <span class="hl">No such file or directory</span></pre>
+      <div class="mini">/root/lp14w では . cdtest.sh が読めた（PATH になくても今のディレクトリを探した）。/ からは見つからない。</div>
+      <div class="point">dash（Ubuntu の /bin/sh）には source がない。sh で動くファイルの中では <b>.</b> を使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/skel：新しい利用者のホームの雛形</h1>
+  <svg width="856" height="200" viewBox="0 0 856 200">
+    <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <rect x="0" y="20" width="220" height="150" rx="8" fill="#1f3a68"/><text x="110" y="48" fill="#fff" font-weight="700">/etc/skel/</text>
+      <text x="110" y="76" fill="#fff" font-size="12">.bash_logout</text><text x="110" y="96" fill="#fff" font-size="12">.bashrc</text><text x="110" y="116" fill="#fff" font-size="12">.profile</text><text x="110" y="140" fill="#c9daf2" font-size="11">（管理者が足したもの）</text><text x="110" y="158" fill="#c9daf2" font-size="11">bin/・.vimrc …</text>
+      <rect x="300" y="60" width="220" height="70" rx="8" fill="#5b80bf"/><text x="410" y="88" fill="#fff" font-weight="700">useradd -m 名前</text><text x="410" y="110" fill="#fff" font-size="11">adduser 名前</text>
+      <line x1="222" y1="95" x2="297" y2="95" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/><text x="260" y="86" fill="#6e6e73" font-size="10">コピー</text>
+      <rect x="600" y="20" width="250" height="150" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="725" y="48" fill="#1f3a68" font-weight="700">/home/名前/</text>
+      <text x="725" y="76" fill="#1f3a68" font-size="12">.bash_logout・.bashrc・.profile</text><text x="725" y="96" fill="#1f3a68" font-size="12">bin/・.vimrc …</text><text x="725" y="124" fill="#1f3a68" font-size="11">持ち主は新しい利用者に変わる</text><text x="725" y="144" fill="#1f3a68" font-size="11">（ホームは drwxr-x---：HOME_MODE 0750）</text>
+      <line x1="522" y1="95" x2="597" y2="95" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <text x="428" y="192" fill="#b25000" font-size="12">コピーは作るときの 1 回だけ。あとで /etc/skel を変えても、すでにいる利用者には届かない</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>LPI 学習教材：</b>『skel ディレクトリ（skeletalに由来）は、新しいユーザーアカウントを作成したときに、そのホームディレクトリに置かれるファイル構造のテンプレートです』。</div>
+    <div class="point"><b>中身を見るには ls -a：</b>全部 . で始まる隠しファイルなので、ls だけでは何も出ない。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>試す：useradd -m は /etc/skel を、-k は別の雛形をコピーする</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>ls -la /etc/skel</b>
+drwxr-xr-x  2 root root 4096 Dec 19 13:57 .
+drwxr-xr-x 91 root root 4096 Dec 27 06:11 ..
+-rw-r--r--  1 root root  220 Dec 19 13:57 .bash_logout
+-rw-r--r--  1 root root 3771 Dec 19 13:57 .bashrc
+-rw-r--r--  1 root root  807 Dec 19 13:57 .profile
+
+# <b>useradd -m -s /bin/bash lp14v</b>
+# <b>ls -la /home/lp14v</b>
+drwxr-x--- 2 lp14v lp14v 4096 Dec 27 06:37 .
+drwxr-xr-x 7 root  root  4096 Dec 27 06:37 ..
+-rw-r--r-- 1 <span class="hl">lp14v lp14v</span>  220 Dec 19 13:57 .bash_logout
+-rw-r--r-- 1 lp14v lp14v 3771 Dec 19 13:57 .bashrc
+-rw-r--r-- 1 lp14v lp14v  807 Dec 19 13:57 .profile</pre>
+    </div>
+    <div>
+<pre class="cli small"># <b>cp -a /etc/skel/. myskel/; mkdir myskel/bin</b>
+# <b>useradd -m <span class="hl">-k /root/lp14w/myskel</span> -s /bin/bash lp14u</b>
+# <b>ls -la /home/lp14u</b>
+drwxr-x--- 3 lp14u lp14u 4096 Dec 27 06:37 .
+-rw-r--r-- 1 lp14u lp14u   23 ... .bash_aliases_test
+-rw-r--r-- 1 lp14u lp14u  220 ... .bash_logout
+-rw-r--r-- 1 lp14u lp14u 3771 ... .bashrc
+-rw-r--r-- 1 lp14u lp14u  807 ... .profile
+drwxr-xr-x 2 lp14u lp14u 4096 ... <span class="hl">bin</span></pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:30%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-m</td><td style="text-align:left">ホームを作り、雛形をコピーする（--create-home）</td></tr>
+        <tr><td class="t">-k 雛形</td><td style="text-align:left">/etc/skel の代わりに使う（-m のときだけ）</td></tr>
+        <tr><td class="t">-s シェル</td><td style="text-align:left">ログインシェル（Ubuntu の既定は /bin/sh）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>落とし穴：-m がないとコピーされない・あとから足しても届かない</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># -m なし（/etc/login.defs に CREATE_HOME がない Ubuntu）</i>
+# <b>useradd lp14x</b>
+# <b>ls -d /home/lp14x</b>
+ls: cannot access '/home/lp14x': <span class="hl">No such file or directory</span>
+# <b>grep lp14x /etc/passwd</b>
+lp14x:x:30035:30035::/home/lp14x:/bin/sh
+# <b>userdel lp14x</b></pre>
+      <div class="point">/etc/passwd にホームの場所は書かれるのに、ディレクトリは作られない。この利用者でログインすると、起動ファイルもない。</div>
+    </div>
+    <div>
+<pre class="cli small"><i># あとから雛形に足す</i>
+# <b>echo new &gt; myskel/.newfile</b>
+# <b>ls -a /home/lp14u | grep newfile</b>
+<i>（何も出ない：すでにいる lp14u には届かない）</i>
+# <b>useradd -m -k /root/lp14w/myskel lp14y</b>
+# <b>ls -a /home/lp14y</b>
+.  ..  .bash_aliases_test  .bash_logout  .bashrc
+<span class="hl">.newfile</span>  .profile  bin</pre>
+      <div class="point warn"><b>すでにいる利用者に配りたいとき：</b>/etc/skel ではなく、全員が読む /etc/profile.d/ や /etc/bash.bashrc に書くか、各ホームにコピーする。</div>
+    </div>
+  </div>
+  <div class="point"><b>man useradd：</b>-k は『This option is only valid if the -m (or --create-home) option is specified.』。</div>
+</section>
+
+<section class="slide">
+  <h1>雛形の場所を決めるファイル：/etc/default/useradd と /etc/adduser.conf</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>useradd -D</b>
+GROUP=100
+HOME=/home
+INACTIVE=-1
+EXPIRE=
+SHELL=/bin/sh
+<span class="hl">SKEL=/etc/skel</span>
+CREATE_MAIL_SPOOL=no
+LOG_INIT=yes
+
+# <b>grep SKEL /etc/adduser.conf</b>
+# Default: SKEL=/etc/skel
+#SKEL=/etc/skel
+# files in SKEL matching this regex are not copied.
+# Default: SKEL_IGNORE_REGEX="\.(dpkg|ucf)-(old|new|dist|save)$"</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">コマンド</th><th>雛形の設定</th><th>ホームを作るか</th></tr>
+        <tr><td class="t">useradd</td><td>/etc/default/useradd の SKEL（-D で表示・-k で 1 回だけ変更）</td><td>-m を付けたとき</td></tr>
+        <tr><td class="t">adduser（Debian 系）</td><td>/etc/adduser.conf の SKEL</td><td>いつも作る（対話式）</td></tr>
+      </table>
+      <div class="cap" style="margin-top:12px">adduser の画面（LPI 学習教材の例）</div>
+<pre class="cli small">root@debian:~# <b>adduser user2</b>
+Adding user `user2' ...
+Creating home directory `/home/user2' ...
+<span class="hl">Copying files from `/etc/skel'</span> ...</pre>
+      <div class="point">雛形の中の ~/.profile・~/.bashrc・~/.bash_logout が、新しい利用者の最初の起動ファイルになる。利用者の作り方の全体は #17（107.1）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：source と /etc/skel</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>~/.bashrc を書き換えた。再ログインせずに効かせるには？<br>→ <b>source ~/.bashrc</b>（. ~/.bashrc）</div>
+      <div class="ex"><span class="lbl">例題2</span>環境変数を設定するスクリプト set.sh を ./set.sh で動かしたが、変数が残らない。<br>→ 子のシェルで動いたため。<b>. ./set.sh</b> で読む</div>
+      <div class="ex"><span class="lbl">例題3</span>source で読むファイルに実行権は要るか。<br>→ <b>要らない</b>（読めればよい）</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題4</span>新しく作る利用者全員のホームに .vimrc を置きたい。<br>→ <b>/etc/skel/.vimrc</b> を作る</div>
+      <div class="ex"><span class="lbl">例題5</span>/etc/skel 以外の雛形でホームを作る useradd のオプションは？<br>→ <b>-m -k ディレクトリ</b></div>
+      <div class="ex"><span class="lbl">例題6</span>useradd の雛形の既定値を確かめるには？<br>→ <b>useradd -D</b>（SKEL=/etc/skel）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>環境変数とコマンドサーチパス</h1>
+  <p>export した変数だけが、親から子へコピーされる。PATH は「今の値を残して、前か後ろに足す」。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>環境の引き継ぎ：親から子へコピー、子から親へは戻らない</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="390" height="300" viewBox="0 0 390 300">
+        <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="0" y="0" width="390" height="120" rx="8" fill="#1f3a68"/>
+          <text x="195" y="22" fill="#fff" font-weight="700" font-size="13">親のシェル（ログインシェル）</text>
+          <rect x="14" y="34" width="175" height="74" rx="6" fill="#5b80bf"/><text x="101" y="54" fill="#fff" font-weight="700">環境変数（export）</text><text x="101" y="74" fill="#fff">PATH・HOME・LANG</text><text x="101" y="94" fill="#fff">K14=parent</text>
+          <rect x="201" y="34" width="175" height="74" rx="6" fill="#2f5596"/><text x="288" y="54" fill="#fff" font-weight="700">渡らないもの</text><text x="288" y="74" fill="#fff">シェル変数・PS1</text><text x="288" y="94" fill="#fff">alias・関数（-f なし）</text>
+          <line x1="101" y1="122" x2="101" y2="168" stroke="#1f3a68" stroke-width="2.5" marker-end="url(#a6)"/><text x="140" y="150" fill="#1f3a68" font-weight="700">コピー</text>
+          <line x1="288" y1="168" x2="288" y2="124" stroke="#b25000" stroke-width="2" stroke-dasharray="5 4"/><text x="330" y="150" fill="#b25000">×戻らない</text>
+          <rect x="0" y="172" width="390" height="120" rx="8" fill="#e8eef8" stroke="#c9daf2"/>
+          <text x="195" y="194" fill="#1f3a68" font-weight="700" font-size="13">子のプロセス（bash -c・スクリプト・プログラム）</text>
+          <text x="195" y="220" fill="#1f3a68">PATH・HOME・LANG・K14=parent が見える</text>
+          <text x="195" y="244" fill="#1f3a68">K14=child と変えても、親は parent のまま</text>
+          <text x="195" y="268" fill="#1f3a68">新しく export N14=new しても、親には出てこない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli small"># <b>export K14=parent</b>
+# <b>bash -c 'K14=child; export N14=new; echo "child sees $K14"'</b>
+child sees child
+# <b>echo "parent K14=$K14 N14=[$N14]"</b>
+parent <span class="hl">K14=parent N14=[]</span></pre>
+      <table class="mx" style="margin-top:10px">
+        <tr><th style="width:40%">だから</th><th>どうするか</th></tr>
+        <tr><td class="t">環境変数</td><td style="text-align:left">ログインシェルで 1 回 export →（~/.profile）</td></tr>
+        <tr><td class="t">alias・関数</td><td style="text-align:left">シェルごとに作る →（~/.bashrc）</td></tr>
+        <tr><td class="t">設定するスクリプト</td><td style="text-align:left">./ ではなく <b>source</b> で読む</td></tr>
+      </table>
+      <div class="point">LPI 学習教材：『グローバル変数（環境変数とも呼ぶ）は、現在のシェルと、シェルから生成されたすべてのプロセスに引き継がれます』。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>環境を見る・変える 4 つの道具：export・env・set・unset</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">コマンド</th><th>この分野で押さえること</th></tr>
+        <tr><td class="t">export</td><td style="text-align:left">変数（-f で関数）を子に渡す印を付ける。-p で一覧（declare -x の形）、-n で印を外す</td></tr>
+        <tr><td class="t">env</td><td style="text-align:left">環境変数だけの一覧。env 名前=値 コマンド でそのコマンドにだけ渡す。<b>-i</b> 空の環境、<b>-u 名前</b> 1 つ外す</td></tr>
+        <tr><td class="t">set</td><td style="text-align:left">シェル変数・環境変数・<b>関数</b>を全部表示。set -o vi・set -o noclobber などを ~/.bashrc に書いて動きを変える</td></tr>
+        <tr><td class="t">unset</td><td style="text-align:left">変数を消す。<b>-f</b> で関数。オプションなしは変数を先に消す</td></tr>
+      </table>
+      <div class="point warn"><b>#06 の復習：</b>= の両側に空白を入れない、export・unset の名前に $ を付けない。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>env -i bash -c 'env'</b>
+PWD=/root/lp14w
+SHLVL=0
+_=/usr/bin/env            <i>← bash が作る 3 つだけ</i>
+
+# <b>f(){ echo x; }; set | grep -A3 '^f ()'</b>
+f ()
+{
+    echo x
+}                         <i>← set には関数も出る</i>
+
+# <b>hello() { echo hi; }; export -f hello</b>
+# <b>env | grep -A1 hello</b>
+BASH_FUNC_hello%%=() {  echo hi
+}                         <i>← export -f した関数</i></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>PATH を設定する：今の値を残して、前か後ろに足す</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:50%">書き方</th><th>結果</th></tr>
+        <tr><td class="t">PATH="$PATH:$HOME/bin"</td><td style="text-align:left"><b>後ろ</b>に足す（最後に探す）</td></tr>
+        <tr><td class="t">PATH="$HOME/bin:$PATH"</td><td style="text-align:left"><b>前</b>に足す（同じ名前より優先）</td></tr>
+        <tr><td class="x">PATH=$HOME/bin</td><td style="text-align:left">今の値が消え、ls も見つからない</td></tr>
+        <tr><td class="x">PATH="$PATH;$HOME/bin"</td><td style="text-align:left">区切りは <b>:</b>（; はコマンドの区切り）</td></tr>
+        <tr><td class="x">$PATH="…"</td><td style="text-align:left">代入の左に $ は付けない</td></tr>
+        <tr><td class="x">PATH="$PATH:bin"</td><td style="text-align:left">相対パスは今いる場所で意味が変わる。絶対パスで</td></tr>
+      </table>
+      <div class="point"><b>ずっと残す：</b>自分は ~/.profile、全員は /etc/profile.d/*.sh（または /etc/profile）。PATH はすでに export されているので代入だけで子に渡るが、「export PATH」と書くのが定番。</div>
+    </div>
+    <div>
+<pre class="cli small"><i># LPI 学習教材の Debian の /etc/profile</i>
+if [ "`id -u`" -eq 0 ]; then
+  PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+else
+  PATH="/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games"
+fi
+<span class="hl">export PATH</span></pre>
+      <div class="point">root には /usr/local/sbin・/usr/sbin・/sbin（管理用のコマンド）が入り、一般利用者には入らない、という分け方。</div>
+<pre class="cli small" style="margin-top:8px">$ <b>echo $PATH</b>
+/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
+$ <b>export PATH="$PATH:/usr/local/sbin"</b></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>試す：PATH の順番で、どの ls が動くかが変わる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat pbin/ls</b>
+#!/bin/sh
+echo "pbin/ls (fake)"
+
+<i># 前に足す</i>
+# <b>PATH=/root/lp14w/pbin:$PATH; ls; type ls</b>
+<span class="hl">pbin/ls (fake)</span>
+ls is hashed (/root/lp14w/pbin/ls)
+
+<i># 後ろに足す</i>
+# <b>PATH=$PATH:/root/lp14w/pbin; ls -d .; type ls</b>
+.
+ls is hashed (<span class="hl">/usr/bin/ls</span>)</pre>
+      <div class="mini">bash -c の中で試した（今のシェルの PATH は変えていない）。</div>
+    </div>
+    <div>
+      <div class="point"><b>左から順に探して、最初に見つかったもの</b>を実行する。同じ名前が 2 つあっても、後ろのものは使われない（type -a で全部見える）。</div>
+      <div class="point warn"><b>危険：</b>誰でも書き込めるディレクトリや今のディレクトリ（.）を PATH の<b>前</b>に置くと、ls という名前の偽物を置かれただけで、それを動かしてしまう。だから PATH にはふつう . を入れず、今のディレクトリのものは ./名前 で動かす。</div>
+      <div class="point"><b>覚えている場所：</b>一度動かしたコマンドの場所は hash に覚えられる。PATH に代入すると覚えた表は空になる。コマンドを動かしたあとで古い場所を探すときは hash -r（#06）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>PATH の空の要素は「今のディレクトリ」：先頭・末尾の : と ::</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>ls -l mytool</b>
+-rwxr-xr-x 1 root root 29 ... mytool
+# <b>bash -c 'mytool'</b>
+bash: line 1: mytool: command not found
+
+# <b>bash -c 'PATH=/usr/bin:; mytool'</b>       <i>← 末尾の :</i>
+<span class="hl">mytool-ran</span>
+# <b>bash -c 'PATH=/usr/bin::/bin; mytool'</b>  <i>← 途中の ::</i>
+<span class="hl">mytool-ran</span>
+
+# <b>bash -c 'unset PATH; ls'</b>
+bash: line 1: ls: No such file or directory</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:40%">PATH の値</th><th>今のディレクトリを探すか</th></tr>
+        <tr><td class="t">/usr/bin:/bin</td><td>探さない</td></tr>
+        <tr><td class="t">:/usr/bin（先頭の :）</td><td class="x">最初に探す</td></tr>
+        <tr><td class="t">/usr/bin:（末尾の :）</td><td class="x">最後に探す</td></tr>
+        <tr><td class="t">/usr/bin::/bin</td><td class="x">間で探す</td></tr>
+        <tr><td class="t">.:/usr/bin</td><td class="x">最初に探す</td></tr>
+      </table>
+      <div class="point"><b>man bash：</b>『A zero-length (null) directory name in the value of PATH indicates the current directory. A null directory name may appear as two adjacent colons, or as an initial or trailing colon.』</div>
+      <div class="point warn">PATH="$PATH:$NEWDIR" で NEWDIR が空だと、末尾の : ができてしまう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/bin と PATH：ログインシェルの ~/.profile が足す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># ログインシェル（~/.profile を読む）</i>
+# <b>su - lp14u</b>
+lp14u@vm:~$ <b>echo $PATH</b>
+<span class="hl">/home/lp14u/bin</span>:…:/usr/local/sbin:/usr/local/bin:
+/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games
+
+<i># 非ログインシェル（~/.profile を読まない）</i>
+# <b>su lp14u</b>
+lp14u@vm:/root/lp14w$ <b>echo $PATH</b>
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:
+/bin:/usr/games:/usr/local/games:/snap/bin</pre>
+      <div class="mini">lp14u は雛形に bin を入れて作ったので ~/bin がある。… はこの機械の /etc/profile.d が足した場所（略）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">場面</th><th>~/bin は PATH に入るか</th></tr>
+        <tr><td class="t">su - ・ssh・コンソール</td><td>入る（~/.profile）</td></tr>
+        <tr><td class="t">su（- なし）</td><td>入らない</td></tr>
+        <tr><td class="t">ログイン後に ~/bin を作った</td><td>次のログイン（か . ~/.profile）から</td></tr>
+        <tr><td class="t">~/.bash_profile を作った</td><td>入らない（~/.profile が読まれない）</td></tr>
+      </table>
+      <div class="point"><b>全員に ~/bin を：</b>/etc/skel に bin ディレクトリを作っておけば、新しい利用者はログインした時点で ~/bin が PATH に入る。</div>
+      <div class="point warn">su（- なし）でも PATH が root のものと違うのは、この Ubuntu では PAM（/etc/pam.d/su の pam_env）が <b>/etc/environment</b> の PATH を入れるため（範囲の外）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>PS1・PS2：プロンプトの文字列と、特別な \ 文字</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">文字</th><th>意味</th><th style="width:30%">例</th></tr>
+        <tr><td class="t">\u</td><td style="text-align:left">利用者名</td><td>root</td></tr>
+        <tr><td class="t">\h ／ \H</td><td style="text-align:left">ホスト名（最初の . まで）／全体</td><td>vm</td></tr>
+        <tr><td class="t">\w</td><td style="text-align:left">今のディレクトリ（ホームは ~）</td><td>~/lp14w</td></tr>
+        <tr><td class="t">\W</td><td style="text-align:left">今のディレクトリの最後の名前</td><td>lp14w</td></tr>
+        <tr><td class="t">\$</td><td style="text-align:left">root なら #、ほかは $</td><td>#</td></tr>
+        <tr><td class="t">\t ／ \d</td><td style="text-align:left">時刻（24 時間）／日付</td><td>06:38:26</td></tr>
+        <tr><td class="t">\n</td><td style="text-align:left">改行</td><td>―</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>PS1='[\u@\h \W]\$ '; echo "${PS1@P}"</b>
+<span class="hl">[root@vm lp14w]# </span>
+# <b>PS1='\t \w\$ '; echo "${PS1@P}"</b>
+<span class="hl">06:38:26 ~/lp14w# </span>
+# <b>bash -i -c 'echo "PS2=[$PS2] PS4=[$PS4]"'</b>
+PS2=[&gt; ] PS4=[+ ]</pre>
+      <div class="mini">${PS1@P} は PS1 をプロンプトとして展開した結果。</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:24%">変数</th><th>出る場面</th></tr>
+        <tr><td class="t">PS1</td><td style="text-align:left">コマンドを待つとき（ふつうのプロンプト）</td></tr>
+        <tr><td class="t">PS2</td><td style="text-align:left">続きを待つとき（既定「&gt; 」）</td></tr>
+        <tr><td class="t">PS4</td><td style="text-align:left">set -x のとき行頭（既定「+ 」）</td></tr>
+      </table>
+      <div class="point">ずっと変えるなら <b>~/.bashrc</b>（PS1 は export しないので、シェルごとに設定）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：環境変数と PATH</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>今の PATH の最後に /opt/app/bin を足すには？<br>→ <b>export PATH="$PATH:/opt/app/bin"</b></div>
+      <div class="ex"><span class="lbl">例題2</span>自作の ls を /usr/bin/ls より先に動かしたい。<br>→ ディレクトリを PATH の<b>前</b>に置く</div>
+      <div class="ex"><span class="lbl">例題3</span>子の bash で変えた変数は、親に戻るか。<br>→ <b>戻らない</b>（コピーが渡るだけ）</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題4</span>空の環境でコマンドを動かす env のオプションは？<br>→ <b>-i</b>（1 つだけ外すのは -u）</div>
+      <div class="ex"><span class="lbl">例題5</span>PATH=/usr/bin: の末尾の : の意味は？<br>→ <b>今のディレクトリ</b>も探す</div>
+      <div class="ex"><span class="lbl">例題6</span>プロンプトに今のディレクトリの最後の名前だけを出す文字は？<br>→ <b>\W</b>（全体は \w）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>エイリアス</h1>
+  <p>行の最初の単語を、別の文字列に置き換えるだけのしくみ。引数は使えず、スクリプトではふつう展開されない。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>alias の基本：作る・見る・消す・一時的に無視する</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">alias ll='ls -alF'</td><td style="text-align:left">作る（= の両側に空白なし。空白を含むならクォート）</td></tr>
+        <tr><td class="t">alias ／ alias -p</td><td style="text-align:left">全部の一覧</td></tr>
+        <tr><td class="t">alias ll</td><td style="text-align:left">1 つだけ表示</td></tr>
+        <tr><td class="t">type ll</td><td style="text-align:left">ll is aliased to …</td></tr>
+        <tr><td class="t">unalias ll ／ unalias -a</td><td style="text-align:left">1 つ消す／全部消す</td></tr>
+        <tr><td class="t">\rm ／ command rm</td><td style="text-align:left">alias を飛ばして本物を動かす</td></tr>
+        <tr><td class="t">alias a='cmd1; cmd2'</td><td style="text-align:left">; で複数のコマンドも入れられる</td></tr>
+      </table>
+      <div class="point"><b>ずっと使う：</b>~/.bashrc（Ubuntu は ~/.bash_aliases も）。全員なら /etc/bash.bashrc。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>alias ll2='ls -d'</b>
+# <b>alias</b>
+alias egrep='egrep --color=auto'
+...
+alias ll='ls -alF'
+alias <span class="hl">ll2='ls -d'</span>
+alias ls='ls --color=auto'
+# <b>type ll2</b>
+ll2 is aliased to `ls -d'
+# <b>unalias ll2; type ll2</b>
+bash: type: ll2: not found
+# <b>alias foo</b>
+bash: alias: foo: not found
+
+# <b>alias rm='rm -i'; type -t rm</b>
+alias
+# <b>\rm --version | head -1</b>
+rm (GNU coreutils) 9.4</pre>
+      <div class="mini">bash -i で実行。ll・ls・grep の alias は Ubuntu の ~/.bashrc のもの。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>クォートで変わる：' は使うときに展開、" は作るときに展開</h1>
+  <div class="cols">
+    <div>
+<pre class="cli"># <b>cd /root/lp14w</b>
+# <b>alias where1='echo $PWD'</b>
+# <b>alias where2="echo $PWD"</b>
+# <b>cd /tmp</b>
+# <b>where1</b>
+<span class="hl">/tmp</span>
+# <b>where2</b>
+<span class="hl">/root/lp14w</span>
+# <b>alias | grep where</b>
+alias where1='echo $PWD'
+alias where2='echo /root/lp14w'</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">クォート</th><th>いつ $PWD を展開するか</th><th style="width:26%">結果</th></tr>
+        <tr><td class="t">'echo $PWD'</td><td style="text-align:left">使う<b>たび</b>（動的）</td><td>cd に付いていく</td></tr>
+        <tr><td class="t">"echo $PWD"</td><td style="text-align:left">alias を<b>作るとき</b>（静的）</td><td>作った場所に固定</td></tr>
+      </table>
+      <div class="point">alias で中身を見ると、where2 は作った時点で <b>echo /root/lp14w</b> に置き換わっているのが分かる。~/.bashrc に書くときも同じで、変数は ' で囲むのがふつう（要らなくなれば unalias）。関数の中の変数も、呼んだときに展開される。</div>
+      <div class="point">LPI 学習教材：『一重引用符の中で環境変数を使用すると、その展開はエイリアスの実行時に行われます（動的）』『二重引用符の中で…エイリアスの定義時に行われます（静的）』。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>エイリアスの落とし穴 3 つ：$1・同じ行・スクリプト</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">1 引数（$1）は使えない</div>
+<pre class="cli small"># <b>alias greet='echo $1 is great'</b>
+# <b>greet vim</b>
+ is great vim</pre>
+      <div class="mini">置き換えたあとに vim が付くだけ。$1 は空。引数を使うなら関数にする。man bash：『There is no mechanism for using arguments in the replacement text.』</div>
+    </div>
+    <div>
+      <div class="cap">2 作った行では使えない</div>
+<pre class="cli small"># <b>alias a1='echo A1'; a1</b>
+bash: a1: command not found
+# <b>a1</b>
+A1</pre>
+      <div class="mini">bash は 1 行を読み終えてから実行するので、同じ行の a1 は alias になる前に解釈される。</div>
+    </div>
+    <div>
+      <div class="cap">3 スクリプトでは展開されない</div>
+<pre class="cli small"># <b>cat al.sh</b>
+alias hi='echo HI'
+hi
+shopt -s expand_aliases
+alias hi2='echo HI2'
+hi2
+# <b>bash al.sh</b>
+al.sh: line 2: hi: command not found
+HI2</pre>
+      <div class="mini">非対話型では shopt -s expand_aliases のあとだけ展開。</div>
+    </div>
+  </div>
+  <div class="point"><b>man bash：</b>『Aliases are not expanded when the shell is not interactive, unless the expand_aliases shell option is set using shopt』、そして『For almost every purpose, shell functions are preferable to aliases.』（たいていの用途では関数のほうがよい）。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>関数</h1>
+  <p>よく使う一連のコマンドに名前を付ける。引数・if・local・return が使え、今のシェルの中で動く。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>関数の書き方は 3 通り：function 名前・名前()・function 名前()</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># 3 つとも正しい</i>
+function f1 { echo "f1 $1"; }
+f2() { echo "f2 $# $@"; }
+function f3() { echo f3; }
+
+# <b>f1 a; f2 x y z; f3</b>
+f1 a
+f2 3 x y z
+f3
+
+<i># 複数行で打つと PS2（&gt;）が出る</i>
+$ <b>greet() {</b>
+&gt; <b>greeting="Hello world!"</b>
+&gt; <b>echo $greeting</b>
+&gt; <b>}</b>
+$ <b>greet</b>
+Hello world!</pre>
+    </div>
+    <div>
+      <div class="cap">よくある構文エラー</div>
+<pre class="cli small">$ <b>x(){echo hi;}</b>             <i>← { の後ろに空白がない</i>
+syntax error near unexpected token `{echo'
+$ <b>y() { echo hi }</b>           <i>← } の前に ; がない</i>
+syntax error: unexpected end of file
+$ <b>function mkcd = { echo x; }</b>   <i>← = は使わない</i>
+syntax error near unexpected token `='</pre>
+      <div class="point"><b>man bash：</b>『The reserved word function is optional. If the function reserved word is supplied, the parentheses are optional.』</div>
+      <div class="point warn"><b>1 行で書く決まり：</b>{ の後ろに空白、最後のコマンドの後ろに <b>;</b>（または改行）、それから }。</div>
+      <div class="point">作った関数は type 名前 で確かめ、unset -f で消す。毎回使うなら ~/.bashrc に書く。中では local・return が使える（次のページ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>引数・local・return：関数の中の変数と終了ステータス</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>v=outer</b>
+# <b>f4() { local v=inner; w=global; echo "in:$v"; return 3; }</b>
+# <b>f4; echo "rc=$? v=$v w=$w"</b>
+in:inner
+rc=<span class="hl">3</span> v=<span class="hl">outer</span> w=<span class="hl">global</span>
+
+# <b>h() { echo "0=$0 FUNCNAME=$FUNCNAME"; }; h</b>
+0=bash FUNCNAME=h
+
+# <b>g() { echo before; return; echo after; }; g</b>
+before</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">書くもの</th><th>関数の中での意味</th></tr>
+        <tr><td class="t">$1 $2 …</td><td style="text-align:left">関数に渡した引数（シェルの引数とは別）</td></tr>
+        <tr><td class="t">$# ／ $@</td><td style="text-align:left">引数の数／全部</td></tr>
+        <tr><td class="t">$0</td><td style="text-align:left">関数名ではなく、シェル（スクリプト）の名前のまま</td></tr>
+        <tr><td class="t">local 変数</td><td style="text-align:left">関数の中だけの変数（外の同じ名前を変えない）</td></tr>
+        <tr><td class="t">ただの代入</td><td style="text-align:left">呼んだ側と共有（関数のあとも残る）</td></tr>
+        <tr><td class="t">return 数</td><td style="text-align:left">関数を終えて、終了ステータスにする</td></tr>
+        <tr><td class="t">exit</td><td style="text-align:left">関数ではなくシェルごと終わる（注意）</td></tr>
+      </table>
+      <div class="point">関数は<b>今のシェルの中</b>で動く（子のシェルではない）。だから関数の中の cd も効く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>関数を見る・消す：type・declare -f／-F・unset -f</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>type f2</b>
+f2 is a function
+f2 ()
+{
+    echo "f2 $# $@"
+}
+# <b>declare -F</b>
+declare -f f1
+declare -f f2
+declare -f f3
+# <b>declare -F f1</b>
+f1
+
+<i># 同じ名前の変数と関数</i>
+# <b>same=var; same() { echo fn; }</b>
+# <b>unset same; echo "[$same]"; type -t same</b>
+[]
+<span class="hl">function</span>          <i>← 変数だけ消えた</i>
+# <b>unset same; type -t same || echo gone</b>
+gone</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">コマンド</th><th>表示・動き</th></tr>
+        <tr><td class="t">type 名前</td><td style="text-align:left">「is a function」と中身</td></tr>
+        <tr><td class="t">declare -f 名前</td><td style="text-align:left">関数の中身（名前を省くと全部）</td></tr>
+        <tr><td class="t">declare -F</td><td style="text-align:left">関数の<b>名前だけ</b>の一覧</td></tr>
+        <tr><td class="t">set</td><td style="text-align:left">変数といっしょに全部の関数</td></tr>
+        <tr><td class="t">unset -f 名前</td><td style="text-align:left">関数を消す</td></tr>
+        <tr><td class="t">unset 名前</td><td style="text-align:left">変数を先に消し、変数がなければ関数</td></tr>
+        <tr><td class="t">unalias 名前</td><td style="text-align:left">alias を消す（関数は消せない）</td></tr>
+      </table>
+      <div class="point">LPI 学習教材：『オプションなしの場合、unset は最初に変数の削除を試みて、失敗した場合に関数の削除を試みます』。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>export -f と、関数が組み込みコマンドより先に動くこと</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">関数は子のシェルに渡らない → export -f</div>
+<pre class="cli small"># <b>hello() { echo hello-from-func; }</b>
+# <b>bash -c hello</b>
+bash: line 1: hello: <span class="hl">command not found</span>
+# <b>export -f hello</b>
+# <b>bash -c hello</b>
+<span class="hl">hello-from-func</span>
+# <b>env | grep -A1 hello</b>
+BASH_FUNC_hello%%=() {  echo hello-from-func
+}</pre>
+      <div class="point">渡るのは bash の子だけ（sh・dash には渡らない）。export -f のない関数は、~/.bashrc で毎回作る。</div>
+    </div>
+    <div>
+      <div class="cap">探す順番：alias → 関数 → 組み込み → PATH</div>
+<pre class="cli small"># <b>cd() { echo "my cd $1"; }</b>
+# <b>cd /tmp</b>
+<span class="hl">my cd /tmp</span>           <i>← 関数が組み込みの cd より先</i>
+# <b>builtin cd /tmp; pwd</b>
+/tmp
+# <b>command cd /; pwd</b>
+/
+# <b>unset -f cd</b></pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:36%">書き方</th><th>飛ばすもの</th></tr>
+        <tr><td class="t">\名前</td><td style="text-align:left">alias だけ</td></tr>
+        <tr><td class="t">command 名前</td><td style="text-align:left">alias と関数</td></tr>
+        <tr><td class="t">builtin 名前</td><td style="text-align:left">組み込みを必ず使う</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>エイリアスと関数の比較：引数を使うなら関数</h1>
+  <table class="mx">
+    <tr><th style="width:24%">比べること</th><th>エイリアス</th><th>関数</th></tr>
+    <tr><td class="t">作り方</td><td>alias ll='ls -alF'</td><td>ll() { ls -alF "$@"; } ／ function ll { …; }</td></tr>
+    <tr><td class="t">引数（$1・$@）</td><td class="x">使えない（後ろに付くだけ）</td><td>使える</td></tr>
+    <tr><td class="t">if・for・local・return</td><td class="x">使えない</td><td>使える</td></tr>
+    <tr><td class="t">一覧</td><td>alias</td><td>declare -F（中身は declare -f）</td></tr>
+    <tr><td class="t">1 つを見る</td><td>alias ll ／ type ll</td><td>declare -f 名前 ／ type 名前</td></tr>
+    <tr><td class="t">消す</td><td>unalias（全部は -a）</td><td>unset -f</td></tr>
+    <tr><td class="t">探す順番</td><td>1 番目</td><td>2 番目（組み込みより先）</td></tr>
+    <tr><td class="t">子のシェルへ</td><td class="x">渡らない</td><td>export -f で bash に渡る</td></tr>
+    <tr><td class="t">スクリプトの中</td><td class="x">ふつう展開されない（expand_aliases）</td><td>使える</td></tr>
+    <tr><td class="t">ずっと使う</td><td>~/.bashrc・~/.bash_aliases</td><td>~/.bashrc</td></tr>
+  </table>
+  <div class="point"><b>LPI 学習教材：</b>関数は『Bash に備わっている特別な変数や位置パラメータを活用することができるので、エイリアスよりもプログラム的な柔軟性を得ることができます』。</div>
+</section>
+
+<section class="slide">
+  <h1>~/.bashrc に関数を書いて、毎回使えるようにする</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">~/.bashrc の最後に足す例</div>
+<pre class="cli small"># ディレクトリを作って移る
+mkcd() {
+    mkdir -p "$1" &amp;&amp; cd "$1"
+}
+
+# 引数の数を確かめてから使う
+bak() {
+    if [ $# -ne 1 ]; then
+        echo "usage: bak FILE" &gt;&amp;2
+        return 1
+    fi
+    cp -p "$1" "$1.bak"
+}</pre>
+<pre class="cli small" style="margin-top:8px">$ <b>. ~/.bashrc</b>         <i>← 今のシェルに読み込む</i>
+$ <b>mkcd /root/lp14w/demo; pwd</b>
+/root/lp14w/demo</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>~/.bashrc</b> に関数を書く（全員なら /etc/bash.bashrc）</li>
+        <li>今のシェルは <b>source ~/.bashrc</b> で読み込む。次からは端末を開くたびに自動で読まれる</li>
+        <li><b>type mkcd</b> で「mkcd is a function」を確かめる</li>
+        <li>要らなくなったら ~/.bashrc から消し、今のシェルでは <b>unset -f mkcd</b></li>
+      </ol>
+      <div class="point"><b>関数だからできる：</b>mkcd の cd は今のシェルに効く（スクリプト ./mkcd.sh にすると子のシェルで cd するだけで、終わると元の場所に戻る）。</div>
+      <div class="point warn">LPI 学習教材の例のように、~/.bashrc の最後で関数を<b>呼ぶ</b>と、ログインや端末を開くたびにメッセージを出せる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：エイリアスと関数</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>alias hi="echo $PWD" と alias hi='echo $PWD' の違いは？<br>→ " は<b>作るとき</b>、' は<b>使うとき</b>に $PWD を展開</div>
+      <div class="ex"><span class="lbl">例題2</span>alias greet='echo $1 is great' で greet vim の結果は？<br>→ <b>「 is great vim」</b>（alias に引数はない）</div>
+      <div class="ex"><span class="lbl">例題3</span>スクリプトの中で alias を展開させたい。<br>→ <b>shopt -s expand_aliases</b></div>
+      <div class="ex"><span class="lbl">例題4</span>alias ll を消すコマンドは？<br>→ <b>unalias ll</b></div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題5</span>関数を 1 行で書くとき、} の前に要るものは？<br>→ <b>;</b>（と { の後ろの空白）</div>
+      <div class="ex"><span class="lbl">例題6</span>関数の中だけで使う変数を作るには？<br>→ <b>local 変数=値</b></div>
+      <div class="ex"><span class="lbl">例題7</span>子の bash でも関数を使いたい。<br>→ <b>export -f 関数名</b></div>
+      <div class="ex"><span class="lbl">例題8</span>関数の名前だけを一覧にしたい。<br>→ <b>declare -F</b>（中身まで出すのは -f）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>まとめ</h1>
+  <p>「何をしたいか」から引く早見表、トラブル表、狙われやすい 10。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>105.1</span></div>
+</section>
+
+<section class="slide">
+  <h1>早見表：「〜したい」→ ファイル・コマンド</h1>
+  <table class="mx">
+    <tr><th style="width:38%">したいこと</th><th style="width:32%">ファイル・コマンド</th><th>補足</th></tr>
+    <tr><td style="text-align:left">ログインシェルか確かめる</td><td class="t">echo $0 ／ shopt login_shell</td><td style="text-align:left">-bash ならログイン</td></tr>
+    <tr><td style="text-align:left">別の利用者のログインシェル</td><td class="t">su - 名前 ／ sudo -i -u 名前</td><td style="text-align:left">非ログインは su ／ sudo -s</td></tr>
+    <tr><td style="text-align:left">全員のログイン時の設定</td><td class="t">/etc/profile ／ /etc/profile.d/*.sh</td><td style="text-align:left">足すなら profile.d</td></tr>
+    <tr><td style="text-align:left">全員の対話型 bash の設定</td><td class="t">/etc/bash.bashrc</td><td style="text-align:left">Red Hat 系は /etc/bashrc</td></tr>
+    <tr><td style="text-align:left">自分のログイン時の設定（PATH）</td><td class="t">~/.bash_profile → ~/.bash_login → ~/.profile</td><td style="text-align:left">最初の 1 つだけ</td></tr>
+    <tr><td style="text-align:left">自分の alias・関数・PS1</td><td class="t">~/.bashrc</td><td style="text-align:left">Ubuntu は ~/.bash_aliases も</td></tr>
+    <tr><td style="text-align:left">ログアウト時の後片付け</td><td class="t">~/.bash_logout</td><td style="text-align:left">ログインシェルの終了時</td></tr>
+    <tr><td style="text-align:left">書き換えた起動ファイルを今すぐ効かせる</td><td class="t">source ファイル ／ . ファイル</td><td style="text-align:left">./ は子のシェル</td></tr>
+    <tr><td style="text-align:left">新しい利用者に配る</td><td class="t">/etc/skel ＋ useradd -m（-k）</td><td style="text-align:left">既存の利用者には届かない</td></tr>
+    <tr><td style="text-align:left">PATH に足す</td><td class="t">export PATH="$PATH:dir"</td><td style="text-align:left">前に足すと優先</td></tr>
+    <tr><td style="text-align:left">引数つきの短いコマンド</td><td class="t">関数 名前() { …; }</td><td style="text-align:left">alias は引数なし</td></tr>
+    <tr><td style="text-align:left">関数・alias・変数を消す</td><td class="t">unset -f ／ unalias ／ unset</td><td style="text-align:left">関数の一覧は declare -F</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>シェル環境のトラブル表</h1>
+  <table class="mx">
+    <tr><th style="width:36%">症状</th><th style="width:32%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">~/.profile に書いた PATH が効かない</td><td style="text-align:left">~/.bash_profile（か ~/.bash_login）がある</td><td style="text-align:left">~/.bash_profile の中で . ~/.profile</td></tr>
+    <tr><td style="text-align:left">ログインすると ~/.bashrc の alias がない</td><td style="text-align:left">ログイン用のファイルが ~/.bashrc を読まない</td><td style="text-align:left">~/.bash_profile か ~/.profile に . ~/.bashrc</td></tr>
+    <tr><td style="text-align:left">su したら PATH や作業場所が違う</td><td style="text-align:left">su（- なし）は非ログインシェル</td><td style="text-align:left">su - を使う</td></tr>
+    <tr><td style="text-align:left">~/.bashrc を書き換えたのに効かない</td><td style="text-align:left">読み直していない</td><td style="text-align:left">source ~/.bashrc か端末を開き直す</td></tr>
+    <tr><td style="text-align:left">設定スクリプトを ./ で動かしても残らない</td><td style="text-align:left">子のシェルで動いた</td><td style="text-align:left">. ./set.sh で読む</td></tr>
+    <tr><td style="text-align:left">スクリプトで ll: command not found</td><td style="text-align:left">非対話型は ~/.bashrc を読まず alias も展開しない</td><td style="text-align:left">関数にする・スクリプトに書く</td></tr>
+    <tr><td style="text-align:left">/etc/skel に足したのに既存の利用者にない</td><td style="text-align:left">コピーはホームを作るときだけ</td><td style="text-align:left">各ホームにコピー・/etc/profile.d へ</td></tr>
+    <tr><td style="text-align:left">useradd した利用者にホームがない</td><td style="text-align:left">-m を付けていない</td><td style="text-align:left">useradd -m（作り直し）</td></tr>
+    <tr><td style="text-align:left">PATH を変えたら ls も動かない</td><td style="text-align:left">$PATH を書き忘れて上書き</td><td style="text-align:left">PATH="$PATH:dir"、再ログイン</td></tr>
+    <tr><td style="text-align:left">alias で $1 が効かない</td><td style="text-align:left">alias は文字の置き換えだけ</td><td style="text-align:left">関数にする</td></tr>
+    <tr><td style="text-align:left">bash -c で関数が command not found</td><td style="text-align:left">関数は子に渡らない</td><td style="text-align:left">export -f</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1 style="margin-bottom:8px">狙われやすい 10</h1>
+  <table class="mx mini">
+    <tr><th style="width:6%">#</th><th style="width:30%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left">ログイン用の<b>3 つの順番</b></td><td style="text-align:left">~/.bash_profile → ~/.bash_login → ~/.profile の<b>最初の 1 つだけ</b>（前に /etc/profile）</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left">ログインと非ログイン</td><td style="text-align:left">ログイン＝/etc/profile と ~/.profile など。非ログインの対話型＝<b>~/.bashrc</b></td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>su と su -</b>、sudo -i と -s</td><td style="text-align:left">- か -l・--login でログイン。sudo は -i がログイン、-s が非ログイン</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>~/.bash_logout</b></td><td style="text-align:left">ログインシェルが終わるとき。非ログインでは読まれない</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>/etc/profile</b> と <b>/etc/bash.bashrc</b></td><td style="text-align:left">全員のログイン用／全員の対話型 bash 用。追加は profile.d</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left"><b>source と .</b></td><td style="text-align:left">今のシェルで読む（cd・変数が残る）。./ は子。実行権は要らない</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>/etc/skel</b></td><td style="text-align:left">useradd -m・adduser でコピー。-k で別の雛形。既存の利用者には届かない</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left"><b>PATH</b> の書き方</td><td style="text-align:left">"$PATH:dir"＝後ろ、"dir:$PATH"＝前。区切りは :。空の要素＝今の場所</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>alias</b> の性質</td><td style="text-align:left">' は使うとき・" は作るときに展開。$1 なし。expand_aliases</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>function</b> の書き方と道具</td><td style="text-align:left">名前() { …; }。local・return・export -f・unset -f・declare -F</td></tr>
+  </table>
+  <div class="cap" style="margin-top:4px;padding:3px">記号の早見表</div>
+  <table class="mx mini">
+    <tr><th>-bash</th><th>$- に i</th><th>. ファイル</th><th>./ファイル</th><th>BASH_ENV</th><th>\u・\h・\w・\W・\$</th><th>PATH の区切り</th></tr>
+    <tr><td>ログイン</td><td>対話型</td><td>今のシェル</td><td>子のシェル</td><td>スクリプト用</td><td>利用者・ホスト・場所・名・#/$</td><td><b>:</b></td></tr>
+  </table>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #14 シェル環境</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/1）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 102 Objectives（v5.0）」105.1</a><span class="pg" data-pages="2,3,66">p.2・3・66</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/105/105.1/105.1_01/">LPI 学習教材「105.1 レッスン 1」</a><span class="pg" data-pages="2,4,6,7,8,9,10,11,12,13,15,18,19,20,21,23,25,26,27,28,29,30,32,34,35,37,40,48,64">p.2・4・6・7・8・9・10・11・12・13・15・18・19・20・21・23・25・26・27・28・29・30・32・34・35・37・40・48・64</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/bash.1.html">man bash(1)</a><span class="pg" data-pages="6,8,9,12,13,15,16,17,19,20,21,22,23,30,34,35,36,41,43,44,45,46,47,49,50,52,54,56,57,58,59,60,61,62,64,65,66">p.6・8・9・12・13・15・16・17・19・20・21・22・23・30・34・35・36・41・43・44・45・46・47・49・50・52・54・56・57・58・59・60・61・62・64・65・66</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/su.1.html">man su(1)</a><span class="pg" data-pages="7,10,48">p.7・10・48</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/sudo.8.html">man sudo(8)</a><span class="pg" data-pages="7,11">p.7・11</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/105/105.1/105.1_02/">LPI 学習教材「105.1 レッスン 2」</a><span class="pg" data-pages="16,25,28,31,43,44,45,46,49,50">p.16・25・28・31・43・44・45・46・49・50</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/105/105.1/105.1_03/">LPI 学習教材「105.1 レッスン 3」</a><span class="pg" data-pages="29,31,32,52,53,54,56,57,58,60,61,62">p.29・31・32・52・53・54・56・57・58・60・61・62</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/useradd.8.html">man useradd(8)</a><span class="pg" data-pages="37,38,39,40,41,65">p.37・38・39・40・41・65</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/env.1.html">man env(1)</a><span class="pg" data-pages="44">p.44</span></li>
+  </ol>
+</section>
+
+</body>
+</html>
