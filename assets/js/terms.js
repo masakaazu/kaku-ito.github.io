@@ -123,7 +123,7 @@
   };
 
   const parse = (md) => {
-    const lines = md.replace(/\r\n?/g, "\n").split("\n").map((l) => unescape(l.replace(/\s+$/, "")));
+    const lines = md.replace(/\r\n?/g, "\n").split("\n").map((l) => unescape(l.replace(/\s+$/, "").replace(/^(\|.*)$/, (row) => row.replace(/\\\|/g, "\u0001"))));
     const doc = { title: "", meta: [], sections: [] };
     let section = null;
     let group = null;
@@ -154,7 +154,8 @@
 
     lines.forEach((line) => {
       if (!/^\|/.test(line)) tableHead = null;
-      if (/^#\s/.test(line)) {
+      // 問のコードの中の「# コマンド」（root のプロンプト）は題にしない
+      if (/^#\s/.test(line) && !(inQuestions && question && question.inCode)) {
         doc.title = line.replace(/^#\s+/, "");
         return;
       }
@@ -244,7 +245,8 @@
       // 「| 用語 | 英語 | 解説 |」の表。1行が1用語
       if (/^\|/.test(line)) {
         if (/^\|[\s:|-]+$/.test(line)) return;
-        const cells = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+        // セルの中の「\|」はパイプの記号として残す
+        const cells = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim().replace(/\u0001/g, "|"));
         if (!tableHead) {
           tableHead = cells;
           if (!cells.includes("用語")) ensureSection().summary.push(line);
@@ -319,7 +321,7 @@
             .replace(/^\|/, "")
             .replace(/\|$/, "")
             .split("|")
-            .map((cell) => cell.trim().replace(/^\*\*(.*)\*\*$/, "$1"))
+            .map((cell) => cell.trim().replace(/\u0001/g, "|").replace(/^\*\*(.*)\*\*$/, "$1"))
         );
       const [head, ...body] = rows;
       html.push(

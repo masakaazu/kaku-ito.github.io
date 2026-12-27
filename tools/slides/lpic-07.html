@@ -1,0 +1,2437 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト 図解</title>
+<style>
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　テキストフィルタとパイプ・リダイレクト　#07</div>
+  <h1>テキストフィルタと<br>パイプ・リダイレクト</h1>
+  <p>出題範囲 103.2・103.4 ― cat・zcat・bzcat・xzcat・less・head・tail・wc・sort・uniq・nl・cut・paste・tr・sed・split・od・md5sum・sha256sum・sha512sum、標準入力・標準出力・標準エラー（0 1 2）、&gt; &gt;&gt; &lt; 2&gt; 2&gt;&amp;1 &amp;&gt; &lt;&lt; &lt;&lt;&lt;、パイプ・tee・xargs・/dev/null</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>小さなフィルタを、パイプとリダイレクトでつなぐ</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 ファイルを読む<span>cat・zcat・bzcat・xzcat・less・head・tail</span></div>
+      <div class="box b2">2 数える・並べる・まとめる<span>wc・sort（-n -r -u -t -k）・uniq（-c -d -u）・nl</span></div>
+      <div class="box b3">3 切り出す・つなぐ・置き換える<span>cut・paste・tr・sed（p d s）・split</span></div>
+      <div class="box b4">4 中身とハッシュを確かめる<span>od・md5sum・sha256sum・sha512sum（-c）</span></div>
+      <div class="box b5">5 標準入出力とリダイレクト<span>0 1 2・&gt; &gt;&gt; &lt; 2&gt; 2&gt;&amp;1 &amp;&gt;・noclobber・/dev/null・&lt;&lt; &lt;&lt;&lt;</span></div>
+      <div class="box b5">6 パイプ・tee・xargs<span>| |&amp;・パイプライン・tee -a・xargs -n -I -0・コマンド置換</span></div>
+    </div>
+    <div>
+      <div class="cap">1 本のパイプラインに全部が出てくる</div>
+<pre class="cli small"># <b>zcat access.log.gz | cut -d' ' -f1 | sort | uniq -c \</b>
+&gt;   | sort -nr | head -3 | tee top3.txt 2&gt; /dev/null</pre>
+      <table class="mx">
+        <tr><th style="width:36%">部品</th><th>役目（この資料の章）</th></tr>
+        <tr><td class="t">zcat</td><td style="text-align:left">圧縮されたログを読む（1）</td></tr>
+        <tr><td class="t">cut -d' ' -f1</td><td style="text-align:left">1 番目の欄（IP アドレス）を切る（3）</td></tr>
+        <tr><td class="t">sort | uniq -c</td><td style="text-align:left">同じものを集めて数える（2）</td></tr>
+        <tr><td class="t">sort -nr | head -3</td><td style="text-align:left">多い順の上位 3 つ（1・2）</td></tr>
+        <tr><td class="t">tee・2&gt;</td><td style="text-align:left">画面とファイルに・エラーを捨てる（5・6）</td></tr>
+      </table>
+      <div class="point"><b>芯：</b>どのフィルタも「標準入力を読み、標準出力に書き、エラーは標準エラー出力へ」。この形を頭に置けば、パイプとリダイレクトの問題が解ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 103.2・103.4 で問われること<small>Key Knowledge Areas と、出てくるコマンド</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:62%">Key Knowledge Areas（原文の意味）</th><th>章</th></tr>
+        <tr><td style="text-align:left">103.2（重み 2）：テキストファイルや出力を GNU textutils のフィルタに通して加工する</td><td>1〜4</td></tr>
+        <tr><td style="text-align:left">103.4（重み 4）：標準入力・標準出力・標準エラーをリダイレクトする</td><td>5</td></tr>
+        <tr><td style="text-align:left">あるコマンドの出力を別のコマンドの入力にパイプする</td><td>6</td></tr>
+        <tr><td style="text-align:left">あるコマンドの出力を別のコマンドの引数にする</td><td>6（xargs）</td></tr>
+        <tr><td style="text-align:left">出力を標準出力とファイルの両方に送る</td><td>6（tee）</td></tr>
+      </table>
+      <div class="point"><b>103.4 の説明文：</b>『Candidates should be able to redirect streams and connect them in order to efficiently process textual data.』</div>
+    </div>
+    <div>
+      <div class="cap">used files, terms and utilities</div>
+      <table class="mx">
+        <tr><td class="t">bzcat</td><td class="t">cat</td><td class="t">cut</td><td class="t">head</td><td class="t">less</td></tr>
+        <tr><td class="t">md5sum</td><td class="t">nl</td><td class="t">od</td><td class="t">paste</td><td class="t">sed</td></tr>
+        <tr><td class="t">sha256sum</td><td class="t">sha512sum</td><td class="t">sort</td><td class="t">split</td><td class="t">tail</td></tr>
+        <tr><td class="t">tr</td><td class="t">uniq</td><td class="t">wc</td><td class="t">xzcat</td><td class="t">zcat</td></tr>
+        <tr><td class="x" colspan="3">103.4：tee・xargs</td><td class="a" colspan="2">（記号は本文）</td></tr>
+      </table>
+      <div class="point warn"><b>注意：</b>103.2 は 20 個のコマンドの<b>オプションの意味</b>と<b>出力の読み取り</b>、103.4 は<b>リダイレクトの記号と順番</b>（&gt; と &gt;&gt;、2&gt;&amp;1 の位置）が選択肢の山場。</div>
+      <div class="point">LPI の学習教材（日本語版）は 103.2 が 1 レッスン、103.4 が 2 レッスン（1＝リダイレクト、2＝パイプ・コマンド置換・xargs・tee）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方と、例で使うファイル</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">ファイルを読む：cat・zcat・bzcat・xzcat・less・head・tail</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">数える・並べる・まとめる：wc・sort・uniq・nl</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">切り出す・置き換える：cut・paste・tr・sed・split</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">中身とハッシュ：od・md5sum・sha256sum・sha512sum</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left">標準入出力とリダイレクト・ヒアドキュメント</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left">パイプ・パイプライン・tee・xargs・コマンド置換</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left">まとめ：早見表・トラブル表・狙われやすい 10</td></tr>
+      </table>
+      <div class="point"><b>出力について：</b>Ubuntu 24.04（bash 5.2.21・GNU coreutils 9.4・GNU sed 4.9・less 590）で root として実際に出した出力。プロンプトは「#」。ロケールは C（並ぶ順が日本語の環境と違うことがある）。</div>
+    </div>
+    <div>
+      <div class="cap">例のファイル（どのページでも同じ）</div>
+<pre class="cli small"># <b>cat fruits.txt</b>            <i># 6 行</i>
+banana
+apple
+cherry
+apple
+banana
+apple
+# <b>cat n.txt</b>                 <i># 3 行</i>
+alice
+bob
+carol
+# <b>cat staff.txt</b>             <i># /etc/passwd と同じ形</i>
+alice:x:1001:100:Alice Brown,Sales:/home/alice:/bin/bash
+bob:x:1002:100:Bob Green,Dev:/home/bob:/bin/zsh
+carol:x:1003:200:Carol White,Dev:/home/carol:/bin/bash
+dave:x:1004:100:Dave Black,Sales:/home/dave:/usr/sbin/nologin</pre>
+      <div class="point">ftu.txt は 103.2 のコマンド名 20 個を 1 行ずつ書いたもの（bzcat〜zcat、20 行・105 バイト）。LPI の教材と同じ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>ファイルを読む</h1>
+  <p>全部を出す cat、圧縮のまま読む zcat・bzcat・xzcat、1 画面ずつの less、先頭と末尾の head・tail。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>103.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>フィルタ：標準入力を読み、加工して、標準出力に書く</h1>
+  <svg width="856" height="190" viewBox="0 0 856 190">
+    <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="0" y="40" width="150" height="60" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="75" y="66" fill="#1f3a68" font-weight="700">ファイル・キーボード</text><text x="75" y="84" fill="#1f3a68" font-size="10.5">または前のコマンド</text>
+      <rect x="230" y="30" width="170" height="80" rx="8" fill="#1f3a68"/><text x="315" y="64" fill="#fff" font-weight="700" font-size="14">フィルタ</text><text x="315" y="84" fill="#fff" font-size="10.5">sort・cut・tr・sed …</text>
+      <rect x="480" y="20" width="160" height="50" rx="6" fill="#5b80bf"/><text x="560" y="42" fill="#fff" font-weight="700">標準出力（1）</text><text x="560" y="58" fill="#fff" font-size="10.5">結果 → 画面・ファイル・次へ</text>
+      <rect x="480" y="90" width="160" height="50" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="560" y="112" fill="#b25000" font-weight="700">標準エラー出力（2）</text><text x="560" y="128" fill="#b25000" font-size="10.5">エラー → ふつうは画面</text>
+      <line x1="150" y1="70" x2="228" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/><text x="189" y="62" fill="#1f3a68" font-size="10.5">標準入力（0）</text>
+      <line x1="400" y1="55" x2="478" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
+      <line x1="400" y1="85" x2="478" y2="112" stroke="#b25000" stroke-width="2" marker-end="url(#a1)"/>
+      <rect x="690" y="30" width="160" height="100" rx="6" fill="#fff" stroke="#d2d2d7"/>
+      <text x="770" y="54" fill="#1f3a68" font-weight="700">元のファイルは</text><text x="770" y="72" fill="#1f3a68" font-weight="700">変わらない</text>
+      <text x="770" y="96" fill="#6e6e73" font-size="10.5">例外：sed -i、sort -o</text><text x="770" y="112" fill="#6e6e73" font-size="10.5">（書き換える指定）</text>
+      <text x="428" y="172" fill="#6e6e73" font-size="11">ファイル名を書かない・- と書く → 標準入力を読む。tr だけはファイル名を引数にとれない</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>sort fruits.txt | head -2</b>        <i># 引数のファイル</i>
+apple
+apple
+# <b>sort &lt; fruits.txt | head -2</b>      <i># 入力リダイレクト</i>
+apple
+apple
+# <b>cat fruits.txt | sort | head -2</b>  <i># パイプ</i>
+apple
+apple</pre>
+    </div>
+    <div class="point" style="margin-top:0"><b>テキストストリーム：</b>LPI の教材は Unix の考え方として「テキストストリームを扱うプログラムを書け。それが普遍的なインターフェイスだから」を紹介する。103.2 の原文は『Send text files and output streams through text utility filters to modify the output using standard UNIX commands found in the GNU textutils package.』。textutils は今の GNU coreutils の一部。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>cat：つないで出す。オプションで番号と見えない文字</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-n</td><td style="text-align:left">全部の行に番号（空行にも）</td></tr>
+        <tr><td class="t">-b</td><td style="text-align:left">空でない行だけに番号（-n より優先）</td></tr>
+        <tr><td class="t">-s</td><td style="text-align:left">続いた空行を 1 行にまとめる</td></tr>
+        <tr><td class="t">-A</td><td style="text-align:left">見えない文字を見せる（-vET と同じ）</td></tr>
+        <tr><td class="t">-E</td><td style="text-align:left">行末に $ を付ける</td></tr>
+        <tr><td class="t">-T</td><td style="text-align:left">タブを ^I で見せる</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">制御文字を ^ や M- で見せる</td></tr>
+      </table>
+      <div class="point"><b>名前：</b>concatenate（鎖のようにつなぐ）。中身を標準出力にそのまま出す。逆の順（最後の行から）に出すのは <b>tac</b>。番号は nl、見えない文字のバイトは od -c（第4章）でも見られる。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>printf 'a\tb  \n\n\nc\n' &gt; s.txt</b>
+# <b>cat -A s.txt</b>          <i># タブは ^I、行末は $</i>
+a^Ib  $
+$
+$
+c$
+# <b>cat -s s.txt</b>          <i># 空行 2 つ → 1 つ</i>
+a	b
+
+c
+# <b>printf 'a\n\nb\n' | cat -n</b>
+     1	a
+     2
+     3	b
+# <b>printf 'a\n\nb\n' | cat -b</b>
+     1	a
+
+     2	b</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>cat の使い方：つなぐ・作る・標準入力をはさむ</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat n.txt d.txt</b>        <i># 2 つを順に出す</i>
+alice
+bob
+carol
+Sales
+Dev
+Dev
+# <b>cat n.txt - d.txt &lt;&lt;&lt; "STDIN"</b>   <i># - は標準入力</i>
+alice
+bob
+carol
+STDIN
+Sales
+Dev
+Dev
+# <b>cat n.txt d.txt &gt; nd.txt</b>        <i># つないだファイルを作る</i></pre>
+    </div>
+    <div>
+      <div class="cap">LPI の教材の例：cat とリダイレクト</div>
+<pre class="cli small">$ <b>cat</b>                    <i># 引数なし＝標準入力を読む</i>
+This is a test
+This is a test
+^C
+$ <b>cat &gt; mytextfile</b>       <i># 打った行がファイルに入る</i>
+This is a test
+^D
+$ <b>cat mytextfile &gt; mynewtextfile</b>   <i># コピーと同じ</i></pre>
+      <div class="point"><b>ポイント：</b>cat の引数なしは、打った行をそのまま返す（標準入力 → 標準出力）。キーボードの入力の終わりは <b>Ctrl+D</b>（Ctrl+C は中断）。cat file | grep x のように cat でパイプに流す書き方は、grep x file と同じ結果。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>圧縮ファイルを展開せずに読む：zcat・bzcat・xzcat</h1>
+  <table class="mx">
+    <tr><th style="width:12%">形式</th><th style="width:11%">拡張子</th><th style="width:13%">圧縮</th><th style="width:15%">展開（元に戻す）</th><th style="width:14%">中身を出す</th><th>同じ働き</th><th style="width:16%">ほかの道具</th></tr>
+    <tr><td class="t">gzip</td><td>.gz</td><td>gzip</td><td>gunzip</td><td class="t">zcat</td><td>gunzip -c・gzip -dc</td><td>zless・zgrep</td></tr>
+    <tr><td class="t">bzip2</td><td>.bz2</td><td>bzip2</td><td>bunzip2</td><td class="t">bzcat</td><td>bzip2 -dc</td><td>bzless・bzgrep</td></tr>
+    <tr><td class="t">xz</td><td>.xz</td><td>xz</td><td>unxz</td><td class="t">xzcat</td><td>xz --decompress --stdout</td><td>xzless・xzgrep</td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+    <div>
+      <div class="cap">どれくらい縮むか（seq 1 100000 の結果）</div>
+<pre class="cli small"># <b>seq 1 100000 &gt; s.txt</b>
+# <b>gzip -k s.txt; bzip2 -k s.txt; xz -k s.txt</b>
+# <b>ls -l s.txt* | awk '{print $5, $9}'</b>
+588895 s.txt
+124009 s.txt.bz2
+215163 s.txt.gz
+17992 s.txt.xz</pre>
+    </div>
+    <div>
+      <div class="point" style="margin-top:0"><b>原文：</b>gzip(1)『The zcat command is identical to gunzip -c.』、bzip2(1)『bzcat (or bzip2 -dc) decompresses all specified files to the standard output.』、xz(1)『xzcat is equivalent to xz --decompress --stdout.』</div>
+      <div class="point warn"><b>注意：</b>gzip・bzip2・xz は、ふつう<b>元のファイルを消して</b>圧縮ファイルに置き換える（-k で残す）。zcat などは<b>元の圧縮ファイルを残したまま</b>中身だけ出す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：3 つの cat と、形式をまちがえたとき</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cp ftu.txt f1; gzip -k f1; bzip2 -k f1; xz -k f1</b>
+# <b>ls f1*</b>
+f1  f1.bz2  f1.gz  f1.xz
+# <b>zcat f1.gz | head -2</b>
+bzcat
+cat
+# <b>bzcat f1.bz2 | head -2</b>
+bzcat
+cat
+# <b>xzcat f1.xz | head -2</b>
+bzcat
+cat
+# <b>zcat f1.bz2</b>               <i># 形式がちがう</i>
+gzip: f1.bz2: not in gzip format
+# <b>ls f1*</b>                    <i># 元の圧縮ファイルは残る</i>
+f1  f1.bz2  f1.gz  f1.xz</pre>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>xz で圧縮した backup.xz の中身を、展開したファイルを作らずに表示したい。<br>⇒ <b>xzcat backup.xz</b>（xz -dc でも可）。zcat は gzip 用、bzcat は bzip2 用。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>gzip のログから「error」を含む行を探したい。<br>⇒ <b>zcat app.log.gz | grep error</b>。または zgrep error app.log.gz。</div>
+      <div class="point"><b>小さいファイルの注意：</b>105 バイトの f1 は圧縮すると逆に大きくなった（.gz 102・.bz2 114・.xz 148 バイト）。形式ごとの見出しの分。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>less：前にも後ろにも動けて、探せるページャー</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">キー</th><th>働き</th></tr>
+        <tr><td class="t">Space・f</td><td style="text-align:left">次の画面</td></tr>
+        <tr><td class="t">b</td><td style="text-align:left">前の画面</td></tr>
+        <tr><td class="t">↓・j・Enter</td><td style="text-align:left">1 行下</td></tr>
+        <tr><td class="t">/文字列</td><td style="text-align:left">下（前方）へ探す</td></tr>
+        <tr><td class="t">?文字列</td><td style="text-align:left">上（後方）へ探す</td></tr>
+        <tr><td class="t">n ・ N</td><td style="text-align:left">次を探す・逆向きに次を探す</td></tr>
+        <tr><td class="t">g ・ G</td><td style="text-align:left">先頭へ・末尾へ</td></tr>
+        <tr><td class="t">F</td><td style="text-align:left">末尾で待ち、足された行を出す（tail -f のよう）</td></tr>
+        <tr><td class="t">h ・ q</td><td style="text-align:left">ヘルプ・終わる</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-N</td><td style="text-align:left">行番号を付ける</td></tr>
+        <tr><td class="t">-S</td><td style="text-align:left">長い行を折り返さない</td></tr>
+        <tr><td class="t">-i</td><td style="text-align:left">探すとき大文字小文字を区別しない（パターンに大文字があれば区別）</td></tr>
+        <tr><td class="t">-F</td><td style="text-align:left">1 画面に収まれば、すぐ終わる</td></tr>
+        <tr><td class="t">+F ・ +G</td><td style="text-align:left">開いてすぐ F・G を実行</td></tr>
+      </table>
+<pre class="cli small"># <b>less /var/log/syslog</b>
+# <b>dmesg | less</b>             <i># 長い出力を 1 画面ずつ</i>
+# <b>less -N /etc/services</b></pre>
+      <div class="point"><b>more との違い：</b>man less は『Less is a program similar to more(1), but it has many more features.』。ファイルを全部読む前に表示を始めるので、大きなファイルでもすぐ開く。man のページャーもふつう less。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>head：先頭の部分だけ（初期値 10 行）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">head ファイル</td><td style="text-align:left">先頭 10 行</td></tr>
+        <tr><td class="t">-n 3 ・ -3</td><td style="text-align:left">先頭 3 行</td></tr>
+        <tr><td class="t">-n -3</td><td style="text-align:left">最後の 3 行を<b>除いた</b>全部</td></tr>
+        <tr><td class="t">-c 10</td><td style="text-align:left">先頭 10 バイト</td></tr>
+        <tr><td class="t">-q ・ -v</td><td style="text-align:left">見出し（==&gt; 名前 &lt;==）を出さない・必ず出す</td></tr>
+      </table>
+      <div class="point warn"><b>注意：</b>head に <b>-f はない</b>。追いかけるのは tail -f。</div>
+<pre class="cli small"># <b>head -f five.txt</b>
+head: invalid option -- 'f'
+Try 'head --help' for more information.</pre>
+    </div>
+    <div>
+<pre class="cli small"># <b>head -n 3 ftu.txt</b>
+bzcat
+cat
+cut
+# <b>seq 1 5 &gt; five.txt</b>
+# <b>head -n -3 five.txt</b>      <i># 最後の 3 行を除く</i>
+1
+2
+# <b>head -c 10 ftu.txt</b>       <i># 10 バイト（改行も 1 バイト）</i>
+bzcat
+cat
+# <b>head -n 2 n.txt fruits.txt</b>
+==&gt; n.txt &lt;==
+alice
+bob
+
+==&gt; fruits.txt &lt;==
+banana
+apple</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>tail：末尾の部分だけ。-n +数 と -f が狙われる</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">tail ファイル</td><td style="text-align:left">末尾 10 行</td></tr>
+        <tr><td class="t">-n 3（-n -3）</td><td style="text-align:left">末尾 3 行（- を付けても同じ）</td></tr>
+        <tr><td class="t">-n +3</td><td style="text-align:left"><b>3 行目から</b>最後まで</td></tr>
+        <tr><td class="t">-c 5</td><td style="text-align:left">末尾 5 バイト</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left">足される行を出し続ける（Ctrl+C で止める）</td></tr>
+        <tr><td class="t">-F</td><td style="text-align:left">ファイルが作り直されても追う（--follow=name --retry）</td></tr>
+      </table>
+      <div class="point"><b>使いどころ：</b>tail -n +2 で CSV の見出しの 1 行目を飛ばす。tail -f /var/log/syslog でログを見張る。ログが回転（logrotate）で作り直されるなら -F。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>tail -n 3 ftu.txt</b>
+wc
+xzcat
+zcat
+# <b>tail -n +18 ftu.txt</b>       <i># 18 行目から</i>
+wc
+xzcat
+zcat
+# <b>seq 1 5 | tail -n +3</b>
+3
+4
+5
+# <b>echo line1 &gt; live.log</b>
+# <b>tail -f live.log &amp;</b>        <i># 見張りを始める</i>
+line1
+# <b>echo line2 &gt;&gt; live.log</b>    <i># 足すと</i>
+line2                       <i># すぐ出る</i></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>head と tail を組み合わせる：「n 行目だけ」「範囲だけ」</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:52%">したいこと</th><th>書き方</th></tr>
+        <tr><td style="text-align:left">10 行目だけ</td><td class="t">head -n 10 | tail -n 1</td></tr>
+        <tr><td style="text-align:left">3〜5 行目</td><td class="t">head -n 5 | tail -n 3</td></tr>
+        <tr><td style="text-align:left">2 行目から最後まで</td><td class="t">tail -n +2</td></tr>
+        <tr><td style="text-align:left">最後の 1 行を除く</td><td class="t">head -n -1</td></tr>
+        <tr><td style="text-align:left">同じことを sed で（第3章）</td><td class="t">sed -n '10p'・sed -n '3,5p'</td></tr>
+      </table>
+<pre class="cli small"># <b>head -n 5 ftu.txt | tail -n 3</b>
+cut
+head
+less
+# <b>sed -n '3,5p' ftu.txt</b>
+cut
+head
+less</pre>
+    </div>
+    <div>
+      <div class="cap">LPI の教材の演習（考え方）</div>
+<pre class="cli small">$ <b>sudo head /var/log/syslog | nl</b>       <i># 10 行に番号</i>
+$ <b>sudo tail /var/log/syslog | wc -l</b>    <i># 10</i>
+10
+$ <b>sudo tail -n 5 /var/log/syslog</b>
+$ <b>sed -n -e '1'p -e '10'p -e '$'p /etc/passwd</b>
+                       <i># 1 行目・10 行目・最後の行</i></pre>
+      <div class="point"><b>ポイント：</b>head・tail の結果を wc -l に通すと「何行出たか」を確かめられる。本番の「次の出力はどれか」は、<b>何行目から何行目か</b>を数えれば解ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ファイルを読む</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>gzip で圧縮した access.log.gz を、展開したファイルを作らずに表示する。<br>⇒ <b>zcat access.log.gz</b>。bzcat は .bz2、xzcat は .xz。cat では圧縮されたバイトが出る。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>ログに書き足される行を表示し続ける。<br>⇒ <b>tail -f</b>。head に -f はない。less なら F キー。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>「最後の 3 行を除いた全部」を出す。<br>⇒ <b>head -n -3</b>。tail -n +3 は「3 行目から」、tail -n -3 は「最後の 3 行」。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題4</span>less で、今の位置から上へ「error」を探す。<br>⇒ <b>?error</b>。下へは /error、次は n、逆向きは N。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題5</span>空行をはさんだファイルに、空でない行だけ番号を付ける。<br>⇒ <b>cat -b</b>（または nl）。cat -n は空行にも付ける。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題6</span>ファイルのタブと行末の空白を確かめる。<br>⇒ <b>cat -A</b>（タブは ^I、行末は $）。od -c でも見られる（第4章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>数える・並べる・まとめる</h1>
+  <p>wc で数え、sort で並べ、uniq でまとめ、nl で番号を付ける。sort と uniq はいつも組で出る。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>103.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>wc：行・単語・バイトを数える</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">オプション</th><th>数えるもの</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">行・単語・バイトの 3 つ（この順）</td></tr>
+        <tr><td class="t">-l</td><td style="text-align:left">行（改行の数）</td></tr>
+        <tr><td class="t">-w</td><td style="text-align:left">単語（空白で区切られたもの）</td></tr>
+        <tr><td class="t">-c</td><td style="text-align:left"><b>バイト</b></td></tr>
+        <tr><td class="t">-m</td><td style="text-align:left">文字（マルチバイトのロケールで -c と違う）</td></tr>
+        <tr><td class="t">-L</td><td style="text-align:left">一番長い行の長さ</td></tr>
+      </table>
+      <div class="point"><b>組み合わせ：</b>head・tail・sort の結果をパイプで wc -l に渡し、「何行か」を確かめる（次のページ）。</div>
+      <div class="point warn"><b>注意：</b>-c は「character」ではなく<b>バイト</b>（--bytes）。文字は -m（--chars）。UTF-8 の「あい」は改行を入れて -c で 7、-m で 3。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>wc ftu.txt</b>
+ 20  20 105 ftu.txt         <i># 行 単語 バイト</i>
+# <b>wc -l ftu.txt</b>
+20 ftu.txt
+# <b>wc -l &lt; ftu.txt</b>            <i># 名前が出ない</i>
+20
+# <b>wc -w staff.txt</b>            <i># Alice Brown で 2 語</i>
+8 staff.txt
+# <b>wc fruits.txt ftu.txt</b>      <i># 2 つ以上で total</i>
+  6   6  39 fruits.txt
+ 20  20 105 ftu.txt
+ 26  26 144 total
+# <b>LC_ALL=C.UTF-8 wc -c &lt;&lt;&lt; "あい"</b>
+7
+# <b>LC_ALL=C.UTF-8 wc -m &lt;&lt;&lt; "あい"</b>
+3</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>wc はパイプの最後で「何件？」に答える</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:56%">数えたいもの</th><th>書き方</th></tr>
+        <tr><td style="text-align:left">CPU の数</td><td class="t">grep processor /proc/cpuinfo | wc -l</td></tr>
+        <tr><td style="text-align:left">bash を使う利用者の数</td><td class="t">grep ':/bin/bash$' /etc/passwd | wc -l</td></tr>
+        <tr><td style="text-align:left">ディレクトリの中の数</td><td class="t">ls | wc -l</td></tr>
+        <tr><td style="text-align:left">種類の数（重複を除く）</td><td class="t">sort | uniq | wc -l</td></tr>
+        <tr><td style="text-align:left">行数を sed で</td><td class="t">sed -n '$='</td></tr>
+      </table>
+      <div class="point"><b>LPI の教材の演習：</b>プロセッサの数は cat /proc/cpuinfo | grep processor | wc -l でも grep processor /proc/cpuinfo | wc -l でも同じ。sed -n /processor/p /proc/cpuinfo | wc -l とも書ける。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>grep -c '' /etc/hostname</b>    <i># 発展：grep -c も行数</i>
+1
+# <b>grep ':/bin/bash$' staff.txt | wc -l</b>
+2
+# <b>cut -d: -f4 staff.txt | sort -u | wc -l</b>
+2                             <i># グループは 100 と 200</i>
+# <b>sed -n '$=' ftu.txt</b>
+20</pre>
+      <div class="ex"><span class="lbl">例題</span>wc ftu.txt の出力「20 20 105 ftu.txt」の 105 は？<br>⇒ <b>バイト数</b>。順番は行・単語・バイト（man は『always in the following order: newline, word, character, byte, maximum line length』）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sort：行を並べ替える。オプション一覧</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-n</td><td style="text-align:left">数の大きさで比べる</td></tr>
+        <tr><td class="t">-r</td><td style="text-align:left">逆順（降順）</td></tr>
+        <tr><td class="t">-u</td><td style="text-align:left">同じ行は 1 つだけ（sort | uniq）</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left">大文字小文字を同じに扱う</td></tr>
+        <tr><td class="t">-t 文字</td><td style="text-align:left">欄の区切り文字</td></tr>
+        <tr><td class="t">-k 欄</td><td style="text-align:left">比べる欄（キー）</td></tr>
+        <tr><td class="t">-h</td><td style="text-align:left">2K・1M のような単位付きの数</td></tr>
+        <tr><td class="t">-M ・ -V</td><td style="text-align:left">月の名前（JAN〜DEC）・版の番号</td></tr>
+        <tr><td class="t">-R</td><td style="text-align:left">ランダムに並べる</td></tr>
+        <tr><td class="t">-o ファイル</td><td style="text-align:left">結果をファイルに書く（入力と同じでよい）</td></tr>
+        <tr><td class="t">-c</td><td style="text-align:left">並んでいるか調べるだけ</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>sort fruits.txt</b>
+apple
+apple
+apple
+banana
+banana
+cherry
+# <b>sort -r fruits.txt | head -2</b>
+cherry
+banana
+# <b>sort -u fruits.txt</b>
+apple
+banana
+cherry
+# <b>printf '2K\n1M\n512\n' | sort -h</b>
+512
+2K
+1M
+# <b>sort -c nums.txt; echo $?</b>
+sort: nums.txt:3: disorder: 100
+1</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>文字の順と数の順：-n がないと 10 が 2 より前</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="190" viewBox="0 0 410 190">
+        <g font-size="12" text-anchor="middle">
+          <text x="70" y="18" fill="#1f3a68" font-weight="700">nums.txt</text>
+          <text x="205" y="18" fill="#1f3a68" font-weight="700">sort</text>
+          <text x="340" y="18" fill="#1f3a68" font-weight="700">sort -n</text>
+          <g font-family="DejaVu Sans Mono, monospace">
+          <rect x="30" y="28" width="80" height="140" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="70" y="55">10</text><text x="70" y="85">9</text><text x="70" y="115">100</text><text x="70" y="145">2</text>
+          <rect x="165" y="28" width="80" height="140" rx="6" fill="#fdf3ea" stroke="#b25000"/>
+          <text x="205" y="55">10</text><text x="205" y="85">100</text><text x="205" y="115">2</text><text x="205" y="145">9</text>
+          <rect x="300" y="28" width="80" height="140" rx="6" fill="#c9daf2" stroke="#2f5596"/>
+          <text x="340" y="55">2</text><text x="340" y="85">9</text><text x="340" y="115">10</text><text x="340" y="145">100</text>
+          </g>
+          <text x="205" y="185" fill="#b25000" font-size="10.5">1 文字目の「1」「2」「9」で比べる</text>
+        </g>
+      </svg>
+      <div class="point"><b>覚え方：</b>オプションなしは<b>辞書のように 1 文字ずつ</b>。数の大きさは -n、大きい順は -nr。uniq -c の回数や wc -l の行数を並べるときも -n。上位だけなら続けて head -3。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>sort nums.txt</b>
+10
+100
+2
+9
+# <b>sort -n nums.txt</b>
+2
+9
+10
+100
+# <b>sort -nr nums.txt</b>
+100
+10
+9
+2</pre>
+      <div class="point warn"><b>ロケール：</b>文字の順はロケールで変わる。C ロケールでは大文字が先（A B a b）、-f で A a B b。en_US.UTF-8 などでは大文字小文字をまぜた辞書の順になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>-t と -k：欄（フィールド）を指定して並べる</h1>
+  <svg width="856" height="96" viewBox="0 0 856 96">
+    <g font-size="12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">
+      <rect x="0" y="10" width="90" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="45" y="32">bob</text>
+      <rect x="100" y="10" width="40" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="120" y="32">x</text>
+      <rect x="150" y="10" width="80" height="34" rx="5" fill="#1f3a68"/><text x="190" y="32" fill="#fff">1002</text>
+      <rect x="240" y="10" width="70" height="34" rx="5" fill="#5b80bf"/><text x="275" y="32" fill="#fff">100</text>
+      <rect x="320" y="10" width="200" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="420" y="32">Bob Green,Dev</text>
+      <rect x="530" y="10" width="120" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="590" y="32">/home/bob</text>
+      <rect x="660" y="10" width="120" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="720" y="32">/bin/zsh</text>
+    </g>
+    <g font-size="11" text-anchor="middle" fill="#1f3a68">
+      <text x="45" y="62">1</text><text x="120" y="62">2</text><text x="190" y="62">3（-k3）</text><text x="275" y="62">4（-k4）</text><text x="420" y="62">5</text><text x="590" y="62">6</text><text x="720" y="62">7</text>
+      <text x="428" y="86" fill="#b25000">区切り「:」を -t: で指定。-k3 は「3 欄目から行末まで」、-k3,3 は「3 欄目だけ」</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>sort -t: -k3 -n staff.txt | cut -d: -f1</b>
+alice
+bob
+carol
+dave
+# <b>sort -t: -k4,4n -k1,1r staff.txt | cut -d: -f1,4</b>
+dave:100            <i># 4 欄が同じ 100 の中は</i>
+bob:100             <i># 1 欄の逆順</i>
+alice:100
+carol:200</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">指定</th><th>意味</th></tr>
+        <tr><td class="t">-t:</td><td style="text-align:left">区切りは「:」（なしなら空白の変わり目）</td></tr>
+        <tr><td class="t">-k3</td><td style="text-align:left">3 欄目から行末まで</td></tr>
+        <tr><td class="t">-k3,3</td><td style="text-align:left">3 欄目だけ</td></tr>
+        <tr><td class="t">-k4,4n</td><td style="text-align:left">4 欄目を数として</td></tr>
+        <tr><td class="t">-k2,2 -k1,1</td><td style="text-align:left">2 欄目、同じなら 1 欄目</td></tr>
+      </table>
+      <div class="point warn"><b>取りちがえ：</b>sort は <b>-t と -k</b>、cut は <b>-d と -f</b>。結果をパイプで head に渡すと上位だけになる。sort -d は辞書順、sort -f は大文字小文字を無視の別のオプション。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>uniq：「となり合った」同じ行だけをまとめる</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="200" viewBox="0 0 410 200">
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <text x="60" y="14" fill="#1f3a68" font-weight="700">fruits.txt</text>
+          <text x="205" y="14" fill="#1f3a68" font-weight="700">uniq だけ</text>
+          <text x="345" y="14" fill="#1f3a68" font-weight="700">sort | uniq</text>
+          <g font-family="DejaVu Sans Mono, monospace">
+          <rect x="15" y="22" width="90" height="170" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="60" y="44">banana</text><text x="60" y="70">apple</text><text x="60" y="96">cherry</text><text x="60" y="122">apple</text><text x="60" y="148">banana</text><text x="60" y="174">apple</text>
+          <rect x="160" y="22" width="90" height="170" rx="6" fill="#fdf3ea" stroke="#b25000"/>
+          <text x="205" y="44">banana</text><text x="205" y="70">apple</text><text x="205" y="96">cherry</text><text x="205" y="122">apple</text><text x="205" y="148">banana</text><text x="205" y="174">apple</text>
+          <rect x="300" y="22" width="90" height="90" rx="6" fill="#c9daf2" stroke="#2f5596"/>
+          <text x="345" y="48">apple</text><text x="345" y="74">banana</text><text x="345" y="100">cherry</text>
+          </g>
+          <text x="345" y="140" fill="#1f3a68" font-size="10.5">先に sort で</text><text x="345" y="156" fill="#1f3a68" font-size="10.5">同じ行を集める</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli small"># <b>uniq fruits.txt | wc -l</b>     <i># となりに同じ行がない</i>
+6
+# <b>sort fruits.txt | uniq</b>
+apple
+banana
+cherry
+# <b>printf 'a\na\nb\na\n' | uniq</b>   <i># となりだけ</i>
+a
+b
+a</pre>
+      <div class="point"><b>原文：</b>『'uniq' does not detect repeated lines unless they are adjacent. You may want to sort the input first, or use 'sort -u' without 'uniq'.』</div>
+      <div class="point warn"><b>落とし穴：</b>uniq だけで「重複がなくなる」と思うと、出力の行数を読む問題でまちがえる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>uniq のオプションと「出現回数ランキング」の定番</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">オプション</th><th>出すもの</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">となりの同じ行を 1 行に</td></tr>
+        <tr><td class="t">-c</td><td style="text-align:left">行の前に出てきた回数</td></tr>
+        <tr><td class="t">-d</td><td style="text-align:left">重複した行だけ（1 つずつ）</td></tr>
+        <tr><td class="t">-u</td><td style="text-align:left">1 回しか出てこない行だけ</td></tr>
+        <tr><td class="t">-i</td><td style="text-align:left">大文字小文字を区別しない</td></tr>
+        <tr><td class="t">-f N ・ -s N</td><td style="text-align:left">最初の N 欄・N 文字を無視して比べる</td></tr>
+      </table>
+      <div class="cap" style="margin-top:10px">定番の形</div>
+<pre class="cli small"># <b>sort fruits.txt | uniq -c | sort -nr | head -1</b>
+      3 apple</pre>
+    </div>
+    <div>
+<pre class="cli small"># <b>sort fruits.txt | uniq -c</b>
+      3 apple
+      2 banana
+      1 cherry
+# <b>sort fruits.txt | uniq -d</b>
+apple
+banana
+# <b>sort fruits.txt | uniq -u</b>
+cherry
+# <b>printf 'a\nA\n' | uniq -i</b>
+a
+$ <b>uniq -c &lt;/tmp/error.txt</b>       <i># LPI の教材の例</i>
+      2 cat: /proc/cpu_info: No such file or directory</pre>
+      <div class="point">LPI の教材の発展演習：部署ごとの人数は sed -n /'Main Office'/p mypasswd | cut -d, -f2 | uniq -c（その例は同じ部署が並んでいたので sort なしで数えられた）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>nl：行番号を付ける。初期値は空行に付けない</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">オプション</th><th>意味（初期値）</th></tr>
+        <tr><td class="t">-b 方式</td><td style="text-align:left">本文の番号の付け方：a＝全部、t＝空でない行（初期値）、n＝付けない、pBRE＝合う行</td></tr>
+        <tr><td class="t">-w 幅</td><td style="text-align:left">番号の幅（6）</td></tr>
+        <tr><td class="t">-s 文字列</td><td style="text-align:left">番号の後ろ（タブ）</td></tr>
+        <tr><td class="t">-v 数</td><td style="text-align:left">最初の番号（1）</td></tr>
+        <tr><td class="t">-i 数</td><td style="text-align:left">増やす数（1）</td></tr>
+        <tr><td class="t">-n 書式</td><td style="text-align:left">ln＝左寄せ、rn＝右寄せ（初期値）、rz＝右寄せで 0 埋め</td></tr>
+      </table>
+      <div class="point">cat -n・cat -b との比べは次のページ。head の出力をパイプで nl に渡すと何行目かが分かる。</div>
+      <div class="point"><b>man の初期値：</b>『Default options are: -bt -d'\:' -fn -hn -i1 -l1 -n'rn' -s&lt;TAB&gt; -v1 -w6』</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>printf 'a\n\nb\n' | nl</b>         <i># 空行に番号なし</i>
+     1	a
+       
+     2	b
+# <b>printf 'a\n\nb\n' | nl -b a</b>    <i># 全部の行</i>
+     1	a
+     2	
+     3	b
+# <b>nl -w 2 -s ': ' n.txt</b>
+ 1: alice
+ 2: bob
+ 3: carol
+# <b>nl -v 10 -i 10 n.txt</b>
+    10	alice
+    20	bob
+    30	carol
+# <b>nl -n rz -w3 n.txt</b>
+001	alice
+002	bob
+003	carol</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>行番号の 3 つの道具を比べる</h1>
+  <table class="mx">
+    <tr><th style="width:20%">コマンド</th><th style="width:22%">空行</th><th style="width:26%">書式を変える</th><th>覚え方</th></tr>
+    <tr><td class="t">cat -n</td><td>付ける</td><td>できない</td><td style="text-align:left">number（全部）</td></tr>
+    <tr><td class="t">cat -b</td><td>付けない</td><td>できない</td><td style="text-align:left">number-nonblank。-n と両方なら -b が勝つ</td></tr>
+    <tr><td class="t">nl</td><td>付けない（-b t）</td><td>-w・-s・-v・-i・-n</td><td style="text-align:left">nl -b a で cat -n と同じ</td></tr>
+    <tr><td class="t">sed =</td><td>付ける</td><td>番号が別の行に出る</td><td style="text-align:left">sed -n '$=' で行数だけ</td></tr>
+    <tr><td class="t">less -N</td><td>付ける</td><td>画面だけ</td><td style="text-align:left">ファイルには残らない</td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+<pre class="cli small"># <b>sed = n.txt</b>
+1
+alice
+2
+bob
+3
+carol</pre>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>ファイルの空でない行にだけ番号を付けて表示する。当てはまるものを 2 つ。<br>⇒ <b>nl ファイル</b>と <b>cat -b ファイル</b>。cat -n と nl -b a は空行にも付ける。</div>
+      <div class="point">LPI の教材は head の出力を nl にパイプして「何行出たか」を見やすくしている（sudo head /var/log/syslog | nl）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：数える・並べる・まとめる</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>sort nums.txt（10 9 100 2）の出力の順は？<br>⇒ <b>10 100 2 9</b>（文字の順）。-n で 2 9 10 100、-nr で 100 10 9 2。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>/etc/passwd を UID の小さい順に並べる。<br>⇒ <b>sort -t: -k3 -n /etc/passwd</b>。cut の -d -f と取りちがえない。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>uniq fruits.txt | wc -l の結果は？（となりに同じ行はない）<br>⇒ <b>6</b>。sort してから uniq すれば 3。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題4</span>ログの 1 欄目（IP アドレス）で、多い順の上位 5 つを回数付きで出す。<br>⇒ <b>cut -d' ' -f1 access.log | sort | uniq -c | sort -nr | head -5</b></div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題5</span>1 回しか出てこない行だけを出す。<br>⇒ <b>sort | uniq -u</b>。重複した行だけは uniq -d。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題6</span>wc -c と wc -m の違いは？<br>⇒ <b>-c はバイト、-m は文字</b>。UTF-8 の日本語で数が変わる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>切り出す・つなぐ・置き換える</h1>
+  <p>欄を切る cut、横につなぐ paste、文字を変える tr、行を編集する sed、ファイルを分ける split。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>103.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>cut：区切り文字で欄を切る、位置で文字を切る</h1>
+  <svg width="856" height="92" viewBox="0 0 856 92">
+    <g font-size="12" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">
+      <rect x="0" y="8" width="90" height="32" rx="5" fill="#1f3a68"/><text x="45" y="29" fill="#fff">alice</text>
+      <rect x="100" y="8" width="40" height="32" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="120" y="29">x</text>
+      <rect x="150" y="8" width="70" height="32" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="185" y="29">1001</text>
+      <rect x="230" y="8" width="60" height="32" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="260" y="29">100</text>
+      <rect x="300" y="8" width="200" height="32" rx="5" fill="#5b80bf"/><text x="400" y="29" fill="#fff">Alice Brown,Sales</text>
+      <rect x="510" y="8" width="130" height="32" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="575" y="29">/home/alice</text>
+      <rect x="650" y="8" width="120" height="32" rx="5" fill="#1f3a68"/><text x="710" y="29" fill="#fff">/bin/bash</text>
+    </g>
+    <g font-size="11" text-anchor="middle" fill="#1f3a68">
+      <text x="45" y="56">-f1</text><text x="120" y="56">-f2</text><text x="185" y="56">-f3</text><text x="260" y="56">-f4</text><text x="400" y="56">-f5（さらに -d, で 2 つに）</text><text x="575" y="56">-f6</text><text x="710" y="56">-f7</text>
+      <text x="428" y="82" fill="#b25000">cut -d: -f1,7 → alice:/bin/bash（区切りは入力と同じ「:」で出る）</text>
+    </g>
+  </svg>
+  <div class="cols">
+<pre class="cli small"># <b>cut -d: -f1 staff.txt</b>
+alice
+bob
+carol
+dave
+# <b>cut -d: -f1,7 staff.txt | head -2</b>
+alice:/bin/bash
+bob:/bin/zsh
+# <b>cut -d: -f5 staff.txt | cut -d, -f2</b>
+Sales
+Dev
+Dev
+Sales</pre>
+<pre class="cli small"># <b>cut -d: -f3-4 staff.txt | head -2</b>     <i># 範囲</i>
+1001:100
+1002:100
+# <b>cut -d: -f2- staff.txt | head -1</b>      <i># 2 欄目から最後</i>
+x:1001:100:Alice Brown,Sales:/home/alice:/bin/bash
+# <b>cut -c1-3 ftu.txt | head -3</b>           <i># 1〜3 文字目</i>
+bzc
+cat
+cut
+# <b>cut -d: -f3,1 staff.txt | head -1</b>     <i># 並べ替えはしない</i>
+alice:1001</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>cut のオプションと、つまずくところ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-d 文字</td><td style="text-align:left">区切り文字（初期値は<b>タブ</b>）。1 文字だけ</td></tr>
+        <tr><td class="t">-f 一覧</td><td style="text-align:left">欄（field）</td></tr>
+        <tr><td class="t">-c 一覧</td><td style="text-align:left">文字の位置</td></tr>
+        <tr><td class="t">-b 一覧</td><td style="text-align:left">バイトの位置</td></tr>
+        <tr><td class="t">-s</td><td style="text-align:left">区切り文字のない行を出さない</td></tr>
+        <tr><td class="t">--complement</td><td style="text-align:left">指定した以外を出す</td></tr>
+        <tr><td class="t">--output-delimiter</td><td style="text-align:left">出すときの区切り</td></tr>
+      </table>
+      <div class="point"><b>一覧の書き方：</b>N（N 番目）、N-（N から最後）、N-M（N から M）、-M（最初から M）、カンマで並べる。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>echo 'a b  c' | cut -d' ' -f3</b>     <i># 空白 2 つ → 空の欄</i>
+                                    
+# <b>echo 'a b  c' | tr -s ' ' | cut -d' ' -f3</b>
+c
+# <b>cut -d, -f1 &lt;&lt;&lt; "nocomma"</b>          <i># 区切りなしは丸ごと</i>
+nocomma
+# <b>cut -s -d, -f1 &lt;&lt;&lt; "nocomma"</b>       <i># -s で出さない</i>
+# <b>echo 'a:b:c' | cut -d: --complement -f2</b>
+a:c
+# <b>cut -d: -f1,7 --output-delimiter=' -&gt; ' staff.txt | head -1</b>
+alice -&gt; /bin/bash
+# <b>cut -d: -c1,7 staff.txt</b>
+cut: an input delimiter may be specified only when operating on fields</pre>
+      <div class="point warn"><b>注意：</b>ls -l の出力のように空白がそろえてあるものは、<b>tr -s ' '</b> でまとめてから cut（LPI の教材の発展演習）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>paste：ファイルを横につなぐ（cut の逆）</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="130" viewBox="0 0 410 130">
+        <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">
+          <rect x="5" y="10" width="70" height="92" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="40" y="36">alice</text><text x="40" y="62">bob</text><text x="40" y="88">carol</text>
+          <rect x="85" y="10" width="70" height="92" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="120" y="36">Sales</text><text x="120" y="62">Dev</text><text x="120" y="88">Dev</text>
+          <rect x="230" y="10" width="170" height="92" rx="5" fill="#c9daf2" stroke="#2f5596"/><text x="315" y="36">alice→Sales</text><text x="315" y="62">bob→Dev</text><text x="315" y="88">carol→Dev</text>
+          <line x1="160" y1="56" x2="226" y2="56" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+        </g>
+        <g font-size="10.5" text-anchor="middle" fill="#1f3a68"><text x="40" y="120">n.txt</text><text x="120" y="120">d.txt</text><text x="315" y="120">paste n.txt d.txt（→ はタブ）</text></g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:28%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-d 文字</td><td style="text-align:left">区切り（初期値タブ）。複数書くと順に使う</td></tr>
+        <tr><td class="t">-s</td><td style="text-align:left">1 ファイルの全部の行を 1 行に（serial）</td></tr>
+        <tr><td class="t">-</td><td style="text-align:left">標準入力。paste - - で 2 行ずつ</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>paste n.txt d.txt</b>
+alice	Sales
+bob	Dev
+carol	Dev
+# <b>paste -d, n.txt d.txt</b>
+alice,Sales
+bob,Dev
+carol,Dev
+# <b>paste -s n.txt</b>
+alice	bob	carol
+# <b>paste -s -d, n.txt</b>
+alice,bob,carol
+# <b>printf '1\n2\n3\n4\n' | paste - -</b>
+1	2
+3	4</pre>
+      <div class="point">LPI の教材の発展演習：mypasswd から「名,姓,所属」の CSV を作るのに sed・cut・paste を使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>tr：1 文字ずつ置き換える。ファイル名はとれない</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="118" viewBox="0 0 410 118">
+        <g font-size="13" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">
+          <text x="30" y="26" fill="#1f3a68" font-size="11" font-family="IPAPGothic">文字1</text>
+          <text x="30" y="88" fill="#1f3a68" font-size="11" font-family="IPAPGothic">文字2</text>
+          <rect x="70" y="8" width="320" height="28" rx="5" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="100" y="27">a</text><text x="140" y="27">b</text><text x="180" y="27">c</text><text x="220" y="27">…</text><text x="260" y="27">x</text><text x="300" y="27">y</text><text x="340" y="27">z</text>
+          <rect x="70" y="70" width="320" height="28" rx="5" fill="#1f3a68"/>
+          <g fill="#fff"><text x="100" y="89">A</text><text x="140" y="89">B</text><text x="180" y="89">C</text><text x="220" y="89">…</text><text x="260" y="89">X</text><text x="300" y="89">Y</text><text x="340" y="89">Z</text></g>
+          <g stroke="#5b80bf"><line x1="100" y1="38" x2="100" y2="68"/><line x1="140" y1="38" x2="140" y2="68"/><line x1="180" y1="38" x2="180" y2="68"/><line x1="260" y1="38" x2="260" y2="68"/><line x1="300" y1="38" x2="300" y2="68"/><line x1="340" y1="38" x2="340" y2="68"/></g>
+          <text x="230" y="114" fill="#6e6e73" font-size="10.5" font-family="IPAPGothic">tr a-z A-Z：文字1 の n 番目 → 文字2 の n 番目</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>最重要：</b>tr は<b>標準入力だけ</b>を読む。tr a-z A-Z file は「extra operand」のエラー。<b>tr a-z A-Z &lt; file</b> か <b>cat file | tr a-z A-Z</b>。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>tr a-z A-Z ftu.txt</b>
+tr: extra operand 'ftu.txt'
+Try 'tr --help' for more information.
+# <b>tr a-z A-Z &lt; n.txt</b>
+ALICE
+BOB
+CAROL
+# <b>echo hello | tr '[:lower:]' '[:upper:]'</b>
+HELLO
+# <b>echo 'a:b:c' | tr ':' '\n'</b>      <i># 区切りを改行に</i>
+a
+b
+c
+# <b>echo abcd | tr abcd xy</b>           <i># 文字2 が短い</i>
+xyyy</pre>
+      <div class="point"><b>名前：</b>translate。man は『Translate, squeeze, and/or delete characters from standard input, writing to standard output.』。文字列の置き換えは sed。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>tr の -d・-s・-c と文字クラス</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-d</td><td style="text-align:left">文字1 の文字を消す（delete）</td></tr>
+        <tr><td class="t">-s</td><td style="text-align:left">続いた同じ文字を 1 つに（squeeze）</td></tr>
+        <tr><td class="t">-c</td><td style="text-align:left">文字1 <b>以外</b>（complement）</td></tr>
+        <tr><td class="t">-t</td><td style="text-align:left">文字1 を文字2 の長さに切る</td></tr>
+      </table>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:36%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">a-z ・ 0-9</td><td style="text-align:left">範囲</td></tr>
+        <tr><td class="t">[:lower:] [:upper:]</td><td style="text-align:left">小文字・大文字</td></tr>
+        <tr><td class="t">[:digit:] [:alpha:]</td><td style="text-align:left">数字・英字</td></tr>
+        <tr><td class="t">[:space:] [:blank:]</td><td style="text-align:left">空白類・横の空白</td></tr>
+        <tr><td class="t">\n \t \r</td><td style="text-align:left">改行・タブ・復帰</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>echo 'hello world' | tr -d 'lo'</b>
+he wrd
+# <b>echo 'a  b    c' | tr -s ' '</b>
+a b c
+# <b>echo 'aabbcc' | tr -s 'a-c'</b>
+abc
+# <b>echo 'abc123def' | tr -d '0-9'</b>
+abcdef
+# <b>echo 'abc123def' | tr -cd '0-9'; echo</b>
+123
+# <b>printf 'a\r\nb\r\n' | tr -d '\r' | od -c</b>
+0000000   a  \n   b  \n
+0000004
+# <b>echo abc | tr -d a-z A-Z</b>
+tr: extra operand 'A-Z'
+Only one string may be given when deleting without squeezing repeats.</pre>
+      <div class="point">tr -d '\r' は Windows の改行（CR LF）を Linux の改行（LF）に直す定番。-cd で「この文字だけ残す」。sed の y コマンドも 1 文字ずつ置き換える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sed のしくみ：1 行ずつ読み、編集して、出す</h1>
+  <svg width="856" height="170" viewBox="0 0 856 170">
+    <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="0" y="40" width="140" height="60" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="66" fill="#1f3a68" font-weight="700">入力（ファイル）</text><text x="70" y="84" fill="#1f3a68" font-size="10.5">1 行ずつ読む</text>
+      <rect x="200" y="30" width="190" height="80" rx="8" fill="#1f3a68"/><text x="295" y="58" fill="#fff" font-weight="700">パターンスペース</text><text x="295" y="78" fill="#fff" font-size="10.5">アドレスに合えば</text><text x="295" y="94" fill="#fff" font-size="10.5">コマンド（p d s …）を実行</text>
+      <rect x="450" y="30" width="170" height="80" rx="6" fill="#5b80bf"/><text x="535" y="58" fill="#fff" font-weight="700">自動で出す</text><text x="535" y="78" fill="#fff" font-size="10.5">-n なら出さない</text><text x="535" y="94" fill="#fff" font-size="10.5">d なら出さない</text>
+      <rect x="680" y="40" width="170" height="60" rx="6" fill="#c9daf2" stroke="#2f5596"/><text x="765" y="66" fill="#1f3a68" font-weight="700">標準出力</text><text x="765" y="84" fill="#1f3a68" font-size="10.5">-i ならファイルへ</text>
+      <line x1="140" y1="70" x2="198" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <line x1="390" y1="70" x2="448" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <line x1="620" y1="70" x2="678" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <path d="M 535 112 Q 535 150 295 150 Q 70 150 70 104" fill="none" stroke="#6e6e73" stroke-dasharray="4 3" marker-end="url(#a5)"/>
+      <text x="300" y="166" fill="#6e6e73" font-size="10.5">次の行へ（最後の行まで、または q まで）</text>
+      <text x="420" y="18" fill="#b25000" font-size="10.5">p は「ここで 1 回出す」。-n なしで p を使うと、自動の分と合わせて 2 回出る</text>
+    </g>
+  </svg>
+  <div class="cols">
+<pre class="cli small"># <b>sed '/bob/p' n.txt</b>        <i># -n なしで p</i>
+alice
+bob
+bob
+carol</pre>
+    <div class="point" style="margin-top:0"><b>名前：</b>stream editor。man は『sed - stream editor for filtering and transforming text』。vi のように開いて編集するのではなく、流れてくる行に決まった編集をかける。sed 3q は head -3 と同じ結果。LPI の教材は『grep でできることのほとんどは、sed でも行えます』と紹介している。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sed のアドレスとコマンド</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">アドレス</th><th>対象の行</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">全部の行</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">3 行目</td></tr>
+        <tr><td class="t">2,4</td><td style="text-align:left">2〜4 行目</td></tr>
+        <tr><td class="t">$</td><td style="text-align:left">最後の行</td></tr>
+        <tr><td class="t">/正規表現/</td><td style="text-align:left">合う行</td></tr>
+        <tr><td class="t">/a/,/b/</td><td style="text-align:left">a に合う行から b に合う行まで</td></tr>
+      </table>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:34%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-n</td><td style="text-align:left">自動で出さない</td></tr>
+        <tr><td class="t">-e ・ -f</td><td style="text-align:left">スクリプトを足す・ファイルから読む</td></tr>
+        <tr><td class="t">-i[接尾辞]</td><td style="text-align:left">ファイルを書き換える（-i.bak で控え）</td></tr>
+        <tr><td class="t">-E（-r）</td><td style="text-align:left">拡張正規表現</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">コマンド</th><th>働き</th><th style="width:34%">例</th></tr>
+        <tr><td class="t">p</td><td style="text-align:left">出す</td><td>sed -n '2,4p'</td></tr>
+        <tr><td class="t">d</td><td style="text-align:left">消す（出さない）</td><td>sed '/^$/d'</td></tr>
+        <tr><td class="t">s</td><td style="text-align:left">置き換える</td><td>s/old/new/g</td></tr>
+        <tr><td class="t">q</td><td style="text-align:left">そこで終わる</td><td>sed 3q</td></tr>
+        <tr><td class="t">=</td><td style="text-align:left">行番号を出す</td><td>sed -n '$='</td></tr>
+        <tr><td class="t">a\ ・ i\</td><td style="text-align:left">後ろに足す・前に入れる</td><td>sed '2a\text'</td></tr>
+        <tr><td class="t">c\</td><td style="text-align:left">行を置き換える</td><td>sed '2c\text'</td></tr>
+        <tr><td class="t">y</td><td style="text-align:left">文字の置き換え（tr と同じ）</td><td>y/abc/ABC/</td></tr>
+      </table>
+      <div class="point"><b>読み方：</b>「アドレス＋コマンド」。'2,4p' は「2〜4 行目を出す」、'/cat/d' は「cat を含む行を消す」、'$=' は「最後の行で行番号を出す」＝行数。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：sed で選ぶ・消す・足す</h1>
+  <div class="cols">
+<pre class="cli small"># <b>sed -n '/cat/p' ftu.txt</b>     <i># grep cat と同じ</i>
+bzcat
+cat
+xzcat
+zcat
+# <b>sed '/cat/d' ftu.txt | head -3</b>   <i># grep -v cat</i>
+cut
+head
+less
+# <b>sed -n '2,4p' ftu.txt</b>
+cat
+cut
+head
+# <b>sed -n '$p' ftu.txt</b>         <i># 最後の行</i>
+zcat
+# <b>sed '3q' ftu.txt</b>            <i># head -3 と同じ</i>
+bzcat
+cat
+cut
+# <b>sed '2,19d' ftu.txt</b>
+bzcat
+zcat</pre>
+<pre class="cli small"># <b>sed -n -e 1p -e '$p' ftu.txt</b>   <i># -e を 2 つ</i>
+bzcat
+zcat
+# <b>sed '2i\inserted' n.txt</b>
+alice
+inserted
+bob
+carol
+# <b>sed '2a\appended' n.txt</b>
+alice
+bob
+appended
+carol
+# <b>sed '2c\changed' n.txt</b>
+alice
+changed
+carol
+# <b>sed -n '/bob/,/carol/p' staff.txt | cut -d: -f1</b>
+bob
+carol</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>s コマンド：s/探す/置き換える/フラグ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">フラグ</th><th>意味</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">各行の<b>最初の 1 か所</b>だけ</td></tr>
+        <tr><td class="t">g</td><td style="text-align:left">行の中の全部（global）</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">2 番目に合ったものだけ</td></tr>
+        <tr><td class="t">i（I）</td><td style="text-align:left">大文字小文字を区別しない</td></tr>
+        <tr><td class="t">p</td><td style="text-align:left">置き換えた行を出す（-n と組む）</td></tr>
+      </table>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:26%">記号</th><th>意味</th></tr>
+        <tr><td class="t">&amp;</td><td style="text-align:left">合った部分全体</td></tr>
+        <tr><td class="t">\1 \2</td><td style="text-align:left">( ) で囲んだ部分（-E。基本正規表現では \( \)）</td></tr>
+        <tr><td class="t">s#…#…#</td><td style="text-align:left">区切りは / 以外でもよい（パスに便利）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>echo aaa | sed 's/a/b/'</b>
+baa
+# <b>echo aaa | sed 's/a/b/g'</b>
+bbb
+# <b>echo aaa | sed 's/a/b/2'</b>
+aba
+# <b>echo aAa | sed 's/a/X/gi'</b>
+XXX
+# <b>echo abc | sed 's/b/[&amp;]/'</b>
+a[b]c
+# <b>sed 's/^/# /' n.txt | head -1</b>
+# <b>alice</b>
+# <b>sed 's#/bin/bash#/bin/zsh#' staff.txt | head -1</b>
+alice:x:1001:100:Alice Brown,Sales:/home/alice:/bin/zsh
+# <b>sed -E 's/([a-z]+):x:([0-9]+).*/\2 \1/' staff.txt | head -2</b>
+1001 alice
+1002 bob
+# <b>sed 's/x/y' n.txt</b>
+sed: -e expression #1, char 5: unterminated `s' command</pre>
+      <div class="point" style="margin-top:6px">1 文字ずつの置き換えなら tr（または y コマンド）。s は文字列と正規表現。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sed -i：ファイルそのものを書き換える</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cp n.txt w.txt</b>
+# <b>sed 's/bob/BOB/' w.txt &gt; /dev/null; cat w.txt</b>
+alice                     <i># -i なしは元のまま</i>
+bob
+carol
+# <b>sed -i.bak 's/bob/BOB/' w.txt</b>
+# <b>cat w.txt</b>
+alice
+BOB
+carol
+# <b>ls w.txt*</b>
+w.txt  w.txt.bak          <i># 元は .bak に残る</i></pre>
+      <div class="point warn"><b>注意：</b>-i と接尾辞の間に<b>空白を入れない</b>（-i.bak）。-i だけなら控えを作らない。sed 's/a/b/' f &gt; f は sort と同じく f が空になる（第5章）ので、書き換えは -i で。</div>
+    </div>
+    <div>
+      <div class="cap">LPI の教材の例（ftu.txt）</div>
+<pre class="cli small">$ <b>sed -n /cat/p &lt; ftu.txt</b>     <i># &lt; でも渡せる</i>
+bzcat
+cat
+xzcat
+zcat
+$ <b>sed s/cat/dog/ &lt; ftu.txt | head -2</b>
+bzdog
+dog
+$ <b>sed -i.backup s/cat/dog/ ftu.txt</b>
+$ <b>ls ftu*</b>
+ftu.txt  ftu.txt.backup</pre>
+      <div class="point">LPI の教材の演習の答え：GID 1000 の利用者は sed -n /:1000:[A-Z]/p mypasswd。sed -n /1000/p では UID が 1000 の行まで合ってしまう（正規表現は第10分野 #10）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>split：大きなファイルを分ける（初期値 1000 行、名前 xaa…）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-l 行数</td><td style="text-align:left">行数ごと（初期値 1000）</td></tr>
+        <tr><td class="t">-b 大きさ</td><td style="text-align:left">バイトごと（-b 1M など）</td></tr>
+        <tr><td class="t">-n 個数</td><td style="text-align:left">同じ大きさの個数に</td></tr>
+        <tr><td class="t">-d</td><td style="text-align:left">接尾辞を数字に（00 01 …）</td></tr>
+        <tr><td class="t">-a 長さ</td><td style="text-align:left">接尾辞の長さ（初期値 2）</td></tr>
+        <tr><td class="t">--additional-suffix</td><td style="text-align:left">最後に付ける文字（.txt など）</td></tr>
+        <tr><td class="t">split ファイル 頭</td><td style="text-align:left">名前の頭（初期値 x）</td></tr>
+      </table>
+      <div class="point"><b>原文：</b>『Output pieces of FILE to PREFIXaa, PREFIXab, ...; default size is 1000 lines, and default PREFIX is 'x'.』。戻すのは <b>cat xa? &gt; 元</b>。-b は head -c と同じくバイト単位。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>seq 1 250 &gt; big.txt</b>
+# <b>split -l 100 big.txt</b>
+# <b>ls x*</b>
+xaa  xab  xac
+# <b>wc -l xa?</b>
+ 100 xaa
+ 100 xab
+  50 xac
+ 250 total
+# <b>split -l 100 -d big.txt part_</b>
+# <b>ls part_*</b>
+part_00  part_01  part_02
+# <b>split -b 300 big.txt b_; ls -l b_* | awk '{print $5,$9}'</b>
+300 b_aa
+300 b_ab
+292 b_ac
+# <b>split -l 100 -a 3 big.txt z; ls z*</b>
+zaaa  zaab  zaac
+# <b>cat xa? &gt; joined.txt; cmp joined.txt big.txt &amp;&amp; echo same</b>
+same</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>組み合わせる：LPI の教材の演習を staff.txt で</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>grep ':/bin/bash$' staff.txt | cut -d: -f1</b>
+alice                      <i># bash を使う利用者</i>
+carol
+# <b>sed -n '/:100:[A-Z]/p' staff.txt | cut -d: -f5 | cut -d, -f1</b>
+Alice Brown                <i># GID 100 の氏名</i>
+Bob Green
+Dave Black
+# <b>cut -d: -f5 staff.txt | cut -d, -f2 | sort | uniq -c</b>
+      2 Dev                <i># 部署ごとの人数</i>
+      2 Sales
+# <b>cut -d: -f5 staff.txt | cut -d, -f1 | tr ' ' ',' | paste -sd';'</b>
+Alice,Brown;Bob,Green;Carol,White;Dave,Black</pre>
+      <div class="point">1 段ずつ実行して、途中の出力を確かめながら足していくのがこつ。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>ls -l の出力から、ファイル名（9 欄目）だけを cut で取り出す。<br>⇒ <b>ls -l | tr -s ' ' | cut -d' ' -f9</b>。空白をまとめないと欄がずれる。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>Main Office の 1 人をくじで選ぶ。<br>⇒ … | cut -d, -f1 | <b>sort -R | head -1</b>（LPI の教材の発展演習）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>/etc/passwd の 1 行目・10 行目・最後の行だけ。<br>⇒ <b>sed -n -e 1p -e 10p -e '$p' /etc/passwd</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：cut・paste・tr・sed・split</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>/etc/passwd のユーザー名とログインシェルを出す。<br>⇒ <b>cut -d: -f1,7</b>。-c は文字の位置、-d がないと区切りはタブ。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>names.txt を大文字にして出す。<br>⇒ <b>tr a-z A-Z &lt; names.txt</b>。tr はファイル名をとれない。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>n.txt（alice bob carol）を「alice,bob,carol」の 1 行に。<br>⇒ <b>paste -s -d, n.txt</b>。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題4</span>echo aaa | sed 's/a/b/' の出力は？<br>⇒ <b>baa</b>。g で bbb、2 で aba。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題5</span>cat を含む行だけを sed で出す。<br>⇒ <b>sed -n '/cat/p'</b>。-n がないと 2 回出る。d は消す。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題6</span>250 行を split -l 100 で分けたときの名前は？<br>⇒ <b>xaa xab xac</b>（100・100・50 行）。-d なら x00 x01 x02。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>中身とハッシュを確かめる</h1>
+  <p>od で見えない文字までバイトで見る。md5sum・sha256sum・sha512sum で、ファイルが変わっていないかを確かめる。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>103.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>od の出力の読み方：左はオフセット（8 進数）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>od n.txt</b>                       <i># 初期値：8 進数 2 バイトずつ</i>
+0000000 066141 061551 005145 067542 005142 060543 067562 005154
+0000020
+# <b>od -c n.txt</b>                    <i># 文字で</i>
+0000000   a   l   i   c   e  \n   b   o   b  \n   c   a   r   o   l  \n
+0000020
+# <b>od -x n.txt</b>                    <i># 16 進数 2 バイトずつ</i>
+0000000 6c61 6369 0a65 6f62 0a62 6163 6f72 0a6c
+0000020
+# <b>od -t x1 n.txt</b>                 <i># 16 進数 1 バイトずつ</i>
+0000000 61 6c 69 63 65 0a 62 6f 62 0a 63 61 72 6f 6c 0a
+0000020
+# <b>od -An -c n.txt</b>                <i># オフセットなし</i>
+   a   l   i   c   e  \n   b   o   b  \n   c   a   r   o   l  \n</pre>
+    </div>
+    <div>
+      <svg width="410" height="120" viewBox="0 0 410 120">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="5" y="10" width="90" height="34" rx="5" fill="#1f3a68"/><text x="50" y="32" fill="#fff" font-family="DejaVu Sans Mono, monospace">0000020</text>
+          <rect x="105" y="10" width="300" height="34" rx="5" fill="#eef2f8" stroke="#5b80bf"/><text x="255" y="32" font-family="DejaVu Sans Mono, monospace">a l i c e \n …</text>
+          <text x="50" y="62" fill="#1f3a68">オフセット（8 進数）</text><text x="50" y="78" fill="#1f3a68">020＝16 バイト目</text>
+          <text x="255" y="62" fill="#1f3a68">中身（-c なら 1 バイト＝1 文字）</text>
+          <text x="205" y="104" fill="#b25000">最後の行の数＝ファイルの大きさ（8 進数）。n.txt は 020＝16 バイト</text>
+        </g>
+      </svg>
+      <div class="point"><b>-x の並びに注意：</b>「6c61」は 2 バイトを 1 つの数として出すので、x86（リトルエンディアン）では a（61）と l（6c）が<b>逆に見える</b>。1 バイトずつ見るなら -t x1。LPI の教材も『2バイトの順序はCPUアーキテクチャによって異なっています』と書いている。</div>
+      <div class="point">ftu.txt の od の最後の行は 0000151（8 進数）＝105 バイトで、wc -c の 105 と合う。タブと行末だけなら cat -A でも見える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>od のオプション：見えない文字を見つける</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">オプション</th><th>表示</th></tr>
+        <tr><td class="t">（なし）・-o</td><td style="text-align:left">8 進数 2 バイトずつ</td></tr>
+        <tr><td class="t">-c</td><td style="text-align:left">文字（\n \t \r などで）</td></tr>
+        <tr><td class="t">-a</td><td style="text-align:left">文字の名前（nl・ht・cr）</td></tr>
+        <tr><td class="t">-x</td><td style="text-align:left">16 進数 2 バイトずつ</td></tr>
+        <tr><td class="t">-b</td><td style="text-align:left">8 進数 1 バイトずつ</td></tr>
+        <tr><td class="t">-d</td><td style="text-align:left">10 進数（符号なし）2 バイトずつ</td></tr>
+        <tr><td class="t">-t 型</td><td style="text-align:left">x1（16 進 1 バイト）・d1・o1・c など</td></tr>
+        <tr><td class="t">-A 基数</td><td style="text-align:left">オフセットを d・o・x・n（なし）で</td></tr>
+        <tr><td class="t">-N 数 ・ -j 数</td><td style="text-align:left">数バイトだけ・数バイト飛ばす</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>printf 'A\tB\n' | od -c</b>
+0000000   A  \t   B  \n
+0000004
+# <b>printf 'A\tB\n' | od -a</b>
+0000000   A  ht   B  nl
+0000004
+# <b>od -t d1 -N4 n.txt</b>           <i># 先頭 4 バイトを 10 進数</i>
+0000000   97  108  105   99
+0000004
+# <b>od -j 6 -c n.txt</b>             <i># 6 バイト飛ばす</i>
+0000006   b   o   b  \n   c   a   r   o   l  \n
+0000020
+# <b>od -A d -t x1 n.txt</b>          <i># オフセットを 10 進数で</i>
+0000000 61 6c 69 63 65 0a 62 6f 62 0a 63 61 72 6f 6c 0a
+0000016
+# <b>od -t x1z n.txt</b>              <i># 発展：右に文字も</i>
+0000000 61 6c 69 63 65 0a 62 6f 62 0a 63 61 72 6f 6c 0a  &gt;alice.bob.carol.&lt;
+0000020</pre>
+      <div class="point">スクリプトに Windows の改行（\r\n）が入ると「bad interpreter」などで動かない。od -c で \r を見つけ、tr -d '\r' で消す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ハッシュ値：中身が 1 バイト変わると、まったく違う値</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="5" y="15" width="110" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="60" y="34" fill="#1f3a68" font-weight="700">ファイル</text><text x="60" y="50" fill="#1f3a68" font-size="10">何バイトでも</text>
+          <rect x="150" y="15" width="100" height="44" rx="6" fill="#1f3a68"/><text x="200" y="42" fill="#fff" font-weight="700">ハッシュ関数</text>
+          <rect x="285" y="15" width="120" height="44" rx="6" fill="#5b80bf"/><text x="345" y="34" fill="#fff" font-weight="700">ハッシュ値</text><text x="345" y="50" fill="#fff" font-size="10">決まった長さ</text>
+          <line x1="115" y1="37" x2="148" y2="37" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+          <line x1="250" y1="37" x2="283" y2="37" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+          <text x="205" y="90" fill="#1f3a68">echo hi      → 764efa883dda1e11db47671c4a3bbd9e</text>
+          <text x="205" y="110" fill="#1f3a68">echo -n hi  → 49f68a5c8493ec2c0bf489821c21fc3b</text>
+          <text x="205" y="136" fill="#b25000" font-size="10.5">改行 1 バイトの違いで別の値（md5sum）</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th>コマンド</th><th>ビット</th><th>16 進数</th><th>メモ</th></tr>
+        <tr><td class="t">md5sum</td><td>128</td><td>32 桁</td><td style="text-align:left">衝突が知られる</td></tr>
+        <tr><td class="t">sha1sum</td><td>160</td><td>40 桁</td><td style="text-align:left">範囲外・参考</td></tr>
+        <tr><td class="t">sha256sum</td><td>256</td><td>64 桁</td><td style="text-align:left">よく使う</td></tr>
+        <tr><td class="t">sha512sum</td><td>512</td><td>128 桁</td><td style="text-align:left">一番長い</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>md5sum ftu.txt</b>
+4e5204e0720c8e5074a1cc7b763922c8  ftu.txt
+# <b>sha256sum ftu.txt</b>
+d3f8ac7a0b45657fdd4f2e1f55a0d8f7b4fc9341eb94b2fcf1f6551bac37e133  ftu.txt
+# <b>sha512sum ftu.txt | cut -c1-40</b>
+7fc08ee7e40cec46ca204acb8b8d79255a25cb16
+# <b>for c in md5sum sha256sum sha512sum; do</b>
+&gt;   $c ftu.txt | awk '{print length($1)}'; done
+32
+64
+128
+# <b>echo hi | md5sum</b>           <i># 標準入力は名前が -</i>
+764efa883dda1e11db47671c4a3bbd9e  -</pre>
+      <div class="point"><b>使いどころ：</b>ISO イメージなどと一緒に MD5SUMS・SHA256SUMS・SHA512SUMS が配られる。ダウンロード後に計算して比べ、壊れていない・書き換えられていない（完全性）ことを確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>-c で照合する：OK と FAILED</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>sha256sum ftu.txt n.txt &gt; SUMS</b>     <i># 記録する</i>
+# <b>cat SUMS</b>
+d3f8ac7a…e133  ftu.txt
+54e7fd61…d191  n.txt
+# <b>sha256sum -c SUMS</b>                  <i># 照合する</i>
+ftu.txt: OK
+n.txt: OK
+# <b>echo new &gt;&gt; n.txt</b>                  <i># 中身を変える</i>
+# <b>sha256sum -c SUMS</b>
+ftu.txt: OK
+n.txt: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+# <b>echo $?</b>
+1
+# <b>sha256sum -c --quiet SUMS</b>          <i># OK は出さない</i>
+n.txt: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-c ファイル</td><td style="text-align:left">記録した値と照合（--check）</td></tr>
+        <tr><td class="t">--quiet</td><td style="text-align:left">OK の行を出さない</td></tr>
+        <tr><td class="t">--status</td><td style="text-align:left">何も出さず、終了ステータスだけ</td></tr>
+        <tr><td class="t">-b ・ -t</td><td style="text-align:left">バイナリ・テキストとして読む（名前の前に * ）</td></tr>
+      </table>
+<pre class="cli small"># <b>md5sum -c SUMS</b>                     <i># 種類がちがう</i>
+md5sum: SUMS: no properly formatted checksum lines found</pre>
+      <div class="point warn"><b>注意：</b>照合は<b>記録したときと同じ</b>コマンドで。SHA-256 の値を md5sum -c・sha512sum -c に渡すと「no properly formatted checksum lines found」。</div>
+      <div class="point">LPI の教材の発展演習：names.csv が変わっていないかを確かめるには、md5sum names.csv &gt; names.md5 で記録し、後で md5sum -c names.md5。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：od とハッシュ</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>スクリプトの改行やタブを 1 文字ずつ確かめる。<br>⇒ <b>od -c</b>（\n \t \r が見える）。-x は 16 進数、cat -A でも $ と ^I で見える。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>od の左端の「0000020」は何を表す？<br>⇒ ファイルの先頭からの<b>オフセット（8 進数）</b>。020 は 16 バイト目。-A d で 10 進数に。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>オフセットを出さずに文字だけ並べる。<br>⇒ <b>od -An -c</b>。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題4</span>SHA256SUMS と照合して OK・FAILED を出す。<br>⇒ <b>sha256sum -c SHA256SUMS</b>。引数に SHA256SUMS を渡すだけでは、そのファイル自身の値を計算する。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題5</span>sha256sum の値は 16 進数で何桁？<br>⇒ <b>64 桁</b>（256 ÷ 4）。md5sum は 32、sha512sum は 128。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題6</span>スクリプトで、照合の結果を表示せず成否だけ知りたい。<br>⇒ <b>sha256sum --status -c SUMS; echo $?</b>（一致なら 0）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>標準入出力とリダイレクト</h1>
+  <p>0・1・2 の 3 つの通り道と、その行き先を付け替える記号。&gt; &gt;&gt; &lt; 2&gt; 2&gt;&amp;1 &amp;&gt;、noclobber、/dev/null、ヒアドキュメント。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>103.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>3 つの標準ストリームとファイル記述子 0・1・2</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="230" viewBox="0 0 410 230">
+        <defs><marker id="a7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="140" y="70" width="130" height="90" rx="10" fill="#1f3a68"/><text x="205" y="110" fill="#fff" font-weight="700" font-size="14">プロセス</text><text x="205" y="130" fill="#fff" font-size="10.5">（コマンド）</text>
+          <rect x="0" y="92" width="100" height="46" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="50" y="112" fill="#1f3a68" font-weight="700">キーボード</text><text x="50" y="128" fill="#1f3a68" font-size="10">（初期値）</text>
+          <rect x="310" y="30" width="100" height="46" rx="6" fill="#5b80bf"/><text x="360" y="50" fill="#fff" font-weight="700">画面</text><text x="360" y="66" fill="#fff" font-size="10">（初期値）</text>
+          <rect x="310" y="154" width="100" height="46" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="360" y="174" fill="#b25000" font-weight="700">画面</text><text x="360" y="190" fill="#b25000" font-size="10">（初期値）</text>
+          <line x1="100" y1="115" x2="138" y2="115" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <line x1="270" y1="90" x2="308" y2="56" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <line x1="270" y1="140" x2="308" y2="176" stroke="#b25000" stroke-width="2" marker-end="url(#a7)"/>
+          <text x="118" y="104" fill="#1f3a68" font-weight="700">0</text><text x="120" y="152" fill="#1f3a68" font-size="10">stdin</text>
+          <text x="280" y="64" fill="#1f3a68" font-weight="700">1</text><text x="262" y="40" fill="#1f3a68" font-size="10">stdout</text>
+          <text x="282" y="180" fill="#b25000" font-weight="700">2</text><text x="262" y="214" fill="#b25000" font-size="10">stderr</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:14%">番号</th><th style="width:30%">名前</th><th>初期値</th><th>特殊ファイル</th></tr>
+        <tr><td class="t">0</td><td>標準入力 stdin</td><td>キーボード</td><td>/dev/stdin</td></tr>
+        <tr><td class="t">1</td><td>標準出力 stdout</td><td>画面</td><td>/dev/stdout</td></tr>
+        <tr><td class="t">2</td><td>標準エラー出力 stderr</td><td>画面</td><td>/dev/stderr</td></tr>
+      </table>
+<pre class="cli small"># <b>ls -l /dev/stdin /dev/stdout /dev/stderr | cut -c40-</b>
+/dev/stderr -&gt; /proc/self/fd/2
+/dev/stdin -&gt; /proc/self/fd/0
+/dev/stdout -&gt; /proc/self/fd/1</pre>
+      <div class="point"><b>ファイル記述子：</b>プロセスが開いている通り道の番号。LPI の教材は『stdinが 0、stdoutが 1 、stderrが 2 です』。stdin(3) は『the integer file descriptors associated with the streams stdin, stdout, and stderr are 0, 1, and 2, respectively.』</div>
+      <div class="point warn">画面では標準出力とエラーの区別がつかないが、<b>別の通り道</b>なので別々に付け替えられる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リダイレクトの記号の一覧</h1>
+  <table class="mx">
+    <tr><th style="width:20%">書き方</th><th style="width:28%">意味</th><th style="width:22%">同じ書き方</th><th>メモ</th></tr>
+    <tr><td class="t">&gt; f</td><td style="text-align:left">標準出力を f へ（上書き）</td><td>1&gt; f</td><td style="text-align:left">なければ作る。あれば中身を消す</td></tr>
+    <tr><td class="t">&gt;&gt; f</td><td style="text-align:left">標準出力を f へ（追記）</td><td>1&gt;&gt; f</td><td style="text-align:left">なければ作る</td></tr>
+    <tr><td class="t">&lt; f</td><td style="text-align:left">f を標準入力へ</td><td>0&lt; f</td><td style="text-align:left">コマンドにファイル名は渡らない</td></tr>
+    <tr><td class="t">2&gt; f</td><td style="text-align:left">標準エラー出力を f へ</td><td>―</td><td style="text-align:left">2&gt;&gt; で追記</td></tr>
+    <tr><td class="t">2&gt;&amp;1</td><td style="text-align:left">2 番を「今の 1 番」と同じ所へ</td><td>―</td><td style="text-align:left">位置（順番）が大事</td></tr>
+    <tr><td class="t">1&gt;&amp;2・&gt;&amp;2</td><td style="text-align:left">1 番を 2 番の所へ</td><td>―</td><td style="text-align:left">スクリプトのエラーメッセージ</td></tr>
+    <tr><td class="t">&amp;&gt; f</td><td style="text-align:left">1 番と 2 番を f へ</td><td>&gt;&amp; f・&gt; f 2&gt;&amp;1</td><td style="text-align:left">追記は &amp;&gt;&gt;</td></tr>
+    <tr><td class="t">&gt;| f</td><td style="text-align:left">noclobber でも上書き</td><td>―</td><td style="text-align:left">set -o noclobber のとき</td></tr>
+    <tr><td class="t">&lt;&lt; 印</td><td style="text-align:left">ヒアドキュメント</td><td>―</td><td style="text-align:left">&lt;&lt;- で行頭のタブを除く</td></tr>
+    <tr><td class="t">&lt;&lt;&lt; 文字列</td><td style="text-align:left">ヒア文字列</td><td>―</td><td style="text-align:left">最後に改行が足される</td></tr>
+  </table>
+  <div class="point"><b>原則：</b>記号の左の数字がファイル記述子。省略すると、&gt; 系は 1（標準出力）、&lt; 系は 0（標準入力）。& のあとの数字は「その番号の行き先」。リダイレクトはシェルがコマンドを起動する<b>前</b>に、<b>左から順に</b>処理する。</div>
+</section>
+
+<section class="slide">
+  <h1>&gt; は上書き、&gt;&gt; は追記</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>echo a &gt; f.txt</b>
+# <b>echo b &gt; f.txt</b>       <i># 上書き：a は消える</i>
+# <b>cat f.txt</b>
+b
+# <b>echo c &gt;&gt; f.txt</b>      <i># 追記</i>
+# <b>cat f.txt</b>
+b
+c
+# <b>: &gt; f.txt</b>            <i># 空にする（: は何もしない）</i>
+# <b>wc -c f.txt</b>
+0 f.txt
+# <b>&gt; g.txt; ls -l g.txt #: コマンドなしでも作れる</b>
+-rw-r--r-- 1 root root 0 Dec 27 05:16 g.txt</pre>
+    </div>
+    <div>
+      <div class="point" style="margin-top:0"><b>bash(1)：</b>『If the file does not exist it is created; if it does exist it is truncated to zero size.』（&gt;）。&gt;&gt; は『opened for appending』。</div>
+      <div class="point warn"><b>落とし穴：</b>&gt; は<b>確認なしに</b>中身を消す。大事なファイルに &gt; を打つと戻らない。守るには noclobber（このあと）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>echo a &gt; f、echo b &gt; f、echo c &gt;&gt; f の後の f の中身は？<br>⇒ <b>b と c</b>。1 回目の a は 2 回目の &gt; で消える。</div>
+      <div class="point">LPI の教材：echo 'This is my new line' &gt;&gt; mynewtextfile の後、diff で 1 行増えたことを確かめている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>&lt;：ファイルを標準入力にする（データは右から左へ）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>wc -l n.txt</b>           <i># 引数：ファイル名を知っている</i>
+3 n.txt
+# <b>wc -l &lt; n.txt</b>         <i># 標準入力：名前を知らない</i>
+3
+# <b>tr a-z A-Z &lt; n.txt &gt; up.txt</b>   <i># 入力も出力も</i>
+# <b>cat up.txt</b>
+ALICE
+BOB
+CAROL
+# <b>ls nofile 2&gt; err.txt; ls nofile 2&gt;&gt; err.txt</b>
+# <b>uniq -c &lt; err.txt</b>      <i># = uniq -c 0&lt; err.txt</i>
+      2 ls: cannot access 'nofile': No such file or directory</pre>
+    </div>
+    <div>
+      <svg width="410" height="90" viewBox="0 0 410 90">
+        <defs><marker id="a8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="5" y="20" width="110" height="40" rx="6" fill="#1f3a68"/><text x="60" y="45" fill="#fff" font-weight="700">tr a-z A-Z</text>
+          <rect x="150" y="20" width="100" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="200" y="45" fill="#1f3a68">n.txt</text>
+          <rect x="285" y="20" width="120" height="40" rx="6" fill="#c9daf2" stroke="#2f5596"/><text x="345" y="45" fill="#1f3a68">up.txt</text>
+          <line x1="148" y1="40" x2="118" y2="40" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+          <path d="M 60 62 Q 60 82 200 82 Q 345 82 345 64" fill="none" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+          <text x="133" y="14" fill="#1f3a68" font-size="10.5">&lt;</text><text x="270" y="14" fill="#1f3a68" font-size="10.5">&gt;</text>
+        </g>
+      </svg>
+      <div class="point"><b>使いどころ：</b>ファイル名を引数にとれない <b>tr</b>、ファイル名を出したくない <b>wc -l</b>、メールの本文を渡す mail など。</div>
+      <div class="point warn">&lt; と | の違い：&lt; の右は<b>ファイル</b>、| の右は<b>コマンド</b>。「wc -l &lt; ls」はファイル ls を読もうとする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：標準出力とエラーを分ける・捨てる</h1>
+  <div class="cols">
+<pre class="cli small"># <b>ls n.txt nofile &gt; out.txt</b>     <i># 1 だけファイルへ</i>
+ls: cannot access 'nofile': No such file or directory
+# <b>cat out.txt</b>
+n.txt
+# <b>ls n.txt nofile 2&gt; err.txt</b>    <i># 2 だけファイルへ</i>
+n.txt
+# <b>cat err.txt</b>
+ls: cannot access 'nofile': No such file or directory
+# <b>cat nofile 2&gt;1</b>                <i># &amp; を忘れると</i>
+# <b>ls -l 1</b>                       <i># 「1」という名前のファイル</i>
+-rw-r--r-- 1 root root 39 Dec 27 05:16 1</pre>
+<pre class="cli small"># <b>ls n.txt nofile 2&gt; /dev/null</b>      <i># エラーを捨てる</i>
+n.txt
+# <b>ls n.txt nofile &gt; /dev/null</b>       <i># 結果を捨てる</i>
+ls: cannot access 'nofile': No such file or directory
+# <b>ls n.txt nofile &amp;&gt; /dev/null</b>      <i># 全部捨てる</i>
+# <b>echo $?</b>                           <i># 成否だけ使う</i>
+2
+# <b>ls n.txt nofile 2&gt; err.txt &gt; out.txt</b>   <i># 両方を別々に</i></pre>
+  </div>
+  <div class="point"><b>定番：</b>find / -name passwd 2&gt;/dev/null（Permission denied を捨てる）。cron のジョブで command &gt; /dev/null 2&gt;&amp;1（メールを出さない）。</div>
+</section>
+
+<section class="slide">
+  <h1>2&gt;&amp;1 は「左から順に」：位置で結果が変わる</h1>
+  <svg width="856" height="200" viewBox="0 0 856 200">
+    <g font-size="12" text-anchor="middle">
+      <text x="210" y="18" fill="#1f3a68" font-weight="700">ls a nofile &gt; all.txt 2&gt;&amp;1　→ 両方ファイル</text>
+      <text x="640" y="18" fill="#b25000" font-weight="700">ls a nofile 2&gt;&amp;1 &gt; all.txt　→ エラーは画面</text>
+      <g font-size="11">
+        <text x="40" y="52" fill="#6e6e73">はじめ</text>
+        <rect x="80" y="36" width="140" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="150" y="53">1 → 画面</text>
+        <rect x="240" y="36" width="140" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="310" y="53">2 → 画面</text>
+        <text x="40" y="96" fill="#6e6e73">&gt; all.txt</text>
+        <rect x="80" y="80" width="140" height="26" rx="4" fill="#1f3a68"/><text x="150" y="97" fill="#fff">1 → all.txt</text>
+        <rect x="240" y="80" width="140" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="310" y="97">2 → 画面</text>
+        <text x="40" y="140" fill="#6e6e73">2&gt;&amp;1</text>
+        <rect x="80" y="124" width="140" height="26" rx="4" fill="#1f3a68"/><text x="150" y="141" fill="#fff">1 → all.txt</text>
+        <rect x="240" y="124" width="140" height="26" rx="4" fill="#1f3a68"/><text x="310" y="141" fill="#fff">2 → all.txt</text>
+
+        <text x="470" y="52" fill="#6e6e73">はじめ</text>
+        <rect x="510" y="36" width="140" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="580" y="53">1 → 画面</text>
+        <rect x="670" y="36" width="140" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="740" y="53">2 → 画面</text>
+        <text x="470" y="96" fill="#6e6e73">2&gt;&amp;1</text>
+        <rect x="510" y="80" width="140" height="26" rx="4" fill="#eef2f8" stroke="#5b80bf"/><text x="580" y="97">1 → 画面</text>
+        <rect x="670" y="80" width="140" height="26" rx="4" fill="#fdf3ea" stroke="#b25000"/><text x="740" y="97">2 → 画面（1 の今）</text>
+        <text x="470" y="140" fill="#6e6e73">&gt; all.txt</text>
+        <rect x="510" y="124" width="140" height="26" rx="4" fill="#1f3a68"/><text x="580" y="141" fill="#fff">1 → all.txt</text>
+        <rect x="670" y="124" width="140" height="26" rx="4" fill="#fdf3ea" stroke="#b25000"/><text x="740" y="141">2 → 画面のまま</text>
+      </g>
+      <text x="428" y="182" fill="#6e6e73" font-size="11">リダイレクトは左から順。2&gt;&amp;1 は「2 番を、1 番が<tspan font-weight="700">その時点で</tspan>向いている所に向ける」。後から 1 番を変えても 2 番はついてこない</text>
+    </g>
+  </svg>
+  <div class="cols">
+<pre class="cli small"># <b>ls n.txt nofile &gt; all.txt 2&gt;&amp;1; cat all.txt</b>
+ls: cannot access 'nofile': No such file or directory
+n.txt</pre>
+<pre class="cli small"># <b>ls n.txt nofile 2&gt;&amp;1 &gt; o2.txt</b>
+ls: cannot access 'nofile': No such file or directory
+# <b>cat o2.txt</b>
+n.txt</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>&amp;&gt; と、よくある書きまちがい</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">書き方</th><th>結果</th></tr>
+        <tr><td class="t">cmd &amp;&gt; f</td><td style="text-align:left">両方を f へ（推奨の形）</td></tr>
+        <tr><td class="t">cmd &gt;&amp; f</td><td style="text-align:left">両方を f へ（古い形）</td></tr>
+        <tr><td class="t">cmd &gt; f 2&gt;&amp;1</td><td style="text-align:left">両方を f へ（sh でも動く）</td></tr>
+        <tr><td class="t">cmd &amp;&gt;&gt; f</td><td style="text-align:left">両方を f へ追記</td></tr>
+        <tr><td class="x">cmd &amp; &gt; f</td><td style="text-align:left">cmd をバックグラウンドで動かし、空の f を作るだけ</td></tr>
+        <tr><td class="x">cmd 2&gt;1</td><td style="text-align:left">エラーが「1」という名前のファイルへ</td></tr>
+        <tr><td class="x">cmd 2&gt;&amp;1 &gt; f</td><td style="text-align:left">エラーは画面に残る</td></tr>
+      </table>
+      <div class="point"><b>bash(1)：</b>&amp;&gt;word と &gt;&amp;word の『Of the two forms, the first is preferred. This is semantically equivalent to &gt;word 2&gt;&amp;1』</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>ls n.txt nofile &amp;&gt; all2.txt; cat all2.txt</b>
+ls: cannot access 'nofile': No such file or directory
+n.txt
+# <b>ls nofile &amp;&gt;&gt; app.txt; ls nofile &amp;&gt;&gt; app.txt</b>
+# <b>wc -l app.txt</b>
+2 app.txt
+# <b>echo hi &amp; &gt; bg.txt</b>           <i># 空白を入れると</i>
+hi
+# <b>ls -l bg.txt</b>
+-rw-r--r-- 1 root root 0 Dec 27 05:20 bg.txt
+# <b>dash -c 'ls nofile &amp;&gt; d.txt'</b>  <i># sh（dash）では</i>
+ls: cannot access 'nofile': No such file or directory
+# <b>wc -c d.txt</b>                   <i># &amp;&gt; が使えない</i>
+0 d.txt</pre>
+      <div class="point warn">LPI の教材も『大なり記号とアンパサンドの間に空白を置いてはいけません』。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>noclobber：&gt; の上書きを止める</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">set -o noclobber</td><td style="text-align:left">on（set -C と同じ）</td></tr>
+        <tr><td class="t">set +o noclobber</td><td style="text-align:left">off（set +C と同じ）</td></tr>
+        <tr><td class="t">&gt;（on のとき）</td><td style="text-align:left">既存のファイルにはエラー</td></tr>
+        <tr><td class="t">&gt;|</td><td style="text-align:left">on でも上書きする</td></tr>
+        <tr><td class="t">&gt;&gt;</td><td style="text-align:left">on でも追記できる</td></tr>
+        <tr><td class="t">&gt; /dev/null</td><td style="text-align:left">on でも書ける（通常のファイルでない）</td></tr>
+      </table>
+      <div class="point">ずっと on にするには ~/.bashrc などに set -o noclobber を書く（#14 シェル環境）。zsh・csh の上書きは <b>&gt;!</b>（bash では使えない）。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>set -o noclobber</b>
+# <b>echo x &gt; f.txt</b>
+bash: f.txt: cannot overwrite existing file
+# <b>echo $?</b>
+1
+# <b>echo y &gt;| f.txt</b>          <i># 上書きできる</i>
+# <b>cat f.txt</b>
+y
+# <b>echo z &gt;&gt; f.txt</b>          <i># 追記は止めない</i>
+# <b>cat f.txt</b>
+y
+z
+# <b>echo hi &gt; /dev/null; echo $?</b>
+0
+# <b>set +o noclobber</b>         <i># 元に戻す</i></pre>
+      <div class="point"><b>bash(1)：</b>『If the redirection operator is &gt;|, or the redirection operator is &gt; and the noclobber option to the set builtin command is not enabled, the redirection is attempted even if the file named by word exists.』</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/dev/null：書いたものは消え、読むと空</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>ls -l /dev/null</b>
+crw-rw-rw- 1 root root 1, 3 Dec 26 23:23 /dev/null
+# <b>echo secret &gt; /dev/null</b>      <i># 捨てる</i>
+# <b>cat /dev/null | wc -c</b>        <i># 読むと何もない</i>
+0
+# <b>cat /dev/null &gt; trunc.txt</b>    <i># ファイルを空にする</i>
+# <b>ls -l /dev/fd</b>
+lrwxrwxrwx 1 root root 13 Dec 27 05:11 /dev/fd -&gt; /proc/self/fd</pre>
+      <table class="mx">
+        <tr><th style="width:40%">書き方</th><th>捨てるもの</th></tr>
+        <tr><td class="t">2&gt; /dev/null</td><td style="text-align:left">エラーだけ</td></tr>
+        <tr><td class="t">&gt; /dev/null</td><td style="text-align:left">ふつうの出力だけ</td></tr>
+        <tr><td class="t">&amp;&gt; /dev/null</td><td style="text-align:left">両方（&gt; /dev/null 2&gt;&amp;1）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point" style="margin-top:0"><b>null(4)：</b>『Data written to the /dev/null and /dev/zero special files is discarded. Reads from /dev/null always return end of file』。文字デバイスの 1,3 で、だれでも書ける（crw-rw-rw-）。</div>
+      <table class="mx" style="margin-top:10px">
+        <tr><th style="width:32%">特殊ファイル</th><th>中身</th></tr>
+        <tr><td class="t">/dev/null</td><td style="text-align:left">書けば捨てる・読めば空</td></tr>
+        <tr><td class="t">/dev/zero</td><td style="text-align:left">読むと 0 のバイトが出続ける</td></tr>
+        <tr><td class="t">/dev/stdin 等</td><td style="text-align:left">/proc/self/fd/0・1・2 へのリンク</td></tr>
+        <tr><td class="t">/dev/fd/N</td><td style="text-align:left">ファイル記述子 N</td></tr>
+      </table>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>ls n.txt nofile 2&gt; /dev/null で画面に出るのは？<br>⇒ <b>n.txt だけ</b>。エラーだけが捨てられる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヒアドキュメント &lt;&lt;：複数行をその場で入力にする</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>wc -c &lt;&lt;EOF</b>
+&gt; How many characters
+&gt; in this Here document?
+&gt; EOF
+43
+# <b>name=Linux</b>
+# <b>cat &lt;&lt;EOF</b>                <i># 印をクォートしない → 展開する</i>
+&gt; Hello $name
+&gt; today: $(echo X)
+&gt; EOF
+Hello Linux
+today: X
+# <b>cat &lt;&lt;'EOF'</b>              <i># 印をクォート → そのまま</i>
+&gt; Hello $name
+&gt; EOF
+Hello $name</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">&lt;&lt;EOF</td><td style="text-align:left">EOF だけの行まで。$ や $( ) は展開</td></tr>
+        <tr><td class="t">&lt;&lt;'EOF'</td><td style="text-align:left">展開しない（そのまま）</td></tr>
+        <tr><td class="t">&lt;&lt;-EOF</td><td style="text-align:left">行頭のタブを取り除く</td></tr>
+      </table>
+      <div class="point"><b>bash(1)：</b>『read input from the current source until a line containing only delimiter (with no trailing blanks) is seen.』。終わりの行の前後に空白を入れない。印は EOF・END など何でもよい。</div>
+      <div class="point">スクリプトで設定ファイルを作る：cat &gt; /etc/motd &lt;&lt;EOF … EOF。対話のプロンプトの「&gt; 」は PS2 で、打つものではない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ヒア文字列 &lt;&lt;&lt;：1 つの文字列を入力にする</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>wc -c &lt;&lt;&lt; "How many characters in this Here string?"</b>
+41                           <i># 40 文字＋改行</i>
+# <b>tr a-z A-Z &lt;&lt;&lt; hello</b>
+HELLO
+# <b>cat &lt;&lt;&lt; one two</b>            <i># クォートしないと</i>
+cat: two: No such file or directory
+# <b>read a b &lt;&lt;&lt; "10 20"; echo $b</b>
+20
+# <b>echo "10 20" | read a b; echo "[$b]"</b>
+[]                           <i># パイプはサブシェル</i>
+# <b>bc &lt;&lt;&lt; "2+3"</b>
+5</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">比べる</th><th>&lt;&lt;</th><th>&lt;&lt;&lt;</th></tr>
+        <tr><td class="t">名前</td><td>ヒアドキュメント</td><td>ヒア文字列</td></tr>
+        <tr><td class="t">量</td><td>複数行</td><td>1 つの文字列</td></tr>
+        <tr><td class="t">終わり</td><td>印だけの行</td><td>その単語まで</td></tr>
+        <tr><td class="t">展開</td><td>印をクォートしなければ</td><td>する（ファイル名と単語分割はしない）</td></tr>
+      </table>
+      <div class="point"><b>bash(1)：</b>『The result is supplied as a single string, with a newline appended, to the command on its standard input』</div>
+      <div class="point warn"><b>空白に注意：</b>空白を含む文字列はクォートする（LPI の教材も同じ注意）。echo 文字列 | cmd と似るが、パイプは別のプロセスなので read の結果が残らない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リダイレクトのトラブル：sort f &gt; f でファイルが空になる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cp fruits.txt fr2.txt</b>
+# <b>sort &lt; fr2.txt &gt; fr2.txt</b>
+# <b>wc -c fr2.txt</b>
+0 fr2.txt                   <i># 中身が消えた</i>
+# <b>sort fruits.txt -o fruits.txt</b>   <i># -o なら大丈夫</i>
+# <b>sed -i 's/a/A/' file</b>             <i># sed は -i</i></pre>
+      <div class="point warn"><b>理由：</b>シェルはコマンドを起動する<b>前</b>に &gt; fr2.txt を開いて中身を 0 にする。sort が読むときには、もう空。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">症状</th><th>原因と直し方</th></tr>
+        <tr><td style="text-align:left">結果のファイルが空</td><td style="text-align:left">入力と同じファイルに &gt;。別の名前に書いて mv、sort -o、sed -i</td></tr>
+        <tr><td style="text-align:left">&gt; したのにエラーが画面に出る</td><td style="text-align:left">エラーは 2 番。2&gt;&amp;1 か &amp;&gt;</td></tr>
+        <tr><td style="text-align:left">「1」というファイルができた</td><td style="text-align:left">2&gt;1 と書いた。2&gt;&amp;1</td></tr>
+        <tr><td style="text-align:left">cannot overwrite existing file</td><td style="text-align:left">noclobber が on。&gt;| か set +o noclobber</td></tr>
+        <tr><td style="text-align:left">Permission denied（sudo echo &gt; f）</td><td style="text-align:left">&gt; は sudo の外のシェルが開く。echo x | sudo tee f</td></tr>
+        <tr><td style="text-align:left">ヒアドキュメントが終わらない</td><td style="text-align:left">終わりの印の前後に空白・タブ（&lt;&lt;- 以外）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：標準入出力とリダイレクト</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>標準出力とエラーを両方 all.log に。<br>⇒ <b>cmd &gt; all.log 2&gt;&amp;1</b>（または cmd &amp;&gt; all.log）。2&gt;&amp;1 &gt; all.log ではエラーが画面に残る。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>標準エラー出力のファイル記述子は？<br>⇒ <b>2</b>。0 が標準入力、1 が標準出力。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>date 1&gt; now.txt でリダイレクトされたのは？（LPI の教材の演習）<br>⇒ <b>標準出力</b>。1&gt; は &gt; と同じ。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題4</span>noclobber が on のまま、既存のファイルを上書きする。<br>⇒ <b>&gt;|</b>。&gt;&gt; は追記、&gt;! は zsh・csh。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題5</span>cat /proc/cpu_info 2&gt;1 のエラーメッセージはどこへ？（LPI の教材の発展演習）<br>⇒ カレントディレクトリの<b>「1」という名前のファイル</b>。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題6</span>END だけの行まで、続く行を cat に渡す。<br>⇒ <b>cat &lt;&lt; END</b>。1 つの文字列なら &lt;&lt;&lt;。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>パイプ・tee・xargs</h1>
+  <p>出力を次のコマンドの「入力」に渡すパイプ、画面とファイルに分ける tee、出力を「引数」に変える xargs とコマンド置換。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>103.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>パイプ |：左の標準出力を、右の標準入力へ</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <defs><marker id="a9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="0" y="30" width="170" height="56" rx="8" fill="#1f3a68"/><text x="85" y="55" fill="#fff" font-weight="700">cat /proc/cpuinfo</text><text x="85" y="73" fill="#fff" font-size="10.5">プロセス 1</text>
+      <rect x="250" y="30" width="170" height="56" rx="8" fill="#2f5596"/><text x="335" y="55" fill="#fff" font-weight="700">grep processor</text><text x="335" y="73" fill="#fff" font-size="10.5">プロセス 2</text>
+      <rect x="500" y="30" width="130" height="56" rx="8" fill="#5b80bf"/><text x="565" y="55" fill="#fff" font-weight="700">wc -l</text><text x="565" y="73" fill="#fff" font-size="10.5">プロセス 3</text>
+      <rect x="710" y="36" width="140" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="780" y="63" fill="#1f3a68">画面：4</text>
+      <line x1="170" y1="58" x2="248" y2="58" stroke="#1f3a68" stroke-width="3" marker-end="url(#a9)"/><text x="209" y="50" fill="#1f3a68" font-size="10.5">1 → 0</text>
+      <line x1="420" y1="58" x2="498" y2="58" stroke="#1f3a68" stroke-width="3" marker-end="url(#a9)"/><text x="459" y="50" fill="#1f3a68" font-size="10.5">1 → 0</text>
+      <line x1="630" y1="58" x2="708" y2="58" stroke="#1f3a68" stroke-width="2" marker-end="url(#a9)"/>
+      <line x1="85" y1="86" x2="85" y2="118" stroke="#b25000" stroke-width="2" marker-end="url(#a9)"/><text x="85" y="134" fill="#b25000" font-size="10.5">2（エラー）は画面へ</text>
+      <line x1="335" y1="86" x2="335" y2="118" stroke="#b25000" stroke-width="2" marker-end="url(#a9)"/><text x="335" y="134" fill="#b25000" font-size="10.5">2（エラー）は画面へ</text>
+      <text x="428" y="16" fill="#6e6e73" font-size="11">3 つは同時に起動され、データは左から右へ流れる。間にファイルは作らない</text>
+    </g>
+  </svg>
+  <div class="cols">
+<pre class="cli small"># <b>ls n.txt nofile | wc -l</b>       <i># エラーはパイプに乗らない</i>
+ls: cannot access 'nofile': No such file or directory
+1
+# <b>ls n.txt nofile 2&gt;&amp;1 | wc -l</b>  <i># エラーも乗せる</i>
+2
+# <b>ls n.txt nofile |&amp; wc -l</b>      <i># 同じ（bash）</i>
+2</pre>
+    <div>
+      <div class="point" style="margin-top:0"><b>bash(1)：</b>『The standard output of command1 is connected via a pipe to the standard input of command2.』、|&amp; は『shorthand for 2&gt;&amp;1 |』。</div>
+      <div class="point warn"><b>パイプとリダイレクト：</b>| の右は<b>コマンド</b>、&gt; の右は<b>ファイル</b>。ls | file.txt は「file.txt というコマンド」を探してしまう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>パイプライン：段を重ねる。終了ステータスは一番右</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat /proc/cpuinfo | grep 'model name' | uniq</b>
+# <b>grep 'model name' &lt; /proc/cpuinfo | uniq</b>   <i># 同じ</i>
+# <b>sort fruits.txt | uniq -c | sort -nr | head -1</b>
+      3 apple
+# <b>false | true; echo $?</b>          <i># 右の true の値</i>
+0
+# <b>set -o pipefail</b>
+# <b>false | true; echo $?</b>          <i># どこかの失敗を拾う</i>
+1
+# <b>ls nofile 2&gt;/dev/null | wc -l; echo "${PIPESTATUS[@]}"</b>
+0
+2 0                              <i># 各段の値</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">しくみ</th><th>内容</th></tr>
+        <tr><td class="t">全体の値</td><td style="text-align:left">一番右のコマンドの終了ステータス</td></tr>
+        <tr><td class="t">set -o pipefail</td><td style="text-align:left">0 以外で終わった一番右の値にする</td></tr>
+        <tr><td class="t">PIPESTATUS</td><td style="text-align:left">各段の値が入る配列</td></tr>
+        <tr><td class="t">各段</td><td style="text-align:left">別のプロセス（サブシェル）で動く</td></tr>
+      </table>
+      <div class="point warn"><b>落とし穴：</b>パイプの中で変えた変数は残らない。echo "10 20" | read a b の後の $b は空（ヒア文字列なら残る）。</div>
+      <div class="point">LPI の教材は、パイプは『すべてのコマンドを同時に起動することをシェルに指示します』と説明し、cat | grep | uniq の 2 本のパイプの例を出している。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>tee：画面（標準出力）とファイルの両方に書く</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="150" viewBox="0 0 410 150">
+        <defs><marker id="b1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="0" y="45" width="100" height="44" rx="6" fill="#1f3a68"/><text x="50" y="72" fill="#fff" font-weight="700">sort f</text>
+          <path d="M 140 30 L 220 30 L 220 60 L 270 60 L 270 74 L 220 74 L 220 104 L 140 104 L 140 74 L 140 60 Z" fill="#5b80bf"/>
+          <text x="185" y="72" fill="#fff" font-weight="700">tee</text>
+          <rect x="300" y="10" width="110" height="40" rx="6" fill="#c9daf2" stroke="#2f5596"/><text x="355" y="35" fill="#1f3a68">sorted2.txt</text>
+          <rect x="300" y="90" width="110" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="355" y="115" fill="#1f3a68">uniq -c（次へ）</text>
+          <line x1="100" y1="67" x2="138" y2="67" stroke="#1f3a68" stroke-width="2" marker-end="url(#b1)"/>
+          <line x1="220" y1="40" x2="298" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#b1)"/>
+          <line x1="220" y1="95" x2="298" y2="108" stroke="#1f3a68" stroke-width="2" marker-end="url(#b1)"/>
+          <text x="205" y="145" fill="#6e6e73" font-size="10.5">T 字の継ぎ手：流れを 2 つに分ける</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:26%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">ファイルを上書き</td></tr>
+        <tr><td class="t">-a</td><td style="text-align:left">追記（--append）</td></tr>
+        <tr><td class="t">-i</td><td style="text-align:left">割り込み（Ctrl+C）を無視</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>sort fruits.txt | tee sorted2.txt | uniq -c</b>
+      3 apple
+      2 banana
+      1 cherry
+# <b>echo hi | tee a1.txt a2.txt | tr a-z A-Z</b>
+HI                          <i># ファイルは何個でも</i>
+# <b>cat a1.txt a2.txt</b>
+hi
+hi
+# <b>echo one | tee t2.txt &gt; /dev/null</b>
+# <b>echo two | tee -a t2.txt &gt; /dev/null</b>
+# <b>cat t2.txt</b>
+one
+two
+# <b>echo "root only" | sudo tee /etc/x.conf</b>  <i># 発展</i></pre>
+      <div class="point">103.4 の『Send output to both stdout and a file.』がこれ。sudo echo x &gt; /etc/x.conf は &gt; を一般の利用者のシェルが開くので失敗する。tee なら書ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>tee とエラー：2&gt;&amp;1 を付けないとログが空</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>ls nofile | tee t3.txt</b>
+ls: cannot access 'nofile': No such file or directory
+# <b>wc -c t3.txt</b>
+0 t3.txt                     <i># エラーは tee に届かない</i>
+# <b>ls nofile 2&gt;&amp;1 | tee t4.txt &gt; /dev/null</b>
+# <b>cat t4.txt</b>
+ls: cannot access 'nofile': No such file or directory</pre>
+      <div class="cap" style="margin-top:8px">LPI の教材の例</div>
+<pre class="cli small">$ <b>make | tee log.txt</b>         <i># log.txt は空</i>
+make: *** No targets specified and no makefile found.  Stop.
+$ <b>make 2&gt;&amp;1 | tee log.txt</b>    <i># log.txt にも残る</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">書き方</th><th>画面</th><th>ファイル</th></tr>
+        <tr><td class="t">cmd | tee f</td><td>出力＋エラー</td><td>出力だけ</td></tr>
+        <tr><td class="t">cmd 2&gt;&amp;1 | tee f</td><td>両方</td><td>両方</td></tr>
+        <tr><td class="t">cmd | tee -a f</td><td>出力＋エラー</td><td>出力を追記</td></tr>
+        <tr><td class="t">cmd &gt; f</td><td>エラーだけ</td><td>出力だけ</td></tr>
+        <tr><td class="t">cmd | tee f &gt; /dev/null</td><td>エラーだけ</td><td>出力だけ</td></tr>
+      </table>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>出力を画面に出しながら log.txt の最後に足す。<br>⇒ <b>cmd | tee -a log.txt</b>。tee だけでは上書き、&gt;&gt; だけでは画面に出ない。</div>
+      <div class="point">LPI の教材の発展演習：dd の出力を tee でファイルに保存しながら sha1sum にも流す、という使い方もある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>xargs：標準入力を「引数」に変えてコマンドを実行</h1>
+  <svg width="856" height="120" viewBox="0 0 856 120">
+    <defs><marker id="b2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="0" y="20" width="200" height="60" rx="8" fill="#eef2f8" stroke="#5b80bf"/><text x="100" y="44" fill="#1f3a68" font-weight="700">標準入力</text><text x="100" y="64" fill="#1f3a68" font-family="DejaVu Sans Mono, monospace" font-size="11">n.txt↵ d.txt↵</text>
+      <rect x="270" y="20" width="150" height="60" rx="8" fill="#1f3a68"/><text x="345" y="46" fill="#fff" font-weight="700">xargs wc -l</text><text x="345" y="64" fill="#fff" font-size="10.5">空白・改行で区切る</text>
+      <rect x="490" y="20" width="230" height="60" rx="8" fill="#5b80bf"/><text x="605" y="46" fill="#fff" font-weight="700">wc -l n.txt d.txt</text><text x="605" y="64" fill="#fff" font-size="10.5">引数に並べて実行</text>
+      <line x1="200" y1="50" x2="268" y2="50" stroke="#1f3a68" stroke-width="2" marker-end="url(#b2)"/>
+      <line x1="420" y1="50" x2="488" y2="50" stroke="#1f3a68" stroke-width="2" marker-end="url(#b2)"/>
+      <text x="790" y="46" fill="#1f3a68" font-size="11">コマンドを</text><text x="790" y="62" fill="#1f3a68" font-size="11">書かなければ echo</text>
+      <text x="428" y="108" fill="#b25000" font-size="11">パイプは「入力」に渡す。rm・ls・mkdir・cat（引数あり）のように「引数」を見るコマンドには xargs が要る</text>
+    </g>
+  </svg>
+  <div class="cols">
+<pre class="cli small"># <b>echo n.txt | cat</b>          <i># 入力として受けるだけ</i>
+n.txt
+# <b>echo n.txt | xargs cat</b>    <i># cat n.txt を実行</i>
+alice
+bob
+carol
+# <b>printf "%s\n" n.txt d.txt | xargs wc -l</b>
+ 3 n.txt
+ 3 d.txt
+ 6 total</pre>
+    <div>
+      <div class="point" style="margin-top:0"><b>xargs(1)：</b>『xargs reads items from the standard input, delimited by blanks … or newlines, and executes the command (default is echo) one or more times with any initial-arguments followed by items read from standard input.』</div>
+      <div class="point">103.4 の『Use the output of one command as arguments to another command.』がこれ。名前は x（実行）＋args（引数）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>xargs のオプション：パイプの右で -n・-L・-I・-t・-p・-r</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-n 数</td><td style="text-align:left">1 回に渡す引数の最大数</td></tr>
+        <tr><td class="t">-L 数</td><td style="text-align:left">1 回に渡す行の最大数</td></tr>
+        <tr><td class="t">-I 文字列</td><td style="text-align:left">その文字列を入力で置き換える（1 行ずつ。-L 1 を含む）</td></tr>
+        <tr><td class="t">-0</td><td style="text-align:left">区切りを NULL 文字に（find -print0 と組む）</td></tr>
+        <tr><td class="t">-d 文字</td><td style="text-align:left">区切りをその文字に（-d '\n'）</td></tr>
+        <tr><td class="t">-t</td><td style="text-align:left">実行するコマンドを表示</td></tr>
+        <tr><td class="t">-p</td><td style="text-align:left">実行ごとに確認（端末が要る）</td></tr>
+        <tr><td class="t">-r</td><td style="text-align:left">入力が空なら実行しない</td></tr>
+        <tr><td class="t">-P 数</td><td style="text-align:left">並列に実行する数</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small"># <b>printf "%s\n" a b c d e | xargs -n 2 echo</b>
+a b
+c d
+e
+# <b>printf "%s\n" a b c | xargs</b>        <i># 初期値は echo</i>
+a b c
+# <b>printf "1 2\n3 4\n5\n" | xargs -L 1 echo</b>
+1 2
+3 4
+5
+# <b>printf "%s\n" a b c | xargs -I {} echo file-{}.txt</b>
+file-a.txt
+file-b.txt
+file-c.txt
+# <b>printf "%s\n" a b | xargs -t -n1 echo</b>
+echo a
+a
+echo b
+b
+# <b>: | xargs echo hi; : | xargs -r echo hi</b>
+hi                                  <i># -r なら実行しない</i></pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>空白を含む名前：find -print0 をパイプで xargs -0 へ</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>touch "my file.txt"</b>
+# <b>printf "my file.txt\n" | xargs ls</b>    <i># 2 つに分かれる</i>
+ls: cannot access 'my': No such file or directory
+ls: cannot access 'file.txt': No such file or directory
+# <b>find . -name "my*" -print0 | xargs -0 ls</b>
+./my file.txt
+# <b>printf "%s\n" "a b" c | xargs -n1 echo</b>
+a
+b
+c
+# <b>find . -name "*.bak" | xargs rm -v</b>
+removed './w.txt.bak'</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">組み合わせ</th><th>区切り</th></tr>
+        <tr><td class="t">find … | xargs</td><td style="text-align:left">空白・改行（空白入りの名前で失敗）</td></tr>
+        <tr><td class="t">find … -print0 | xargs -0</td><td style="text-align:left">NULL 文字（安全）</td></tr>
+        <tr><td class="t">xargs -d '\n'</td><td style="text-align:left">改行だけ</td></tr>
+        <tr><td class="t">find … -exec cmd {} +</td><td style="text-align:left">xargs を使わない方法（#12）</td></tr>
+      </table>
+      <div class="point"><b>xargs(1)：</b>『-0, --null Input items are terminated by a null character instead of by whitespace』。LPI の教材は find . -name '*avi' -print0 -o … | xargs -0 du | sort -n の例を出している。</div>
+      <div class="point warn">-I PATH のように置き換えの語を指定すると mv PATH ./ のように<b>途中</b>に置ける（初期値は最後に足す）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>パイプ・xargs・コマンド置換を比べる</h1>
+  <table class="mx">
+    <tr><th style="width:20%">しくみ</th><th style="width:26%">書き方</th><th style="width:26%">左の出力は右の…</th><th>例と結果</th></tr>
+    <tr><td class="t">パイプ</td><td>cmd1 | cmd2</td><td><b>標準入力</b>になる</td><td style="text-align:left">echo n.txt | cat → n.txt</td></tr>
+    <tr><td class="t">xargs</td><td>cmd1 | xargs cmd2</td><td><b>引数</b>になる（分けて実行）</td><td style="text-align:left">echo n.txt | xargs cat → 中身</td></tr>
+    <tr><td class="t">コマンド置換</td><td>cmd2 $(cmd1)</td><td><b>引数</b>になる（その場に埋める）</td><td style="text-align:left">cat $(echo n.txt) → 中身</td></tr>
+    <tr><td class="t">tee</td><td>cmd1 | tee f | cmd2</td><td>入力＋ファイルに保存</td><td style="text-align:left">途中の結果を残す</td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+<pre class="cli small"># <b>echo $(cat n.txt)</b>          <i># 改行は空白に</i>
+alice bob carol
+# <b>wc -l $(echo n.txt d.txt)</b>
+ 3 n.txt
+ 3 d.txt
+ 6 total
+# <b>TODAY=$(date +%F)</b>          <i># 変数に入れる</i>
+# <b>mkdir $(date +%Y-%m-%d)</b>    <i># LPI の教材の例</i></pre>
+    <div>
+      <div class="point" style="margin-top:0"><b>コマンド置換：</b>$(コマンド)（古い形はバッククォートで囲む）を、その出力に置き換えてから行を実行する。最後の改行は取られ、クォートしないと単語に分かれる。</div>
+      <div class="point">引数がとても多いと「Argument list too long」になることがある。xargs は上限に合わせて何回かに分けて実行する（man は『The specified command will be invoked as many times as necessary』）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：パイプ・tee・xargs</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>ls nofile | tee t3.txt の後の t3.txt は？（nofile はない）<br>⇒ <b>空（0 バイト）</b>。エラーはパイプに乗らない。残すなら 2&gt;&amp;1 |。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>画面に出しつつ log.txt に追記する。<br>⇒ <b>| tee -a log.txt</b>。-i は割り込みを無視。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>false | true; echo $? の値は？<br>⇒ <b>0</b>（一番右）。set -o pipefail なら 1。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題4</span>printf '%s\n' a b c d e | xargs -n 2 echo の出力は？<br>⇒ <b>「a b」「c d」「e」</b>の 3 行。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題5</span>空白入りの名前も安全に rm する。<br>⇒ <b>find … -print0 | xargs -0 rm</b>。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題6</span>filelist.txt の各画像に convert 名前 -resize 25% small/名前 を実行（LPI の教材の演習）。<br>⇒ <b>xargs -I IMG convert IMG -resize 25% small/IMG &lt; filelist.txt</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>まとめ</h1>
+  <p>「〜したい」からコマンドを引く早見表、まぎらわしい組、トラブル表、狙われやすい 10。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>まとめ</span></div>
+</section>
+
+<section class="slide">
+  <h1>早見表：「〜したい」→ コマンド</h1>
+  <div class="cols">
+    <table class="mx">
+      <tr><th style="width:52%">したいこと</th><th>コマンド</th></tr>
+      <tr><td style="text-align:left">.gz・.bz2・.xz の中身を見る</td><td class="t">zcat・bzcat・xzcat</td></tr>
+      <tr><td style="text-align:left">1 画面ずつ読む・探す</td><td class="t">less（/ ? n N q）</td></tr>
+      <tr><td style="text-align:left">先頭・末尾</td><td class="t">head -n・tail -n</td></tr>
+      <tr><td style="text-align:left">ログを見張る</td><td class="t">tail -f</td></tr>
+      <tr><td style="text-align:left">行数・バイト数</td><td class="t">wc -l・wc -c</td></tr>
+      <tr><td style="text-align:left">並べる・数の順</td><td class="t">sort・sort -n</td></tr>
+      <tr><td style="text-align:left">欄で並べる</td><td class="t">sort -t: -k3</td></tr>
+      <tr><td style="text-align:left">重複を数える</td><td class="t">sort | uniq -c</td></tr>
+      <tr><td style="text-align:left">行番号</td><td class="t">nl・cat -n</td></tr>
+    </table>
+    <table class="mx">
+      <tr><th style="width:52%">したいこと</th><th>コマンド</th></tr>
+      <tr><td style="text-align:left">欄を切る</td><td class="t">cut -d: -f1</td></tr>
+      <tr><td style="text-align:left">横につなぐ</td><td class="t">paste・paste -s</td></tr>
+      <tr><td style="text-align:left">大文字にする・文字を消す</td><td class="t">tr a-z A-Z・tr -d</td></tr>
+      <tr><td style="text-align:left">文字列を置き換える</td><td class="t">sed 's/a/b/g'</td></tr>
+      <tr><td style="text-align:left">ファイルを書き換える</td><td class="t">sed -i</td></tr>
+      <tr><td style="text-align:left">分ける</td><td class="t">split -l・-b</td></tr>
+      <tr><td style="text-align:left">見えない文字を見る</td><td class="t">od -c・cat -A</td></tr>
+      <tr><td style="text-align:left">ハッシュの照合</td><td class="t">sha256sum -c</td></tr>
+      <tr><td style="text-align:left">画面とファイルに・引数に</td><td class="t">tee・xargs</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>まぎらわしい組の早見表</h1>
+  <table class="mx">
+    <tr><th style="width:26%">組</th><th>違い</th></tr>
+    <tr><td class="t">&gt; と &gt;&gt;</td><td style="text-align:left">上書き（中身を消す）と追記</td></tr>
+    <tr><td class="t">&gt; f 2&gt;&amp;1 と 2&gt;&amp;1 &gt; f</td><td style="text-align:left">両方ファイルへ ／ エラーは画面に残る（左から順に処理）</td></tr>
+    <tr><td class="t">2&gt;&amp;1 と 2&gt;1</td><td style="text-align:left">1 番の行き先へ ／ 「1」という名前のファイルへ</td></tr>
+    <tr><td class="t">| と &gt;</td><td style="text-align:left">右はコマンド ／ 右はファイル</td></tr>
+    <tr><td class="t">&lt;&lt; と &lt;&lt;&lt;</td><td style="text-align:left">複数行（印の行まで） ／ 1 つの文字列</td></tr>
+    <tr><td class="t">パイプ と xargs</td><td style="text-align:left">標準入力に渡す ／ 引数に渡す</td></tr>
+    <tr><td class="t">cut -d -f と sort -t -k</td><td style="text-align:left">同じ「区切りと欄」でも文字がちがう</td></tr>
+    <tr><td class="t">uniq と sort -u</td><td style="text-align:left">となりだけまとめる ／ 並べて重複を 1 つに</td></tr>
+    <tr><td class="t">cat -n と cat -b・nl</td><td style="text-align:left">空行にも番号 ／ 空行には付けない</td></tr>
+    <tr><td class="t">tail -n 3 と tail -n +3</td><td style="text-align:left">最後の 3 行 ／ 3 行目から最後まで</td></tr>
+    <tr><td class="t">wc -c と wc -m</td><td style="text-align:left">バイト ／ 文字</td></tr>
+    <tr><td class="t">tr と sed</td><td style="text-align:left">1 文字ずつ・標準入力だけ ／ 文字列・正規表現・ファイルも読める</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>テキスト処理とリダイレクトのトラブル表</h1>
+  <table class="mx">
+    <tr><th style="width:36%">症状</th><th style="width:30%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">tr: extra operand 'file'</td><td style="text-align:left">tr はファイル名をとれない</td><td style="text-align:left">tr … &lt; file</td></tr>
+    <tr><td style="text-align:left">uniq しても重複が残る</td><td style="text-align:left">となりにない</td><td style="text-align:left">sort | uniq</td></tr>
+    <tr><td style="text-align:left">10 が 2 より前に並ぶ</td><td style="text-align:left">文字の順</td><td style="text-align:left">sort -n</td></tr>
+    <tr><td style="text-align:left">cut の欄がずれる</td><td style="text-align:left">空白が続いている</td><td style="text-align:left">tr -s ' ' してから cut</td></tr>
+    <tr><td style="text-align:left">sed -n で何も出ない</td><td style="text-align:left">p を書いていない</td><td style="text-align:left">sed -n '/x/p'</td></tr>
+    <tr><td style="text-align:left">sed の結果が 2 回ずつ出る</td><td style="text-align:left">-n なしで p</td><td style="text-align:left">-n を付ける</td></tr>
+    <tr><td style="text-align:left">gzip: not in gzip format</td><td style="text-align:left">形式がちがう</td><td style="text-align:left">bzcat・xzcat</td></tr>
+    <tr><td style="text-align:left">結果のファイルが空</td><td style="text-align:left">入力と同じファイルに &gt;</td><td style="text-align:left">sort -o・sed -i・別名に書く</td></tr>
+    <tr><td style="text-align:left">tee のログにエラーがない</td><td style="text-align:left">パイプは 1 番だけ</td><td style="text-align:left">2&gt;&amp;1 | tee</td></tr>
+    <tr><td style="text-align:left">xargs で名前が分かれる</td><td style="text-align:left">空白で区切られる</td><td style="text-align:left">-print0 と -0</td></tr>
+    <tr><td style="text-align:left">no properly formatted checksum lines</td><td style="text-align:left">ハッシュの種類がちがう</td><td style="text-align:left">記録と同じ *sum -c</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>狙われやすい 10</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:34%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>&gt; f 2&gt;&amp;1</b> の順番</td><td style="text-align:left">左から順に処理。2&gt;&amp;1 &gt; f はエラーが画面に残る</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left"><b>0・1・2</b> とパイプ</td><td style="text-align:left">パイプと &gt; は 1 番だけ。エラーは 2 番</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>&gt; と &gt;&gt;</b>、noclobber と <b>&gt;|</b></td><td style="text-align:left">上書きと追記。on でも &gt;&gt; と &gt;| は通る</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>&lt;&lt; と &lt;&lt;&lt;</b>、/dev/null</td><td style="text-align:left">複数行と 1 文字列。2&gt;/dev/null はエラーだけ捨てる</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>tee -a</b> と <b>xargs -n・-I・-0</b></td><td style="text-align:left">画面とファイル。出力を引数に。空白は -print0 と -0</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left"><b>sort -n・-r・-u・-t・-k</b></td><td style="text-align:left">オプションなしは文字の順。欄は -t と -k</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>uniq</b> は sort の後</td><td style="text-align:left">となりだけ。-c 回数・-d 重複・-u 1 回</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left"><b>cut -d -f</b>・<b>tr</b>（標準入力だけ）</td><td style="text-align:left">区切りの初期値はタブ。tr file はエラー</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>sed -n p・d・s///g・-i</b></td><td style="text-align:left">-n なしの p は 2 回。g がないと最初の 1 つだけ</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>head/tail -n</b>、<b>zcat 3 兄弟</b>、<b>*sum -c</b></td><td style="text-align:left">-n -3 と +3。形式ごとの cat。照合は -c</td></tr>
+  </table>
+  <table class="mx" style="margin-top:6px">
+    <tr><th>head・tail</th><th>split</th><th>split の名前</th><th>nl の幅</th><th>md5</th><th>sha256</th><th>sha512</th><th>cut の区切り</th></tr>
+    <tr><td>10 行</td><td>1000 行</td><td>xaa xab</td><td>6</td><td>32 桁</td><td>64 桁</td><td>128 桁</td><td>タブ</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #07 テキストフィルタとパイプ・リダイレクト</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 101 Objectives（v5.0）」103.2・103.4</a><span class="pg" data-pages="2,3,6,64,66,72">p.2・3・6・64・66・72</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/103/103.2/103.2_01/">LPI 学習教材「103.2 レッスン 1」</a><span class="pg" data-pages="2,3,4,6,7,8,9,10,11,12,13,14,17,18,19,20,22,23,24,25,28,29,30,31,32,33,35,36,37,38,39,42,43,44,45,50,72">p.2・3・4・6・7・8・9・10・11・12・13・14・17・18・19・20・22・23・24・25・28・29・30・31・32・33・35・36・37・38・39・42・43・44・45・50・72</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/103/103.4/103.4_02/">LPI 学習教材「103.4 レッスン 2」</a><span class="pg" data-pages="2,3,62,63,64,65,66,67,68,69,70,72">p.2・3・62・63・64・65・66・67・68・69・70・72</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/103/103.4/103.4_01/">LPI 学習教材「103.4 レッスン 1」</a><span class="pg" data-pages="3,23,48,49,50,51,52,53,54,55,56,57,58,60">p.3・23・48・49・50・51・52・53・54・55・56・57・58・60</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/cat.1.html">man cat(1)</a><span class="pg" data-pages="7,8,15,25">p.7・8・15・25</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/gzip.1.html">gzip(1)（Ubuntu 24.04）</a><span class="pg" data-pages="9,10,15,74">p.9・10・15・74</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/bzip2.1.html">bzip2(1)（Ubuntu 24.04）</a><span class="pg" data-pages="9,10">p.9・10</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/xz.1.html">xz(1)（Ubuntu 24.04）</a><span class="pg" data-pages="9,10">p.9・10</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/less.1.html">man less(1)</a><span class="pg" data-pages="11,15">p.11・15</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/head.1.html">man head(1)</a><span class="pg" data-pages="12,14,15,75">p.12・14・15・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/tail.1.html">man tail(1)</a><span class="pg" data-pages="13,14,15,73">p.13・14・15・73</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/wc.1.html">man wc(1)</a><span class="pg" data-pages="17,18,26,73">p.17・18・26・73</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/sort.1.html">man sort(1)</a><span class="pg" data-pages="19,20,21,23,26,39,59,73,74">p.19・20・21・23・26・39・59・73・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/cut.1.html">man cut(1)</a><span class="pg" data-pages="21,28,29,39,40,73,74,75">p.21・28・29・39・40・73・74・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/uniq.1.html">man uniq(1)</a><span class="pg" data-pages="22,23,26,39,73,74">p.22・23・26・39・73・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/nl.1.html">man nl(1)</a><span class="pg" data-pages="24,25,75">p.24・25・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/sed.1.html">man sed(1)</a><span class="pg" data-pages="25,33,34,35,36,37,39,40,59,73,74">p.25・33・34・35・36・37・39・40・59・73・74</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/tr.1.html">man tr(1)</a><span class="pg" data-pages="29,31,32,39,40,73,74">p.29・31・32・39・40・73・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/paste.1.html">man paste(1)</a><span class="pg" data-pages="30,39,40">p.30・39・40</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/split.1.html">man split(1)</a><span class="pg" data-pages="38,40,75">p.38・40・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/od.1.html">man od(1)</a><span class="pg" data-pages="42,43,46">p.42・43・46</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/md5sum.1.html">man md5sum(1)</a><span class="pg" data-pages="44,45,46,74,75">p.44・45・46・74・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/sha256sum.1.html">man sha256sum(1)</a><span class="pg" data-pages="44,45,46,75">p.44・45・46・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/sha512sum.1.html">man sha512sum(1)</a><span class="pg" data-pages="44,46,75">p.44・46・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man3/stdin.3.html">man stdin(3)</a><span class="pg" data-pages="48">p.48</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/bash.1.html">bash(1)（Ubuntu 24.04）</a><span class="pg" data-pages="48,49,50,51,52,53,54,55,56,57,58,59,60,62,63,65,69,70,73,74,75">p.48・49・50・51・52・53・54・55・56・57・58・59・60・62・63・65・69・70・73・74・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man4/null.4.html">man null(4)</a><span class="pg" data-pages="52,56">p.52・56</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/tee.1.html">man tee(1)</a><span class="pg" data-pages="64,65,70">p.64・65・70</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/xargs.1.html">man xargs(1)</a><span class="pg" data-pages="66,67,68,69,70,74">p.66・67・68・69・70・74</span></li>
+  </ol>
+</section>
+
+</body>
+</html>

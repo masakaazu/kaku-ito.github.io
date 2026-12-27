@@ -1,0 +1,2277 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #04 共有ライブラリとDebianパッケージ 図解</title>
+<style>
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　共有ライブラリとDebianパッケージ　#04</div>
+  <h1>共有ライブラリと<br>Debian パッケージ</h1>
+  <p>出題範囲 102.3・102.4 ― 静的リンクと動的リンク、ld.so、ldd・ldconfig・/etc/ld.so.conf・LD_LIBRARY_PATH、dpkg（-i -r -P -l -L -S -s）・dpkg-reconfigure、apt-get・apt-cache・apt、/etc/apt/sources.list</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>102.3（重み 1）＋ 102.4（重み 3）。「部品」と「箱」の管理</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 リンクのしかた<span>静的リンク（.a を埋め込む）と動的リンク（共有ライブラリ .so を実行時に読む）</span></div>
+      <div class="box b2">2 動的リンカーと探す順番<span>ld.so・ld-linux.so、LD_LIBRARY_PATH → /etc/ld.so.cache → /lib・/usr/lib</span></div>
+      <div class="box b3">3 調べる・登録する<span>ldd（依存を見る）、/etc/ld.so.conf・ld.so.conf.d → ldconfig → ld.so.cache</span></div>
+      <div class="box b4">4 dpkg：.deb を 1 つずつ<span>-i・-r・-P・-l・-L・-S・-s、dpkg-reconfigure。依存は解決しない</span></div>
+      <div class="box b5">5 APT：リポジトリから自動で<span>sources.list、apt-get update・install・remove・upgrade、apt-cache search・show、apt</span></div>
+    </div>
+    <div>
+      <div class="cap">2 つのテーマは「依存」でつながる</div>
+      <table class="mx">
+        <tr><th>　</th><th>共有ライブラリ（102.3）</th><th>パッケージ（102.4）</th></tr>
+        <tr><td class="t">何が何に依存</td><td>プログラム → .so</td><td>パッケージ → パッケージ</td></tr>
+        <tr><td class="t">依存を見る</td><td><b>ldd</b></td><td><b>dpkg -s</b>・apt-cache depends</td></tr>
+        <tr><td class="t">足りないと</td><td>not found で起動しない</td><td>dependency problems</td></tr>
+        <tr><td class="t">直す</td><td><b>ldconfig</b>・LD_LIBRARY_PATH</td><td><b>apt-get install -f</b></td></tr>
+      </table>
+      <div class="point"><b>芯：</b>共有ライブラリの多くは <b>Debian パッケージ</b>で入る（libc.so.6 は libc6、libz.so.1 は zlib1g）。パッケージで入れれば ldconfig も自動で動く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 102.3・102.4 で問われること<small>Key Knowledge Areas と、出てくるファイル・コマンド</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:58%">Key Knowledge Areas（原文の意味）</th><th>この資料の章</th></tr>
+        <tr><td style="text-align:left"><b>102.3</b> 共有ライブラリを見分ける</td><td>1・3</td></tr>
+        <tr><td style="text-align:left"><b>102.3</b> システムのライブラリの典型的な置き場所</td><td>1・4</td></tr>
+        <tr><td style="text-align:left"><b>102.3</b> 共有ライブラリを読み込む</td><td>2・4・5</td></tr>
+        <tr><td style="text-align:left"><b>102.4</b> .deb の入れる・更新・消す</td><td>6・7</td></tr>
+        <tr><td style="text-align:left"><b>102.4</b> ファイルやライブラリを含むパッケージを探す（入っていなくても）</td><td>6・7</td></tr>
+        <tr><td style="text-align:left"><b>102.4</b> 版・中身・依存・整合性・入っているかを調べる</td><td>6</td></tr>
+        <tr><td style="text-align:left"><b>102.4</b> apt を知っている（Awareness）</td><td>7</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">used files, terms and utilities</div>
+      <table class="mx">
+        <tr><td class="t">ldd</td><td class="t">ldconfig</td><td class="t">/etc/ld.so.conf</td></tr>
+        <tr><td class="t">LD_LIBRARY_PATH</td><td class="t">/etc/apt/sources.list</td><td class="t">dpkg</td></tr>
+        <tr><td class="t">dpkg-reconfigure</td><td class="t">apt-get</td><td class="t">apt-cache</td></tr>
+      </table>
+      <div class="point"><b>説明文：</b>102.3 は『determine the shared libraries that executable programs depend on and install them when necessary』、102.4 は『perform package management using the Debian package tools』。</div>
+      <div class="point warn"><b>注意：</b>重みは 102.4 が 3 と大きい。dpkg の<b>大文字・小文字</b>（-L と -l、-S と -s、-P と -p、-I と -i）の区別が最大の山場。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>8 つの章と、1 つの話題の並び</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">プログラムとライブラリ：静的リンク・動的リンク、soname、置き場所</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">動的リンカー <b>ld.so</b> と探す順番</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left"><b>ldd</b> で依存を調べる</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left"><b>ldconfig</b> と /etc/ld.so.conf・ld.so.cache</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left"><b>LD_LIBRARY_PATH</b> とトラブル</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left">Debian パッケージと <b>dpkg</b>・dpkg-reconfigure</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left"><b>APT</b>：sources.list・apt-get・apt-cache・apt</td></tr>
+        <tr><td class="t">8</td><td style="text-align:left">まとめ：早見表、トラブル表、狙われやすい 10</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つの話題の並び</div>
+      <ol class="steps">
+        <li><b>しくみ</b>：何がどの順番で動くかを流れ図で</li>
+        <li><b>ファイル</b>：/etc/ld.so.conf や sources.list の中身を読む</li>
+        <li><b>コマンドと出力</b>：Ubuntu 24.04（glibc 2.39・dpkg 1.22.6・apt 2.8.4）で実際に出した出力</li>
+        <li><b>例題</b>：本番の形に近い問い（「例題」の枠）</li>
+        <li><b>トラブル</b>：症状 → 原因 → 直し方</li>
+        <li><b>発展</b>：範囲の外だが役に立つ話（表題に「発展」）</li>
+      </ol>
+      <div class="point"><b>出力について：</b>自作の libgreet.so.1・hello-dyn と、練習用のパッケージ lp04-demo を作って試した。apt の出力にあったこの環境だけの 1 行（Error connecting…）は省いた。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>プログラムとライブラリ</h1>
+  <p>部品（ライブラリ）をプログラムに埋め込むか、実行するときに借りてくるか。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>実行ファイルは「コンパイル」と「リンク」の 2 段階でできる</h1>
+  <svg width="856" height="300" viewBox="0 0 856 300">
+    <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="110" width="120" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="129" fill="#1f3a68">ソースコード</text><text x="70" y="145" fill="#1f3a68" font-size="10.5">main.c</text>
+      <rect x="170" y="110" width="110" height="44" rx="6" fill="#5b80bf"/><text x="225" y="137" fill="#fff">コンパイラ</text>
+      <rect x="320" y="110" width="130" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="385" y="129" fill="#1f3a68">オブジェクトファイル</text><text x="385" y="145" fill="#1f3a68" font-size="10.5">main.o</text>
+      <rect x="490" y="110" width="100" height="44" rx="6" fill="#1f3a68"/><text x="540" y="137" fill="#fff" font-weight="700">リンカー</text>
+      <line x1="130" y1="132" x2="168" y2="132" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
+      <line x1="280" y1="132" x2="318" y2="132" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
+      <line x1="450" y1="132" x2="488" y2="132" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
+      <rect x="440" y="10" width="200" height="40" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="540" y="28" fill="#b25000">ライブラリ</text><text x="540" y="43" fill="#b25000" font-size="10.5">libgreet.a ／ libgreet.so</text>
+      <line x1="540" y1="50" x2="540" y2="108" stroke="#b25000" stroke-width="2" marker-end="url(#a1)"/>
+      <line x1="590" y1="120" x2="660" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
+      <line x1="590" y1="144" x2="660" y2="200" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
+      <rect x="662" y="40" width="186" height="70" rx="6" fill="#2f5596"/><text x="755" y="62" fill="#fff" font-weight="700">静的リンク</text><text x="755" y="80" fill="#fff" font-size="10.5">ライブラリのコードを</text><text x="755" y="95" fill="#fff" font-size="10.5">ファイルの中にコピー</text>
+      <rect x="662" y="165" width="186" height="70" rx="6" fill="#1f3a68"/><text x="755" y="187" fill="#fff" font-weight="700">動的リンク</text><text x="755" y="205" fill="#fff" font-size="10.5">「libgreet.so.1 が要る」と</text><text x="755" y="220" fill="#fff" font-size="10.5">メモだけ書く（NEEDED）</text>
+      <text x="755" y="258" fill="#1f3a68" font-size="11">→ 実行のときに ld.so が</text><text x="755" y="274" fill="#1f3a68" font-size="11">共有ライブラリを探して読み込む</text>
+      <text x="300" y="210" fill="#6e6e73" font-size="11">gcc main.c -L. -lgreet -o hello-dyn　（-l で libgreet を指定）</text>
+      <text x="300" y="230" fill="#6e6e73" font-size="11">gcc -static main.c -L. -lgreet -o hello-static</text>
+    </g>
+  </svg>
+  <div class="point"><b>言葉：</b><b>ライブラリ</b>＝いろいろなプログラムが使う、コンパイル済みの関数などの集まり。リンクのしかたで、使うライブラリが<b>静的ライブラリ（.a）</b>か<b>共有ライブラリ（.so）</b>かが決まる。</div>
+</section>
+
+<section class="slide">
+  <h1>静的リンクと動的リンクをくらべる</h1>
+  <table class="vs">
+    <tr><th style="width:20%"></th><th style="width:40%">静的リンク（static）</th><th>動的リンク（dynamic）</th></tr>
+    <tr><td class="t">使うライブラリ</td><td>静的ライブラリ <b>libfoo.a</b></td><td>共有ライブラリ <b>libfoo.so.N</b>（共有オブジェクト）</td></tr>
+    <tr><td class="t">ライブラリのコード</td><td>実行ファイルの<b>中にコピー</b></td><td>実行ファイルの<b>外</b>。名前だけ書く</td></tr>
+    <tr><td class="t">実行のとき</td><td>ライブラリのファイルは<b>いらない</b></td><td>ld.so がライブラリを探す。<b>ないと起動しない</b></td></tr>
+    <tr><td class="t">ファイルの大きさ</td><td>大きい</td><td>小さい</td></tr>
+    <tr><td class="t">メモリ</td><td>プログラムごとに別々</td><td>複数のプログラムで<b>1 つを共有</b></td></tr>
+    <tr><td class="t">ライブラリを直したら</td><td>作り直す（リンクし直す）まで古いまま</td><td>ライブラリを入れ替えるだけで全部に効く</td></tr>
+    <tr><td class="t">ldd の表示</td><td><b>not a dynamic executable</b></td><td>依存の一覧（名前 =&gt; パス）</td></tr>
+  </table>
+  <div class="point"><b>今の Linux：</b>ほとんどのプログラムは動的リンク。共有ライブラリは実行に必要なので、どのシステムにも入っている。静的ライブラリはリンクするときだけ必要なので、ふつうの利用者のシステムには入っていないことが多い。</div>
+</section>
+
+<section class="slide">
+  <h1>実験：同じプログラムを静的リンクと動的リンクで作る</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>gcc -fPIC -shared -Wl,-soname,libgreet.so.1 \
+      -o libgreet.so.1.0 greet.c</b>   <i># 共有ライブラリ</i>
+$ <b>ar rcs libgreet.a greet.o</b>        <i># 静的ライブラリ</i>
+$ <b>gcc main.c -L. -lgreet -o hello-dyn</b>
+$ <b>gcc -static main.c -L. -lgreet -o hello-static</b>
+
+$ <b>ls -l hello-*</b>
+-rwxr-xr-x 1 root root  <span class="hl">15952</span> ... hello-dyn
+-rwxr-xr-x 1 root root <span class="hl">785392</span> ... hello-static
+
+$ <b>file hello-dyn hello-static</b>
+hello-dyn:    ELF 64-bit LSB pie executable, x86-64,
+  ..., <span class="hl">dynamically linked</span>,
+  interpreter /lib64/ld-linux-x86-64.so.2, ...
+hello-static: ELF 64-bit LSB executable, x86-64,
+  ..., <span class="hl">statically linked</span>, ...
+
+$ <b>./hello-static</b>
+hello from libgreet
+$ <b>./hello-dyn</b>
+./hello-dyn: error while loading shared libraries:
+ libgreet.so.1: cannot open shared object file:
+ No such file or directory</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>静的リンクの方は <b>約 785 KB</b>。ライブラリ（と C ライブラリ）のコードが中に入っている</li>
+        <li>動的リンクの方は <b>約 16 KB</b>。必要なのは「libgreet.so.1」という名前のメモだけ</li>
+        <li>静的リンクの方はそのまま動く。動的リンクの方は、<b>動的リンカー</b>がライブラリを見つけられず起動できない</li>
+        <li>直し方は第4章（ldconfig）と第5章（LD_LIBRARY_PATH）</li>
+      </ol>
+      <div class="point"><b>見分け方：</b>file コマンドで「dynamically linked」か「statically linked」か。動的リンクなら interpreter（＝ld.so）のパスも出る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>共有ライブラリの 3 つの名前と soname</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="190" viewBox="0 0 410 190">
+        <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="5" y="20" width="120" height="50" rx="6" fill="#5b80bf"/><text x="65" y="42" fill="#fff" font-weight="700">libfoo.so</text><text x="65" y="60" fill="#fff" font-size="10">リンクのとき（開発用）</text>
+          <rect x="145" y="20" width="120" height="50" rx="6" fill="#1f3a68"/><text x="205" y="42" fill="#fff" font-weight="700">libfoo.so.1</text><text x="205" y="60" fill="#fff" font-size="10">soname（実行のとき）</text>
+          <rect x="285" y="20" width="120" height="50" rx="6" fill="#2f5596"/><text x="345" y="42" fill="#fff" font-weight="700">libfoo.so.1.12</text><text x="345" y="60" fill="#fff" font-size="10">本体（実ファイル）</text>
+          <line x1="125" y1="45" x2="143" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
+          <line x1="265" y1="45" x2="283" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a2)"/>
+          <text x="205" y="96" fill="#1f3a68" font-size="11">矢印はシンボリックリンク（→ が指す先）</text>
+          <rect x="5" y="112" width="400" height="70" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="205" y="132" fill="#1f3a68">lib ＋ ライブラリ名 ＋ .so ＋ バージョン番号</text>
+          <text x="205" y="152" fill="#1f3a68" font-size="11">例：libc.so.6（glibc）、libpthread.so.0、libz.so.1</text>
+          <text x="205" y="170" fill="#b25000" font-size="11">静的ライブラリは .a（libpthread.a）</text>
+        </g>
+      </svg>
+<pre class="cli small">$ <b>ls -l /lib/x86_64-linux-gnu/libz.so*</b>
+libz.so -&gt; libz.so.1.3
+libz.so.1 -&gt; libz.so.1.3
+libz.so.1.3</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>soname（SONAME）</dt><dd>「互換性のある版」をまとめた名前。lib名前.so.<b>メジャー番号</b>。プログラムには、この名前が NEEDED として書かれる。</dd>
+        <dt>なぜリンクにする？</dt><dd>本体を 1.12 → 1.13 に入れ替えても、soname のリンクを付け替えるだけで、プログラムを作り直さずに済む。</dd>
+        <dt>誰がリンクを作る？</dt><dd><b>ldconfig</b> が soname のリンクを作り直す（第4章）。開発用の libfoo.so は -dev パッケージが入れる。</dd>
+      </dl>
+<pre class="cli small">$ <b>readelf -d libgreet.so.1.0 | grep SONAME</b>
+ (SONAME)  Library soname: [<span class="hl">libgreet.so.1</span>]</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ライブラリの置き場所</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">ディレクトリ</th><th>置くもの</th></tr>
+        <tr><td class="t">/lib</td><td style="text-align:left">起動に必要な基本のライブラリ（信頼されたディレクトリ）</td></tr>
+        <tr><td class="t">/usr/lib</td><td style="text-align:left">ふつうのライブラリ（信頼されたディレクトリ）</td></tr>
+        <tr><td class="t">/lib64・/usr/lib64</td><td style="text-align:left">64 ビット用（Red Hat 系など）</td></tr>
+        <tr><td class="t">/lib32</td><td style="text-align:left">64 ビットの OS での 32 ビット用</td></tr>
+        <tr><td class="t">/usr/local/lib</td><td style="text-align:left">管理者が自分でビルドして入れたもの</td></tr>
+        <tr><td class="t">/lib/x86_64-linux-gnu</td><td style="text-align:left">Debian・Ubuntu の<b>マルチアーキ</b>のディレクトリ</td></tr>
+      </table>
+      <div class="point"><b>信頼されたディレクトリ：</b>/lib と /usr/lib は、設定に書かなくても ldconfig と ld.so が見る（x86-64 では 64 ビット用に /lib64・/usr/lib64）。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>ls -l / | grep lib</b>
+lrwxrwxrwx ... lib -&gt; usr/lib
+lrwxrwxrwx ... lib64 -&gt; usr/lib64
+
+$ <b>ls -l /usr/lib64/</b>
+ld-linux-x86-64.so.2 -&gt;
+  ../lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+
+$ <b>ls /lib/x86_64-linux-gnu/libc.so.6</b>
+/lib/x86_64-linux-gnu/libc.so.6</pre>
+      <div class="point warn"><b>Ubuntu 24.04：</b>/lib は usr/lib への<b>シンボリックリンク</b>（usrmerge）。だから /lib/x86_64-linux-gnu と /usr/lib/x86_64-linux-gnu は同じ場所。ldconfig -v が「given more than once」と言うのはこのため。</div>
+      <div class="point"><b>Windows との対応：</b>共有ライブラリは Windows の <b>DLL</b>（ダイナミックリンクライブラリ）に当たる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>動的リンカー ld.so と探す順番</h1>
+  <p>プログラムを起動するたびに、ld.so が共有ライブラリを探して読み込んでいる。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>動的リンクのプログラムが起動するまで</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="330" viewBox="0 0 410 330">
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="80" y="5" width="250" height="32" rx="6" fill="#5b80bf"/><text x="205" y="26" fill="#fff">$ ./hello-dyn（シェルが exec）</text>
+          <rect x="80" y="55" width="250" height="40" rx="6" fill="#2f5596"/><text x="205" y="72" fill="#fff">カーネルがファイルを読む</text><text x="205" y="88" fill="#fff" font-size="10">interpreter ＝ /lib64/ld-linux-x86-64.so.2</text>
+          <rect x="80" y="113" width="250" height="34" rx="6" fill="#1f3a68"/><text x="205" y="135" fill="#fff" font-weight="700">動的リンカー ld.so が動く</text>
+          <rect x="80" y="165" width="250" height="40" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="205" y="182" fill="#b25000" font-weight="700">NEEDED の名前を順に探す</text><text x="205" y="198" fill="#1f3a68" font-size="10">libgreet.so.1、libc.so.6 …</text>
+          <rect x="80" y="223" width="250" height="34" rx="6" fill="#2f5596"/><text x="205" y="245" fill="#fff">メモリに読み込み、関数を結びつける</text>
+          <rect x="80" y="275" width="250" height="34" rx="6" fill="#5b80bf"/><text x="205" y="297" fill="#fff">プログラムの main() が始まる</text>
+          <line x1="205" y1="37" x2="205" y2="53" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <line x1="205" y1="95" x2="205" y2="111" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <line x1="205" y1="147" x2="205" y2="163" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <line x1="205" y1="205" x2="205" y2="221" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <line x1="205" y1="257" x2="205" y2="273" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <line x1="330" y1="185" x2="360" y2="185" stroke="#b25000" stroke-width="2"/><line x1="360" y1="185" x2="360" y2="240" stroke="#b25000" stroke-width="2"/>
+          <text x="372" y="256" fill="#b25000" font-size="10">見つからない</text><text x="372" y="270" fill="#b25000" font-size="10">→ エラーで</text><text x="372" y="284" fill="#b25000" font-size="10">止まる</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>ld.so・ld-linux.so（動的リンカー）</dt><dd>動的リンクのプログラムを起動するときに、必要な共有ライブラリを探し、読み込み、結びつけるプログラム。ELF 形式のプログラムは <b>ld-linux.so</b>（x86-64 では ld-linux-x86-64.so.2）が受け持つ。昔の a.out 形式のものが ld.so。</dd>
+        <dt>interpreter</dt><dd>プログラムのファイルの中に書かれた「自分を起動する動的リンカー」のパス。</dd>
+        <dt>エラーの文</dt><dd><span class="mono">error while loading shared libraries: libgreet.so.1: cannot open shared object file</span></dd>
+      </dl>
+      <div class="point"><b>覚え方：</b>ld.so は「起動のたびに」動く。設定ファイル（/etc/ld.so.conf）は毎回読まず、<b>キャッシュ /etc/ld.so.cache</b> を読む。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>プログラムの中の NEEDED と interpreter を見る<small>発展：readelf・objdump</small></h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>readelf -d hello-dyn | grep NEEDED</b>
+ 0x...01 (NEEDED)  Shared library: [<span class="hl">libgreet.so.1</span>]
+ 0x...01 (NEEDED)  Shared library: [<span class="hl">libc.so.6</span>]
+
+$ <b>file /usr/bin/ls</b>
+/usr/bin/ls: ELF 64-bit LSB pie executable, x86-64,
+  version 1 (SYSV), dynamically linked,
+  interpreter <span class="hl">/lib64/ld-linux-x86-64.so.2</span>, ...
+
+$ <b>readelf -d libgreet.so.1.0 | grep SONAME</b>
+ 0x...0e (SONAME)  Library soname: [libgreet.so.1]</pre>
+      <div class="mini">アドレスの桁は一部を「...」で省いた。objdump -p hello-dyn | grep NEEDED でも同じものが見える。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">書いてあるもの</th><th>意味</th></tr>
+        <tr><td class="t">NEEDED</td><td style="text-align:left">直接必要な共有ライブラリの <b>soname</b>。パスは書かない</td></tr>
+        <tr><td class="t">SONAME</td><td style="text-align:left">共有ライブラリが自分で名乗る名前</td></tr>
+        <tr><td class="t">interpreter</td><td style="text-align:left">起動を受け持つ動的リンカー（ld-linux.so）</td></tr>
+        <tr><td class="t">RPATH・RUNPATH</td><td style="text-align:left">作るときに埋め込んだ「ここも探して」のディレクトリ（ふつうはない）</td></tr>
+      </table>
+      <div class="point"><b>ポイント：</b>NEEDED にはパスがないので、どのディレクトリから読むかは<b>実行のときに</b> ld.so が決める。だから設定（ld.so.conf・LD_LIBRARY_PATH）で読み込む場所を変えられる。</div>
+      <div class="point warn"><b>ldd との違い：</b>readelf・objdump は<b>直接</b>の依存だけ。ldd は依存の依存までたどった全部を出す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ld.so が共有ライブラリを探す順番</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="320" viewBox="0 0 410 320">
+        <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="20" y="5" width="370" height="36" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="205" y="22" fill="#1f3a68">名前に / が入っていれば、そのパスをそのまま使う</text><text x="205" y="36" fill="#6e6e73" font-size="10">（入っていなければ次の順番で探す）</text>
+          <rect x="20" y="55" width="370" height="36" rx="6" fill="#5b80bf"/><text x="205" y="78" fill="#fff">① DT_RPATH（RUNPATH がないとき）</text>
+          <rect x="20" y="103" width="370" height="40" rx="6" fill="#b25000"/><text x="205" y="121" fill="#fff" font-weight="700">② 環境変数 LD_LIBRARY_PATH</text><text x="205" y="136" fill="#fff" font-size="10">setuid などの secure-execution モードでは無視</text>
+          <rect x="20" y="155" width="370" height="36" rx="6" fill="#5b80bf"/><text x="205" y="178" fill="#fff">③ DT_RUNPATH</text>
+          <rect x="20" y="203" width="370" height="40" rx="6" fill="#1f3a68"/><text x="205" y="221" fill="#fff" font-weight="700">④ キャッシュ /etc/ld.so.cache</text><text x="205" y="236" fill="#fff" font-size="10">ldconfig が ld.so.conf から作った一覧</text>
+          <rect x="20" y="255" width="370" height="40" rx="6" fill="#2f5596"/><text x="205" y="273" fill="#fff" font-weight="700">⑤ 既定のディレクトリ /lib → /usr/lib</text><text x="205" y="288" fill="#fff" font-size="10">64 ビットでは /lib64 → /usr/lib64 のことも</text>
+          <line x1="205" y1="91" x2="205" y2="101" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+          <line x1="205" y1="143" x2="205" y2="153" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+          <line x1="205" y1="191" x2="205" y2="201" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+          <line x1="205" y1="243" x2="205" y2="253" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">試験で押さえる順番（RPATH などがないふつうの場合）</div>
+      <div class="formula">LD_LIBRARY_PATH → /etc/ld.so.cache → /lib・/usr/lib</div>
+      <dl class="def">
+        <dt>LD_LIBRARY_PATH がキャッシュより先</dt><dd>だから root でなくても、テスト用のライブラリを優先して使わせられる（第5章）。</dd>
+        <dt>/etc/ld.so.conf は直接読まない</dt><dd>ld.so が見るのは <b>ldconfig が作ったキャッシュ</b>。設定を変えたら ldconfig。</dd>
+      </dl>
+      <div class="point warn"><b>ひっかけ：</b>「ld.so は起動のたびに /etc/ld.so.conf を読む」は誤り。読むのは <b>/etc/ld.so.cache</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>LD_DEBUG=libs で、探している様子を見る<small>発展</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ふつうに起動（キャッシュから見つかる）</div>
+<pre class="cli small">$ <b>LD_DEBUG=libs ./hello-dyn</b>
+find library=libgreet.so.1 [0]; searching
+ <span class="hl">search cache=/etc/ld.so.cache</span>
+  trying file=/opt/lp04greet/libgreet.so.1
+
+find library=libc.so.6 [0]; searching
+ search cache=/etc/ld.so.cache
+  trying file=/lib/x86_64-linux-gnu/libc.so.6
+
+calling init: /lib/x86_64-linux-gnu/libc.so.6
+calling init: /opt/lp04greet/libgreet.so.1
+initialize program: ./hello-dyn</pre>
+      <div class="mini">行の頭のプロセス番号と空行は省いた。</div>
+    </div>
+    <div>
+      <div class="cap">LD_LIBRARY_PATH を付けて起動</div>
+<pre class="cli small">$ <b>LD_DEBUG=libs LD_LIBRARY_PATH=/root/lp04w/demo/alt \
+  ./hello-dyn</b>
+find library=libgreet.so.1 [0]; searching
+ search path=/root/lp04w/demo/alt/glibc-hwcaps/
+   x86-64-v4:...:/root/lp04w/demo/alt
+   <span class="hl">(LD_LIBRARY_PATH)</span>
+  trying file=/root/lp04w/demo/alt/glibc-hwcaps/
+   x86-64-v4/libgreet.so.1
+  ...</pre>
+      <div class="point"><b>読み方：</b>LD_LIBRARY_PATH があると、キャッシュより<b>先に</b>そのディレクトリを探す。キャッシュに載っているかどうかは「search cache=」の行で分かる。</div>
+      <div class="point"><b>LD_DEBUG：</b>動的リンカーへの環境変数。libs で探す様子、help で使える値の一覧。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>動的リンカーを直接呼んでみる<small>発展：ld-linux.so --help</small></h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>/lib64/ld-linux-x86-64.so.2 --help</b>
+Usage: /lib64/ld-linux-x86-64.so.2 [OPTION]...
+       EXECUTABLE-FILE [ARGS-FOR-PROGRAM...]
+You have invoked 'ld.so', the program interpreter
+for dynamically-linked ELF programs. ...
+
+  --list            list all dependencies and how
+                    they are resolved
+  --inhibit-cache   Do not use /etc/ld.so.cache
+  --library-path PATH   use given PATH instead of
+                    content of the environment
+                    variable LD_LIBRARY_PATH
+  --preload LIST    preload objects named in LIST
+  ...
+Shared library search path:
+  (libraries located via <span class="hl">/etc/ld.so.cache</span>)
+  /lib/x86_64-linux-gnu (system search path)
+  /usr/lib/x86_64-linux-gnu (system search path)
+  /lib (system search path)
+  ...</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">--list</td><td style="text-align:left">依存と解決のしかたを並べる（<b>ldd</b> と同じ表示）</td></tr>
+        <tr><td class="t">--inhibit-cache</td><td style="text-align:left">ld.so.cache を使わない</td></tr>
+        <tr><td class="t">--library-path</td><td style="text-align:left">LD_LIBRARY_PATH の代わりに使うパス</td></tr>
+        <tr><td class="t">--preload</td><td style="text-align:left">先に読み込む（LD_PRELOAD と同じ）</td></tr>
+      </table>
+      <div class="point"><b>名前：</b>自分で「'ld.so', the program interpreter」と名乗っている。試験では <b>ld.so と ld-linux.so は同じ役目</b>の動的リンカーと覚えれば十分。</div>
+      <div class="point"><b>最後の一覧：</b>キャッシュで見つからないときに探す、組み込みの既定のディレクトリ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：動的リンカーと探す順番</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>/etc/ld.so.cache には /usr/lib/libfoo.so.1 が載っている。利用者が LD_LIBRARY_PATH=/home/taro/lib を設定し、そこにも libfoo.so.1 がある。プログラムはどちらを使う？<br>⇒ <b>/home/taro/lib の方</b>。LD_LIBRARY_PATH はキャッシュより先に探される。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>動的リンクのプログラムを起動したとき、共有ライブラリを探して読み込むのは？<br>⇒ <b>ld.so（ld-linux.so）</b>。ldd や ldconfig ではない。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>setuid root のプログラムに LD_LIBRARY_PATH を設定して実行した。効く？<br>⇒ <b>効かない</b>。secure-execution モードでは無視される（他人の権限で勝手なライブラリを読ませないため）。</div>
+    </div>
+    <div>
+      <div class="cap">似た言葉の整理</div>
+      <table class="mx">
+        <tr><th style="width:34%">言葉</th><th>何か</th><th style="width:26%">いつ動く・使う</th></tr>
+        <tr><td class="t">ld（リンカー）</td><td style="text-align:left">オブジェクトとライブラリをまとめて実行ファイルを作る</td><td>作るとき</td></tr>
+        <tr><td class="t">ld.so</td><td style="text-align:left">共有ライブラリを読み込む動的リンカー</td><td>起動のたび</td></tr>
+        <tr><td class="t">ldd</td><td style="text-align:left">依存を表示するコマンド</td><td>調べるとき</td></tr>
+        <tr><td class="t">ldconfig</td><td style="text-align:left">リンクとキャッシュを作り直す</td><td>入れたとき</td></tr>
+        <tr><td class="t">ld.so.conf</td><td style="text-align:left">ldconfig が読む設定</td><td>ldconfig のとき</td></tr>
+        <tr><td class="t">ld.so.cache</td><td style="text-align:left">ld.so が読む一覧</td><td>起動のたび</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>ldd で依存を調べる</h1>
+  <p>「このプログラムは、どの共有ライブラリを、どこから読むか」を一覧にする。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>ldd の出力の読み方</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli">$ <b>ldd /usr/bin/ls</b>
+  linux-vdso.so.1 (0x00007fdddde04000)
+  libselinux.so.1 =&gt; /lib/x86_64-linux-gnu/
+      libselinux.so.1 (0x00007fddddd9e000)
+  libc.so.6 =&gt; /lib/x86_64-linux-gnu/libc.so.6
+      (0x00007fdddda00000)
+  libpcre2-8.so.0 =&gt; /lib/x86_64-linux-gnu/
+      libpcre2-8.so.0 (0x00007fddddd04000)
+  /lib64/ld-linux-x86-64.so.2 (0x00007fdddde06000)</pre>
+      <div class="mini">長い行は折り返した。</div>
+      <div class="formula" style="font-size:15px;margin-top:10px">soname <span class="hl">=&gt;</span> 見つかったパス （読み込むアドレス）</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:42%">行</th><th>意味</th></tr>
+        <tr><td class="t">linux-vdso.so.1</td><td style="text-align:left">カーネルが各プロセスに用意する仮想の共有オブジェクト。ファイルはない</td></tr>
+        <tr><td class="t">libselinux.so.1</td><td style="text-align:left">ls が直接使う（SELinux 用）</td></tr>
+        <tr><td class="t">libc.so.6</td><td style="text-align:left">GNU C ライブラリ（glibc）。ほぼ全部のプログラムが使う</td></tr>
+        <tr><td class="t">libpcre2-8.so.0</td><td style="text-align:left">libselinux が使う（依存の依存）</td></tr>
+        <tr><td class="t">/lib64/ld-linux…</td><td style="text-align:left"><b>動的リンカー</b>そのもの（=&gt; がない）</td></tr>
+      </table>
+      <div class="point"><b>ポイント：</b>ldd は<b>依存の依存</b>まで全部出す。引数は<b>パス</b>で渡す（ldd ls ではなく ldd /usr/bin/ls や ldd $(which ls)）。共有ライブラリにも使える（ldd /lib/x86_64-linux-gnu/libc.so.6）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ldd のオプション</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">依存する共有ライブラリと場所・アドレス</td></tr>
+        <tr><td class="t">-v（--verbose）</td><td style="text-align:left">シンボルのバージョン情報など、全部を出す</td></tr>
+        <tr><td class="t">-u（--unused）</td><td style="text-align:left">直接の依存なのに<b>使っていない</b>ものを出す</td></tr>
+        <tr><td class="t">-d（--data-relocs）</td><td style="text-align:left">データの再配置をして、足りないものを報告</td></tr>
+        <tr><td class="t">-r（--function-relocs）</td><td style="text-align:left">データと関数の再配置をして、足りないものを報告</td></tr>
+        <tr><td class="t">--version</td><td style="text-align:left">ldd の版（ldd (Ubuntu GLIBC 2.39-0ubuntu8.13) 2.39）</td></tr>
+      </table>
+      <div class="point"><b>-u の例（LPI 教材）：</b>ldd -u /usr/bin/git → 「Unused direct dependencies:」の下に libz.so.1 などが並ぶ。作るときのリンクのオプションが不適切だと起きる。Ubuntu 24.04 の git では何も出なかった。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>ldd -v ./hello-dyn</b>
+  linux-vdso.so.1 (0x00007f6336936000)
+  libgreet.so.1 =&gt; /opt/lp04greet/libgreet.so.1 (...)
+  libc.so.6 =&gt; /lib/x86_64-linux-gnu/libc.so.6 (...)
+  /lib64/ld-linux-x86-64.so.2 (0x00007f6336938000)
+
+  Version information:
+  ./hello-dyn:
+    libc.so.6 (GLIBC_2.2.5) =&gt; /lib/x86_64-linux-gnu/libc.so.6
+    libc.so.6 (GLIBC_2.34) =&gt; /lib/x86_64-linux-gnu/libc.so.6
+  /opt/lp04greet/libgreet.so.1:
+    libc.so.6 (GLIBC_2.2.5) =&gt; /lib/x86_64-linux-gnu/libc.so.6
+  ...</pre>
+      <div class="point"><b>-v の使いどころ：</b>「GLIBC_2.34 が要るのに、古い glibc しかない」といった<b>版の不足</b>を調べるとき。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「not found」と「not a dynamic executable」</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ライブラリが見つからない</div>
+<pre class="cli small">$ <b>ldd ./hello-dyn</b>
+  linux-vdso.so.1 (0x00007f156b9a7000)
+  libgreet.so.1 =&gt; <span class="hl">not found</span>
+  libc.so.6 =&gt; /lib/x86_64-linux-gnu/libc.so.6 (...)
+  /lib64/ld-linux-x86-64.so.2 (0x00007f156b9a9000)
+$ <b>./hello-dyn</b>
+./hello-dyn: error while loading shared libraries:
+ libgreet.so.1: cannot open shared object file:
+ No such file or directory
+$ <b>echo $?</b>
+127</pre>
+      <div class="point"><b>直し方：</b>①ライブラリを入れる（パッケージなら apt-get install）②置いたディレクトリを /etc/ld.so.conf.d/ に書いて <b>ldconfig</b>　③一時的なら <b>LD_LIBRARY_PATH</b>。</div>
+    </div>
+    <div>
+      <div class="cap">静的リンクのプログラム</div>
+<pre class="cli small">$ <b>ldd ./hello-static</b>
+	<span class="hl">not a dynamic executable</span>
+$ <b>ldd /usr/bin/ldd</b>
+	not a dynamic executable
+$ <b>file /usr/bin/ldd</b>
+/usr/bin/ldd: Bourne-Again shell script, ASCII text
+  executable</pre>
+      <div class="point"><b>読み方：</b>依存する共有ライブラリが<b>ない</b>（静的リンク）か、そもそも ELF のプログラムではない（スクリプトなど）。</div>
+      <div class="point warn"><b>ldd の正体：</b>ldd は<b>シェルスクリプト</b>。中で動的リンカーに LD_TRACE_LOADED_OBJECTS を付けて、依存だけを調べさせている。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ldd を使うときの注意と、パッケージとのつながり</h1>
+  <div class="cols">
+    <div>
+      <div class="point warn" style="margin-top:0"><b>信用できないプログラムに ldd を使わない：</b>man ldd(1) は『you should never employ ldd on an untrusted executable, since this may result in the execution of arbitrary code.』と書く。プログラムが別の interpreter を指定していると、ldd がそれを動かしてしまう版があるため。</div>
+<pre class="cli small" style="margin-top:10px">$ <b>objdump -p /usr/bin/ls | grep NEEDED</b>
+  NEEDED               libselinux.so.1
+  NEEDED               libc.so.6</pre>
+      <div class="point"><b>代わり：</b>objdump -p（や readelf -d）は実行せずに読むだけなので安全。ただし<b>直接</b>の依存だけ。</div>
+    </div>
+    <div>
+      <div class="cap">見つからないライブラリは、どのパッケージ？</div>
+<pre class="cli small">$ <b>ldd /usr/bin/git | grep libz</b>
+  libz.so.1 =&gt; /lib/x86_64-linux-gnu/libz.so.1 (...)
+$ <b>dpkg -S libz.so.1</b>
+zlib1g:amd64: /usr/lib/x86_64-linux-gnu/libz.so.1
+$ <b>dpkg -S /usr/bin/ldd</b>
+libc-bin: /usr/bin/ldd</pre>
+      <div class="point"><b>102.3 と 102.4 をつなぐ：</b>入っているライブラリなら <b>dpkg -S</b>、入っていないなら <b>apt-file search</b> でパッケージが分かる。出題範囲の『Find packages containing specific files or libraries』はこのこと（第6・7章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ldd</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>プログラム /usr/local/bin/app が起動しない。必要な共有ライブラリのうち、見つからないものを調べるには？<br>⇒ <b>ldd /usr/local/bin/app</b> を実行し、「=&gt; not found」の行を見る。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>ldd にかけたら「not a dynamic executable」と出た。考えられることは？<br>⇒ <b>静的リンク</b>のプログラム（か、スクリプトなど ELF でないもの）。共有ライブラリには依存していない。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>直接リンクしているのに使っていない共有ライブラリを知りたい。<br>⇒ <b>ldd -u</b>（--unused）。</div>
+    </div>
+    <div>
+      <div class="cap">ldd とまぎらわしいコマンド</div>
+      <table class="mx">
+        <tr><th style="width:30%">コマンド</th><th>表示するもの</th></tr>
+        <tr><td class="t">ldd</td><td style="text-align:left">プログラムが<b>必要とする共有ライブラリ</b></td></tr>
+        <tr><td class="t">ldconfig -p</td><td style="text-align:left">キャッシュに<b>登録されている</b>ライブラリ全部</td></tr>
+        <tr><td class="t">lsmod</td><td style="text-align:left">読み込まれている<b>カーネルモジュール</b>（#01）</td></tr>
+        <tr><td class="t">lsof</td><td style="text-align:left">動いているプロセスが<b>開いているファイル</b></td></tr>
+        <tr><td class="t">dpkg -L</td><td style="text-align:left">パッケージが入れた<b>ファイル</b></td></tr>
+        <tr><td class="t">apt-cache depends</td><td style="text-align:left">パッケージが依存する<b>パッケージ</b></td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>「プログラムの依存ライブラリを見る」は ldd。「パッケージの依存パッケージを見る」は apt-cache depends・dpkg -s。<b>依存の単位</b>が違う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>ldconfig と設定ファイル</h1>
+  <p>/etc/ld.so.conf に探す場所を書き、ldconfig でキャッシュ /etc/ld.so.cache を作る。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>設定 → ldconfig → キャッシュ → ld.so の流れ</h1>
+  <svg width="856" height="250" viewBox="0 0 856 250">
+    <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="5" y="20" width="190" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="100" y="39" fill="#1f3a68" font-weight="700">/etc/ld.so.conf</text><text x="100" y="55" fill="#1f3a68" font-size="10.5">include /etc/ld.so.conf.d/*.conf</text>
+      <rect x="5" y="84" width="190" height="56" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="100" y="102" fill="#1f3a68" font-weight="700">/etc/ld.so.conf.d/*.conf</text><text x="100" y="118" fill="#1f3a68" font-size="10.5">/usr/local/lib</text><text x="100" y="132" fill="#1f3a68" font-size="10.5">/lib/x86_64-linux-gnu …</text>
+      <rect x="5" y="160" width="190" height="44" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="100" y="179" fill="#1f3a68" font-weight="700">信頼されたディレクトリ</text><text x="100" y="195" fill="#1f3a68" font-size="10.5">/lib・/usr/lib（書かなくても）</text>
+      <line x1="100" y1="64" x2="100" y2="82" stroke="#5b80bf" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a5)"/>
+      <rect x="260" y="80" width="150" height="64" rx="8" fill="#1f3a68"/><text x="335" y="106" fill="#fff" font-weight="700" font-size="14">ldconfig</text><text x="335" y="126" fill="#fff" font-size="10.5">root で実行</text>
+      <line x1="195" y1="42" x2="258" y2="96" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <line x1="195" y1="112" x2="258" y2="112" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <line x1="195" y1="182" x2="258" y2="128" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <rect x="475" y="30" width="170" height="44" rx="6" fill="#2f5596"/><text x="560" y="49" fill="#fff" font-weight="700">soname のリンク</text><text x="560" y="65" fill="#fff" font-size="10.5">libfoo.so.1 → libfoo.so.1.12</text>
+      <rect x="475" y="140" width="170" height="44" rx="6" fill="#b25000"/><text x="560" y="159" fill="#fff" font-weight="700">/etc/ld.so.cache</text><text x="560" y="175" fill="#fff" font-size="10.5">名前と場所の一覧（バイナリ）</text>
+      <line x1="410" y1="100" x2="473" y2="56" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <line x1="410" y1="124" x2="473" y2="158" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <rect x="705" y="140" width="145" height="44" rx="6" fill="#5b80bf"/><text x="777" y="159" fill="#fff" font-weight="700">ld.so</text><text x="777" y="175" fill="#fff" font-size="10.5">起動のたびに読む</text>
+      <line x1="645" y1="162" x2="703" y2="162" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+      <text x="560" y="220" fill="#6e6e73" font-size="11">ldconfig -p で中身を表示</text>
+      <text x="335" y="170" fill="#6e6e73" font-size="11">-v で経過を表示</text>
+    </g>
+  </svg>
+  <div class="point"><b>大事な順番：</b>ディレクトリを足したり、ライブラリを置いたりしたら <b>ldconfig</b>。しないとキャッシュに載らず、ld.so は見つけられない。パッケージで入れた共有ライブラリは、パッケージのしくみ（トリガー）が自動で ldconfig を動かす。</div>
+</section>
+
+<section class="slide">
+  <h1>/etc/ld.so.conf と /etc/ld.so.conf.d/ の中身</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">$ <b>cat /etc/ld.so.conf</b>
+<span class="hl">include /etc/ld.so.conf.d/*.conf</span>
+
+$ <b>ls /etc/ld.so.conf.d/</b>
+libc.conf  x86_64-linux-gnu.conf
+
+$ <b>cat /etc/ld.so.conf.d/libc.conf</b>
+<i># libc default configuration</i>
+/usr/local/lib
+
+$ <b>cat /etc/ld.so.conf.d/x86_64-linux-gnu.conf</b>
+<i># Multiarch support</i>
+/usr/local/lib/x86_64-linux-gnu
+/lib/x86_64-linux-gnu
+/usr/lib/x86_64-linux-gnu</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>/etc/ld.so.conf</dt><dd>ldconfig が読む設定ファイル。今はふつう <b>include の 1 行だけ</b>。</dd>
+        <dt>/etc/ld.so.conf.d/</dt><dd>1 行に 1 つ、<b>ディレクトリの絶対パス</b>を書いた *.conf を置く。# はコメント。拡張子が .conf でないと読まれない。</dd>
+        <dt>だれのファイル？</dt><dd>dpkg -S で調べると、/etc/ld.so.conf と libc.conf は <b>libc-bin</b>、x86_64-linux-gnu.conf は <b>libc6</b> のもの。</dd>
+      </dl>
+      <div class="point"><b>アプリを足すとき：</b>/etc/ld.so.conf を直接書き換えるより、<b>/etc/ld.so.conf.d/アプリ名.conf</b> を 1 つ置く。消すときもファイルを消して ldconfig するだけ。</div>
+      <div class="point warn"><b>ひっかけ：</b>ここに書くのは<b>ディレクトリ</b>。ライブラリのファイル名や LD_LIBRARY_PATH=… は書かない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ldconfig のオプション</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">設定と信頼されたディレクトリを調べ、<b>リンクとキャッシュを作り直す</b></td></tr>
+        <tr><td class="t">-p</td><td style="text-align:left"><b>キャッシュの中身</b>を表示（--print-cache）</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">調べたディレクトリと作ったリンクを表示（--verbose）</td></tr>
+        <tr><td class="t">-n</td><td style="text-align:left">コマンドラインのディレクトリだけ処理。キャッシュは作らない（-N を含む）</td></tr>
+        <tr><td class="t">-N</td><td style="text-align:left">キャッシュを作り直さない（リンクは作る）</td></tr>
+        <tr><td class="t">-X</td><td style="text-align:left">リンクを作らない（キャッシュは作る）</td></tr>
+        <tr><td class="t">-f conf</td><td style="text-align:left">/etc/ld.so.conf の代わりに conf を読む</td></tr>
+        <tr><td class="t">-C cache</td><td style="text-align:left">/etc/ld.so.cache の代わりに cache を使う</td></tr>
+        <tr><td class="t">-r root</td><td style="text-align:left">root を / とみなして処理する</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point" style="margin-top:0"><b>root で実行：</b>root の持ち物の /etc/ld.so.cache に書き込むので、sudo ldconfig か root で。一般の利用者でも -p（読むだけ）はできる。</div>
+      <div class="point"><b>何を対象にする？</b>名前が <b>lib*.so*</b>（ふつうの共有ライブラリ）と <b>ld-*.so*</b>（動的リンカー）のファイルだけ。ほかは無視する。</div>
+<pre class="cli small" style="margin-top:10px">$ <b>ldconfig -V | head -1</b>
+ldconfig (Ubuntu GLIBC 2.39-0ubuntu8.13) 2.39
+$ <b>file /sbin/ldconfig</b>
+/sbin/ldconfig: POSIX shell script, ASCII text executable</pre>
+      <div class="mini">Ubuntu の /sbin/ldconfig は、本体 ldconfig.real を呼ぶ小さなスクリプト。エラーの文に「ldconfig.real」と出るのはそのため。</div>
+      <div class="point warn"><b>ひっかけ：</b>-p は「print」。「purge」でも「path」でもない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ldconfig -p でキャッシュを読む</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>ldconfig -p | head -3</b>
+<span class="hl">709 libs found in cache `/etc/ld.so.cache'</span>
+	libzvbi.so.0 (libc6,x86-64) =&gt;
+	    /lib/x86_64-linux-gnu/libzvbi.so.0
+	libzvbi-chains.so.0 (libc6,x86-64) =&gt;
+	    /lib/x86_64-linux-gnu/libzvbi-chains.so.0
+
+$ <b>ldconfig -p | grep libz.so</b>
+	libz.so.1 (libc6,x86-64) =&gt; /lib/x86_64-linux-gnu/libz.so.1
+	libz.so (libc6,x86-64) =&gt; /lib/x86_64-linux-gnu/libz.so
+
+$ <b>file /etc/ld.so.cache</b>
+/etc/ld.so.cache: <span class="hl">data</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">部分</th><th>意味</th></tr>
+        <tr><td class="t">709 libs found</td><td style="text-align:left">キャッシュに載っている数</td></tr>
+        <tr><td class="t">libz.so.1</td><td style="text-align:left">名前（ふつうは soname）</td></tr>
+        <tr><td class="t">(libc6,x86-64)</td><td style="text-align:left">種類とアーキテクチャ</td></tr>
+        <tr><td class="t">=&gt; パス</td><td style="text-align:left">ld.so がこの名前で読むファイル</td></tr>
+      </table>
+      <div class="point"><b>使いどころ：</b>「ライブラリを置いたのに見つからない」とき、<b>ldconfig -p | grep 名前</b> でキャッシュに載っているかを確かめる。載っていなければ、ディレクトリの設定か ldconfig の実行が抜けている。</div>
+      <div class="point warn"><b>注意：</b>/etc/ld.so.cache は<b>バイナリ</b>（file では data）。エディタで書き換えない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ldconfig -v で、調べたディレクトリと作ったリンクを見る</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>ldconfig -v 2&gt;/dev/null | head -12</b>
+<span class="hl">/usr/local/lib: (from /etc/ld.so.conf.d/libc.conf:2)</span>
+	libpython3.so -&gt; libpython3.so
+	libpython3.13.so.1.0 -&gt; libpython3.13.so.1.0
+<span class="hl">/opt/lp04greet: (from /etc/ld.so.conf.d/lp04greet.conf:1)</span>
+	libgreet.so.1 -&gt; libgreet.so.1.0
+/lib/x86_64-linux-gnu: (from /etc/ld.so.conf.d/x86_64-linux-gnu.conf:3)
+	libthread_db.so.1 -&gt; libthread_db.so.1
+	libsystemd.so.0 -&gt; libsystemd.so.0.38.0
+	libpthread.so.0 -&gt; libpthread.so.0
+	...
+$ <b>ldconfig -v 2&gt;&amp;1 | grep '^/'</b>
+...
+/lib: (from &lt;builtin&gt;:0)</pre>
+      <div class="mini">/opt/lp04greet は、このあとの実験で足したディレクトリ（実験のあと消した）。</div>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>「ディレクトリ: (from ファイル:行)」</dt><dd>どの設定ファイルの何行目で知ったディレクトリか。最後の /lib は設定に書かなくても見る<b>組み込み（builtin）</b>のもの。</dd>
+        <dt>「soname -&gt; 本体」</dt><dd>soname のシンボリックリンクと、その指す先。libgreet.so.1 -&gt; libgreet.so.1.0 は、ldconfig が<b>作った</b>リンク。</dd>
+      </dl>
+      <div class="point"><b>標準エラーの行：</b>「Can't stat /usr/local/lib/x86_64-linux-gnu」（ないディレクトリ）や「Path … given more than once」（usrmerge で同じ場所）も出るが、害はない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：自作のライブラリを登録する（1）設定だけでは動かない</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>mkdir /opt/lp04greet</b>
+$ <b>cp libgreet.so.1.0 /opt/lp04greet/</b>
+$ <b>ldconfig -n /opt/lp04greet</b>      <i># リンクだけ作る</i>
+$ <b>ls -l /opt/lp04greet</b>
+lrwxrwxrwx 1 root root    15 ... <span class="hl">libgreet.so.1 -&gt; libgreet.so.1.0</span>
+-rwxr-xr-x 1 root root 15544 ... libgreet.so.1.0
+
+$ <b>echo /opt/lp04greet &gt; /etc/ld.so.conf.d/lp04greet.conf</b>
+$ <b>./hello-dyn</b>
+./hello-dyn: error while loading shared libraries:
+ libgreet.so.1: cannot open shared object file:
+ No such file or directory
+$ <b>ldconfig -p | grep greet</b>
+$ <b>echo $?</b>
+1                     <i># キャッシュに載っていない</i></pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>ライブラリの本体を置く</li>
+        <li><b>ldconfig -n ディレクトリ</b>：そのディレクトリだけ処理して soname のリンク（libgreet.so.1）を作る。キャッシュは作らない</li>
+        <li>/etc/ld.so.conf.d/ にディレクトリを書いた .conf を置く</li>
+        <li>まだ <b>ldconfig を実行していない</b>ので、キャッシュは古いまま → 起動できない</li>
+      </ol>
+      <div class="point warn"><b>ここが本番のひっかけ：</b>「/etc/ld.so.conf.d/ にファイルを置けば、すぐに使える」は誤り。ld.so はキャッシュを読むので、<b>ldconfig</b> が必要。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：自作のライブラリを登録する（2）ldconfig で動く</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>ldconfig</b>                          <i># キャッシュを作り直す</i>
+$ <b>ldconfig -p | grep greet</b>
+	libgreet.so.1 (libc6,x86-64) =&gt; /opt/lp04greet/libgreet.so.1
+$ <b>ldd ./hello-dyn | grep greet</b>
+	libgreet.so.1 =&gt; <span class="hl">/opt/lp04greet/libgreet.so.1</span> (0x00007fbc52502000)
+$ <b>./hello-dyn</b>
+<span class="hl">hello from libgreet</span>
+
+<i># 後かたづけ：設定とライブラリを消して、もう一度 ldconfig</i>
+$ <b>rm /etc/ld.so.conf.d/lp04greet.conf</b>
+$ <b>rm -r /opt/lp04greet</b>
+$ <b>ldconfig</b>
+$ <b>ldconfig -p | grep -c greet</b>
+0</pre>
+    </div>
+    <div>
+      <div class="cap">登録の手順（まとめ）</div>
+      <ol class="steps">
+        <li>ライブラリを置く（例：/opt/app/lib）</li>
+        <li>/etc/ld.so.conf.d/app.conf に <b>/opt/app/lib</b> と書く</li>
+        <li><b>ldconfig</b>（root）</li>
+        <li><b>ldconfig -p | grep</b> と <b>ldd</b> で確かめる</li>
+      </ol>
+      <div class="point"><b>/usr/local/lib に置くなら：</b>libc.conf にもう書いてあるので、手順 2 はいらない。ただし手順 3 の <b>ldconfig は必要</b>。</div>
+      <div class="point"><b>消すとき：</b>設定を消しただけでもキャッシュは古いまま。消したあとも ldconfig。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：ldconfig と /etc/ld.so.conf</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>ライブラリを /usr/local/lib に入れたが、プログラムが「cannot open shared object file」で起動しない。/etc/ld.so.conf.d/libc.conf には /usr/local/lib が書いてある。何をする？<br>⇒ <b>ldconfig</b> を実行してキャッシュを作り直す。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>キャッシュに登録されているライブラリの一覧を見るには？<br>⇒ <b>ldconfig -p</b>。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>ld.so が実行のたびに読む、ライブラリの名前と場所の一覧のファイルは？<br>⇒ <b>/etc/ld.so.cache</b>（/etc/ld.so.conf ではない）。</div>
+    </div>
+    <div>
+      <div class="cap">3 つのファイルの違い</div>
+      <table class="mx">
+        <tr><th style="width:34%">ファイル</th><th>中身</th><th style="width:22%">だれが読む</th></tr>
+        <tr><td class="t">/etc/ld.so.conf</td><td style="text-align:left">include の行（テキスト）</td><td>ldconfig</td></tr>
+        <tr><td class="t">/etc/ld.so.conf.d/*.conf</td><td style="text-align:left">ディレクトリを 1 行ずつ（テキスト）</td><td>ldconfig</td></tr>
+        <tr><td class="t">/etc/ld.so.cache</td><td style="text-align:left">名前と場所の一覧（バイナリ）</td><td>ld.so</td></tr>
+      </table>
+      <div class="point"><b>覚え方：</b>「conf」は<b>人が書く</b>、「cache」は<b>ldconfig が書く</b>。人が書いたら ldconfig、ldconfig が書いたものを ld.so が読む。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>LD_LIBRARY_PATH とトラブル</h1>
+  <p>root にならずに、今のシェルだけでライブラリの探し場所を足す。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>LD_LIBRARY_PATH の使い方</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># 今のシェル（と子のプロセス）で有効にする</i>
+$ <b>export LD_LIBRARY_PATH=/usr/local/mylib</b>
+$ <b>echo $LD_LIBRARY_PATH</b>
+/usr/local/mylib
+
+<i># いくつも書くときはコロン（:）で区切る</i>
+$ <b>export LD_LIBRARY_PATH=/opt/a/lib:/opt/b/lib</b>
+
+<i># 1 回だけ、そのコマンドにだけ渡す</i>
+$ <b>LD_LIBRARY_PATH=/opt/app/lib ./app</b>
+
+<i># やめる</i>
+$ <b>unset LD_LIBRARY_PATH</b>
+
+<i># ずっと使う：初期化ファイルに書く</i>
+$ <b>echo 'export LD_LIBRARY_PATH=/usr/local/mylib' \
+    &gt;&gt; ~/.bashrc</b></pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>LD_LIBRARY_PATH</dt><dd>共有ライブラリを探すディレクトリを、<b>コロン区切り</b>で足す環境変数。キャッシュ（/etc/ld.so.cache）より<b>先に</b>探される。</dd>
+        <dt>export が要る</dt><dd>シェルの変数のままでは、起動するプログラム（子のプロセス）に渡らない。</dd>
+        <dt>ずっと使うなら</dt><dd>~/.bashrc や /etc/bash.bashrc などの初期化ファイルに書く（シェルの設定は #14）。ただしシステム全体なら <b>/etc/ld.so.conf.d/ ＋ ldconfig</b> の方が正しいやり方。</dd>
+      </dl>
+      <div class="point"><b>いつ使う？</b>root になれないとき、テスト版のライブラリを試すとき、1 つのアプリだけに別の版を使わせるとき。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：LD_LIBRARY_PATH はキャッシュより強い</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small"><i># キャッシュには /opt/lp04greet/libgreet.so.1 が登録済み</i>
+$ <b>./hello-dyn</b>
+hello from libgreet
+
+<i># 別の版を alt/ に作る（soname は同じ libgreet.so.1）</i>
+$ <b>gcc -fPIC -shared -Wl,-soname,libgreet.so.1 \
+      -o alt/libgreet.so.1 alt/greet.c</b>
+
+$ <b>LD_LIBRARY_PATH=/root/lp04w/demo/alt ./hello-dyn</b>
+<span class="hl">hello from libgreet (test version in alt)</span>
+
+$ <b>LD_LIBRARY_PATH=/root/lp04w/demo/alt ldd ./hello-dyn \
+    | grep greet</b>
+	libgreet.so.1 =&gt; <span class="hl">/root/lp04w/demo/alt/libgreet.so.1</span> (...)</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>ふつうに起動すると、キャッシュに載っている /opt の版が使われる</li>
+        <li>同じ soname の別の版を alt/ に置く</li>
+        <li>LD_LIBRARY_PATH に alt を入れると、<b>alt の版</b>が使われる</li>
+        <li>ldd も LD_LIBRARY_PATH を見るので、結果が変わる</li>
+      </ol>
+      <div class="point"><b>ldd との組み合わせ：</b>ldd も ld.so と同じ順番で探すので、「LD_LIBRARY_PATH を付けたらどこから読むか」を ldd で確かめられる。</div>
+      <div class="point warn"><b>気をつけること：</b>ずっと設定したままにすると、思わぬ版が読まれて調べにくいトラブルになる。使い終わったら unset。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>まぎらわしい「探す場所」の設定をくらべる</h1>
+  <table class="vs">
+    <tr><th style="width:24%">設定</th><th style="width:26%">探すもの</th><th style="width:22%">効く範囲</th><th>ポイント</th></tr>
+    <tr><td class="t">PATH</td><td>コマンド（実行ファイル）</td><td>そのシェルと子</td><td>ライブラリには関係ない</td></tr>
+    <tr><td class="t">LD_LIBRARY_PATH</td><td>共有ライブラリのディレクトリ</td><td>そのシェルと子</td><td>コロン区切り。キャッシュより先。setuid では無視</td></tr>
+    <tr><td class="t">LD_PRELOAD</td><td>先に読み込ませるライブラリ<b>ファイル</b></td><td>そのシェルと子</td><td>関数を差し替えるのに使う。探す場所ではない</td></tr>
+    <tr><td class="t">/etc/ld.so.preload</td><td>先に読み込ませるライブラリ</td><td>システム全体</td><td>LD_PRELOAD のシステム版（発展）</td></tr>
+    <tr><td class="t">/etc/ld.so.conf(.d)</td><td>共有ライブラリのディレクトリ</td><td>システム全体</td><td>root が書く。<b>ldconfig</b> で反映</td></tr>
+    <tr><td class="t">RPATH・RUNPATH</td><td>共有ライブラリのディレクトリ</td><td>そのプログラムだけ</td><td>作るときに埋め込む（発展）</td></tr>
+  </table>
+  <div class="point"><b>LPI 教材の言い方：</b>『LD_LIBRARY_PATH は共有ライブラリに対する環境変数で、PATH は実行可能ファイルに対する環境変数です』。</div>
+  <div class="point warn"><b>ひっかけ：</b>「LD_LIBRARY_PATH を設定したので ldconfig を実行する」は不要。環境変数はキャッシュと関係なく、<b>すぐに効く</b>。</div>
+</section>
+
+<section class="slide">
+  <h1>共有ライブラリのトラブル表</h1>
+  <table class="mx">
+    <tr><th style="width:30%">症状</th><th style="width:34%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">cannot open shared object file</td><td style="text-align:left">ライブラリが入っていない</td><td style="text-align:left">パッケージを入れる（apt-get install）。どれかは apt-file search</td></tr>
+    <tr><td style="text-align:left">ldd で <b>not found</b>、でもファイルはある</td><td style="text-align:left">そのディレクトリが設定にない／ldconfig していない</td><td style="text-align:left">/etc/ld.so.conf.d/ に書いて <b>ldconfig</b></td></tr>
+    <tr><td style="text-align:left">ldconfig したのにまだ not found</td><td style="text-align:left">ファイル名が lib*.so* でない／soname のリンクがない／設定ファイルが .conf でない</td><td style="text-align:left">名前を直す・ldconfig -v でリンクができたか見る</td></tr>
+    <tr><td style="text-align:left">自分の端末だけで動く</td><td style="text-align:left">自分のシェルに LD_LIBRARY_PATH がある</td><td style="text-align:left">echo $LD_LIBRARY_PATH で確かめ、システムの設定にする</td></tr>
+    <tr><td style="text-align:left">思わぬ版のライブラリが読まれる</td><td style="text-align:left">LD_LIBRARY_PATH が残っている</td><td style="text-align:left">unset LD_LIBRARY_PATH、ldd で確かめる</td></tr>
+    <tr><td style="text-align:left">version `GLIBC_2.34' not found</td><td style="text-align:left">ライブラリが古い版</td><td style="text-align:left">ldd -v で必要な版を見る。新しい版を入れる</td></tr>
+    <tr><td style="text-align:left">ldconfig が Permission denied</td><td style="text-align:left">一般の利用者で実行</td><td style="text-align:left">sudo ldconfig</td></tr>
+  </table>
+  <div class="point"><b>調べる順番：</b>①<b>ldd</b> で not found を探す → ②<b>ldconfig -p | grep</b> でキャッシュを見る → ③ファイルがあるか ls → ④設定（/etc/ld.so.conf.d/）→ ⑤<b>ldconfig</b>。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>Debian パッケージと dpkg</h1>
+  <p>.deb ファイルを 1 つずつ入れる・消す・調べる、パッケージ管理の土台。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>パッケージ管理は 2 階建て：dpkg と APT</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="300" viewBox="0 0 410 300">
+        <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="5" width="390" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="205" y="22" fill="#1f3a68" font-weight="700">リポジトリ（インターネットのサーバーなど）</text><text x="205" y="38" fill="#1f3a68" font-size="10.5">sources.list に書く</text>
+          <rect x="10" y="70" width="390" height="70" rx="8" fill="#2f5596"/><text x="205" y="92" fill="#fff" font-weight="700" font-size="14">APT（上の階）</text><text x="205" y="110" fill="#fff" font-size="11">apt-get・apt-cache・apt</text><text x="205" y="127" fill="#fff" font-size="10.5">探す・ダウンロード・<tspan font-weight="700">依存を自動で解決</tspan></text>
+          <rect x="10" y="165" width="390" height="70" rx="8" fill="#1f3a68"/><text x="205" y="187" fill="#fff" font-weight="700" font-size="14">dpkg（土台）</text><text x="205" y="205" fill="#fff" font-size="11">dpkg・dpkg-deb・dpkg-query・dpkg-reconfigure</text><text x="205" y="222" fill="#fff" font-size="10.5">.deb を展開して入れる・消す・記録する。依存は確かめるだけ</text>
+          <rect x="10" y="260" width="390" height="34" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="205" y="282" fill="#b25000">/var/lib/dpkg/（入っているパッケージの記録）</text>
+          <line x1="205" y1="45" x2="205" y2="68" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+          <line x1="205" y1="140" x2="205" y2="163" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+          <line x1="205" y1="235" x2="205" y2="258" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th>dpkg</th><th>APT</th></tr>
+        <tr><td class="t">扱うもの</td><td>手元の <b>.deb ファイル</b></td><td>リポジトリの<b>パッケージ名</b></td></tr>
+        <tr><td class="t">ダウンロード</td><td>しない</td><td>する</td></tr>
+        <tr><td class="t">依存</td><td>確かめるだけ（足りないとエラー）</td><td><b>自動で</b>入れる・消す</td></tr>
+        <tr><td class="t">入れる</td><td>dpkg -i x.deb</td><td>apt-get install x</td></tr>
+      </table>
+      <div class="point"><b>LPI 教材の言い方：</b>APT は dpkg の『“代用品” ではありません。APTは “フロントエンド” であり』、依存の解決など dpkg にない機能を補う。</div>
+      <div class="point"><b>どちらも使う：</b>APT が実際にファイルを入れるときは、裏で dpkg を呼ぶ。だから APT で入れたものも dpkg -l・-L・-S で調べられる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>.deb ファイルの名前と中身</h1>
+  <div class="formula">hello<span class="hl">_</span>2.10-3build1<span class="hl">_</span>amd64.deb　＝　名前 _ 版-リビジョン _ アーキテクチャ .deb</div>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>apt-get download hello cowsay</b>
+$ <b>ls</b>
+cowsay_3.03+dfsg2-8_all.deb
+hello_2.10-3build1_amd64.deb
+
+$ <b>file hello_2.10-3build1_amd64.deb</b>
+hello_2.10-3build1_amd64.deb: <span class="hl">Debian binary package
+  (format 2.0)</span>, with control.tar.zst, data
+  compression zst
+
+$ <b>ar t hello_2.10-3build1_amd64.deb</b>
+debian-binary
+<span class="hl">control.tar.zst</span>
+<span class="hl">data.tar.zst</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">部分</th><th>意味</th></tr>
+        <tr><td class="t">2.10</td><td style="text-align:left">元のソフト（upstream）の版</td></tr>
+        <tr><td class="t">-3build1</td><td style="text-align:left">Debian・Ubuntu のパッケージとしての改訂</td></tr>
+        <tr><td class="t">amd64</td><td style="text-align:left">CPU の種類。<b>all</b> は CPU を問わない（スクリプトなど）</td></tr>
+        <tr><td class="t">control.tar</td><td style="text-align:left">名前・版・依存（control）、スクリプト（preinst・postinst など）、md5sums</td></tr>
+        <tr><td class="t">data.tar</td><td style="text-align:left">実際に入れるファイル（/usr/bin/hello など）</td></tr>
+      </table>
+      <div class="point"><b>Debian パッケージ：</b>Debian から生まれ、Ubuntu などの派生でも使われる形式。Red Hat 系の .rpm は #05。ソースコードの「ソースパッケージ」もある（deb-src）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>入れる前に .deb を調べる：dpkg -I と dpkg -c</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>dpkg -I hello_2.10-3build1_amd64.deb</b>
+ new Debian package, version 2.0.
+ size 26006 bytes: control archive=856 bytes.
+     842 bytes,    21 lines      control
+     375 bytes,     6 lines      md5sums
+ Package: hello
+ Version: 2.10-3build1
+ Architecture: amd64
+ Maintainer: Ubuntu Developers &lt;...&gt;
+ Installed-Size: 104
+ <span class="hl">Depends: libc6 (&gt;= 2.38)</span>
+ Conflicts: hello-traditional
+ Breaks: hello-debhelper (&lt;&lt; 2.9)
+ Replaces: hello-debhelper (&lt;&lt; 2.9), hello-traditional
+ Section: devel
+ Priority: optional
+ Description: example package based on GNU hello
+ ...</pre>
+    </div>
+    <div>
+<pre class="cli small">$ <b>dpkg -c hello_2.10-3build1_amd64.deb | head -5</b>
+drwxr-xr-x root/root   0 2024-04-08 15:58 ./
+drwxr-xr-x root/root   0 2024-04-08 15:58 ./usr/
+drwxr-xr-x root/root   0 2024-04-08 15:58 ./usr/bin/
+-rwxr-xr-x root/root 26856 2024-04-08 15:58 <span class="hl">./usr/bin/hello</span>
+drwxr-xr-x root/root   0 2024-04-08 15:58 ./usr/share/
+
+$ <b>dpkg-deb -f cowsay_3.03+dfsg2-8_all.deb Depends</b>
+libtext-charwidth-perl, perl:any</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:30%">オプション</th><th>表示するもの（入れない）</th></tr>
+        <tr><td class="t">-I（--info）</td><td style="text-align:left">control の情報：版・依存・説明</td></tr>
+        <tr><td class="t">-c（--contents）</td><td style="text-align:left">中のファイルの一覧（tar -tv の形）</td></tr>
+      </table>
+      <div class="point warn"><b>大文字の I：</b>小文字の -i は「入れる」。-I と -c の引数は <b>.deb ファイル</b>。中では dpkg-deb が動く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>依存関係の種類</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">欄</th><th>意味</th></tr>
+        <tr><td class="t">Depends</td><td style="text-align:left"><b>絶対に</b>必要。これが設定されるまで、このパッケージは設定されない</td></tr>
+        <tr><td class="t">Pre-Depends</td><td style="text-align:left">展開する<b>前に</b>入っている必要がある</td></tr>
+        <tr><td class="t">Recommends</td><td style="text-align:left">強くすすめる。ふつうは一緒に入る（APT の既定）</td></tr>
+        <tr><td class="t">Suggests</td><td style="text-align:left">あると便利。自動では入らない</td></tr>
+        <tr><td class="t">Conflicts</td><td style="text-align:left">同時に入れられない</td></tr>
+        <tr><td class="t">Breaks</td><td style="text-align:left">相手のその版を壊す（相手を更新させる）</td></tr>
+        <tr><td class="t">Replaces</td><td style="text-align:left">相手のファイルを置き換えてよい</td></tr>
+        <tr><td class="t">Provides</td><td style="text-align:left">仮想パッケージ（例：www-browser）を提供する</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">版の条件の書き方</div>
+      <table class="mx">
+        <tr><th>書き方</th><th>意味</th></tr>
+        <tr><td class="t">libc6 (&gt;= 2.38)</td><td>2.38 以上</td></tr>
+        <tr><td class="t">hello-debhelper (&lt;&lt; 2.9)</td><td>2.9 より小さい</td></tr>
+        <tr><td class="t">p7zip (= 16.02+dfsg-6)</td><td>ちょうどその版</td></tr>
+        <tr><td class="t">a | b</td><td>a か b のどちらか</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>dpkg --compare-versions 2.10-3build1 gt 2.10-3 \
+    &amp;&amp; echo greater</b>
+greater</pre>
+      <div class="point"><b>逆依存：</b>「自分に依存しているパッケージ」。消すときに一緒に消える相手。apt-cache rdepends で見る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg の主なオプション（大文字・小文字に注意）</h1>
+  <table class="mx">
+    <tr><th style="width:12%">短い形</th><th style="width:18%">長い形</th><th style="width:16%">引数</th><th>すること</th></tr>
+    <tr><td class="t">-i</td><td>--install</td><td>.deb ファイル</td><td style="text-align:left">入れる・新しい版に置き換える</td></tr>
+    <tr><td class="t">-r</td><td>--remove</td><td>パッケージ名</td><td style="text-align:left">消す。<b>設定ファイルは残す</b></td></tr>
+    <tr><td class="t">-P</td><td>--purge</td><td>パッケージ名</td><td style="text-align:left">設定ファイルまで<b>全部消す</b></td></tr>
+    <tr><td class="t">-l</td><td>--list</td><td>（パターン）</td><td style="text-align:left">入っているパッケージの一覧（状態つき）</td></tr>
+    <tr><td class="t">-L</td><td>--listfiles</td><td>パッケージ名</td><td style="text-align:left">そのパッケージが入れた<b>ファイル</b>の一覧</td></tr>
+    <tr><td class="t">-S</td><td>--search</td><td>ファイル名</td><td style="text-align:left">ファイルの<b>持ち主のパッケージ</b>を探す</td></tr>
+    <tr><td class="t">-s</td><td>--status</td><td>パッケージ名</td><td style="text-align:left">状態・版・依存などの詳しい情報</td></tr>
+    <tr><td class="t">-p</td><td>--print-avail</td><td>パッケージ名</td><td style="text-align:left">入手できるパッケージの情報（-P と別物）</td></tr>
+    <tr><td class="t">-I ／ -c</td><td>--info ／ --contents</td><td>.deb ファイル</td><td style="text-align:left">.deb の情報 ／ 中のファイル（入れない）</td></tr>
+    <tr><td class="t">-V ／ -C</td><td>--verify ／ --audit</td><td>（パッケージ名）</td><td style="text-align:left">ファイルが変わっていないか ／ 壊れたパッケージを探す</td></tr>
+    <tr><td class="t"></td><td>--configure</td><td>名前・-a</td><td style="text-align:left">展開だけで止まったものを設定する（-a で全部）</td></tr>
+  </table>
+  <div class="point warn"><b>本番の山場：</b>-L（ファイル一覧）と -l（パッケージ一覧）、-S（持ち主を探す）と -s（状態）、-P（パージ）と -p（入手できる情報）、-I（.deb の情報）と -i（入れる）。</div>
+</section>
+
+<section class="slide">
+  <h1>dpkg -i で入れる：依存が足りないと「展開だけ」で止まる</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small"># <b>dpkg -i cowsay_3.03+dfsg2-8_all.deb</b>
+Selecting previously unselected package cowsay.
+(Reading database ... 58936 files and directories
+ currently installed.)
+Preparing to unpack cowsay_3.03+dfsg2-8_all.deb ...
+<span class="hl">Unpacking cowsay (3.03+dfsg2-8) ...</span>
+dpkg: dependency problems prevent configuration of cowsay:
+ cowsay depends on libtext-charwidth-perl; however:
+  Package libtext-charwidth-perl is not installed.
+
+dpkg: error processing package cowsay (--install):
+ <span class="hl">dependency problems - leaving unconfigured</span>
+Errors were encountered while processing:
+ cowsay
+# <b>dpkg -l cowsay | tail -1</b>
+<span class="hl">iU</span>  cowsay   3.03+dfsg2-8 all  configurable talking cow</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>control を読み、ファイルを<b>展開（unpack）</b>する</li>
+        <li>設定（configure）の前に依存を確かめる → libtext-charwidth-perl がない</li>
+        <li>dpkg は<b>取りに行かない</b>。設定を止め、状態は <b>iU</b>（入れたいが展開だけ）</li>
+        <li>直すには <b>apt-get install -f</b>（第7章）か、足りない .deb を自分で探して dpkg -i</li>
+      </ol>
+      <div class="point"><b>アップグレード：</b>前の版が入っていれば、同じ dpkg -i で新しい版に置き換わる。</div>
+      <div class="point warn"><b>--force-depends など：</b>依存を無視して入れられるが、システムが壊れることがある。何が起きるか分からないなら使わない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg -i の中で起きていること</h1>
+  <div class="cols">
+    <div>
+      <svg width="410" height="320" viewBox="0 0 410 320">
+        <defs><marker id="a7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="60" y="4" width="290" height="30" rx="6" fill="#5b80bf"/><text x="205" y="24" fill="#fff">① control を取り出す</text>
+          <rect x="60" y="46" width="290" height="30" rx="6" fill="#5b80bf"/><text x="205" y="66" fill="#fff">② 古い版があれば、古い版の prerm</text>
+          <rect x="60" y="88" width="290" height="30" rx="6" fill="#2f5596"/><text x="205" y="108" fill="#fff">③ 新しい版の preinst</text>
+          <rect x="60" y="130" width="290" height="38" rx="6" fill="#1f3a68"/><text x="205" y="147" fill="#fff" font-weight="700">④ ファイルを展開（unpack）</text><text x="205" y="161" fill="#fff" font-size="10">古いファイルは控えを取り、失敗したら戻す</text>
+          <rect x="60" y="180" width="290" height="30" rx="6" fill="#2f5596"/><text x="205" y="200" fill="#fff">⑤ 古い版の postrm、古いファイルを消す</text>
+          <rect x="60" y="222" width="290" height="38" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="205" y="239" fill="#b25000" font-weight="700">⑥ 設定（configure）</text><text x="205" y="253" fill="#1f3a68" font-size="10">依存がそろっていれば postinst を実行</text>
+          <rect x="60" y="272" width="290" height="30" rx="6" fill="#5b80bf"/><text x="205" y="292" fill="#fff">状態が ii（正常に入っている）</text>
+          <line x1="205" y1="34" x2="205" y2="44" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <line x1="205" y1="76" x2="205" y2="86" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <line x1="205" y1="118" x2="205" y2="128" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <line x1="205" y1="168" x2="205" y2="178" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <line x1="205" y1="210" x2="205" y2="220" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+          <line x1="205" y1="260" x2="205" y2="270" stroke="#1f3a68" stroke-width="2" marker-end="url(#a7)"/>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>メンテナースクリプト</dt><dd>パッケージに入っている、入れる・消すときに動くスクリプト。<b>preinst</b>（展開の前）、<b>postinst</b>（設定のとき）、<b>prerm</b>（消す前）、<b>postrm</b>（消した後）。</dd>
+        <dt>unpacked と configured</dt><dd>dpkg は「展開」と「設定」の 2 段階で入れる。依存が足りないと<b>展開まで</b>で止まる。</dd>
+        <dt>dpkg --configure -a</dt><dd>展開だけで止まっているパッケージを全部設定し直す。依存がそろった後や、途中で止まった後に使う。</dd>
+      </dl>
+      <div class="point"><b>postinst と dpkg-reconfigure：</b>入れたときに設定を質問するのは postinst。あとで答えを変えたいときは dpkg-reconfigure（このあとのページ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg -r と dpkg -P：設定ファイルを残すか消すか</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small"><i># 設定ファイル /etc/lp04-demo.conf を持つ練習用パッケージ</i>
+# <b>dpkg -i lp04-demo_1.0-1_all.deb</b>
+Setting up lp04-demo (1.0-1) ...
+# <b>echo 'greeting=konnichiwa' &gt; /etc/lp04-demo.conf</b>
+
+# <b>dpkg -r lp04-demo</b>
+Removing lp04-demo (1.0-1) ...
+# <b>dpkg -l lp04-demo | tail -1</b>
+<span class="hl">rc</span>  lp04-demo  1.0-1  all  demo package for learning dpkg
+# <b>ls -l /etc/lp04-demo.conf</b>
+-rw-r--r-- 1 root root 20 ... <span class="hl">/etc/lp04-demo.conf</span>
+
+# <b>dpkg -P lp04-demo</b>
+Purging configuration files for lp04-demo (1.0-1) ...
+# <b>dpkg -l lp04-demo</b>
+dpkg-query: no packages found matching lp04-demo
+# <b>ls /etc/lp04-demo.conf</b>
+ls: cannot access '/etc/lp04-demo.conf': No such file ...</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%"></th><th>dpkg -r</th><th>dpkg -P</th></tr>
+        <tr><td class="t">プログラム</td><td>消す</td><td>消す</td></tr>
+        <tr><td class="t">設定ファイル</td><td><b>残す</b></td><td><b>消す</b></td></tr>
+        <tr><td class="t">あとの状態</td><td>rc</td><td>一覧から消える</td></tr>
+        <tr><td class="t">APT では</td><td>apt-get remove</td><td>apt-get purge</td></tr>
+      </table>
+      <div class="point"><b>conffiles（設定ファイル）：</b>control の conffiles に書かれたファイル。利用者が書き換えるので、-r では残す（入れ直したとき設定し直さずに済む）。dpkg -s の「Conffiles:」で見える（nano なら /etc/nanorc）。</div>
+      <div class="point"><b>-r のあとで -P：</b>すでに消したパッケージにも -P が使え、残った設定ファイルだけを消す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg -r は、依存されているパッケージを消さない</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># lp04-demo は Depends: hello (&gt;= 2.10)</i>
+# <b>dpkg -r hello</b>
+dpkg: <span class="hl">dependency problems prevent removal of hello</span>:
+ lp04-demo depends on hello (&gt;= 2.10).
+
+dpkg: error processing package hello (--remove):
+ dependency problems - not removing
+Errors were encountered while processing:
+ hello</pre>
+      <div class="point"><b>dpkg の場合：</b>逆依存（hello に依存している lp04-demo）が残っていると消さない。一緒に消すなら、両方を並べて dpkg -r lp04-demo hello。</div>
+    </div>
+    <div>
+<pre class="cli small"><i># APT なら、依存しているものも一緒に消す計画を出す</i>
+# <b>apt-get remove -s hello</b>
+The following packages will be REMOVED:
+  hello lp04-demo
+0 upgraded, 0 newly installed, 2 to remove and
+33 not upgraded.
+Remv lp04-demo [1.0-1]
+Remv hello [2.10-3build1]</pre>
+      <div class="point"><b>-s（シミュレーション）：</b>何が起きるかを見るだけで、実際には何もしない。</div>
+      <div class="point warn"><b>くらべる：</b>dpkg は依存が合わないと<b>止まる</b>。APT は依存をたどって<b>巻き込む</b>（確認の一覧を必ず読む）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg -l の読み方：先頭の 2 文字が状態</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>dpkg -l hello cowsay nano</b>
+Desired=Unknown/Install/Remove/Purge/Hold
+| Status=Not/Inst/Conf-files/Unpacked/halF-conf/
+|        Half-inst/trig-aWait/Trig-pend
+|/ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)
+||/ Name    Version        Architecture Description
++++-=======-==============-============-===========
+<span class="hl">ii</span>  cowsay  3.03+dfsg2-8   all          configurable talking cow
+<span class="hl">ii</span>  hello   2.10-3build1   amd64        example package ...
+<span class="hl">ii</span>  nano    7.2-2ubuntu0.2 amd64        small, friendly ...
+
+$ <b>dpkg -l 'zlib*' | tail -3</b>
+<span class="hl">un</span>  zlib1-dev        &lt;none&gt;        &lt;none&gt; (no description ...)
+ii  zlib1g:amd64     1:1.3.dfsg-3.1ubuntu2.3 amd64 compression ...
+ii  zlib1g-dev:amd64 1:1.3.dfsg-3.1ubuntu2.3 amd64 compression ...</pre>
+      <div class="mini">見出しは折り返した。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">表示</th><th>意味</th></tr>
+        <tr><td class="t">ii</td><td style="text-align:left">入れる指定で、正常に入っている</td></tr>
+        <tr><td class="t">rc</td><td style="text-align:left">消す指定。<b>設定ファイルだけ残っている</b></td></tr>
+        <tr><td class="t">iU</td><td style="text-align:left">入れる指定だが、<b>展開だけ</b>で未設定</td></tr>
+        <tr><td class="t">iF</td><td style="text-align:left">設定の途中で失敗した</td></tr>
+        <tr><td class="t">hi</td><td style="text-align:left"><b>保留（hold）</b>。更新させない</td></tr>
+        <tr><td class="t">un</td><td style="text-align:left">知っているが入っていない</td></tr>
+      </table>
+      <div class="point"><b>1 文字目</b>＝望む状態（u・i・r・p・h）、<b>2 文字目</b>＝今の状態（n・i・c・U・F・H…）、3 文字目＝エラー（R なら入れ直しが必要）。</div>
+      <div class="point"><b>パターン：</b>'zlib*' のように引用符で囲む（シェルに展開させない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg -L と dpkg -S：向きが反対</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">パッケージ → ファイル（dpkg -L）</div>
+<pre class="cli small">$ <b>dpkg -L hello</b>
+/.
+/usr
+/usr/bin
+<span class="hl">/usr/bin/hello</span>
+/usr/share
+/usr/share/doc
+/usr/share/doc/hello
+/usr/share/doc/hello/NEWS.gz
+/usr/share/doc/hello/changelog.Debian.gz
+/usr/share/doc/hello/copyright
+/usr/share/info
+/usr/share/info/hello.info.gz
+/usr/share/man
+/usr/share/man/man1
+/usr/share/man/man1/hello.1.gz</pre>
+    </div>
+    <div>
+      <div class="cap">ファイル → パッケージ（dpkg -S）</div>
+<pre class="cli small">$ <b>dpkg -S /usr/bin/hello</b>
+<span class="hl">hello</span>: /usr/bin/hello
+$ <b>dpkg -S libz.so.1</b>
+zlib1g:amd64: /usr/lib/x86_64-linux-gnu/libz.so.1
+zlib1g:amd64: /usr/lib/x86_64-linux-gnu/libz.so.1.3
+$ <b>dpkg -S /etc/ld.so.conf</b>
+libc-bin: /etc/ld.so.conf
+$ <b>dpkg -S /sbin/ldconfig</b>
+dpkg-query: no path found matching pattern /sbin/ldconfig
+$ <b>dpkg -S /usr/sbin/ldconfig</b>
+libc-bin: /usr/sbin/ldconfig</pre>
+      <div class="point"><b>-S の引数：</b>フルパスでも、名前の一部（パターン）でもよい。探せるのは<b>入っている</b>パッケージだけ。</div>
+      <div class="point warn"><b>Ubuntu 24.04 の注意：</b>/sbin は /usr/sbin へのリンク。dpkg は記録したパス（/usr/sbin/ldconfig）で探すので、/sbin/ldconfig では見つからない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg -s と dpkg-query：入っているか・どの版か</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>dpkg -s hello</b>
+Package: hello
+<span class="hl">Status: install ok installed</span>
+Priority: optional
+Section: devel
+Installed-Size: 104
+Maintainer: Ubuntu Developers &lt;...&gt;
+Architecture: amd64
+<span class="hl">Version: 2.10-3build1</span>
+Replaces: hello-debhelper (&lt;&lt; 2.9), hello-traditional
+<span class="hl">Depends: libc6 (&gt;= 2.38)</span>
+Breaks: hello-debhelper (&lt;&lt; 2.9)
+Conflicts: hello-traditional
+Description: example package based on GNU hello
+...
+$ <b>dpkg -s cowsay | sed -n 2p</b>   <i># 依存が足りないとき</i>
+Status: install ok <span class="hl">unpacked</span></pre>
+    </div>
+    <div>
+<pre class="cli small">$ <b>dpkg-query -W -f='${Package} ${Version} ${Status}\n' \
+    hello cowsay</b>
+cowsay 3.03+dfsg2-8 install ok installed
+hello 2.10-3build1 install ok installed
+
+$ <b>dpkg --get-selections hello</b>
+hello						install</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:44%">コマンド</th><th>分かること</th></tr>
+        <tr><td class="t">dpkg -s</td><td style="text-align:left">状態・版・依存・conffiles・説明</td></tr>
+        <tr><td class="t">dpkg-query -W -f</td><td style="text-align:left">好きな欄だけ（スクリプト向き）</td></tr>
+        <tr><td class="t">dpkg --get-selections</td><td style="text-align:left">名前と選択（install・hold）</td></tr>
+      </table>
+      <div class="point"><b>dpkg-query：</b>dpkg の -l・-L・-S・-s は、中で dpkg-query を呼んでいる。LPI の教材は dpkg-query -S でファイルの持ち主を探している。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>パッケージの整合性：dpkg -V と dpkg -C</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>dpkg -V hello</b>
+missing     /usr/share/doc/hello/NEWS.gz
+missing     /usr/share/man/man1/hello.1.gz
+$ <b>echo x &gt;&gt; /usr/share/doc/hello/copyright</b>
+$ <b>dpkg -V hello</b>
+missing     /usr/share/doc/hello/NEWS.gz
+<span class="hl">??5??????</span>   /usr/share/doc/hello/copyright
+missing     /usr/share/man/man1/hello.1.gz</pre>
+      <div class="mini">この環境は /etc/dpkg/dpkg.cfg.d/excludes でマニュアルと文書を入れない設定なので、missing が出ている。</div>
+<pre class="cli small" style="margin-top:8px">$ <b>dpkg --audit</b>     <i># cowsay が展開だけのとき</i>
+The following packages have been unpacked but not
+yet configured. They must be configured using
+dpkg --configure or the configure menu option in
+dselect for them to work:
+ cowsay               configurable talking cow</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>dpkg -V（--verify）</dt><dd>入れたときに記録した MD5 と、今のファイルを比べる。<b>何も出なければ問題なし</b>。出るのは違うものだけ（rpm -V と同じ形）。</dd>
+        <dt>表示の読み方</dt><dd>9 文字のうち 3 文字目の <b>5</b>＝中身（MD5）が違う。<b>?</b>＝調べていない。<b>missing</b>＝ファイルがない。設定ファイルならパスの前に <b>c</b>。</dd>
+        <dt>dpkg -C（--audit）</dt><dd>展開だけで止まったもの、壊れたものなど、<b>状態がおかしいパッケージ</b>を探して直し方をすすめる。</dd>
+      </dl>
+      <div class="point"><b>出題範囲の『package integrity』：</b>パッケージのファイルが書き換えられたり壊れたりしていないかを確かめること。dpkg -V はそのための道具（発展：debsums）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg の記録：/var/lib/dpkg/</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>ls /var/lib/dpkg/</b>
+alternatives  diversions  info  lock  lock-frontend
+parts  statoverride  <span class="hl">status</span>  status-old  triggers
+updates ...
+
+$ <b>grep -A3 '^Package: hello$' /var/lib/dpkg/status</b>
+Package: hello
+Status: install ok installed
+Priority: optional
+Section: devel
+
+$ <b>ls /var/lib/dpkg/info/nano.*</b>
+/var/lib/dpkg/info/nano.conffiles
+/var/lib/dpkg/info/<span class="hl">nano.list</span>
+/var/lib/dpkg/info/<span class="hl">nano.md5sums</span>
+/var/lib/dpkg/info/nano.postinst
+/var/lib/dpkg/info/nano.prerm</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">ファイル</th><th>中身 → 使うコマンド</th></tr>
+        <tr><td class="t">status</td><td style="text-align:left">全パッケージの状態と control → dpkg -l・-s</td></tr>
+        <tr><td class="t">info/名前.list</td><td style="text-align:left">入れたファイルの一覧 → dpkg -L・-S</td></tr>
+        <tr><td class="t">info/名前.md5sums</td><td style="text-align:left">ファイルの MD5 → dpkg -V</td></tr>
+        <tr><td class="t">info/名前.conffiles</td><td style="text-align:left">設定ファイルの一覧 → -r で残すもの</td></tr>
+        <tr><td class="t">info/名前.postinst など</td><td style="text-align:left">メンテナースクリプト</td></tr>
+        <tr><td class="t">lock</td><td style="text-align:left">同時に 2 つの dpkg が動かないようにする</td></tr>
+      </table>
+      <div class="point warn"><b>手で書き換えない：</b>ここは dpkg のデータベース。壊すとパッケージ管理ができなくなる。</div>
+      <div class="point"><b>APT の側の置き場所：</b>インデックスは /var/lib/apt/lists/、ダウンロードした .deb は /var/cache/apt/archives/（第7章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>dpkg-reconfigure：入っているパッケージの設定をやり直す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>debconf-show tzdata | grep '^\*'</b>
+* tzdata/Areas: Etc
+* tzdata/Zones/Etc: UTC
+
+# <b>dpkg-reconfigure tzdata</b>
+<i>（画面でタイムゾーンの地域と都市を選ぶ）</i>
+
+# <b>DEBIAN_FRONTEND=noninteractive dpkg-reconfigure tzdata</b>
+
+Current default time zone: 'Etc/UTC'
+Local time is now:      Sun Dec 27 03:12:31 UTC 2026.
+Universal Time is now:  Sun Dec 27 03:12:31 UTC 2026.</pre>
+      <div class="mini">試したときは質問を出さない形で実行したので、今の答え（UTC）のまま作り直された。</div>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>dpkg-reconfigure</dt><dd>すでに入っているパッケージに、インストールしたときと同じ<b>設定の質問</b>をもう一度出し、設定を作り直す。</dd>
+        <dt>しくみ</dt><dd>質問と答えは <b>debconf</b> が覚えている。dpkg-reconfigure は質問をやり直し、パッケージの <b>postinst</b> を動かす。</dd>
+        <dt>よく使う例</dt><dd>tzdata（タイムゾーン）、locales（ロケール）、keyboard-configuration（キーボード）、console-setup。</dd>
+      </dl>
+      <div class="point"><b>オプション：</b>-f（--frontend）で画面の種類（dialog・readline・noninteractive）、-p（--priority）で出す質問の重要度。</div>
+      <div class="point warn"><b>ひっかけ：</b>入れ直す（reinstall）のでも、依存を直す（install -f）のでもない。<b>入っているもの</b>の設定だけ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：自分で .deb を作ってみる（dpkg-deb --build）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>find lp04-demo | sort</b>
+lp04-demo
+lp04-demo/DEBIAN
+lp04-demo/DEBIAN/<span class="hl">conffiles</span>
+lp04-demo/DEBIAN/<span class="hl">control</span>
+lp04-demo/etc/lp04-demo.conf
+lp04-demo/usr/bin/lp04-demo
+
+$ <b>cat lp04-demo/DEBIAN/control</b>
+Package: lp04-demo
+Version: 1.0-1
+Architecture: all
+Maintainer: Study &lt;study@example.com&gt;
+<span class="hl">Depends: hello (&gt;= 2.10)</span>
+Section: misc
+Priority: optional
+Description: demo package for learning dpkg
+ A tiny package with one conffile and one script.
+
+$ <b>cat lp04-demo/DEBIAN/conffiles</b>
+/etc/lp04-demo.conf</pre>
+    </div>
+    <div>
+<pre class="cli small">$ <b>dpkg-deb --root-owner-group --build lp04-demo \
+    lp04-demo_1.0-1_all.deb</b>
+dpkg-deb: building package 'lp04-demo' in
+ 'lp04-demo_1.0-1_all.deb'.
+# <b>dpkg -i lp04-demo_1.0-1_all.deb</b>
+...
+Setting up lp04-demo (1.0-1) ...
+$ <b>lp04-demo</b>
+hello from lp04-demo</pre>
+      <div class="point"><b>分かること：</b>.deb の中身は「入れるファイル」と「DEBIAN/ の control・conffiles・スクリプト」。依存（Depends）も設定ファイル（conffiles）も、ただのテキストで決まっている。</div>
+      <div class="point"><b>この資料の実験：</b>このパッケージで dpkg -r と -P のちがい、依存による削除の失敗、apt install ./ファイル.deb を試した（試したあと全部消した）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：dpkg</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>/usr/bin/ldd はどのパッケージのファイル？<br>⇒ <b>dpkg -S /usr/bin/ldd</b> → libc-bin。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題2</span>パッケージ openssh-server が入れたファイルを全部見たい。<br>⇒ <b>dpkg -L openssh-server</b>。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題3</span>dpkg -l で「rc」と出たパッケージの設定ファイルを消したい。<br>⇒ <b>dpkg -P</b> パッケージ名（apt-get purge でも可）。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題4</span>ダウンロードした x.deb の版と依存を、入れずに見たい。<br>⇒ <b>dpkg -I x.deb</b>（大文字の I）。</div>
+    </div>
+    <div>
+      <div class="cap">「〜したい」→ dpkg のオプション</div>
+      <table class="mx">
+        <tr><th>したいこと</th><th style="width:26%">答え</th></tr>
+        <tr><td style="text-align:left">.deb を入れる・更新する</td><td class="t">-i</td></tr>
+        <tr><td style="text-align:left">消す（設定は残す）／全部消す</td><td class="t">-r ／ -P</td></tr>
+        <tr><td style="text-align:left">入っているか・版は？</td><td class="t">-s ／ -l</td></tr>
+        <tr><td style="text-align:left">パッケージの中のファイル</td><td class="t">-L</td></tr>
+        <tr><td style="text-align:left">ファイルの持ち主</td><td class="t">-S</td></tr>
+        <tr><td style="text-align:left">.deb の情報 ／ 中身</td><td class="t">-I ／ -c</td></tr>
+        <tr><td style="text-align:left">ファイルが変わっていないか</td><td class="t">-V</td></tr>
+        <tr><td style="text-align:left">設定の質問をやり直す</td><td class="t">dpkg-reconfigure</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>APT とリポジトリ</h1>
+  <p>リポジトリからパッケージを探して取ってきて、依存もまとめて入れる。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>APT の動き：update で一覧を取り、install で取ってきて入れる</h1>
+  <svg width="856" height="260" viewBox="0 0 856 260">
+    <defs><marker id="a8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="5" y="10" width="200" height="50" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="105" y="31" fill="#1f3a68" font-weight="700">/etc/apt/sources.list</text><text x="105" y="48" fill="#1f3a68" font-size="10.5">＋ sources.list.d/</text>
+      <rect x="5" y="110" width="200" height="60" rx="6" fill="#5b80bf"/><text x="105" y="133" fill="#fff" font-weight="700">リポジトリ</text><text x="105" y="151" fill="#fff" font-size="10.5">archive.ubuntu.com など</text>
+      <line x1="105" y1="60" x2="105" y2="108" stroke="#5b80bf" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a8)"/><text x="160" y="90" fill="#6e6e73" font-size="10">どこを見るか</text>
+      <rect x="290" y="20" width="200" height="50" rx="6" fill="#2f5596"/><text x="390" y="40" fill="#fff" font-weight="700">① apt-get update</text><text x="390" y="57" fill="#fff" font-size="10.5">一覧（インデックス）を取る</text>
+      <rect x="560" y="20" width="290" height="50" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="705" y="40" fill="#1f3a68" font-weight="700">/var/lib/apt/lists/</text><text x="705" y="57" fill="#1f3a68" font-size="10.5">apt-cache search・show が調べる</text>
+      <rect x="290" y="110" width="200" height="60" rx="6" fill="#1f3a68"/><text x="390" y="131" fill="#fff" font-weight="700">② apt-get install</text><text x="390" y="148" fill="#fff" font-size="10.5">依存を計算して</text><text x="390" y="162" fill="#fff" font-size="10.5">.deb をダウンロード</text>
+      <rect x="560" y="110" width="290" height="60" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="705" y="133" fill="#1f3a68" font-weight="700">/var/cache/apt/archives/</text><text x="705" y="151" fill="#1f3a68" font-size="10.5">ダウンロードした .deb（apt-get clean で消す）</text>
+      <rect x="560" y="200" width="290" height="50" rx="6" fill="#b25000"/><text x="705" y="221" fill="#fff" font-weight="700">③ dpkg が入れる</text><text x="705" y="238" fill="#fff" font-size="10.5">/var/lib/dpkg/ に記録</text>
+      <line x1="205" y1="125" x2="288" y2="55" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+      <line x1="490" y1="45" x2="558" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+      <line x1="205" y1="145" x2="288" y2="145" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+      <line x1="490" y1="140" x2="558" y2="140" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+      <line x1="705" y1="170" x2="705" y2="198" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+    </g>
+  </svg>
+  <div class="point"><b>APT（Advanced Package Tool）：</b>apt-get（入れる・消す・更新）、apt-cache（調べる）、apt（両方をまとめた対話向け）などの道具の集まり。<b>先に update</b> して一覧を新しくしてから install・upgrade する。</div>
+</section>
+
+<section class="slide">
+  <h1>/etc/apt/sources.list の 1 行を読む</h1>
+  <div class="formula"><span class="hl">deb</span>　<span class="hl">http://deb.debian.org/debian</span>　<span class="hl">bookworm</span>　<span class="hl">main contrib non-free</span></div>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">欄</th><th>意味</th></tr>
+        <tr><td class="t">種類</td><td style="text-align:left"><b>deb</b>＝バイナリパッケージ、<b>deb-src</b>＝ソースパッケージ</td></tr>
+        <tr><td class="t">URL</td><td style="text-align:left">リポジトリの場所（http・https・file・cdrom など）</td></tr>
+        <tr><td class="t">ディストリビューション</td><td style="text-align:left">リリースのコードネームかスイート名（bookworm、noble、noble-updates、stable など）</td></tr>
+        <tr><td class="t">コンポーネント</td><td style="text-align:left">パッケージのまとまり。1 つ以上並べる（次のページ）</td></tr>
+        <tr><td class="t">［オプション］</td><td style="text-align:left">種類の後ろの [ ] に arch=amd64、signed-by=鍵 など</td></tr>
+      </table>
+      <div class="point"><b># から後ろ</b>はコメント。行の頭に # を付ければ、そのリポジトリを止められる。</div>
+    </div>
+    <div>
+<pre class="cli small"><i># 書式（sources.list(5)）</i>
+deb [ option1=value1 ... ] uri suite [component1] ...
+
+<i># この環境の 1 行形式の例</i>
+$ <b>cat /etc/apt/sources.list.d/docker.list</b>
+deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc]
+  https://download.docker.com/linux/ubuntu noble stable</pre>
+      <ol class="steps" style="margin-top:8px">
+        <li>リポジトリの 1 行を sources.list の末尾か sources.list.d/ に足す</li>
+        <li><b>apt-get update</b> で一覧を取り直す</li>
+        <li>apt-get install で、そのリポジトリのパッケージが入れられる</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>コンポーネント：Debian と Ubuntu でちがう</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Debian</div>
+      <table class="mx">
+        <tr><th style="width:30%">名前</th><th>中身</th></tr>
+        <tr><td class="t">main</td><td style="text-align:left"><b>DFSG</b> に合い、DFSG に合わないものに頼らずに動く。Debian の本体</td></tr>
+        <tr><td class="t">contrib</td><td style="text-align:left">DFSG に合うが、main にないもの（non-free など）に依存する</td></tr>
+        <tr><td class="t">non-free</td><td style="text-align:left">DFSG に<b>合わない</b></td></tr>
+        <tr><td class="t">non-free-firmware</td><td style="text-align:left">フリーでないファームウェア（bookworm から）</td></tr>
+      </table>
+      <div class="mini">DFSG＝Debian フリーソフトウェアガイドライン。security（セキュリティ更新）と backports（新しい版）は、スイート名（bookworm-security・bookworm-backports）で指定する。</div>
+    </div>
+    <div>
+      <div class="cap">Ubuntu</div>
+      <table class="mx">
+        <tr><th style="width:30%">名前</th><th>中身</th></tr>
+        <tr><td class="t">main</td><td style="text-align:left">公式にサポートするオープンソース</td></tr>
+        <tr><td class="t">restricted</td><td style="text-align:left">公式にサポートするクローズドソース（ドライバなど）</td></tr>
+        <tr><td class="t">universe</td><td style="text-align:left">コミュニティが保守するオープンソース</td></tr>
+        <tr><td class="t">multiverse</td><td style="text-align:left">サポートなし。ライセンスや特許に制限があるもの</td></tr>
+      </table>
+      <div class="point"><b>書く場所：</b>sources.list の行の最後（deb822 形式なら Components:）。変えたら apt-get update。</div>
+      <div class="point warn"><b>ひっかけ：</b>「contrib は DFSG に合わない」は誤り（合わないのは non-free）。universe・multiverse は Ubuntu の名前で、Debian にはない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/apt/sources.list.d/ と新しい deb822 形式</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small">$ <b>cat /etc/apt/sources.list</b>
+<i># Ubuntu sources have moved to the</i>
+<i># /etc/apt/sources.list.d/ubuntu.sources file, which uses</i>
+<i># the deb822 format. ...</i>
+
+$ <b>ls /etc/apt/sources.list.d/</b>
+docker.list  <span class="hl">ubuntu.sources</span>
+
+$ <b>grep -v '^#' /etc/apt/sources.list.d/ubuntu.sources</b>
+Types: deb
+URIs: http://archive.ubuntu.com/ubuntu/
+Suites: noble noble-updates noble-backports
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.ubuntu.com/ubuntu/
+Suites: noble-security
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">形式</th><th>拡張子と書き方</th></tr>
+        <tr><td class="t">1 行形式</td><td style="text-align:left"><b>.list</b>。deb URL スイート コンポーネント（昔からの形）</td></tr>
+        <tr><td class="t">deb822 形式</td><td style="text-align:left"><b>.sources</b>。Types・URIs・Suites・Components を並べる</td></tr>
+      </table>
+      <div class="point"><b>sources.list.d/：</b>sources.list を書き換えずに、リポジトリを<b>ファイル単位</b>で足せる。外部のリポジトリ（Docker など）は 1 つずつファイルにすると、消すのも楽。</div>
+      <div class="point warn"><b>Ubuntu 24.04：</b>/etc/apt/sources.list はコメントだけで、中身は ubuntu.sources に移った。試験では <b>/etc/apt/sources.list</b> と 1 行形式が基本。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>apt-get のサブコマンド</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">サブコマンド</th><th>すること</th></tr>
+        <tr><td class="t">update</td><td style="text-align:left">パッケージの一覧を取り直す</td></tr>
+        <tr><td class="t">install 名前</td><td style="text-align:left">依存も含めて入れる・更新する</td></tr>
+        <tr><td class="t">reinstall 名前</td><td style="text-align:left">入れ直す</td></tr>
+        <tr><td class="t">remove 名前</td><td style="text-align:left">消す（設定ファイルは残す）</td></tr>
+        <tr><td class="t">purge 名前</td><td style="text-align:left">設定ファイルも消す（＝remove --purge）</td></tr>
+        <tr><td class="t">autoremove</td><td style="text-align:left">いらなくなった自動のパッケージを消す</td></tr>
+        <tr><td class="t">upgrade</td><td style="text-align:left">入っているものを更新（何も消さない）</td></tr>
+        <tr><td class="t">dist-upgrade</td><td style="text-align:left">依存の変化に合わせ、消す・足すもして更新</td></tr>
+        <tr><td class="t">clean ／ autoclean</td><td style="text-align:left">ダウンロードした .deb を全部 ／ 古いものだけ消す</td></tr>
+        <tr><td class="t">download ／ source</td><td style="text-align:left">.deb ／ ソースを今のディレクトリに取る</td></tr>
+        <tr><td class="t">check</td><td style="text-align:left">壊れた依存がないか調べる</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-y</td><td style="text-align:left">確認にすべて yes で答える</td></tr>
+        <tr><td class="t">-s</td><td style="text-align:left">シミュレーション（何もしない）</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left">壊れた依存を直す（--fix-broken）</td></tr>
+        <tr><td class="t">-d</td><td style="text-align:left">ダウンロードだけ</td></tr>
+        <tr><td class="t">--purge</td><td style="text-align:left">remove で設定ファイルも消す</td></tr>
+        <tr><td class="t">--no-install-recommends</td><td style="text-align:left">Recommends を入れない</td></tr>
+      </table>
+      <div class="point warn"><b>引数はパッケージ名：</b>apt-get --help に『install - Install new packages (pkg is libc6 not libc6.deb)』。.deb ファイルを入れるのは dpkg -i（か apt install ./x.deb）。</div>
+      <div class="point warn"><b>search はない：</b>探すのは <b>apt-cache</b> search（apt search）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>apt-get update と apt-get install</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>apt-get update</b>
+Hit:1 http://security.ubuntu.com/ubuntu noble-security
+      InRelease
+Hit:2 https://download.docker.com/linux/ubuntu noble
+      InRelease
+Hit:3 http://archive.ubuntu.com/ubuntu noble InRelease
+Hit:4 http://archive.ubuntu.com/ubuntu noble-updates
+      InRelease
+Hit:5 http://archive.ubuntu.com/ubuntu noble-backports
+      InRelease
+Reading package lists...</pre>
+      <div class="point"><b>読み方：</b>1 行がリポジトリの 1 つ。<b>Hit</b>＝変わっていない、<b>Get</b>＝新しく取った、<b>Ign</b>＝無視した。パッケージそのものは<b>何も更新しない</b>。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>apt-get install hello</b>
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following <span class="hl">NEW</span> packages will be installed:
+  hello
+0 upgraded, 1 newly installed, 0 to remove and
+33 not upgraded.
+Need to get 26.0 kB of archives.
+After this operation, 106 kB of additional disk
+space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu noble/main
+      amd64 hello amd64 2.10-3build1 [26.0 kB]
+Fetched 26.0 kB in 0s (66.7 kB/s)
+Selecting previously unselected package hello.
+Unpacking hello (2.10-3build1) ...
+<span class="hl">Setting up hello (2.10-3build1) ...</span></pre>
+      <div class="mini">一部の行を省いた。Unpacking と Setting up は裏で dpkg が出している。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>手元の .deb も APT で入れれば、依存を取ってきてくれる</h1>
+  <div class="cols wide-r">
+    <div>
+<pre class="cli small"># <b>apt-get install -y ./lp04-demo_1.0-1_all.deb</b>
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following <span class="hl">additional packages</span> will be installed:
+  hello
+The following NEW packages will be installed:
+  hello lp04-demo
+0 upgraded, 2 newly installed, 0 to remove and
+33 not upgraded.
+Need to get 26.0 kB/26.7 kB of archives.
+Get:1 /root/lp04w/pkg/lp04-demo_1.0-1_all.deb lp04-demo
+      all 1.0-1 [720 B]
+Get:2 http://archive.ubuntu.com/ubuntu noble/main amd64
+      hello amd64 2.10-3build1 [26.0 kB]
+...
+Setting up hello (2.10-3build1) ...
+Setting up lp04-demo (1.0-1) ...</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>./ を付ける</dt><dd>「./ファイル名.deb」のようにパス（/ を含む）で書くと、APT は名前ではなく<b>ファイル</b>だと分かる。</dd>
+        <dt>依存を自動で</dt><dd>Depends の hello がリポジトリから取られ、「additional packages」として一緒に入った。</dd>
+        <dt>dpkg -i との違い</dt><dd>dpkg -i なら依存の不足で止まる（iU）。APT なら止まらない。</dd>
+      </dl>
+      <div class="point"><b>LPI 教材の言い方：</b>APT は『依存関係を自動的に解決します。つまり、インストールするパッケージが必要とするパッケージがすべてインストールされます』。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>apt-get remove・purge・autoremove</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>apt-get remove -y lp04-demo</b>
+The following package was <span class="hl">automatically installed
+and is no longer required</span>:
+  hello
+Use 'apt autoremove' to remove it.
+The following packages will be REMOVED:
+  lp04-demo
+...
+Removing lp04-demo (1.0-1) ...
+# <b>dpkg -l lp04-demo | tail -1</b>
+rc  lp04-demo  1.0-1  all  demo package for learning dpkg
+
+# <b>apt-get purge -y lp04-demo</b>
+The following packages will be REMOVED:
+  lp04-demo<span class="hl">*</span>
+...
+Purging configuration files for lp04-demo (1.0-1) ...</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">サブコマンド</th><th>消すもの</th></tr>
+        <tr><td class="t">remove</td><td style="text-align:left">パッケージ（設定は残る → rc）。依存しているものも一緒</td></tr>
+        <tr><td class="t">purge</td><td style="text-align:left">設定ファイルも。一覧で名前に <b>*</b></td></tr>
+        <tr><td class="t">remove --purge</td><td style="text-align:left">purge と同じ</td></tr>
+        <tr><td class="t">autoremove</td><td style="text-align:left">依存として<b>自動で</b>入り、もういらないもの</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>apt-mark showauto hello</b>
+hello
+$ <b>apt-mark showmanual cowsay</b>
+cowsay</pre>
+      <div class="point"><b>auto と manual：</b>APT は自分で入れたもの（manual）と依存で入ったもの（auto）を区別している。hello は lp04-demo の依存で入ったので auto → autoremove の対象。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>upgrade と dist-upgrade をくらべる</h1>
+  <div class="cols">
+    <div>
+      <table class="vs">
+        <tr><th style="width:28%"></th><th>upgrade</th><th>dist-upgrade</th></tr>
+        <tr><td class="t">入っているものの更新</td><td>する</td><td>する</td></tr>
+        <tr><td class="t">パッケージを消す</td><td><b>しない</b></td><td>必要ならする</td></tr>
+        <tr><td class="t">新しく入れる</td><td><b>しない</b></td><td>必要ならする</td></tr>
+        <tr><td class="t">更新できないもの</td><td>kept back で残す</td><td>依存を組み直して更新</td></tr>
+        <tr><td class="t">apt では</td><td>apt upgrade</td><td>apt full-upgrade</td></tr>
+      </table>
+      <div class="point"><b>man apt-get(8)：</b>upgrade は『under no circumstances are currently installed packages removed, or packages not already installed retrieved and installed』。dist-upgrade は『may therefore remove some packages』。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>apt-get upgrade -s</b>
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following packages will be upgraded:
+  jq libc-bin libc-dev-bin libc6 libc6-dbg libc6-dev
+  libcaca0 liberror-perl libexpat1 libexpat1-dev
+  ...
+<span class="hl">33 upgraded</span>, 0 newly installed, 0 to remove and
+0 not upgraded.</pre>
+      <div class="point"><b>順番：</b>いつも <b>update → upgrade</b>。update しないと、古い一覧のまま「新しい版はない」と判断される。</div>
+      <div class="point"><b>1 つだけ更新：</b>apt-get install 名前（入っていれば新しい版にする）。apt-get upgrade 名前でもよい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>壊れた依存を直す：apt-get install -f</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># dpkg -i cowsay のあと（cowsay は iU）</i>
+# <b>apt-get install -s hello</b>
+You might want to run 'apt --fix-broken install' to
+correct these.
+The following packages have unmet dependencies:
+ cowsay : Depends: libtext-charwidth-perl but it is
+          not going to be installed
+E: <span class="hl">Unmet dependencies</span>. Try 'apt --fix-broken install'
+   with no packages (or specify a solution).
+
+# <b>apt-get install -f</b>
+<span class="hl">Correcting dependencies... Done</span>
+The following additional packages will be installed:
+  libtext-charwidth-perl
+The following NEW packages will be installed:
+  libtext-charwidth-perl
+0 upgraded, 1 newly installed, 0 to remove and
+33 not upgraded.
+<span class="hl">1 not fully installed or removed.</span>
+...
+Setting up libtext-charwidth-perl:amd64 (0.04-11build3) ...
+Setting up cowsay (3.03+dfsg2-8) ...</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>dpkg -i で依存が足りず、cowsay が<b>展開だけ</b>（iU）で止まる</li>
+        <li>壊れたままだと、APT はほかのパッケージも入れてくれない（Unmet dependencies）</li>
+        <li><b>apt-get install -f</b>（パッケージ名なし）で、足りない libtext-charwidth-perl を取ってきて入れる</li>
+        <li>続けて cowsay の設定も終わり、両方 ii になる</li>
+      </ol>
+      <div class="point"><b>-f＝--fix-broken：</b>足りないものを入れるか、どうしても直らないものを消して、依存がそろった状態にする。</div>
+      <div class="point warn"><b>覚える組み合わせ：</b>「dpkg -i で依存エラー」→「apt-get install -f」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ローカルキャッシュと apt-get clean</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">場所</th><th>中身</th></tr>
+        <tr><td class="t">/var/cache/apt/archives/</td><td style="text-align:left">ダウンロードした .deb（ローカルキャッシュ）</td></tr>
+        <tr><td class="t">/var/cache/apt/archives/partial/</td><td style="text-align:left">ダウンロードの途中のもの</td></tr>
+        <tr><td class="t">/var/lib/apt/lists/</td><td style="text-align:left">update で取ったインデックス</td></tr>
+        <tr><td class="t">/var/lib/dpkg/</td><td style="text-align:left">入っているパッケージの記録（dpkg）</td></tr>
+      </table>
+      <div class="point"><b>clean：</b>/var/cache/apt/archives/ と partial/ から、ロックファイル以外を<b>全部</b>消す。</div>
+      <div class="point"><b>autoclean：</b>もうダウンロードできない<b>古い</b> .deb だけを消す。キャッシュを長く持ちながら、大きくなりすぎないようにする。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>ls /var/cache/apt/archives/</b>
+lock  partial
+<i># この環境は、入れたあとに .deb を消す設定</i>
+
+$ <b>ls /var/lib/apt/lists | head -3</b>
+archive.ubuntu.com_ubuntu_dists_noble-backports_InRelease
+archive.ubuntu.com_ubuntu_dists_noble-backports_main_
+  binary-amd64_Packages.lz4
+...</pre>
+      <div class="point warn"><b>ひっかけ：</b>clean は<b>入っているパッケージには何もしない</b>。パッケージを消すのは remove・purge・autoremove。</div>
+      <div class="point"><b>apt では：</b>apt clean・apt autoclean。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>apt-cache で調べる（1）search と show</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>apt-cache search --names-only '^cowsay'</b>
+cowsay - configurable talking cow
+cowsay-off - configurable talking cow (offensive cows)
+
+$ <b>apt-cache show hello | head -11</b>
+Package: hello
+Architecture: amd64
+<span class="hl">Version: 2.10-3build1</span>
+Priority: optional
+Section: devel
+Origin: Ubuntu
+Maintainer: Ubuntu Developers &lt;...&gt;
+Original-Maintainer: Santiago Vila &lt;sanvila@debian.org&gt;
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 104
+<span class="hl">Depends: libc6 (&gt;= 2.38)</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">サブコマンド</th><th>すること</th></tr>
+        <tr><td class="t">search</td><td style="text-align:left">名前と説明を<b>正規表現</b>で探す（--names-only で名前だけ）</td></tr>
+        <tr><td class="t">show</td><td style="text-align:left">詳しい情報（版・依存・説明・ファイル名・SHA256）</td></tr>
+        <tr><td class="t">depends</td><td style="text-align:left">依存するパッケージ</td></tr>
+        <tr><td class="t">rdepends</td><td style="text-align:left">逆依存（自分に依存するもの）</td></tr>
+        <tr><td class="t">policy</td><td style="text-align:left">入っている版・入る予定の版・優先度</td></tr>
+        <tr><td class="t">showpkg・pkgnames・stats</td><td style="text-align:left">細かい情報・名前の一覧・統計</td></tr>
+      </table>
+      <div class="point"><b>入っていなくても調べられる：</b>apt-cache は update で取った<b>インデックス</b>を読むだけ。何も変えないので一般の利用者でも使える。</div>
+      <div class="point warn"><b>search で思わぬものが出る：</b>説明文にも当たるから（LPI 教材の p7zip で liblzma5 が出る例）。理由は show で説明を読むと分かる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>apt-cache で調べる（2）depends・rdepends・policy</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>apt-cache depends cowsay</b>
+cowsay
+  <span class="hl">Depends: libtext-charwidth-perl</span>
+  Depends: &lt;perl:any&gt;
+    perl
+  Suggests: filters
+  Suggests: cowsay-off
+
+$ <b>apt-cache rdepends cowsay</b>
+cowsay
+<span class="hl">Reverse Depends:</span>
+  cowsay-off
+  presentty
+  junior-games-text
+  games-toys
+  ansible
+  ...</pre>
+    </div>
+    <div>
+<pre class="cli small">$ <b>apt-cache policy hello</b>
+hello:
+  <span class="hl">Installed: 2.10-3build1</span>
+  <span class="hl">Candidate: 2.10-3build1</span>
+  Version table:
+ *** 2.10-3build1 500
+        500 http://archive.ubuntu.com/ubuntu
+            noble/main amd64 Packages
+        200 /var/lib/dpkg/status</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:28%">行</th><th>意味</th></tr>
+        <tr><td class="t">Installed</td><td style="text-align:left">いま入っている版（なければ (none)）</td></tr>
+        <tr><td class="t">Candidate</td><td style="text-align:left">install したら<b>入る予定の版</b></td></tr>
+        <tr><td class="t">500・200</td><td style="text-align:left">優先度。高い版が選ばれる</td></tr>
+        <tr><td class="t">***</td><td style="text-align:left">入っている版の印</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>apt コマンドと apt-get・apt-cache の対応</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th>apt</th><th>同じ働き</th></tr>
+        <tr><td class="t">apt update</td><td>apt-get update</td></tr>
+        <tr><td class="t">apt install ／ remove ／ purge</td><td>apt-get install ／ remove ／ purge</td></tr>
+        <tr><td class="t">apt upgrade</td><td>apt-get upgrade（※新しく入れることはある）</td></tr>
+        <tr><td class="t">apt full-upgrade</td><td>apt-get dist-upgrade</td></tr>
+        <tr><td class="t">apt autoremove</td><td>apt-get autoremove</td></tr>
+        <tr><td class="t">apt search ／ show</td><td>apt-cache search ／ show</td></tr>
+        <tr><td class="t">apt list --installed</td><td>dpkg -l に近い</td></tr>
+        <tr><td class="t">apt list --upgradable</td><td>更新できるものの一覧</td></tr>
+        <tr><td class="t">apt edit-sources</td><td>sources.list をエディタで開く</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>apt list --installed 2&gt;/dev/null | grep '^hello/'</b>
+hello/noble,now 2.10-3build1 amd64 [installed]
+$ <b>apt list --upgradable 2&gt;/dev/null | head -3</b>
+Listing...
+jq/noble-updates,noble-security 1.7.1-3ubuntu0.24.04.4
+  amd64 [upgradable from: 1.7.1-3ubuntu0.24.04.3]</pre>
+      <div class="point"><b>apt：</b>apt-get と apt-cache のよく使う機能をまとめた、<b>対話で使いやすい</b>コマンド。出題範囲では「Awareness of apt」（知っている程度）。</div>
+      <div class="point warn"><b>スクリプトでは apt-get：</b>apt(8) は『designed as an end-user tool and it may change behavior between versions』。表示や動きが変わりうるので、スクリプトには apt-get・apt-cache を使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>入っていないパッケージのファイルを探す：apt-file</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>apt-get install apt-file</b>
+# <b>apt-file update</b>          <i># 中身の一覧（Contents）を取る</i>
+
+$ <b>apt-file search libSDL2.so</b>
+libsdl2-dev: /usr/lib/x86_64-linux-gnu/libSDL2.so
+
+$ <b>apt-file list unrar</b>
+unrar: /usr/bin/unrar-nonfree
+unrar: /usr/share/doc/unrar/changelog.Debian.gz
+unrar: /usr/share/doc/unrar/copyright
+unrar: /usr/share/man/man1/unrar-nonfree.1.gz</pre>
+      <div class="mini">apt-file の出力は LPI 学習教材の例（この環境では Contents の取得をしていない）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">知りたいこと</th><th>入っている</th><th>入っていない</th></tr>
+        <tr><td class="t">ファイル → パッケージ</td><td>dpkg -S</td><td><b>apt-file search</b></td></tr>
+        <tr><td class="t">パッケージ → ファイル</td><td>dpkg -L</td><td><b>apt-file list</b>（.deb があれば dpkg -c）</td></tr>
+        <tr><td class="t">名前・説明で探す</td><td>dpkg -l</td><td>apt-cache search</td></tr>
+      </table>
+      <div class="point"><b>LPI 教材の言い方：</b>『apt-file search はパッケージインデックスからパッケージを検索するのに対して、dpkg-query はインストールされたパッケージしか検索しない』。</div>
+      <div class="point warn"><b>ひっかけ：</b>「足りないライブラリ libfoo.so.1 を含むパッケージを、入れる前に探す」→ dpkg -S ではなく <b>apt-file search</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>まとめ</h1>
+  <p>「どのコマンドで何が分かるか」の早見表、トラブル表、狙われやすい 10。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>102.3・102.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>早見表：「〜を知りたい」→ コマンド</h1>
+  <table class="mx">
+    <tr><th style="width:40%">知りたいこと・したいこと</th><th style="width:30%">コマンド</th><th>補足</th></tr>
+    <tr><td style="text-align:left">プログラムが使う共有ライブラリ</td><td class="t">ldd /path/prog</td><td style="text-align:left">not found を探す</td></tr>
+    <tr><td style="text-align:left">キャッシュに載っているライブラリ</td><td class="t">ldconfig -p</td><td style="text-align:left">grep と組み合わせる</td></tr>
+    <tr><td style="text-align:left">ライブラリのディレクトリを足した</td><td class="t">ldconfig</td><td style="text-align:left">/etc/ld.so.conf.d/*.conf に書いてから</td></tr>
+    <tr><td style="text-align:left">一時的にライブラリの場所を足す</td><td class="t">LD_LIBRARY_PATH</td><td style="text-align:left">export、コロン区切り</td></tr>
+    <tr><td style="text-align:left">ファイルの持ち主（入っている）</td><td class="t">dpkg -S</td><td style="text-align:left">入っていなければ apt-file search</td></tr>
+    <tr><td style="text-align:left">パッケージのファイル一覧</td><td class="t">dpkg -L</td><td style="text-align:left">.deb ファイルなら dpkg -c</td></tr>
+    <tr><td style="text-align:left">入っているか・版・依存</td><td class="t">dpkg -s ／ dpkg -l</td><td style="text-align:left">ii・rc・iU を読む</td></tr>
+    <tr><td style="text-align:left">ファイルが書き換えられていないか</td><td class="t">dpkg -V</td><td style="text-align:left">5＝MD5 が違う</td></tr>
+    <tr><td style="text-align:left">パッケージを探す（名前・説明）</td><td class="t">apt-cache search</td><td style="text-align:left">apt search</td></tr>
+    <tr><td style="text-align:left">依存 ／ 逆依存</td><td class="t">apt-cache depends ／ rdepends</td><td style="text-align:left">dpkg -s の Depends も</td></tr>
+    <tr><td style="text-align:left">入る予定の版</td><td class="t">apt-cache policy</td><td style="text-align:left">Candidate</td></tr>
+    <tr><td style="text-align:left">設定の質問をやり直す</td><td class="t">dpkg-reconfigure</td><td style="text-align:left">tzdata・locales</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>パッケージ管理のトラブル表</h1>
+  <table class="mx">
+    <tr><th style="width:32%">症状・メッセージ</th><th style="width:32%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">dependency problems - leaving unconfigured</td><td style="text-align:left">dpkg -i で依存が足りない（iU）</td><td style="text-align:left"><b>apt-get install -f</b></td></tr>
+    <tr><td style="text-align:left">dependency problems prevent removal</td><td style="text-align:left">ほかのパッケージがこれに依存している</td><td style="text-align:left">依存しているものも一緒に消す（apt-get remove は自動で巻き込む）</td></tr>
+    <tr><td style="text-align:left">Unable to locate package x</td><td style="text-align:left">一覧が古い／リポジトリ・コンポーネントが足りない</td><td style="text-align:left">apt-get update、sources.list に universe などを足す</td></tr>
+    <tr><td style="text-align:left">Unmet dependencies. Try 'apt --fix-broken install'</td><td style="text-align:left">壊れた状態のパッケージが残っている</td><td style="text-align:left">apt-get install -f（パッケージ名なし）</td></tr>
+    <tr><td style="text-align:left">Could not get lock /var/lib/dpkg/lock-frontend</td><td style="text-align:left">ほかの apt・dpkg が動いている</td><td style="text-align:left">終わるのを待つ（ロックファイルを消さない）</td></tr>
+    <tr><td style="text-align:left">dpkg was interrupted</td><td style="text-align:left">途中で止まった</td><td style="text-align:left">dpkg --configure -a</td></tr>
+    <tr><td style="text-align:left">upgrade で kept back</td><td style="text-align:left">依存が変わり、消す・足すが必要</td><td style="text-align:left">apt-get dist-upgrade（か install 名前）</td></tr>
+    <tr><td style="text-align:left">ディスクが /var/cache で一杯</td><td style="text-align:left">ダウンロードした .deb がたまった</td><td style="text-align:left">apt-get clean</td></tr>
+  </table>
+  <div class="point warn"><b>しない方がよいこと：</b>--force で依存を無視して入れる、/var/lib/dpkg/ を手で書き換える。直すのが難しくなる。</div>
+</section>
+
+<section class="slide">
+  <h1>狙われやすい 10</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:34%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>ldd</b> は依存の一覧</td><td style="text-align:left">not found＝見つからない。静的リンクは not a dynamic executable</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left">設定を変えたら <b>ldconfig</b></td><td style="text-align:left">ld.so が読むのは <b>/etc/ld.so.cache</b>。-p で一覧</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>/etc/ld.so.conf.d/*.conf</b></td><td style="text-align:left">ld.so.conf は include の 1 行。書くのはディレクトリ</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>LD_LIBRARY_PATH</b></td><td style="text-align:left">コロン区切り・キャッシュより先。PATH・LD_PRELOAD と区別</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left">名前：<b>.so.N</b> と <b>.a</b>、ld-linux.so</td><td style="text-align:left">共有と静的のライブラリ、動的リンカー。置き場所は /lib・/usr/lib</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left">dpkg の<b>大文字・小文字</b></td><td style="text-align:left">-L／-l、-S／-s、-P／-p、-I／-i を取りちがえない</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>-r と -P</b>、remove と purge</td><td style="text-align:left">設定ファイルが残るか。残ると dpkg -l で rc</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left">dpkg は依存を<b>解決しない</b></td><td style="text-align:left">dpkg -i で依存エラー → apt-get install -f</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>update と upgrade</b>、dist-upgrade</td><td style="text-align:left">update＝一覧、upgrade＝消さずに更新、dist-upgrade＝消す・足すも</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>sources.list</b> と apt-cache・apt-file</td><td style="text-align:left">deb URL ディストリ コンポーネント。入っていないファイルは apt-file search</td></tr>
+  </table>
+  <div class="cap" style="margin-top:4px;padding:3px">記号の早見表</div>
+  <table class="mx">
+    <tr><th>ii</th><th>rc</th><th>iU</th><th>hi</th><th>dpkg -V の 5</th><th>LD_LIBRARY_PATH の区切り</th><th>sources.list の種類</th></tr>
+    <tr><td>正常</td><td>設定だけ残る</td><td>展開だけ</td><td>保留</td><td>MD5 が違う</td><td><b>:</b>（コロン）</td><td><b>deb・deb-src</b></td></tr>
+  </table>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #04 共有ライブラリとDebianパッケージ</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/1）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 101 Objectives（v5.0）」102.3・102.4</a><span class="pg" data-pages="2,3,22,51,75">p.2・3・22・51・75</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/102/102.3/102.3_01/">LPI 学習教材「102.3 レッスン 1」</a><span class="pg" data-pages="4,6,7,8,9,10,12,19,20,25,26,27,28,29,30,31,34,36,73">p.4・6・7・8・9・10・12・19・20・25・26・27・28・29・30・31・34・36・73</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/102/102.4/102.4_01/">LPI 学習教材「102.4 レッスン 1」</a><span class="pg" data-pages="4,39,40,41,42,44,45,46,47,49,50,53,55,57,58,59,60,62,63,64,65,66,67,68,70,71,73,74">p.4・39・40・41・42・44・45・46・47・49・50・53・55・57・58・59・60・62・63・64・65・66・67・68・70・71・73・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/ld.so.8.html">man ld.so(8)</a><span class="pg" data-pages="7,8,12,13,14,15,16,17,21,32,34,35,36">p.7・8・12・13・14・15・16・17・21・32・34・35・36</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/ldconfig.8.html">man ldconfig(8)</a><span class="pg" data-pages="9,10,17,23,25,26,27,28,29,30,31,32,37">p.9・10・17・23・25・26・27・28・29・30・31・32・37</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/ldd.1.html">man ldd(1)</a><span class="pg" data-pages="13,19,20,21,22,23,35,37">p.13・19・20・21・22・23・35・37</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/dpkg/dpkg-deb.1.en.html">Debian man dpkg-deb(1)</a><span class="pg" data-pages="40,41,54">p.40・41・54</span></li>
+    <li><a class="src" href="https://www.debian.org/doc/debian-policy/ch-relationships.html">Debian Policy Manual 7「Declaring relationships between packages」</a><span class="pg" data-pages="42,54">p.42・54</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/dpkg/dpkg.1.en.html">Debian man dpkg(1)</a><span class="pg" data-pages="43,44,45,46,48,49,51,52,55,74">p.43・44・45・46・48・49・51・52・55・74</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/apt/apt-get.8.en.html">Debian man apt-get(8)</a><span class="pg" data-pages="47,57,61,62,64,65,66,67,74">p.47・57・61・62・64・65・66・67・74</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html">Debian man dpkg-query(1)</a><span class="pg" data-pages="48,50">p.48・50</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/debconf/dpkg-reconfigure.8.en.html">Debian man dpkg-reconfigure(8)</a><span class="pg" data-pages="53">p.53</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/apt/sources.list.5.en.html">Debian man sources.list(5)</a><span class="pg" data-pages="58,59,60">p.58・59・60</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/apt/apt.8.en.html">Debian man apt(8)</a><span class="pg" data-pages="63,70">p.63・70</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/apt/apt-cache.8.en.html">Debian man apt-cache(8)</a><span class="pg" data-pages="68,69">p.68・69</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/apt/apt_preferences.5.en.html">Debian man apt_preferences(5)</a><span class="pg" data-pages="69">p.69</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/apt-file/apt-file.1.en.html">Debian man apt-file(1)</a><span class="pg" data-pages="71">p.71</span></li>
+  </ol>
+</section>
+
+</body>
+</html>
