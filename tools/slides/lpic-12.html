@@ -1,0 +1,2071 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #12 マウントとFHS・ファイルの検索 図解</title>
+<style>
+@font-face { font-family: "BSlash"; src: local("DejaVu Sans"); unicode-range: U+005C; }
+@font-face { font-family: "BSlashMono"; src: local("DejaVu Sans Mono"); unicode-range: U+005C; }
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "BSlash", "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "BSlash", "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "BSlashMono", "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　マウントとFHS・ファイルの検索　#12</div>
+  <h1>マウントとFHS・ファイルの検索</h1>
+  <p>出題範囲 104.3・104.7 ― mount・umount・/etc/fstab・UUID とラベル・blkid・lsblk・systemd のマウントユニット、FHS、locate・updatedb・which・whereis・type・find</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>104.3（重み 3）＋ 104.7（重み 2）。「つなぐ・決める・探す」</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 つなぐ：mount ／ umount<span>ファイルシステムを 1 本の木のマウントポイントにつなぐ・外す。busy なら lsof・fuser</span></div>
+      <div class="box b2">2 起動時に決める：/etc/fstab<span>6 つの欄、defaults・noauto・user・noexec などのマウントオプション</span></div>
+      <div class="box b3">3 見分ける：UUID とラベル<span>blkid・lsblk で調べ、UUID= ・LABEL= で書く。systemd の .mount・.automount</span></div>
+      <div class="box b4">4 置き場所の決まり：FHS<span>/etc・/usr・/var・/tmp・/run・/opt・/usr/local・/media・/mnt …</span></div>
+      <div class="box b5">5 探す：locate・updatedb・which・whereis・type<span>データベースを引く locate、PATH を探す which、種類を答える type、find -xdev</span></div>
+    </div>
+    <div>
+      <div class="cap">「どこに何があるか」の 2 つの見方</div>
+      <table class="mx">
+        <tr><th style="width:34%">問い</th><th>答える道具</th></tr>
+        <tr><td class="t">どのディスクが木のどこに？</td><td>mount・findmnt・/proc/mounts</td></tr>
+        <tr><td class="t">起動時にどこへつなぐ？</td><td>/etc/fstab・マウントユニット</td></tr>
+        <tr><td class="t">このディスクは何者？</td><td>blkid・lsblk -f（UUID・LABEL・TYPE）</td></tr>
+        <tr><td class="t">何をどこに置くべき？</td><td>FHS（/etc は設定、/var は可変 …）</td></tr>
+        <tr><td class="t">あのファイルはどこ？</td><td>locate（速い）・find（正確）</td></tr>
+        <tr><td class="t">このコマンドの実体は？</td><td>which・type・whereis</td></tr>
+      </table>
+      <div class="point"><b>芯：</b>Linux にドライブ文字はない。すべては <b>/ から始まる 1 本の木</b>で、ディスクはその枝（マウントポイント）につながる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 104.3・104.7 で問われること<small>Key Knowledge Areas と、出てくるファイル・コマンド</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:66%">Key Knowledge Areas（原文の意味）</th><th>この資料の章</th></tr>
+        <tr><td style="text-align:left"><b>104.3</b> 手でマウント・アンマウントする</td><td>1・2</td></tr>
+        <tr><td style="text-align:left"><b>104.3</b> 起動時のマウントを設定する</td><td>3・4</td></tr>
+        <tr><td style="text-align:left"><b>104.3</b> 一般の利用者がマウントできる取り外し媒体を設定する</td><td>4</td></tr>
+        <tr><td style="text-align:left"><b>104.3</b> ラベルと UUID でファイルシステムを見分けてマウントする</td><td>5</td></tr>
+        <tr><td style="text-align:left"><b>104.3</b> systemd のマウントユニットを知っている</td><td>6</td></tr>
+        <tr><td style="text-align:left"><b>104.7</b> FHS での正しいファイルの場所を理解する</td><td>7</td></tr>
+        <tr><td style="text-align:left"><b>104.7</b> ファイルとコマンドを探す</td><td>8・9</td></tr>
+        <tr><td style="text-align:left"><b>104.7</b> FHS の大事なファイル・ディレクトリの場所と目的</td><td>7</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">used files, terms and utilities</div>
+      <table class="mx">
+        <tr><td class="t">/etc/fstab</td><td class="t">/media/</td><td class="t">mount</td></tr>
+        <tr><td class="t">umount</td><td class="t">blkid</td><td class="t">lsblk</td></tr>
+        <tr><td class="t">find</td><td class="t">locate</td><td class="t">updatedb</td></tr>
+        <tr><td class="t">whereis</td><td class="t">which</td><td class="t">type</td></tr>
+        <tr><td class="t" colspan="3">/etc/updatedb.conf</td></tr>
+      </table>
+      <div class="point"><b>説明文：</b>104.3 は『configure the mounting of a filesystem』、104.7 は『thoroughly familiar with the Filesystem Hierarchy Standard (FHS)』。</div>
+      <div class="point warn"><b>注意：</b>systemd のマウントユニットは「Awareness（知っている）」でよい。find の条件の細かい使い方は <b>#08</b>。ここでは「探す道具の選び方」を厚くする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>10 の章と、試した環境</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">マウントのしくみ：<b>mount</b>・マウントポイント・/mnt と /media</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">外す：<b>umount</b>・target is busy・lsof・fuser・remount</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left"><b>/etc/fstab</b> の 6 つの欄と mount -a</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left">マウントオプション：defaults・noauto・<b>user</b>・noexec</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left"><b>UUID とラベル</b>：blkid・lsblk・e2label</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left">systemd の <b>.mount</b>・<b>.automount</b></td></tr>
+        <tr><td class="t">7</td><td style="text-align:left"><b>FHS</b>：ディレクトリの役目</td></tr>
+        <tr><td class="t">8</td><td style="text-align:left"><b>locate</b> と <b>updatedb</b>・/etc/updatedb.conf</td></tr>
+        <tr><td class="t">9</td><td style="text-align:left"><b>which</b>・<b>type</b>・<b>whereis</b> と find の使い分け</td></tr>
+        <tr><td class="t">10</td><td style="text-align:left">まとめ：トラブル表、狙われやすい 10</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">試した環境（Ubuntu 24.04、root）</div>
+      <ol class="steps">
+        <li>util-linux 2.39.3（mount・umount・findmnt・blkid・lsblk）、e2fsprogs 1.47.0、plocate 1.1.19、findutils 4.9.0、bash 5.2.21</li>
+        <li>本物のディスクは触らず、作業用フォルダ <b>/root/lp12w/</b> に作った <b>イメージファイル</b>をループデバイス（/dev/loop1・/dev/loop2）にしてマウントした</li>
+        <li><b>本物の /etc/fstab は書き換えず</b>、コピー（mount -T /root/lp12w/fstab）で試した</li>
+        <li>updatedb は <b>-o</b> で自分用のデータベースを作って試した</li>
+      </ol>
+      <div class="point warn"><b>この環境の注意：</b>コンテナなので udev がなく、<b>lsblk -f の FSTYPE・UUID は空</b>、/dev/disk/by-uuid/ もない。man ページも入っていないので whereis -m は空。そこは LPI 学習教材の出力で補った。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>マウントのしくみ</h1>
+  <p>ディスクの中身は、木のどこかのディレクトリ（マウントポイント）に「つないで」初めてファイルとして見える。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>マウント＝別のファイルシステムを 1 本の木の枝につなぐ</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="320" viewBox="0 0 400 320">
+        <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="150" y="6" width="100" height="32" rx="6" fill="#1f3a68"/><text x="200" y="27" fill="#fff" font-weight="700">/</text>
+          <rect x="10" y="80" width="80" height="30" rx="6" fill="#2f5596"/><text x="50" y="100" fill="#fff">/etc</text>
+          <rect x="105" y="80" width="80" height="30" rx="6" fill="#2f5596"/><text x="145" y="100" fill="#fff">/home</text>
+          <rect x="200" y="80" width="80" height="30" rx="6" fill="#2f5596"/><text x="240" y="100" fill="#fff">/mnt</text>
+          <rect x="295" y="80" width="95" height="30" rx="6" fill="#2f5596"/><text x="342" y="100" fill="#fff">/media</text>
+          <rect x="200" y="150" width="80" height="30" rx="6" fill="#5b80bf"/><text x="240" y="170" fill="#fff">data</text>
+          <rect x="300" y="150" width="90" height="30" rx="6" fill="#5b80bf"/><text x="345" y="170" fill="#fff">john/USB</text>
+          <line x1="200" y1="38" x2="50" y2="78" stroke="#1f3a68" stroke-width="1.6"/>
+          <line x1="200" y1="38" x2="145" y2="78" stroke="#1f3a68" stroke-width="1.6"/>
+          <line x1="200" y1="38" x2="240" y2="78" stroke="#1f3a68" stroke-width="1.6"/>
+          <line x1="200" y1="38" x2="342" y2="78" stroke="#1f3a68" stroke-width="1.6"/>
+          <line x1="240" y1="110" x2="240" y2="148" stroke="#1f3a68" stroke-width="1.6"/>
+          <line x1="342" y1="110" x2="345" y2="148" stroke="#1f3a68" stroke-width="1.6"/>
+          <rect x="10" y="250" width="110" height="56" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="65" y="272" fill="#b25000" font-weight="700">/dev/sda1</text><text x="65" y="292" fill="#b25000" font-size="11">ext4（/ の中身）</text>
+          <rect x="150" y="250" width="110" height="56" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="205" y="272" fill="#b25000" font-weight="700">/dev/sdb1</text><text x="205" y="292" fill="#b25000" font-size="11">ext4（データ）</text>
+          <rect x="285" y="250" width="110" height="56" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="340" y="272" fill="#b25000" font-weight="700">/dev/sdc1</text><text x="340" y="292" fill="#b25000" font-size="11">vfat（USB メモリ）</text>
+          <line x1="65" y1="250" x2="170" y2="40" stroke="#b25000" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#a1)"/>
+          <line x1="205" y1="250" x2="235" y2="182" stroke="#b25000" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#a1)"/>
+          <line x1="340" y1="250" x2="345" y2="182" stroke="#b25000" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#a1)"/>
+          <text x="200" y="228" fill="#6e6e73" font-size="11">点線＝マウント（デバイス → マウントポイント）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>マウント（mount）</dt><dd>パーティションなどの<b>ファイルシステム</b>を、木の中の<b>ディレクトリ</b>につなぐこと。つないだあとは、そのディレクトリの下がディスクの中身になる</dd>
+        <dt>マウントポイント</dt><dd>つなぐ先のディレクトリ。<b>先に作っておく</b>（mount は作らない）</dd>
+        <dt>ルートファイルシステム</dt><dd>/ そのものになるファイルシステム。起動のときに最初につながる</dd>
+        <dt>アンマウント</dt><dd>つないだものを外すこと。コマンドは <b>umount</b>（n がない）</dd>
+      </dl>
+      <div class="point"><b>Windows との違い：</b>C: D: のようなドライブ文字はない。USB メモリも /media/john/USB のように<b>木の一部</b>として見える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>mount の基本形は「mount -t 種類 デバイス マウントポイント」</h1>
+  <div class="cols">
+    <div>
+      <div class="formula mono" style="font-size:17px">mount -t ext4 /dev/sdb1 /mnt/data</div>
+      <table class="mx">
+        <tr><th style="width:28%">部分</th><th>意味</th></tr>
+        <tr><td class="t">-t ext4</td><td style="text-align:left">ファイルシステムの種類。省くと中身を調べて判定（blkid と同じしくみ）</td></tr>
+        <tr><td class="t">/dev/sdb1</td><td style="text-align:left">デバイス。<b>UUID=…</b>・<b>LABEL=…</b> でもよい</td></tr>
+        <tr><td class="t">/mnt/data</td><td style="text-align:left">マウントポイント。存在するディレクトリ</td></tr>
+      </table>
+      <div class="point"><b>一覧の形：</b>「<b>デバイス on マウントポイント type 種類 (オプション)</b>」。引数なしの mount はとても長いので、<b>-t ext4</b> でしぼる（カンマで複数：-t ext4,ext2）。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>mkdir -p /root/lp12w/mnt/data /root/lp12w/mnt/usb</b>
+$ <b>mount /dev/loop1 /root/lp12w/mnt/data</b>      <i># -t は省略</i>
+$ <b>mount -t ext2 /dev/loop2 /root/lp12w/mnt/usb</b>
+$ <b>mount -t ext4,ext2</b> | grep lp12w
+/dev/loop1 on /root/lp12w/mnt/data type <span class="hl">ext4</span> (rw,relatime)
+/dev/loop2 on /root/lp12w/mnt/usb type <span class="hl">ext2</span> (rw,relatime)
+$ <b>df -hT /root/lp12w/mnt/data</b>
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/loop1     ext4   56M   24K   52M   1% /root/lp12w/mnt/data
+
+$ <b>mount -t vfat /dev/loop2 /root/lp12w/mnt/usb</b>
+mount: /root/lp12w/mnt/usb: <span class="hl">unknown filesystem type 'vfat'</span>.</pre>
+      <div class="mini">最後の行：このコンテナのカーネルは vfat を扱えない（/proc/filesystems にない）。種類を間違えたときもこのような失敗になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：本物のディスクがなくても、イメージファイルでマウントを試せる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cd /root/lp12w</b>
+$ <b>truncate -s 64M disk1.img</b>          <i># 空の 64MB のファイル</i>
+$ <b>mkfs.ext4 -q -L lpdata disk1.img</b>  <i># ラベル lpdata で ext4</i>
+$ <b>losetup -f --show disk1.img</b>       <i># 空いたループデバイスに</i>
+/dev/loop1
+$ <b>losetup -a</b> | grep lp12w
+/dev/loop1: [65024]:680276 (/root/lp12w/disk1.img)
+$ <b>blkid /dev/loop1</b>
+/dev/loop1: LABEL="lpdata" UUID="336b01f9-04cb-4af6-a3da-9d0cb170865e"
+            BLOCK_SIZE="4096" TYPE="ext4"
+
+<i># 片付け（最後に）</i>
+$ <b>umount /root/lp12w/mnt/data</b>
+$ <b>losetup -d /dev/loop1</b></pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>truncate</b> で中身が空の大きなファイルを作る</li>
+        <li><b>mkfs.ext4</b> でファイルの中にファイルシステムを作る（#11 の範囲）</li>
+        <li><b>losetup -f --show</b> で、ファイルをブロックデバイス（<b>ループデバイス</b> /dev/loopN）に見せる</li>
+        <li>あとは本物のパーティションと同じに <b>mount</b>・<b>blkid</b> できる</li>
+        <li>最後に umount → <b>losetup -d</b> で外す</li>
+      </ol>
+      <div class="point"><b>近道：</b>mount はファイルを直接渡すと自動でループデバイスを作る（mount -o loop disk.img /mnt）。ISO イメージの中を見るときによく使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>マウントポイントの元の中身は「消えずに隠れる」</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>echo original &gt; mnt/usb/hidden.txt</b>
+$ <b>ls mnt/usb</b>
+<span class="hl">hidden.txt</span>
+$ <b>mount LABEL=backup mnt/usb</b>
+$ <b>ls mnt/usb</b>                  <i># マウント中</i>
+<span class="hl">lost+found</span>
+$ <b>umount /dev/loop2</b>
+$ <b>ls mnt/usb</b>                  <i># 外すと戻る</i>
+<span class="hl">hidden.txt</span>
+
+$ <b>mount /dev/loop1 /root/lp12w/mnt/nodir</b>
+mount: /root/lp12w/mnt/nodir: mount point does not exist.</pre>
+    </div>
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="20" width="160" height="110" rx="8" fill="#e8eef8" stroke="#5b80bf"/>
+          <text x="90" y="42" fill="#1f3a68" font-weight="700">mnt/usb（元の中身）</text>
+          <rect x="40" y="60" width="100" height="28" rx="4" fill="#fff" stroke="#5b80bf"/><text x="90" y="79" fill="#1f3a68">hidden.txt</text>
+          <rect x="230" y="20" width="160" height="110" rx="8" fill="#1f3a68"/>
+          <text x="310" y="42" fill="#fff" font-weight="700">loop2 の中身</text>
+          <rect x="260" y="60" width="100" height="28" rx="4" fill="#fff"/><text x="310" y="79" fill="#1f3a68">lost+found</text>
+          <text x="200" y="80" fill="#b25000" font-size="20">◀</text>
+          <text x="310" y="115" fill="#c9daf2" font-size="11">上にかぶさって見える</text>
+          <text x="90" y="115" fill="#b25000" font-size="11">下に隠れる（消えない）</text>
+        </g>
+      </svg>
+      <div class="point"><b>決まり：</b>マウントポイントは<b>存在するディレクトリ</b>ならよく、空でなくてもよい。ただしマウント中は元のファイルに<b>アクセスできない</b>。</div>
+      <div class="point warn"><b>よくある事故：</b>マウントし忘れたまま /mnt/backup に書き込み、/ がいっぱいになる。あとでマウントすると、その書き込みは隠れて見えない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>mount のオプション早見表</h1>
+  <table>
+    <tr><th style="width:22%">オプション</th><th style="width:40%">意味</th><th>例</th></tr>
+    <tr><td class="t">-t 種類</td><td>ファイルシステムの種類（一覧のときはしぼり込み）</td><td class="mono">mount -t ext4 /dev/sdb1 /mnt</td></tr>
+    <tr><td class="t">-o オプション</td><td>マウントオプションをカンマ区切りで</td><td class="mono">mount -o ro,noexec /dev/sdb1 /mnt</td></tr>
+    <tr><td class="t">-r ／ -w</td><td>読み取り専用（-o ro）／読み書き（-o rw）</td><td class="mono">mount -r /dev/sr0 /mnt/cdrom</td></tr>
+    <tr><td class="t">-a</td><td>/etc/fstab の <b>noauto 以外</b>を全部マウント</td><td class="mono">mount -a</td></tr>
+    <tr><td class="t">-v</td><td>何をしたかを表示（-a と組むと行ごとに結果）</td><td class="mono">mount -a -v</td></tr>
+    <tr><td class="t">-f</td><td>実際にはマウントせず、ふりだけ（fake。-v と組んで確認）</td><td class="mono">mount -fav</td></tr>
+    <tr><td class="t">-L ラベル ／ -U UUID</td><td>ラベル・UUID でデバイスを指す（LABEL= ・UUID= と同じ）</td><td class="mono">mount -L backup /mnt</td></tr>
+    <tr><td class="t">-T ファイル</td><td>/etc/fstab の代わりに別のファイルを使う（--fstab）</td><td class="mono">mount -a -T /root/lp12w/fstab</td></tr>
+    <tr><td class="t">--bind</td><td>ディレクトリを別の場所にもう一度見せる（バインドマウント）</td><td class="mono">mount --bind dir1 dir2</td></tr>
+    <tr><td class="t">-o loop</td><td>イメージファイルをループデバイス経由で</td><td class="mono">mount -o loop disk.iso /mnt</td></tr>
+  </table>
+  <div class="point warn"><b>間違えやすい：</b><b>-a</b> は「all（fstab の全部）」、<b>-t</b> は「type（種類）」、<b>-o</b> は「options」。umount の <b>-r</b> は「外せなかったら ro に」で、mount の -r（最初から ro）とは別物。</div>
+</section>
+
+<section class="slide">
+  <h1>今つながっているものは mount・findmnt・/proc/mounts で見る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>findmnt -t ext4,ext2</b> -o TARGET,SOURCE,FSTYPE,OPTIONS
+TARGET                 SOURCE     FSTYPE OPTIONS
+/                      /dev/vda   ext4   rw,relatime,discard,…
+|-/root/lp12w/mnt/data /dev/loop1 ext4   rw,relatime
+`-/root/lp12w/mnt/usb  /dev/loop2 ext2   rw,relatime
+
+$ <b>grep lp12w /proc/mounts</b>
+/dev/loop1 /root/lp12w/mnt/data ext4 rw,relatime 0 0
+/dev/loop2 /root/lp12w/mnt/usb ext2 rw,relatime 0 0
+
+$ <b>ls -l /etc/mtab /proc/mounts</b>
+lrwxrwxrwx 1 root root 19 … /etc/mtab -&gt; <span class="hl">../proc/self/mounts</span>
+lrwxrwxrwx 1 root root 11 … /proc/mounts -&gt; self/mounts</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">ファイル・コマンド</th><th>何を表す</th></tr>
+        <tr><td class="t">/etc/fstab</td><td style="text-align:left"><b>予定</b>：起動時につなぐもの（管理者が書く）</td></tr>
+        <tr><td class="t">/proc/mounts</td><td style="text-align:left"><b>実際</b>：今つながっているもの（カーネルが作る）</td></tr>
+        <tr><td class="t">/etc/mtab</td><td style="text-align:left">昔は mount が書いた。今は /proc/self/mounts への<b>リンク</b></td></tr>
+        <tr><td class="t">mount（引数なし）</td><td style="text-align:left">今の一覧を「on … type …」の形で</td></tr>
+        <tr><td class="t">findmnt</td><td style="text-align:left">今の一覧を<b>木の形</b>で。-s で fstab、--verify で点検</td></tr>
+        <tr><td class="t">/proc/filesystems</td><td style="text-align:left">カーネルが扱える<b>種類</b>の一覧（nodev は記憶装置のいらない種類）</td></tr>
+      </table>
+      <div class="point"><b>形は同じ：</b>/proc/mounts の 1 行は fstab と同じ 6 欄（デバイス・場所・種類・オプション・0・0）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/mnt は管理者の一時置き場、/media は取り外せる媒体</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>/mnt</th><th>/media</th></tr>
+        <tr><td class="t">用途</td><td>管理者が<b>一時的に</b>手でつなぐ</td><td>USB メモリ・光ディスク・SD カードなど<b>リムーバブルメディア</b></td></tr>
+        <tr><td class="t">誰が</td><td>root が手で mount</td><td>デスクトップ環境が<b>自動で</b>（udisks2 など）</td></tr>
+        <tr><td class="t">形</td><td>/mnt、/mnt/data など自由</td><td><b>/media/ユーザー名/ラベル</b></td></tr>
+        <tr><td class="t">昔</td><td>/mnt/cdrom・/mnt/floppy</td><td>（/media は後から）</td></tr>
+        <tr><td class="t">FHS の言葉</td><td>『temporarily mount a filesystem』</td><td>『mount points for removable media』</td></tr>
+      </table>
+      <div class="point"><b>例：</b>ユーザー john が FlashDrive というラベルの USB メモリを差す → <b>/media/john/FlashDrive</b>。ディストリビューションによっては /run/media/john/FlashDrive。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>システム管理者として、内蔵ディスクの /dev/sdc1 を中身の確認のためだけに一時的にマウントしたい。FHS に従うと、どこにマウントするのがよいか。<br><br><b>答え：/mnt</b>（またはその下）。/media は取り外せる媒体を自動でつなぐ場所。</div>
+      <div class="point warn"><b>関連：</b>/etc/updatedb.conf の <b>PRUNEPATHS</b> には /media が入っていることが多い。差したり抜いたりする媒体を locate のデータベースに載せないため（第8章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>外す：umount と remount</h1>
+  <p>使っているプロセスがいると外せない（target is busy）。lsof・fuser で犯人を探し、外せないなら remount で読み取り専用に。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>umount はマウントポイントでもデバイスでも外せる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>umount /root/lp12w/mnt/data</b>     <i># マウントポイントで</i>
+$ <b>umount /dev/loop2</b>                <i># デバイスで</i>
+$ <b>findmnt /root/lp12w/mnt/data</b>; echo $?
+1                                  <i># もうない</i>
+
+$ <b>unmount /dev/loop1</b>
+bash: unmount: command not found   <i># つづりに注意</i></pre>
+      <div class="point warn"><b>つづり：</b>コマンドは <b>umount</b>。「un」mount ではない。選択肢に unmount が混ざっていたら誤り。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-a</td><td style="text-align:left">/proc/self/mountinfo（昔は /etc/mtab）にあるものを<b>全部</b>外す（proc・sysfs などは除く）</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left"><b>強制</b>（force）。応答しない NFS などに</td></tr>
+        <tr><td class="t">-r</td><td style="text-align:left">外せなかったら<b>読み取り専用</b>にマウントし直す</td></tr>
+        <tr><td class="t">-l</td><td style="text-align:left"><b>遅延</b>（lazy）。今すぐ木から切り離し、使い終わったら片付ける</td></tr>
+        <tr><td class="t">-t 種類</td><td style="text-align:left">その種類だけ（-a と組む）</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">詳しく表示</td></tr>
+      </table>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>ネットワークが切れて /mnt/server の NFS に届かない。強制的に外し、できなければ読み取り専用にしたい。<br><b>答え：umount -f -r /mnt/server</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「target is busy」は、誰かが中のファイルやディレクトリを使っている印</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="260" viewBox="0 0 400 260">
+        <g font-size="12" text-anchor="middle">
+          <rect x="120" y="10" width="160" height="40" rx="8" fill="#1f3a68"/><text x="200" y="35" fill="#fff" font-weight="700">/root/lp12w/mnt/usb</text>
+          <rect x="10" y="100" width="115" height="60" rx="8" fill="#5b80bf"/><text x="67" y="124" fill="#fff" font-weight="700">ファイルを開く</text><text x="67" y="143" fill="#fff" font-size="11">evince が PDF を</text>
+          <rect x="142" y="100" width="115" height="60" rx="8" fill="#5b80bf"/><text x="200" y="124" fill="#fff" font-weight="700">中で cd している</text><text x="200" y="143" fill="#fff" font-size="11">シェル・sleep の cwd</text>
+          <rect x="275" y="100" width="115" height="60" rx="8" fill="#5b80bf"/><text x="332" y="124" fill="#fff" font-weight="700">中のプログラムを</text><text x="332" y="143" fill="#fff" font-size="11">実行している</text>
+          <line x1="67" y1="100" x2="170" y2="52" stroke="#1f3a68" stroke-width="1.6"/>
+          <line x1="200" y1="100" x2="200" y2="52" stroke="#1f3a68" stroke-width="1.6"/>
+          <line x1="332" y1="100" x2="230" y2="52" stroke="#1f3a68" stroke-width="1.6"/>
+          <rect x="60" y="195" width="280" height="50" rx="8" fill="#fdf3ea" stroke="#b25000"/>
+          <text x="200" y="216" fill="#b25000" font-weight="700">umount: … target is busy.</text>
+          <text x="200" y="235" fill="#b25000" font-size="11">（終了ステータス 32）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli small">$ <b>cd mnt/usb; sleep 300 &amp;</b>; <b>cd /root/lp12w</b>
+$ <b>umount mnt/usb</b>; echo rc=$?
+umount: /root/lp12w/mnt/usb: <span class="hl">target is busy.</span>
+rc=32</pre>
+      <ol class="steps">
+        <li>sleep は<b>カレントディレクトリ</b>が mnt/usb の中のまま動いている</li>
+        <li>それだけで「使用中」。ファイルを開いていなくても外せない</li>
+        <li>直し方：<b>lsof・fuser</b> でプロセスを探し、終わらせるか cd で外に出す</li>
+        <li>どうしても：<b>umount -l</b>（遅延）や <b>fuser -km</b>（全部 kill）</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：lsof と fuser で「使っているプロセス」を探す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>lsof /dev/loop2</b>
+COMMAND   PID USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+<span class="hl">sleep</span>   <span class="hl">26864</span> root  <span class="hl">cwd</span>    DIR    7,2     4096    2 /root/lp12w/mnt/usb
+
+$ <b>fuser -vm /root/lp12w/mnt/usb</b>
+                     USER        PID ACCESS COMMAND
+/root/lp12w/mnt/usb: root     kernel mount /root/lp12w/mnt/usb
+                     root      <span class="hl">26864</span> ..<span class="hl">c</span>.. sleep
+
+$ <b>kill 26864</b>
+$ <b>umount /root/lp12w/mnt/usb</b>; echo rc=$?
+rc=0</pre>
+      <div class="point"><b>LPI 学習教材の例：</b>lsof /dev/sdb1 → evince（PDF ビューア）が FD <b>16r</b> で MagPi40.pdf を開いていた。r は読み取りで開いた印。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:25%">lsof の列</th><th>意味</th></tr>
+        <tr><td class="t">COMMAND</td><td style="text-align:left">プログラム名</td></tr>
+        <tr><td class="t">PID</td><td style="text-align:left">プロセス ID（kill するときに使う）</td></tr>
+        <tr><td class="t">FD</td><td style="text-align:left"><b>cwd</b>＝カレントディレクトリ、<b>txt</b>＝実行中のプログラム、<b>16r</b>・<b>3w</b>＝番号＋読み(r)・書き(w)</td></tr>
+        <tr><td class="t">NAME</td><td style="text-align:left">使われているファイル・ディレクトリ</td></tr>
+      </table>
+      <div class="point"><b>使い分け：</b><b>lsof</b> は「何をどう開いているか」を詳しく、<b>fuser</b> は「PID を出す・まとめて kill する」のが得意。どちらもデバイス名でもマウントポイントでも調べられる（fuser は <b>-m</b> でファイルシステム全体）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>fuser の ACCESS 文字とオプション</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">ACCESS 欄の文字</div>
+      <table class="mx">
+        <tr><th style="width:14%">文字</th><th>意味</th></tr>
+        <tr><td class="t">c</td><td style="text-align:left">current directory（カレントディレクトリにしている）</td></tr>
+        <tr><td class="t">e</td><td style="text-align:left">executable being run（そこのプログラムを実行中）</td></tr>
+        <tr><td class="t">f ／ F</td><td style="text-align:left">open file ／ 書き込み用に開いた file（ふだんの表示では省かれる）</td></tr>
+        <tr><td class="t">r</td><td style="text-align:left">root directory（chroot のルート）</td></tr>
+        <tr><td class="t">m</td><td style="text-align:left">mmap したファイルや共有ライブラリ</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">よく使うオプション</div>
+      <table class="mx">
+        <tr><th style="width:18%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-m</td><td style="text-align:left">そのファイルを含む<b>ファイルシステム全体</b>を対象に</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">USER・PID・ACCESS・COMMAND の表で</td></tr>
+        <tr><td class="t">-k</td><td style="text-align:left">見つけたプロセスに<b>シグナル</b>を送る（既定は <b>SIGKILL</b>）</td></tr>
+        <tr><td class="t">-i</td><td style="text-align:left">kill の前に 1 つずつ聞く</td></tr>
+        <tr><td class="t">-SIGNAL</td><td style="text-align:left">送るシグナルを変える（-TERM など）</td></tr>
+      </table>
+      <div class="point warn"><b>強い道具：</b><b>fuser -km /mnt/usb</b> は、そのファイルシステムを使うプロセスを<b>まとめて SIGKILL</b> する。保存していないデータは消える。そのあと umount でアンマウントする。</div>
+      <div class="point"><b>lsof との違い：</b>lsof は FD（cwd・16r）で、fuser は ACCESS（c・f）で「どう使っているか」を表す。どちらもマウントポイントでもデバイスでも渡せる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>remount：外さずにオプションだけ付け直す（ro にするなど）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cp /bin/true mnt/data/mytrue</b>; <b>mnt/data/mytrue</b> &amp;&amp; echo exec-ok
+exec-ok
+$ <b>mount -o remount,ro,noexec mnt/data</b>
+$ <b>findmnt -n -o OPTIONS mnt/data</b>
+<span class="hl">ro,noexec</span>,relatime
+$ <b>touch mnt/data/x</b>
+touch: cannot touch 'mnt/data/x': <span class="hl">Read-only file system</span>
+$ <b>mnt/data/mytrue</b>; echo rc=$?
+bash: mnt/data/mytrue: <span class="hl">Permission denied</span>
+rc=126
+$ <b>mount -o remount,rw,exec mnt/data</b>
+$ <b>findmnt -n -o OPTIONS mnt/data</b>
+rw,relatime</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>書き方</dt><dd><b>mount -o remount,オプション マウントポイント</b>（デバイスでもよい）。<b>-t は書かなくてよい</b></dd>
+        <dt>ro ／ rw</dt><dd>read-only（読み取り専用）／ read-write（読み書き。既定）</dd>
+        <dt>どこで使う</dt><dd>コマンドラインの mount -o で。<b>/etc/fstab には書かない</b></dd>
+        <dt>よくある場面</dt><dd>busy で外せない → せめて <b>ro</b> に／起動直後に ro の / を fsck のあと <b>rw</b> に／シングルユーザーモードで / を rw に</dd>
+      </dl>
+      <div class="point warn"><b>引っかけ：</b><b>mount -r /mnt/data</b> は remount ではなく「新しくマウント」になる。試すと fstab にない場所なので「can't find in /etc/fstab」で失敗した。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：umount -l（遅延）はすぐ切り離し、使い終わりを待って片付ける</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>mount /dev/loop2 mnt/usb</b>
+$ <b>cd mnt/usb; sleep 200 &amp;</b>; <b>cd /root/lp12w</b>
+$ <b>umount -l mnt/usb</b>; echo rc=$?
+rc=0                           <i># busy でも成功</i>
+$ <b>findmnt mnt/usb</b>; echo "rc=$?"
+rc=1                           <i># 木からはもう見えない</i>
+$ <b>ls -l /proc/27933/cwd</b>
+… /proc/27933/cwd -&gt; /           <i># sleep から見ると切り離された</i>
+$ <b>kill 27933</b>                  <i># 使い終わったら実際に片付く</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">外し方</th><th>動き</th><th style="width:26%">向く場面</th></tr>
+        <tr><td class="t">umount</td><td style="text-align:left">使用中なら失敗（安全）</td><td style="text-align:left">ふだん</td></tr>
+        <tr><td class="t">umount -l</td><td style="text-align:left">今すぐ木から外し、参照がなくなったら片付ける</td><td style="text-align:left">止まった NFS で終了処理が固まるのを防ぐ</td></tr>
+        <tr><td class="t">umount -f</td><td style="text-align:left">強制。主に届かない NFS</td><td style="text-align:left">ネットワークが切れたとき</td></tr>
+        <tr><td class="t">umount -r</td><td style="text-align:left">外せなければ ro に</td><td style="text-align:left">せめて書き込みを止めたい</td></tr>
+        <tr><td class="t">fuser -km → umount</td><td style="text-align:left">使っているプロセスを殺してから外す</td><td style="text-align:left">原因がはっきりしているとき</td></tr>
+      </table>
+      <div class="point warn"><b>注意：</b>-l のあとも中のプロセスは動き続け、ディスクは本当には解放されていない。USB メモリをすぐ抜くのは危ない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：マウントとアンマウント</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>/dev/sdc1 の ext4 を /mnt/external に、読み取り専用・noatime・async でマウントするコマンドは？<br><b>答え：</b><span class="mono">mount -t ext4 -o ro,noatime,async /dev/sdc1 /mnt/external</span></div>
+      <div class="ex"><span class="lbl">例題2</span>/dev/sdd2 を外そうとしたら target is busy。どのファイルをどのプロセスが開いているか調べるには？<br><b>答え：</b><span class="mono">lsof /dev/sdd2</span>（fuser -vm でも PID がわかる）</div>
+      <div class="ex"><span class="lbl">例題3</span>今マウントされている ext3 と ntfs だけを一覧にするには？<br><b>答え：</b><span class="mono">mount -t ext3,ntfs</span></div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題4</span>/mnt/data にマウント中の UUID 6e2c12e3-… の exFAT を、読み取り専用でマウントし直すには？<br><b>答え：</b><span class="mono">mount -o remount,ro /mnt/data</span>（UUID や種類は書かなくてよい）</div>
+      <div class="ex"><span class="lbl">例題5</span>次のうち、アンマウントのコマンドとして<b>存在しない</b>ものは？ umount /dev/sdb1 ／ umount /mnt ／ unmount /mnt ／ umount -l /mnt<br><b>答え：</b><span class="mono">unmount /mnt</span></div>
+      <div class="point"><b>考え方：</b>「マウント中のものを変える」→ remount、「外す」→ umount、「誰が使っている」→ lsof・fuser。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>/etc/fstab：起動時のマウント</h1>
+  <p>1 行 1 ファイルシステム、6 つの欄。起動時は mount -a と同じ扱いで、noauto 以外がつながる。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>fstab の 1 行は 6 つの欄：デバイス・場所・種類・オプション・dump・パス</h1>
+  <svg width="856" height="150" viewBox="0 0 856 150">
+    <g font-size="13" text-anchor="middle">
+      <rect x="0" y="10" width="300" height="40" rx="6" fill="#1f3a68"/><text x="150" y="35" fill="#fff" font-weight="700" font-family="DejaVu Sans Mono">UUID=336b01f9-…-9d0cb170865e</text>
+      <rect x="310" y="10" width="140" height="40" rx="6" fill="#2f5596"/><text x="380" y="35" fill="#fff" font-weight="700" font-family="DejaVu Sans Mono">/home</text>
+      <rect x="460" y="10" width="80" height="40" rx="6" fill="#5b80bf"/><text x="500" y="35" fill="#fff" font-weight="700" font-family="DejaVu Sans Mono">ext4</text>
+      <rect x="550" y="10" width="170" height="40" rx="6" fill="#c9daf2"/><text x="635" y="35" fill="#1f3a68" font-weight="700" font-family="DejaVu Sans Mono">defaults,noatime</text>
+      <rect x="730" y="10" width="55" height="40" rx="6" fill="#e8eef8" stroke="#c9daf2"/><text x="757" y="35" fill="#1f3a68" font-weight="700">0</text>
+      <rect x="795" y="10" width="55" height="40" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="822" y="35" fill="#b25000" font-weight="700">2</text>
+      <text x="150" y="75" fill="#1f3a68" font-weight="700">① デバイス（fs_spec）</text><text x="150" y="95" fill="#6e6e73" font-size="11">/dev/sdb1・UUID=…・LABEL=…</text><text x="150" y="112" fill="#6e6e73" font-size="11">NFS なら host:/dir</text>
+      <text x="380" y="75" fill="#1f3a68" font-weight="700">② マウントポイント</text><text x="380" y="95" fill="#6e6e73" font-size="11">スワップは none</text>
+      <text x="500" y="75" fill="#1f3a68" font-weight="700">③ 種類</text><text x="500" y="95" fill="#6e6e73" font-size="11">ext4・xfs・swap</text>
+      <text x="635" y="75" fill="#1f3a68" font-weight="700">④ オプション</text><text x="635" y="95" fill="#6e6e73" font-size="11">カンマ区切り</text><text x="635" y="112" fill="#6e6e73" font-size="11">何もなければ defaults</text>
+      <text x="757" y="75" fill="#1f3a68" font-weight="700">⑤ dump</text><text x="757" y="95" fill="#6e6e73" font-size="11">0＝しない</text>
+      <text x="822" y="75" fill="#b25000" font-weight="700">⑥ パス</text><text x="822" y="95" fill="#6e6e73" font-size="11">fsck の順</text>
+      <text x="428" y="140" fill="#6e6e73" font-size="12">欄はスペースかタブで区切る。# で始まる行はコメント。マウントポイントの空白は \040 と書く</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:6px">
+    <div class="point" style="margin-top:0"><b>覚え方：</b>「<b>何を・どこに・どの形式で・どうやって</b>」＋「バックアップ・点検」。LPI 学習教材は <span class="mono">FILESYSTEM MOUNTPOINT TYPE OPTIONS DUMP PASS</span> と書く。</div>
+    <div class="point warn" style="margin-top:0"><b>省略：</b>⑤⑥は省くと <b>0</b>。④は省けない（何も変えなくても <b>defaults</b> と書く）。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>典型的な /etc/fstab を 1 行ずつ読む</h1>
+<pre class="cli"><i># &lt;file system&gt;                            &lt;mount point&gt;  &lt;type&gt;  &lt;options&gt;           &lt;dump&gt; &lt;pass&gt;</i>
+UUID=6e2c12e3-472d-4bac-a257-c49ac07f3761  /              ext4    errors=remount-ro   0      <span class="hl">1</span>
+UUID=A40D-85E7                             /boot/efi      vfat    umask=0077          0      1
+LABEL=homedisk                             /home          ext4    defaults            0      <span class="hl">2</span>
+UUID=10a38ad6-04b5-486d-be44-52472d3e6983  <span class="hl">none</span>           <span class="hl">swap</span>    sw                  0      0
+/dev/sr0                                   /media/cdrom   iso9660 <span class="hl">noauto,user</span>,ro     0      0
+server:/export/share                       /mnt/share     nfs     defaults,<span class="hl">nofail</span>    0      0
+tmpfs                                      /tmp           tmpfs   defaults,noexec     0      0</pre>
+  <table class="mx" style="margin-top:8px">
+    <tr><th style="width:16%">行</th><th>読み方</th></tr>
+    <tr><td class="t">/</td><td style="text-align:left">UUID で指定。エラーなら ro にし直す。<b>パス 1</b>＝最初に fsck</td></tr>
+    <tr><td class="t">/home</td><td style="text-align:left"><b>LABEL=</b> で指定。<b>パス 2</b>＝/ のあとで fsck</td></tr>
+    <tr><td class="t">swap</td><td style="text-align:left">マウントポイントは <b>none</b>、種類は <b>swap</b>。マウントではなく swapon -a で使われる</td></tr>
+    <tr><td class="t">/media/cdrom</td><td style="text-align:left"><b>noauto</b>（起動時はつながない）＋ <b>user</b>（一般の利用者が mount /media/cdrom できる）</td></tr>
+    <tr><td class="t">/mnt/share</td><td style="text-align:left">NFS。<b>nofail</b>＝サーバーがなくても起動を止めない</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>第5欄 dump と第6欄パス（fsck の順番）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">欄</th><th style="width:14%">値</th><th>意味</th></tr>
+        <tr><td class="t" rowspan="2">⑤ dump</td><td>0</td><td style="text-align:left">dump でバックアップしない（ほとんどこれ）</td></tr>
+        <tr><td>1</td><td style="text-align:left">dump の対象にする</td></tr>
+        <tr><td class="t" rowspan="3">⑥ パス</td><td>0</td><td style="text-align:left">起動時に fsck しない（swap・NFS・tmpfs・作業用）</td></tr>
+        <tr><td><b>1</b></td><td style="text-align:left"><b>ルートファイルシステム（/）</b>。最初に点検</td></tr>
+        <tr><td><b>2</b></td><td style="text-align:left">それ以外で点検したいもの。/ のあと</td></tr>
+      </table>
+      <div class="point"><b>並行点検：</b>パスが同じ 2 のものは、<b>別のディスクなら同時に</b>、同じディスクなら順番に点検される。</div>
+    </div>
+    <div>
+      <svg width="400" height="210" viewBox="0 0 400 210">
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="20" y="10" width="110" height="40" rx="6" fill="#1f3a68"/><text x="75" y="35" fill="#fff" font-weight="700">パス 1：/</text>
+          <rect x="170" y="10" width="100" height="40" rx="6" fill="#5b80bf"/><text x="220" y="35" fill="#fff">パス 2：/home</text>
+          <rect x="170" y="70" width="100" height="40" rx="6" fill="#5b80bf"/><text x="220" y="95" fill="#fff">パス 2：/var</text>
+          <rect x="290" y="10" width="100" height="100" rx="6" fill="#e8eef8" stroke="#c9daf2"/><text x="340" y="55" fill="#1f3a68">別ディスクなら</text><text x="340" y="73" fill="#1f3a68">同時に</text>
+          <line x1="130" y1="30" x2="168" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <line x1="130" y1="40" x2="168" y2="88" stroke="#1f3a68" stroke-width="2" marker-end="url(#a3)"/>
+          <rect x="20" y="140" width="370" height="50" rx="6" fill="#fdf3ea" stroke="#b25000"/>
+          <text x="205" y="161" fill="#b25000" font-weight="700">パス 0：swap・NFS・tmpfs は点検しない</text>
+          <text x="205" y="180" fill="#b25000" font-size="11">省略しても 0</text>
+        </g>
+      </svg>
+      <div class="point warn"><b>引っかけ：</b>最後の「1」を「1 番目のディスク」「1 回だけ」と読ませる選択肢に注意。<b>fsck の順番</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：fstab のコピーで mount -a を試す（mount -T）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cat /root/lp12w/fstab</b>
+UUID=336b01f9-…-9d0cb170865e  /root/lp12w/mnt/data  ext4  defaults  0  2
+LABEL=backup  /root/lp12w/mnt/usb  ext2  <span class="hl">noauto</span>,user,noexec  0  0
+/dev/loop2  /root/lp12w/mnt/ro  ext2  ro,<span class="hl">noauto</span>  0  0
+
+$ <b>mount -a -v -T /root/lp12w/fstab</b>
+/root/lp12w/mnt/data     : <span class="hl">successfully mounted</span>
+/root/lp12w/mnt/usb      : <span class="hl">ignored</span>
+/root/lp12w/mnt/ro       : <span class="hl">ignored</span>
+
+$ <b>mount -fav -T /root/lp12w/fstab</b>   <i># ふりだけ</i>
+/root/lp12w/mnt/data     : already mounted
+/root/lp12w/mnt/usb      : ignored
+/root/lp12w/mnt/ro       : ignored</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>本物の /etc/fstab は書き換えず、同じ形のファイルを作業用フォルダに作った</li>
+        <li><b>-T ファイル</b>（--fstab）で、fstab の代わりにそれを読ませた</li>
+        <li><b>-a</b> で <b>noauto 以外</b>が全部マウントされた。noauto の 2 行は <b>ignored</b></li>
+        <li>もう一度 -a しても、つながっているものは <b>already mounted</b> で飛ばされる</li>
+        <li><b>-f</b>（fake）は実際にはマウントしない。書いた fstab の確かめに</li>
+      </ol>
+      <div class="point"><b>起動時と同じ：</b>起動時のマウントは mount -a と同じ考え方（systemd では fstab から作ったユニットで）。だから <b>noauto の行は起動時にもつながらない</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>fstab にある行は、マウントポイントかデバイスの片方だけでマウントできる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>mount -v -T /root/lp12w/fstab /root/lp12w/mnt/usb</b>
+mount: /dev/loop2 mounted on /root/lp12w/mnt/usb.
+$ <b>findmnt -n -o TARGET,SOURCE,OPTIONS /root/lp12w/mnt/usb</b>
+/root/lp12w/mnt/usb /dev/loop2 rw,<span class="hl">nosuid,nodev,noexec</span>,relatime
+
+$ <b>mount -r /root/lp12w/mnt/data</b>     <i># 本物の fstab にない</i>
+mount: /root/lp12w/mnt/data: <span class="hl">can't find in /etc/fstab.</span></pre>
+      <div class="point"><b>読み取り：</b>fstab の<b>種類・デバイス・オプション</b>（noexec と、user が足す nosuid・nodev）がそのまま使われた。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">書いたコマンド</th><th>mount がすること</th></tr>
+        <tr><td class="t">mount /media/cdrom</td><td style="text-align:left">fstab でその<b>マウントポイント</b>の行を探してつなぐ</td></tr>
+        <tr><td class="t">mount /dev/sr0</td><td style="text-align:left">fstab でその<b>デバイス</b>の行を探してつなぐ</td></tr>
+        <tr><td class="t">mount -a</td><td style="text-align:left">noauto 以外の行を全部</td></tr>
+        <tr><td class="t">mount /dev/sdb1 /mnt</td><td style="text-align:left">両方書けば fstab は見なくてよい</td></tr>
+      </table>
+      <div class="point warn"><b>一般の利用者：</b>root 以外が mount できるのは、<b>fstab に user・users などのある行</b>を、この「片方だけ」の形で書いたときだけ（第4章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>書いた fstab は findmnt --verify で点検する</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cat /root/lp12w/fstab2</b>
+LABEL=backup  /root/lp12w/mnt/usb    ext2  noauto,user  0  0
+LABEL=<span class="hl">nosuch</span>  /root/lp12w/mnt/ro     ext4  defaults     0  2
+/dev/loop1    /root/lp12w/mnt/<span class="hl">nodir</span>  <span class="hl">ext5</span>  defaults     0  0
+
+$ <b>findmnt --verify --tab-file /root/lp12w/fstab2</b>
+/root/lp12w/mnt/ro
+   [E] unreachable on boot required source: LABEL=nosuch
+/root/lp12w/mnt/nodir
+   [E] unreachable on boot required target: No such file or directory
+   [W] ext5 seems unsupported by the current kernel
+   [W] ext5 does not match with on-disk ext4
+
+0 parse errors, 2 errors, 2 warnings
+
+$ <b>findmnt -s --tab-file /root/lp12w/fstab</b>   <i># 中身を表で</i>
+TARGET               SOURCE         FSTYPE OPTIONS
+/root/lp12w/mnt/data UUID=336b01f9… ext4   defaults
+/root/lp12w/mnt/usb  LABEL=backup   ext2   noauto,user,noexec</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>ない <b>LABEL=</b> → 起動時に見つからないと [E]</li>
+        <li>ない<b>マウントポイント</b> → [E]</li>
+        <li>知らない<b>種類</b>・ディスクの中身と違う種類 → [W]</li>
+        <li>ふだんは引数なしの <b>findmnt --verify</b> で本物の /etc/fstab を点検</li>
+      </ol>
+      <div class="point warn"><b>なぜ大事：</b>fstab の / や /home の行を間違えると、<b>起動が止まって</b>緊急モードになることがある。書いたら mount -a か findmnt --verify で確かめてから再起動する。</div>
+      <div class="point"><b>nofail：</b>なくても困らない行（外付けディスク）に付けると、見つからなくても起動を止めない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>マウントオプション</h1>
+  <p>defaults の中身、auto と noauto、一般の利用者に許す user・users、安全のための nosuid・nodev・noexec、atime と sync。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>defaults ＝ rw・suid・dev・exec・auto・nouser・async</h1>
+  <table>
+    <tr><th style="width:14%">defaults の中</th><th style="width:30%">意味</th><th style="width:14%">反対</th><th>反対の意味・使う場面</th></tr>
+    <tr><td class="t">rw</td><td>読み書きできる</td><td class="mono">ro</td><td>読み取り専用（光ディスク、壊れかけのディスクを調べるとき）</td></tr>
+    <tr><td class="t">suid</td><td>SUID・SGID ビットを効かせる</td><td class="mono">nosuid</td><td>効かせない（取り外せる媒体・/tmp）</td></tr>
+    <tr><td class="t">dev</td><td>デバイスファイルを使える</td><td class="mono">nodev</td><td>使わせない（/ 以外にすすめられる）</td></tr>
+    <tr><td class="t">exec</td><td>プログラムを実行できる</td><td class="mono">noexec</td><td>実行させない（/tmp・データ用ディスク）</td></tr>
+    <tr><td class="t">auto</td><td>mount -a（起動時）でつなぐ</td><td class="mono">noauto</td><td>つながない（光ディスク・USB）</td></tr>
+    <tr><td class="t">nouser</td><td>root だけがマウントできる</td><td class="mono">user ／ users</td><td>一般の利用者に許す（noexec・nosuid・nodev が付く）</td></tr>
+    <tr><td class="t">async</td><td>書き込みをためてまとめて書く</td><td class="mono">sync</td><td>すぐ書く（遅い。フラッシュの寿命に注意）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:4px">
+    <div class="point"><b>覚え方：</b>defaults は「<b>全部許す（rw・suid・dev・exec）＋ 自動（auto）＋ root だけ（nouser）＋ 速い（async）</b>」。</div>
+    <div class="point warn"><b>つづり：</b><b>defaults</b>（s あり）。default と書くと失敗した（dmesg に「ext2: Unknown parameter 'default'」）。上書きは <span class="mono">defaults,noexec</span> のようにあとに足す。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>auto と noauto、そして nofail</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:20%"></th><th>auto</th><th>noauto</th><th>nofail</th></tr>
+        <tr><td class="t">mount -a</td><td>つなぐ</td><td><b>つながない</b>（ignored）</td><td>つなぐ</td></tr>
+        <tr><td class="t">起動時</td><td>つなぐ</td><td><b>つながない</b></td><td>つなぐ。<b>なくても止めない</b></td></tr>
+        <tr><td class="t">手で mount 場所</td><td>できる</td><td>できる</td><td>できる</td></tr>
+        <tr><td class="t">向くもの</td><td>/・/home など</td><td>光ディスク・USB</td><td>外付けディスク・NFS</td></tr>
+      </table>
+      <div class="point"><b>noauto の意味：</b>「fstab に書いておくが、自動ではつながない」。書いておくと <b>mount /media/cdrom</b> だけで手早くつなげ、user と組めば一般の利用者もつなげる。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>/etc/fstab に「/dev/sdb1 /data ext4 noatime,noauto,async」がある。mount -a でこのファイルシステムはマウントされるか。<br><br><b>答え：</b>されない。<b>noauto</b> があるので mount -a の対象外。noatime・async はマウントされたときの動きの指定で、つなぐかどうかには関係しない。</div>
+      <div class="point warn"><b>引っかけ：</b>「⑤⑥欄が 0 だからつながない」は誤り。⑤⑥は dump と fsck。つなぐかどうかは<b>④の auto・noauto</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>一般の利用者にマウントを許す：user・users・owner・group</h1>
+  <table>
+    <tr><th style="width:12%">オプション</th><th style="width:28%">誰がマウントできる</th><th style="width:22%">誰が外せる</th><th>自動で付くもの</th></tr>
+    <tr><td class="t">nouser</td><td>root だけ（<b>既定</b>）</td><td>root</td><td>なし</td></tr>
+    <tr><td class="t">user</td><td>どの利用者でも</td><td><b>つないだ本人</b>（と root）</td><td><b>noexec・nosuid・nodev</b></td></tr>
+    <tr><td class="t">users</td><td>どの利用者でも</td><td><b>誰でも</b>（別の人がつないだものも）</td><td><b>noexec・nosuid・nodev</b></td></tr>
+    <tr><td class="t">owner</td><td>デバイスファイルの<b>所有者</b></td><td>その所有者</td><td>nosuid・nodev</td></tr>
+    <tr><td class="t">group</td><td>デバイスファイルの<b>グループ</b>のメンバー</td><td>そのメンバー</td><td>nosuid・nodev</td></tr>
+  </table>
+  <div class="cols" style="margin-top:6px">
+    <div class="point" style="margin-top:0"><b>決まり：</b>一般の利用者は、fstab に <b>user などがある行</b>しかマウントできない。コマンドは「mount /media/usb」のように<b>片方だけ</b>書く（デバイスとオプションは fstab から）。</div>
+    <div class="point warn" style="margin-top:0"><b>上書き：</b>user のあとに exec と書けば実行を許せる（<span class="mono">user,exec</span>）。順番が大事で、後に書いたものが勝つ。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：user と書くだけで nosuid・nodev・noexec が付いた</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cat /root/lp12w/fstab2</b> | head -1
+LABEL=backup  /root/lp12w/mnt/usb  ext2  noauto,<span class="hl">user</span>  0  0
+
+$ <b>mount -T /root/lp12w/fstab2 /root/lp12w/mnt/usb</b>
+$ <b>findmnt -n -o OPTIONS /root/lp12w/mnt/usb</b>
+rw,<span class="hl">nosuid,nodev,noexec</span>,relatime
+
+$ <b>mount -o ro,noatime,nosuid,nodev LABEL=backup mnt/ro</b>
+$ <b>mount</b> | grep mnt/ro
+/dev/loop2 on /root/lp12w/mnt/ro type ext2 (ro,nosuid,nodev,noatime)</pre>
+      <div class="mini">この試しは root で行った（一般の利用者は -T で別の fstab を使えない）。オプションの付き方は同じ。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>/etc/fstab に「/dev/sdc1 /backup ext4 noatime,nouser,async」がある。一般の利用者が mount /backup を実行するとマウントできるか。<br><br><b>答え：</b>できない。<b>nouser</b> は root だけに許す指定（既定）。fstab に書いてあっても、一般の利用者に許すには user・users が要る。</div>
+      <div class="point"><b>取り外し媒体の定番の行：</b><br><span class="mono">/dev/sr0 /media/cdrom iso9660 noauto,user,ro 0 0</span><br>起動時はつながず、誰でも mount /media/cdrom でき、安全のため実行・SUID・デバイスは無効。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>atime・noatime・relatime と sync・async</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">アクセス時刻（atime）をいつ書くか</div>
+      <table class="mx">
+        <tr><th style="width:24%">オプション</th><th>読んだときの atime</th></tr>
+        <tr><td class="t">atime ／ strictatime</td><td style="text-align:left">読むたびに書き換える（昔の動き）</td></tr>
+        <tr><td class="t">noatime</td><td style="text-align:left"><b>書き換えない</b>。速くなる</td></tr>
+        <tr><td class="t">relatime</td><td style="text-align:left">atime が mtime・ctime より古いか、<b>1 日</b>以上前のときだけ。今の多くの既定（findmnt に relatime と出た）</td></tr>
+        <tr><td class="t">nodiratime</td><td style="text-align:left">ディレクトリだけ書き換えない</td></tr>
+      </table>
+      <div class="point warn"><b>引っかけ：</b>noatime でも<b>中身を変えれば mtime は変わる</b>。「更新時刻も記録しない」は誤り。</div>
+    </div>
+    <div>
+      <div class="cap">書き込みをいつディスクに書くか</div>
+      <table class="mx">
+        <tr><th style="width:20%">オプション</th><th>動き</th></tr>
+        <tr><td class="t">async</td><td style="text-align:left">メモリにためてまとめて書く（<b>既定</b>・速い）</td></tr>
+        <tr><td class="t">sync</td><td style="text-align:left">そのたびにすぐ書く。抜いても残りやすいが遅い</td></tr>
+      </table>
+      <div class="point"><b>フラッシュメディア：</b>書き込み回数に上限がある USB メモリ・SD カードで <b>sync</b> にすると、寿命を縮めることがある。</div>
+      <div class="point"><b>その他よく見るもの：</b><b>errors=remount-ro</b>（ext4 でエラーなら ro に）、<b>umask=0077</b>（vfat の権限）、<b>_netdev</b>（ネットワークを待つ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>UUID とラベルで見分ける</h1>
+  <p>/dev/sdb1 という名前は差す順番で変わる。ファイルシステムに付いた UUID とラベルなら変わらない。blkid と lsblk で調べる。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>デバイス名は変わる。UUID とラベルは変わらない</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="270" viewBox="0 0 400 270">
+        <g font-size="12" text-anchor="middle">
+          <text x="100" y="18" fill="#1f3a68" font-weight="700">今日：USB-A だけ差す</text>
+          <rect x="20" y="30" width="160" height="70" rx="8" fill="#1f3a68"/><text x="100" y="54" fill="#fff" font-weight="700">/dev/sdb1</text><text x="100" y="72" fill="#fff" font-size="11">UUID=56C1-1DCC</text><text x="100" y="88" fill="#fff" font-size="11">LABEL=DATA</text>
+          <text x="300" y="18" fill="#1f3a68" font-weight="700">明日：USB-B を先に差す</text>
+          <rect x="220" y="30" width="160" height="60" rx="8" fill="#c9daf2"/><text x="300" y="54" fill="#1f3a68" font-weight="700">/dev/sdb1</text><text x="300" y="72" fill="#1f3a68" font-size="11">USB-B（別物）</text>
+          <rect x="220" y="100" width="160" height="70" rx="8" fill="#1f3a68"/><text x="300" y="124" fill="#fff" font-weight="700">/dev/sd<tspan fill="#fde7cf">c</tspan>1</text><text x="300" y="142" fill="#fff" font-size="11">UUID=56C1-1DCC</text><text x="300" y="158" fill="#fff" font-size="11">LABEL=DATA</text>
+          <rect x="20" y="195" width="360" height="62" rx="8" fill="#fdf3ea" stroke="#b25000"/>
+          <text x="200" y="218" fill="#b25000" font-weight="700">fstab に /dev/sdb1 と書くと、明日は別のディスクをつなぐ</text>
+          <text x="200" y="240" fill="#1f3a68" font-weight="700">UUID=56C1-1DCC と書けば、いつも USB-A</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%"></th><th>UUID</th><th>ラベル（LABEL）</th></tr>
+        <tr><td class="t">付く時</td><td>mkfs で自動</td><td>mkfs -L や e2label で人が</td></tr>
+        <tr><td class="t">形</td><td>ext4：8-4-4-4-12 の 16 進数<br>FAT：XXXX-XXXX</td><td>好きな名前（homedisk など）</td></tr>
+        <tr><td class="t">重なり</td><td>ほぼ重ならない</td><td><b>重なることがある</b></td></tr>
+        <tr><td class="t">fstab</td><td>UUID=…</td><td>LABEL=…</td></tr>
+        <tr><td class="t">mount</td><td>mount UUID=… ／ -U</td><td>mount LABEL=… ／ -L</td></tr>
+        <tr><td class="t">systemd</td><td>/dev/disk/by-uuid/…</td><td>/dev/disk/by-label/…</td></tr>
+      </table>
+      <div class="point"><b>別物：</b>GPT のパーティションそのものの識別子 <b>PARTUUID</b>・<b>PARTLABEL</b> も fstab に書ける。ファイルシステムの UUID とは違う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>blkid：種類・UUID・ラベルを調べる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>blkid /dev/loop1 /dev/loop2</b>
+/dev/loop1: LABEL="lpdata" UUID="336b01f9-04cb-4af6-a3da-9d0cb170865e"
+            BLOCK_SIZE="4096" TYPE="ext4"
+/dev/loop2: LABEL="backup" UUID="b17c458d-98d8-4830-9aee-d18c7376db85"
+            BLOCK_SIZE="4096" TYPE="ext2"
+
+$ <b>blkid -s UUID -o value /dev/loop1</b>     <i># 値だけ</i>
+336b01f9-04cb-4af6-a3da-9d0cb170865e
+$ <b>blkid -s TYPE -o value /dev/loop1</b>
+ext4
+$ <b>blkid -L backup</b>                       <i># ラベル → デバイス</i>
+/dev/loop2
+$ <b>blkid -U 336b01f9-04cb-4af6-a3da-9d0cb170865e</b>
+/dev/loop1
+$ <b>blkid -o list</b> | grep loop
+/dev/loop1 ext4    lpdata   /root/lp12w/mnt/data 336b01f9-…
+/dev/loop2 ext2    backup   (not mounted)  b17c458d-…</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">全部のブロックデバイスの LABEL・UUID・TYPE</td></tr>
+        <tr><td class="t">-s 名前</td><td style="text-align:left">その項目（タグ）だけ表示</td></tr>
+        <tr><td class="t">-o value</td><td style="text-align:left">値だけ（スクリプト向き）</td></tr>
+        <tr><td class="t">-o list</td><td style="text-align:left">表の形（マウントポイントも）</td></tr>
+        <tr><td class="t">-L ラベル</td><td style="text-align:left">そのラベルの<b>デバイス名</b>を出す</td></tr>
+        <tr><td class="t">-U UUID</td><td style="text-align:left">その UUID の<b>デバイス名</b>を出す</td></tr>
+      </table>
+      <div class="point warn"><b>引っかけ：</b>blkid の -L・-U は「探す」。mount の -L・-U は「つなぐ」。どちらも<b>ラベルを変えるオプションではない</b>（変えるのは e2label）。</div>
+      <div class="point"><b>root で：</b>一般の利用者だとキャッシュしか読めず、出ないことがある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lsblk：ディスクとパーティションを木の形で。-f でファイルシステムも</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>lsblk /dev/loop1 /dev/loop2</b>
+NAME  MAJ:MIN RM SIZE RO <span class="hl">TYPE</span> MOUNTPOINTS
+loop1   7:1    0  64M  0 <span class="hl">loop</span> /root/lp12w/mnt/data
+loop2   7:2    0  32M  0 <span class="hl">loop</span> /root/lp12w/mnt/usb</pre>
+      <div class="cap" style="margin-top:8px">LPI 学習教材の lsblk -f（実機の例）</div>
+<pre class="cli small">$ <b>lsblk -f /dev/sda1</b>
+NAME FSTYPE LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINT
+sda1 <span class="hl">ext4</span>         6e2c12e3-472d-4bac-a257-c49ac07f3761   64,9G    33% /</pre>
+      <div class="mini">このコンテナには udev がないので、lsblk -f の FSTYPE・LABEL・UUID は空になった（lsblk は udev の情報を使う）。そのときは blkid を使う。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">列</th><th>意味</th></tr>
+        <tr><td class="t">TYPE</td><td style="text-align:left"><b>デバイス</b>の種類：disk・part・loop・lvm・rom</td></tr>
+        <tr><td class="t">FSTYPE</td><td style="text-align:left"><b>ファイルシステム</b>の種類（-f）：ext4・xfs・swap</td></tr>
+        <tr><td class="t">LABEL・UUID</td><td style="text-align:left">ラベルと UUID（-f）</td></tr>
+        <tr><td class="t">FSAVAIL・FSUSE%</td><td style="text-align:left">空き容量と使用率（マウント中のみ）</td></tr>
+        <tr><td class="t">MOUNTPOINTS</td><td style="text-align:left">マウントしている場所</td></tr>
+        <tr><td class="t">RM・RO</td><td style="text-align:left">取り外せるか・読み取り専用か</td></tr>
+      </table>
+      <div class="point"><b>使い分け：</b>まず <b>lsblk</b> で「どのディスクにどんなパーティションがあり、どこにつながっているか」を見て、<b>blkid</b> で UUID を正確に取って fstab に書く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ラベルを付ける・変える、UUID・ラベルでマウントする</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>e2label /dev/loop2</b>            <i># 今のラベルを見る</i>
+backup
+$ <b>touch mnt/usb/keep.txt</b>
+$ <b>e2label /dev/loop2 newname</b>    <i># 変える（中身は残る）</i>
+$ <b>blkid -s LABEL /dev/loop2</b>
+/dev/loop2: LABEL="<span class="hl">newname</span>"
+$ <b>ls mnt/usb</b>
+keep.txt  lost+found  report_b.txt
+
+$ <b>mount LABEL=backup mnt/usb</b>
+$ <b>mount UUID=b17c458d-98d8-4830-9aee-d18c7376db85 mnt/usb</b>
+$ <b>findmnt -n -o TARGET,SOURCE,UUID,LABEL mnt/data</b>
+/root/lp12w/mnt/data /dev/loop1 336b01f9-… lpdata</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">ファイルシステム</th><th>ラベルを付ける・変える</th></tr>
+        <tr><td class="t">ext2/3/4</td><td style="text-align:left"><b>e2label</b> デバイス 名前 ／ tune2fs -L 名前 デバイス</td></tr>
+        <tr><td class="t">作るとき</td><td style="text-align:left"><b>mkfs.ext4 -L</b> 名前（xfs も -L、vfat は -n）</td></tr>
+        <tr><td class="t">XFS</td><td style="text-align:left">xfs_admin -L 名前 デバイス</td></tr>
+        <tr><td class="t">FAT</td><td style="text-align:left">fatlabel デバイス 名前</td></tr>
+        <tr><td class="t">スワップ</td><td style="text-align:left">mkswap -L 名前</td></tr>
+      </table>
+      <div class="point warn"><b>引っかけ：</b>中身を残してラベルだけ変えたいとき、<b>mkfs.ext4 -L</b> は誤り（作り直すので中身が消える）。</div>
+      <div class="point"><b>FAT の UUID：</b>大文字の 16 進で書く（UUID=A40D-85E7）。ext4 などは小文字。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：UUID・ラベル・blkid・lsblk</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>/dev/sdb1 の UUID を表示するコマンドを 2 つ挙げよ。<br><b>答え：</b><span class="mono">blkid /dev/sdb1</span>、<span class="mono">lsblk -f /dev/sdb1</span>（値だけなら blkid -s UUID -o value）</div>
+      <div class="ex"><span class="lbl">例題2</span>ラベルが homedisk の ext4 を /home にマウントする fstab の行は？<br><b>答え：</b><span class="mono">LABEL=homedisk /home ext4 defaults 0 2</span></div>
+      <div class="ex"><span class="lbl">例題3</span>UUID が 56C11DCC5D2E1334 の NTFS を /mnt/external にマウントするコマンドは？<br><b>答え：</b><span class="mono">mount -t ntfs UUID=56C11DCC5D2E1334 /mnt/external</span></div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題4</span>lsblk の TYPE 列に「part」、FSTYPE 列に「swap」と出た。それぞれ何の種類か。<br><b>答え：</b>TYPE はデバイスの種類（パーティション）、FSTYPE はファイルシステムの種類（スワップ領域）。</div>
+      <div class="ex"><span class="lbl">例題5</span>ラベル backup のファイルシステムが今どのデバイスにあるかを知りたい。<br><b>答え：</b><span class="mono">blkid -L backup</span> → /dev/loop2</div>
+      <div class="point"><b>まとめ：</b>見る＝<b>blkid・lsblk -f</b>、探す＝<b>blkid -L・-U</b>、変える＝<b>e2label</b>、使う＝<b>UUID=・LABEL=</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>systemd のマウントユニット</h1>
+  <p>systemd の環境では、マウントも「ユニット」。fstab の行も起動のたびに .mount に変えられている。出題は「知っていること」。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>fstab の行も、systemd の中では .mount ユニットになる</h1>
+  <svg width="856" height="190" viewBox="0 0 856 190">
+    <defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <rect x="10" y="20" width="170" height="60" rx="8" fill="#1f3a68"/><text x="95" y="45" fill="#fff" font-weight="700">/etc/fstab</text><text x="95" y="64" fill="#fff" font-size="11">管理者が書く</text>
+      <rect x="230" y="20" width="200" height="60" rx="8" fill="#2f5596"/><text x="330" y="45" fill="#fff" font-weight="700">systemd-fstab-generator</text><text x="330" y="64" fill="#fff" font-size="11">起動のたび・daemon-reload で</text>
+      <rect x="480" y="20" width="170" height="60" rx="8" fill="#5b80bf"/><text x="565" y="45" fill="#fff" font-weight="700">home.mount など</text><text x="565" y="64" fill="#fff" font-size="11">/run/systemd/generator/</text>
+      <rect x="700" y="20" width="146" height="60" rx="8" fill="#c9daf2"/><text x="773" y="45" fill="#1f3a68" font-weight="700">マウント</text><text x="773" y="64" fill="#1f3a68" font-size="11">local-fs.target</text>
+      <line x1="180" y1="50" x2="228" y2="50" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+      <line x1="430" y1="50" x2="478" y2="50" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+      <line x1="650" y1="50" x2="698" y2="50" stroke="#1f3a68" stroke-width="2" marker-end="url(#a4)"/>
+      <rect x="10" y="110" width="420" height="60" rx="8" fill="#fdf3ea" stroke="#b25000"/><text x="220" y="135" fill="#b25000" font-weight="700">/etc/systemd/system/mnt-external.mount</text><text x="220" y="154" fill="#b25000" font-size="11">管理者が直接ユニットを書くこともできる</text>
+      <path d="M430,140 C520,140 520,90 560,82" stroke="#b25000" stroke-width="2" fill="none" marker-end="url(#a4)"/>
+      <text x="680" y="135" fill="#1f3a68" font-size="12">どちらの道でも、最後は</text><text x="680" y="155" fill="#1f3a68" font-size="12">systemctl status で見える同じユニット</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>generator：</b>fstab の各行を読み、その場で .mount（と .swap）ユニットに変える小さなプログラム。だから fstab を書き換えたら <b>systemctl daemon-reload</b> がすすめられる。</div>
+    <div class="point"><b>知っておくこと：</b>マウントの方法は「fstab」と「マウントユニット」の 2 つ。ユニットは依存関係（WantedBy=）やアクセス時のマウント（.automount）を書きやすい。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>マウントユニットの中身：What・Where・Type・Options</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">/etc/systemd/system/mnt-external.mount</div>
+<pre class="cli">[Unit]
+Description=External data disk
+
+[Mount]
+<span class="hl">What</span>=/dev/disk/by-uuid/56C11DCC5D2E1334
+<span class="hl">Where</span>=/mnt/external
+<span class="hl">Type</span>=ntfs
+<span class="hl">Options</span>=defaults
+
+[Install]
+WantedBy=multi-user.target</pre>
+      <div class="cap" style="margin-top:8px">同じことを /etc/fstab に書くと</div>
+<pre class="cli small">/dev/disk/by-uuid/56C11DCC5D2E1334  /mnt/external  ntfs  defaults  0  0</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">キー</th><th>中身</th><th style="width:22%">fstab の欄</th></tr>
+        <tr><td class="t">What=</td><td style="text-align:left">デバイス（by-uuid のパスが多い）</td><td>①</td></tr>
+        <tr><td class="t">Where=</td><td style="text-align:left">マウントポイントの<b>フルパス</b></td><td>②</td></tr>
+        <tr><td class="t">Type=</td><td style="text-align:left">ファイルシステムの種類</td><td>③</td></tr>
+        <tr><td class="t">Options=</td><td style="text-align:left">mount -o と同じオプション</td><td>④</td></tr>
+        <tr><td class="t">WantedBy=</td><td style="text-align:left">どのターゲットで動かすか</td><td>（なし）</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>systemctl daemon-reload</b>
+$ <b>systemctl start mnt-external.mount</b>    <i># 今すぐ</i>
+$ <b>systemctl enable mnt-external.mount</b>   <i># 次の起動から</i>
+$ <b>systemctl status mnt-external.mount</b>
+   Active: active (mounted) since …</pre>
+      <div class="mini">systemctl の出力は LPI 学習教材の例。この環境では systemd を動かしていないので試していない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ユニットのファイル名はマウントポイントのパスで決まる</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:16px">/mnt/external → 先頭の / を取る → 残りの / を - に → <span class="mono">mnt-external.mount</span></div>
+<pre class="cli small">$ <b>systemd-escape -p --suffix=mount /mnt/external</b>
+mnt-external.mount
+$ <b>systemd-escape -p --suffix=mount /mnt/my-data</b>
+mnt-my<span class="hl">\x2d</span>data.mount          <i># 名前の中の - は \x2d に</i>
+$ <b>systemd-escape -p --suffix=mount /root/lp12w/mnt/usb</b>
+root-lp12w-mnt-usb.mount</pre>
+      <div class="mini">systemd-escape は文字列を変えるだけのコマンドなので、systemd を動かさずに試せた。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">マウントポイント</th><th>ユニット名</th></tr>
+        <tr><td class="t">/home</td><td class="mono">home.mount</td></tr>
+        <tr><td class="t">/home/lennart</td><td class="mono">home-lennart.mount</td></tr>
+        <tr><td class="t">/mnt/external</td><td class="mono">mnt-external.mount</td></tr>
+        <tr><td class="t">/</td><td class="mono">-.mount</td></tr>
+        <tr><td class="t">/mnt/external（自動）</td><td class="mono">mnt-external.automount</td></tr>
+      </table>
+      <div class="point warn"><b>決まり：</b>名前が合わないと動かない（『Mount units must be named after the mount point directories they control』）。external.mount や mnt_external.mount は誤り。</div>
+      <div class="point"><b>置き場所：</b>自分で作るユニットは <b>/etc/systemd/system/</b>。パッケージのものは /usr/lib/systemd/system/。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>.automount：アクセスしたときに初めてマウントする</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">/etc/systemd/system/mnt-external.automount</div>
+<pre class="cli">[Unit]
+Description=Automount for the external data disk
+
+[<span class="hl">Automount</span>]
+Where=/mnt/external
+
+[Install]
+WantedBy=multi-user.target</pre>
+<pre class="cli small" style="margin-top:8px">$ <b>systemctl daemon-reload</b>
+$ <b>systemctl enable --now mnt-external.automount</b>
+$ <b>ls /mnt/external</b>      <i># ここで初めてマウントされる</i></pre>
+    </div>
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <defs><marker id="a5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="5" y="20" width="110" height="50" rx="8" fill="#c9daf2"/><text x="60" y="42" fill="#1f3a68" font-weight="700">ls /mnt/external</text><text x="60" y="60" fill="#1f3a68" font-size="11">アクセス</text>
+          <rect x="145" y="20" width="110" height="50" rx="8" fill="#2f5596"/><text x="200" y="42" fill="#fff" font-weight="700">.automount</text><text x="200" y="60" fill="#fff" font-size="11">見張っている</text>
+          <rect x="285" y="20" width="110" height="50" rx="8" fill="#1f3a68"/><text x="340" y="42" fill="#fff" font-weight="700">.mount</text><text x="340" y="60" fill="#fff" font-size="11">実際につなぐ</text>
+          <line x1="115" y1="45" x2="143" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+          <line x1="255" y1="45" x2="283" y2="45" stroke="#1f3a68" stroke-width="2" marker-end="url(#a5)"/>
+          <text x="200" y="105" fill="#6e6e73" font-size="11">同じ名前（mnt-external）の 2 つのファイルを組で使う</text>
+          <text x="200" y="125" fill="#6e6e73" font-size="11">What・Type・Options は .mount の方に書く</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:36%">したいこと</th><th>ユニット</th></tr>
+        <tr><td class="t">起動時につなぐ</td><td style="text-align:left">.mount を enable（WantedBy=）</td></tr>
+        <tr><td class="t">触ったときにつなぐ</td><td style="text-align:left"><b>.automount を enable</b></td></tr>
+        <tr><td class="t">fstab で同じこと</td><td style="text-align:left">オプションに <b>x-systemd.automount</b></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：fstab とマウントユニット</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題1</span>Backup というラベルの btrfs を /mnt/backup に、既定のオプションに加えて実行禁止でマウントする fstab の行は？<br><b>答え：</b><span class="mono">LABEL=Backup /mnt/backup btrfs defaults,noexec 0 0</span></div>
+      <div class="ex"><span class="lbl">例題2</span>/srv/data にマウントするユニットのファイル名と置き場所は？<br><b>答え：</b><span class="mono">/etc/systemd/system/srv-data.mount</span></div>
+      <div class="ex"><span class="lbl">例題3</span>マウントユニットを書いたあと、次の起動からも自動でマウントさせるコマンドは？<br><b>答え：</b><span class="mono">systemctl enable srv-data.mount</span>（今すぐなら start）</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">比べる点</th><th>/etc/fstab</th><th>マウントユニット</th></tr>
+        <tr><td class="t">書く場所</td><td>1 つのファイルに 1 行ずつ</td><td>/etc/systemd/system/ に 1 つずつ</td></tr>
+        <tr><td class="t">名前</td><td>自由</td><td>マウントポイントから決まる</td></tr>
+        <tr><td class="t">起動時に</td><td>noauto 以外</td><td>enable したもの</td></tr>
+        <tr><td class="t">アクセス時に</td><td>x-systemd.automount</td><td>.automount</td></tr>
+        <tr><td class="t">反映</td><td>mount -a（systemd では daemon-reload も）</td><td>daemon-reload → start</td></tr>
+        <tr><td class="t">fsck の順</td><td>第6欄</td><td>（generator はパスを「するか・しないか」としてだけ使う）</td></tr>
+      </table>
+      <div class="point"><b>どちらでもよい：</b>試験では「fstab が基本、systemd ではユニットでも書ける・名前の決まり・.automount」を押さえれば足りる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>FHS：何をどこに置くか</h1>
+  <p>Filesystem Hierarchy Standard 3.0。設定は /etc、変わるデータは /var、プログラムは /usr。どのディストリビューションでも同じ場所で探せる。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>FHS は「ディレクトリの役目」の標準。/ ・/usr・/var の 3 階層で決める</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>ls /</b>
+bin   boot  dev  etc  home  lib  lib64  media  mnt
+opt   proc  root run  sbin  srv  sys    tmp    usr  var
+
+$ <b>ls /usr</b>
+bin  games  include  lib  lib64  libexec  local  sbin  share  src
+
+$ <b>ls /var</b>
+backups  cache  lib  local  lock  log  mail  opt  run  spool  tmp</pre>
+      <div class="mini">この環境の ls / にはコンテナ用のディレクトリもあったが省いた。</div>
+      <div class="point"><b>FHS 3.0：</b>Linux Foundation が 2015 年に出した版。義務ではないが、ほとんどのディストリビューションが従う。/proc・/sys は Linux 用の付録（第6章 Annex）で決まっている。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">FHS の章</th><th>決めていること</th></tr>
+        <tr><td class="t">2</td><td style="text-align:left">ファイルの<b>4 つの分類</b>（共有可能・不可 × 静的・可変）</td></tr>
+        <tr><td class="t">3 ルート</td><td style="text-align:left">/ に要るもの：起動・復旧・修復に必要な最小限（/bin・/sbin・/lib・/etc・/dev・/boot …）</td></tr>
+        <tr><td class="t">4 /usr</td><td style="text-align:left">共有できる読み取り専用のデータ（/usr/bin・/usr/share・/usr/local …）</td></tr>
+        <tr><td class="t">5 /var</td><td style="text-align:left">可変データ（/var/log・/var/lib・/var/spool・/var/tmp …）</td></tr>
+        <tr><td class="t">6 Annex</td><td style="text-align:left">OS ごとの決まり（Linux の /proc・/sys・/lib64 など）</td></tr>
+      </table>
+      <div class="point"><b>手元で読む：</b>man hier（伝統的な説明）、man file-hierarchy（systemd の考え方）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>4 つの分類：共有できるか × 変わるか</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="280" viewBox="0 0 400 280">
+        <g font-size="13" text-anchor="middle">
+          <text x="165" y="20" fill="#1f3a68" font-weight="700">共有可能（shareable）</text>
+          <text x="325" y="20" fill="#1f3a68" font-weight="700">共有不可</text>
+          <text x="30" y="100" fill="#1f3a68" font-weight="700" transform="rotate(-90 30 100)">静的（static）</text>
+          <text x="30" y="215" fill="#1f3a68" font-weight="700" transform="rotate(-90 30 215)">可変（variable）</text>
+          <rect x="60" y="35" width="200" height="110" rx="8" fill="#1f3a68"/><text x="160" y="85" fill="#fff" font-weight="700" font-size="18">/usr</text><text x="160" y="110" fill="#fff" font-weight="700" font-size="18">/opt</text>
+          <rect x="270" y="35" width="120" height="110" rx="8" fill="#2f5596"/><text x="330" y="85" fill="#fff" font-weight="700" font-size="18">/etc</text><text x="330" y="110" fill="#fff" font-weight="700" font-size="18">/boot</text>
+          <rect x="60" y="155" width="200" height="110" rx="8" fill="#5b80bf"/><text x="160" y="205" fill="#fff" font-weight="700" font-size="16">/var/mail</text><text x="160" y="230" fill="#fff" font-weight="700" font-size="16">/var/spool/news</text>
+          <rect x="270" y="155" width="120" height="110" rx="8" fill="#c9daf2"/><text x="330" y="205" fill="#1f3a68" font-weight="700" font-size="16">/var/run</text><text x="330" y="230" fill="#1f3a68" font-weight="700" font-size="16">/var/lock</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>共有可能（shareable）</dt><dd>1 台に置いてほかのホストからも使えるもの（例：ホームディレクトリのファイル）</dd>
+        <dt>共有不可（unshareable）</dt><dd>そのホストだけのもの（例：デバイスのロックファイル）</dd>
+        <dt>静的（static）</dt><dd>プログラム・ライブラリ・文書など、<b>管理者が手を入れない限り変わらない</b>もの</dd>
+        <dt>可変（variable）</dt><dd>静的でないもの。動いている間に変わる</dd>
+      </dl>
+      <div class="point"><b>なぜ分ける：</b>静的なものは<b>読み取り専用でマウント</b>でき、バックアップも少なくてよい。そのため可変ファイルを /usr から <b>/var</b> に移した。結果として /usr は ro でもよくなった。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ルートファイルシステムに要るもの：/ だけで起動・修復できるように</h1>
+  <table>
+    <tr><th style="width:12%">ディレクトリ</th><th style="width:44%">置くもの（FHS）</th><th>例</th></tr>
+    <tr><td class="t">/bin</td><td>誰でも使う基本コマンド。ほかをマウントしていないとき（シングルユーザーモード）にも要るもの</td><td class="mono">ls cp mv mount cat bash</td></tr>
+    <tr><td class="t">/sbin</td><td>起動・復旧・修復に欠かせない<b>管理用</b>コマンド</td><td class="mono">fdisk mkfs fsck init</td></tr>
+    <tr><td class="t">/lib</td><td>/bin・/sbin のコマンドが使う<b>共有ライブラリ</b>と<b>カーネルモジュール</b>（/lib/modules）</td><td class="mono">libc.so.6 ld-linux-x86-64.so.2</td></tr>
+    <tr><td class="t">/etc</td><td>そのホストの<b>設定ファイル</b>（静的。実行ファイルは置かない）</td><td class="mono">fstab passwd hostname</td></tr>
+    <tr><td class="t">/boot</td><td>起動に要るもの（カーネル・initramfs・ブートローダー）</td><td class="mono">vmlinuz initrd.img grub/</td></tr>
+    <tr><td class="t">/dev</td><td>デバイスファイル</td><td class="mono">sda null tty loop1</td></tr>
+    <tr><td class="t">/root</td><td>root のホーム（/ のパーティションに置くのがすすめ）</td><td class="mono">/root/.bashrc</td></tr>
+  </table>
+  <div class="cols" style="margin-top:4px">
+    <div class="point"><b>/ の条件：</b>FHS は『The contents of the root filesystem must be adequate to boot, restore, recover, and/or repair the system.』とする。/usr・/opt・/var は<b>別のパーティションでもよい</b>。</div>
+    <div class="point warn"><b>sbin の分け方：</b>修復に要る管理用＝<b>/sbin</b>、要らない管理用＝<b>/usr/sbin</b>、自分で入れた管理用＝<b>/usr/local/sbin</b>。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/usr：共有できる読み取り専用のデータの大部分</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">ディレクトリ</th><th>中身</th></tr>
+        <tr><td class="t">/usr/bin</td><td style="text-align:left">ほとんどのユーザーコマンド（主な置き場所）</td></tr>
+        <tr><td class="t">/usr/sbin</td><td style="text-align:left">修復に必須でない管理用コマンド</td></tr>
+        <tr><td class="t">/usr/lib</td><td style="text-align:left">ライブラリ・内部で使うプログラム</td></tr>
+        <tr><td class="t">/usr/share</td><td style="text-align:left">アーキテクチャによらないデータ</td></tr>
+        <tr><td class="t">/usr/share/man</td><td style="text-align:left"><b>man ページ</b>（whereis -m が探す）</td></tr>
+        <tr><td class="t">/usr/share/doc</td><td style="text-align:left">パッケージの文書</td></tr>
+        <tr><td class="t">/usr/include</td><td style="text-align:left">C のヘッダファイル</td></tr>
+        <tr><td class="t">/usr/src</td><td style="text-align:left">ソースコード（カーネルのソースなど）</td></tr>
+        <tr><td class="t">/usr/local</td><td style="text-align:left">管理者が自分で入れたもの（次のページ）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>which ls mount fdisk</b>
+/usr/bin/ls
+/usr/bin/mount
+/usr/sbin/fdisk
+$ <b>whereis locate</b>        <i># LPI 学習教材の例</i>
+locate: /usr/bin/locate /usr/share/man/man1/locate.1.gz</pre>
+      <div class="point"><b>FHS の言葉：</b>/usr は『shareable, read-only data』。動いている間に書き込むものは置かない（それは /var）。だから<b>読み取り専用でマウント</b>したり、ネットワークでほかのホストと共有したりできる。</div>
+      <div class="point warn"><b>名前：</b>usr は user のホームではない（ホームは /home）。昔の名残の名前で、「UNIX System Resources」と説明されることが多い。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>自分で入れるソフトは /usr/local か /opt。サービスのデータは /srv</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%"></th><th>/usr/local</th><th>/opt</th><th>/srv</th></tr>
+        <tr><td class="t">何を</td><td>管理者が<b>そのホストに自分で</b>入れたソフト</td><td><b>追加のアプリケーションパッケージ</b>（add-on）</td><td>このシステムが<b>提供するサービスのデータ</b></td></tr>
+        <tr><td class="t">分け方</td><td>/usr と同じく bin・lib・share … に<b>種類ごと</b></td><td>/opt/パッケージ名 に<b>まとめて</b></td><td>/srv/www・/srv/ftp など自由</td></tr>
+        <tr><td class="t">典型</td><td>ソースから ./configure → make install</td><td>ベンダーのソフト（/opt/google/chrome）</td><td>Web のページ・FTP の公開ファイル</td></tr>
+        <tr><td class="t">決まり</td><td>システムを更新しても<b>上書きされない</b></td><td>設定は /etc/opt、可変は /var/opt</td><td>中の構成はホストごと</td></tr>
+      </table>
+      <div class="mini">この環境の /opt には apache-maven-3.9.11 などがパッケージごとのディレクトリで入っていた。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>echo $PATH</b>             <i># ふつうの Ubuntu の既定</i>
+/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+$ <b>ls /usr/local</b>
+bin  etc  games  include  lib  man  sbin  share  src</pre>
+      <div class="point"><b>PATH の順：</b>/usr/local/bin が /usr/bin より<b>前</b>なので、同じ名前のコマンドを自分で入れると、そちらが先に実行される（which -a で両方見える。第9章）。</div>
+      <div class="point warn"><b>注意：</b>Debian・Ubuntu の Apache は /var/www を使うなど、/srv の使い方はディストリビューションで違う。試験では FHS の言葉どおりに答える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/var：動いている間に変わり続けるデータ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">ディレクトリ</th><th>中身</th><th style="width:28%">例</th></tr>
+        <tr><td class="t">/var/log</td><td style="text-align:left">ログ</td><td class="mono">syslog dpkg.log</td></tr>
+        <tr><td class="t">/var/lib</td><td style="text-align:left">プログラムの<b>状態</b>の情報（そのホストのもの）</td><td class="mono">dpkg/ plocate/</td></tr>
+        <tr><td class="t">/var/spool</td><td style="text-align:left">これから<b>処理を待つ</b>データ。処理後は消えることが多い</td><td class="mono">cron/ cups/</td></tr>
+        <tr><td class="t">/var/cache</td><td style="text-align:left">作り直せる<b>キャッシュ</b>。消してもデータは失われない</td><td class="mono">apt/archives</td></tr>
+        <tr><td class="t">/var/mail</td><td style="text-align:left">利用者のメールボックス</td><td class="mono">/var/mail/john</td></tr>
+        <tr><td class="t">/var/tmp</td><td style="text-align:left">再起動をまたぐ一時ファイル</td><td></td></tr>
+        <tr><td class="t">/var/run ・/var/lock</td><td style="text-align:left">今は /run・/run/lock へのリンク</td><td></td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>ls /var/lib</b> | head
+apt  dpkg  git  plocate  postfix  sudo  systemd  ucf  vim …
+$ <b>ls -l /var/lib/plocate/</b>
+-rw-r----- 1 root plocate 3946160 Dec 27 06:11 <span class="hl">plocate.db</span>
+$ <b>ls -ld /var/run /var/lock</b>
+lrwxrwxrwx 1 root root 4 … /var/run -&gt; /run
+lrwxrwxrwx 1 root root 9 … /var/lock -&gt; /run/lock</pre>
+      <div class="point"><b>3 つの違い：</b><b>spool</b>＝これからやる仕事、<b>cache</b>＝作り直せる、<b>lib</b>＝作り直せない状態。locate のデータベースは /var/lib にある。</div>
+      <div class="point warn"><b>分ける理由：</b>/var を別のファイルシステムにすると、ログがあふれても / がいっぱいにならない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>一時ファイルの 3 つの場所：/tmp・/var/tmp・/run</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%"></th><th>/tmp</th><th>/var/tmp</th><th>/run</th></tr>
+        <tr><td class="t">用途</td><td>プログラムが終われば要らない一時ファイル</td><td><b>再起動をまたいで</b>残したい一時ファイル</td><td>起動してからの実行時データ（<b>PID ファイル</b>・ソケット）</td></tr>
+        <tr><td class="t">再起動</td><td>消してよい（すすめ）</td><td><b>消してはいけない</b></td><td><b>必ず消す</b></td></tr>
+        <tr><td class="t">よくある形</td><td>tmpfs のことも</td><td>ディスク</td><td>tmpfs</td></tr>
+        <tr><td class="t">昔の場所</td><td></td><td></td><td>/var/run</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>ls -ld /tmp /var/tmp /run</b>
+drwxr-xr-x 12 root root 4096 Dec 27 06:11 /run
+drwxrwx<span class="hl">rwt</span>  5 root root 4096 Dec 27 06:20 /tmp
+drwxrwx<span class="hl">rwt</span>  2 root root 4096 Dec 27 06:06 /var/tmp</pre>
+    </div>
+    <div>
+      <div class="point"><b>FHS の言葉：</b>/tmp は『Programs must not assume that any files or directories in /tmp are preserved between invocations of the program.』、/run は『Files under this directory must be cleared … at the beginning of the boot process.』</div>
+      <div class="point"><b>t（スティッキービット）：</b>/tmp と /var/tmp は誰でも書けるが、<b>他人のファイルは消せない</b>（#13 で扱う）。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>(1) 実行が終われば要らない一時ファイル (2) 起動時に必ず消される実行時のファイル (3) 再起動後も残したい一時ファイル の置き場所は？<br><b>答え：</b>(1) /tmp (2) /run（あれば /var/run も） (3) /var/tmp</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/home と /root、仮想の /proc・/sys、デバイスの /dev</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%"></th><th>中身</th><th style="width:30%">ポイント</th></tr>
+        <tr><td class="t">/home</td><td style="text-align:left">一般の利用者のホーム（/home/john）</td><td style="text-align:left">FHS では必須でない（optional）。別ディスクが多い</td></tr>
+        <tr><td class="t">/root</td><td style="text-align:left">root のホーム</td><td style="text-align:left"><b>/（ルート）とは別物</b></td></tr>
+        <tr><td class="t">/dev</td><td style="text-align:left">デバイスファイル（sda・null・loop1）</td><td style="text-align:left">今は devtmpfs と udev</td></tr>
+        <tr><td class="t">/proc</td><td style="text-align:left">プロセスとカーネルの情報（procfs）</td><td style="text-align:left">ディスクにない。/proc/mounts もここ</td></tr>
+        <tr><td class="t">/sys</td><td style="text-align:left">デバイス・ドライバーの情報（sysfs）</td><td style="text-align:left">ディスクにない</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>head -3 /proc/filesystems</b>
+nodev	sysfs
+nodev	tmpfs
+nodev	proc</pre>
+    </div>
+    <div>
+      <div class="point"><b>/root を / に置く理由：</b>/home が別のディスクで、壊れてマウントできなくても、root はログインして修復できる。FHS は /root が / のパーティションにない場合に備えるよう注意している。</div>
+      <div class="point"><b>locate との関係：</b>/proc・/sys・/dev は<b>仮想</b>なので、/etc/updatedb.conf の <b>PRUNEFS</b>（proc・sysfs・devtmpfs…）でデータベースから外されている。</div>
+      <div class="point warn"><b>言い方に注意：</b>「ルートディレクトリ」は /、「root のホームディレクトリ」は /root。問題文の「ルート」がどちらかを読み分ける。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：今の Ubuntu では /bin・/sbin・/lib は /usr へのリンク（usr の統合）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>ls -ld /bin /sbin /lib /lib64</b>
+lrwxrwxrwx 1 root root 7 … /bin -&gt; <span class="hl">usr/bin</span>
+lrwxrwxrwx 1 root root 8 … /sbin -&gt; <span class="hl">usr/sbin</span>
+lrwxrwxrwx 1 root root 7 … /lib -&gt; <span class="hl">usr/lib</span>
+lrwxrwxrwx 1 root root 9 … /lib64 -&gt; usr/lib64
+
+$ <b>which -a bash</b>
+/usr/bin/bash
+/bin/bash          <i># 同じファイル（リンク経由）</i></pre>
+      <div class="mini">LPI 学習教材の which -a mkfs.ext3 が /usr/sbin と /sbin の 2 行を出すのも同じ理由。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%"></th><th>FHS 3.0 の形</th><th>usr の統合</th></tr>
+        <tr><td class="t">/bin</td><td>実体のディレクトリ</td><td>/usr/bin へのリンク</td></tr>
+        <tr><td class="t">/usr を別ディスクに</td><td>できる（/ だけで起動できる）</td><td>initramfs で先に /usr をつなぐ</td></tr>
+        <tr><td class="t">採用</td><td>伝統的な形</td><td>Fedora・Debian 12・Ubuntu など</td></tr>
+      </table>
+      <div class="point warn"><b>試験では：</b>FHS 3.0 の言葉で答える。「/bin は単一ユーザーモードでも必要な基本コマンド」「/usr/bin はそれ以外の大部分」。</div>
+      <div class="point"><b>systemd の考え：</b>man file-hierarchy は /usr を中心にした形を説明している。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：このファイルはどこに置く？（FHS）</h1>
+  <table>
+    <tr><th style="width:52%">置きたいもの</th><th style="width:18%">場所</th><th>迷いやすい別の場所と違い</th></tr>
+    <tr><td>Web サーバーが公開するページ（FHS の考え方で）</td><td class="t">/srv/www</td><td>/var/www はディストリビューションの慣習</td></tr>
+    <tr><td>ソースからビルドして入れた自作ツール</td><td class="t">/usr/local/bin</td><td>/usr/bin はパッケージ用。更新で上書きされうる</td></tr>
+    <tr><td>ベンダーが配る大きなアプリ一式</td><td class="t">/opt/ベンダー名</td><td>/usr/local は種類ごとに分けて置く</td></tr>
+    <tr><td>そのアプリの設定ファイル</td><td class="t">/etc/opt</td><td>/opt の中には置かない</td></tr>
+    <tr><td>印刷を待っているジョブ</td><td class="t">/var/spool</td><td>/var/cache は作り直せるキャッシュ</td></tr>
+    <tr><td>パッケージ管理のデータベース</td><td class="t">/var/lib</td><td>/var/cache と違い作り直せない</td></tr>
+    <tr><td>デーモンの PID ファイル</td><td class="t">/run</td><td>/var/run は今は /run へのリンク</td></tr>
+    <tr><td>システム管理者が一時的に内蔵ディスクをマウント</td><td class="t">/mnt</td><td>/media は取り外せる媒体</td></tr>
+    <tr><td>修復に要る fsck・mkfs</td><td class="t">/sbin</td><td>/usr/sbin は修復に必須でないもの</td></tr>
+    <tr><td>カーネルと initramfs</td><td class="t">/boot</td><td>/lib/modules はカーネルモジュール</td></tr>
+  </table>
+  <div class="point"><b>考え方：</b>①設定か（/etc）②変わるか（/var）③起動・修復に要るか（/ の直下）④パッケージか自作か（/usr か /usr/local・/opt）。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>locate と updatedb</h1>
+  <p>locate はディスクを調べず、updatedb が作ったファイル名のデータベースを引く。速いが、データベースが古いと結果も古い。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>find はその場でたどる、locate はデータベースを引く</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="300" viewBox="0 0 400 300">
+        <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="110" height="40" rx="6" fill="#1f3a68"/><text x="65" y="35" fill="#fff" font-weight="700">find</text>
+          <rect x="150" y="10" width="240" height="40" rx="6" fill="#e8eef8" stroke="#5b80bf"/><text x="270" y="35" fill="#1f3a68">ディスクのディレクトリの木</text>
+          <line x1="120" y1="30" x2="148" y2="30" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+          <text x="200" y="72" fill="#6e6e73" font-size="11">毎回 1 つずつたどる → 正確・遅い</text>
+          <rect x="10" y="110" width="110" height="40" rx="6" fill="#b25000"/><text x="65" y="135" fill="#fff" font-weight="700">updatedb</text>
+          <rect x="150" y="110" width="240" height="40" rx="6" fill="#e8eef8" stroke="#5b80bf"/><text x="270" y="135" fill="#1f3a68">ディスクのディレクトリの木</text>
+          <line x1="148" y1="130" x2="122" y2="130" stroke="#b25000" stroke-width="2" marker-end="url(#a6)"/>
+          <rect x="10" y="185" width="200" height="44" rx="6" fill="#fdf3ea" stroke="#b25000"/><text x="110" y="205" fill="#b25000" font-weight="700">ファイル名データベース</text><text x="110" y="221" fill="#b25000" font-size="10">/var/lib/plocate/plocate.db</text>
+          <line x1="65" y1="150" x2="65" y2="183" stroke="#b25000" stroke-width="2" marker-end="url(#a6)"/>
+          <rect x="250" y="185" width="140" height="44" rx="6" fill="#1f3a68"/><text x="320" y="212" fill="#fff" font-weight="700">locate</text>
+          <line x1="248" y1="207" x2="212" y2="207" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+          <text x="200" y="258" fill="#6e6e73" font-size="11">updatedb は 1 日 1 回（cron・タイマー）、locate は引くだけ</text>
+          <text x="200" y="278" fill="#6e6e73" font-size="11">→ 速いが、作ったあとの変化は知らない</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th>find</th><th>locate</th></tr>
+        <tr><td class="t">調べるもの</td><td>今のディスク</td><td>データベース</td></tr>
+        <tr><td class="t">速さ</td><td>遅い（0.113 秒）</td><td><b>速い</b>（0.003 秒）</td></tr>
+        <tr><td class="t">新しいファイル</td><td>見つかる</td><td><b>見つからない</b>（updatedb まで）</td></tr>
+        <tr><td class="t">消したファイル</td><td>出ない</td><td><b>出てしまう</b>（-e で防ぐ）</td></tr>
+        <tr><td class="t">条件</td><td>名前・大きさ・時刻・権限…</td><td><b>名前（パス）だけ</b></td></tr>
+        <tr><td class="t">見えないもの</td><td>読めないディレクトリ</td><td>PRUNE で除いたもの</td></tr>
+      </table>
+      <div class="mini">時間は fstab を探したときのこの環境の値（find / -xdev -name fstab と locate -b fstab）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>locate の基本：パスのどこかに含めば当たる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># 自分用のデータベース tree.db を作って試した</i>
+$ <b>locate -d tree.db report</b>
+/root/lp12w/tree/docs/report2026.txt
+$ <b>locate -d tree.db -i report</b>        <i># 大文字小文字を区別しない</i>
+/root/lp12w/tree/docs/<span class="hl">R</span>eport_old.TXT
+/root/lp12w/tree/docs/report2026.txt
+$ <b>locate -d tree.db jpg</b>
+/root/lp12w/tree/docs/<span class="hl">jpg</span>_specs.doc    <i># 名前のどこかに jpg</i>
+/root/lp12w/tree/img/photo.<span class="hl">jpg</span>
+/root/lp12w/tree/img/photo.<span class="hl">jpg</span>.zip
+$ <b>locate -d tree.db -c jpg</b>           <i># 数だけ</i>
+3
+$ <b>locate -d tree.db -b docs</b>          <i># ファイル名部分だけで照合</i>
+/root/lp12w/tree/docs
+$ <b>locate -d tree.db docs</b> | head -2   <i># パス全体だと中身も当たる</i>
+/root/lp12w/tree/docs
+/root/lp12w/tree/docs/Report_old.TXT</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>パターンは<b>部分一致</b>。<b>locate jpg</b> は拡張子でなくても jpg を含めば出る（jpg_specs.doc）</li>
+        <li>既定は<b>大文字小文字を区別</b>。-i で区別しない（.JPG も出る）</li>
+        <li><b>-c</b> は数だけ</li>
+        <li>既定は<b>パス全体</b>で照合。<b>-b</b> にすると最後の名前の部分だけ</li>
+        <li>結果は<b>フルパス</b>で出る</li>
+      </ol>
+      <div class="point"><b>LPI 学習教材の例：</b>locate jpg が /home/carol/Downloads/jpg_specs.doc まで出し、<b>locate -i .jpg</b> にすると Mate1_old.JPG が加わった。</div>
+      <div class="point"><b>-d tree.db：</b>ここでは updatedb -o で作った自分用のデータベースを使った。ふだんは -d を付けず、/var/lib の既定のデータベース（/etc/updatedb.conf の設定で作られたもの）を引く。find と違い、ディスクは見ていない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>locate のオプションと、ワイルドカードの落とし穴</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:20%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-i</td><td style="text-align:left">大文字小文字を区別しない</td></tr>
+        <tr><td class="t">-c</td><td style="text-align:left">当たった<b>数</b>だけ出す</td></tr>
+        <tr><td class="t">-e</td><td style="text-align:left"><b>今もある</b>ファイルだけ出す</td></tr>
+        <tr><td class="t">-b</td><td style="text-align:left">名前の部分（basename）だけで照合</td></tr>
+        <tr><td class="t">-r</td><td style="text-align:left">正規表現（BRE）で。--regex は ERE</td></tr>
+        <tr><td class="t">-A</td><td style="text-align:left">mlocate：<b>全部</b>のパターンに合うもの</td></tr>
+        <tr><td class="t">-d DB</td><td style="text-align:left">別のデータベースを使う</td></tr>
+        <tr><td class="t">-l N</td><td style="text-align:left">N 件で止める</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>locate -d tree.db '*.doc'</b>
+/root/lp12w/tree/docs/jpg_specs.doc
+$ <b>locate -d tree.db 'photo*'</b>      <i># 何も出ない！</i>
+$ <b>locate -d tree.db '*photo*'</b>
+/root/lp12w/tree/img/photo.jpg
+/root/lp12w/tree/img/photo.jpg.zip
+$ <b>locate -d tree.db -r '\.TXT$'</b>
+/root/lp12w/tree/docs/Report_old.TXT</pre>
+      <div class="point"><b>find との違い：</b>find -name 'photo*' は名前の部分と照合するので当たる。locate はフルパスと照合する。データベースは updatedb が作ったもの。</div>
+      <div class="point warn"><b>落とし穴：</b>* ? [ ] を含むパターンは<b>パス全体</b>と照合する。'photo*' は「/root/…」で始まるパスに合わない。ふつうは <b>'*photo*'</b> と前後に * を付ける。クォートしないとシェルが先に展開してしまう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>データベースが古いと：新しいファイルは出ず、消したファイルは出る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>rm tree/docs/report2026.txt</b>          <i># 消す</i>
+$ <b>touch tree/docs/new_report.txt</b>       <i># 作る</i>
+$ <b>locate -d tree.db report</b>
+/root/lp12w/tree/docs/<span class="hl">report2026.txt</span>   <i># 消したのに出る</i>
+$ <b>locate -d tree.db -e report</b>
+                                      <i># -e：今あるものだけ → 0 件</i>
+$ <b>updatedb -U /root/lp12w/tree -o /root/lp12w/tree.db</b>
+$ <b>locate -d tree.db report</b>
+/root/lp12w/tree/docs/<span class="hl">new_report.txt</span>   <i># 作り直して初めて出る</i></pre>
+      <div class="mini">Report_old.TXT は大文字の R なので、-i なしでは当たらない。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">症状</th><th>直し方</th></tr>
+        <tr><td class="t">作ったファイルが出ない</td><td style="text-align:left"><b>updatedb</b> を実行（-e では直らない）</td></tr>
+        <tr><td class="t">消したファイルが出る</td><td style="text-align:left"><b>locate -e</b>（または updatedb）</td></tr>
+        <tr><td class="t">/media・/tmp の中が出ない</td><td style="text-align:left">PRUNEPATHS で除かれている</td></tr>
+        <tr><td class="t">NFS の中が出ない</td><td style="text-align:left">PRUNEFS で除かれている</td></tr>
+        <tr><td class="t">一般の利用者で出ない</td><td style="text-align:left">そのディレクトリを読む権限がない（見えるものだけ出す）</td></tr>
+      </table>
+      <div class="point warn"><b>引っかけ：</b>「locate -e で新しいファイルも出る」は誤り。-e は<b>消えたものを出さない</b>だけ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>updatedb：データベースを作り直す。ふつうは毎日自動で</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>updatedb</b>                 <i># root で。/var/lib/plocate/plocate.db を更新</i>
+
+$ <b>updatedb -U /root/lp12w/tree -o /root/lp12w/tree.db -v</b>
+/root/lp12w/tree/img
+/root/lp12w/tree/.git
+/root/lp12w/tree/docs
+/root/lp12w/tree/.git/config
+/root/lp12w/tree/docs/Report_old.TXT
+…
+
+$ <b>cat /usr/lib/systemd/system/plocate-updatedb.timer</b>
+[Timer]
+OnCalendar=<span class="hl">daily</span>
+…
+$ <b>ls /etc/cron.daily/</b>
+apt-compat  dpkg  <span class="hl">plocate</span></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-o ファイル</td><td style="text-align:left">データベースの<b>出力先</b></td></tr>
+        <tr><td class="t">-U パス</td><td style="text-align:left">その下だけを対象に（既定は /）</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">見つけたパスを表示</td></tr>
+        <tr><td class="t">-e パス・-n 名前・-f 種類</td><td style="text-align:left">除くパス・名前・ファイルシステムを足す</td></tr>
+      </table>
+      <table class="mx" style="margin-top:6px">
+        <tr><th style="width:26%">実装</th><th>データベース</th></tr>
+        <tr><td class="t">plocate</td><td style="text-align:left">/var/lib/plocate/plocate.db（Ubuntu 24.04 など）</td></tr>
+        <tr><td class="t">mlocate</td><td style="text-align:left">/var/lib/mlocate/mlocate.db（LPI 学習教材）</td></tr>
+      </table>
+      <div class="point"><b>root が必要：</b>全部のディレクトリを読むため。ファイルが多いと時間がかかる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/updatedb.conf：データベースに入れないものを PRUNE〜 で決める</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cat /etc/updatedb.conf</b>      <i># Ubuntu 24.04 の既定（長い行は略）</i>
+<span class="hl">PRUNE_BIND_MOUNTS</span>="yes"
+# <span class="hl">PRUNENAMES</span>=".git .bzr .hg .svn"
+<span class="hl">PRUNEPATHS</span>="/tmp /var/spool /media /var/lib/os-prober
+            /var/lib/ceph /home/.ecryptfs /var/lib/schroot"
+<span class="hl">PRUNEFS</span>="NFS afs autofs binfmt_misc ceph cgroup cgroup2 cifs
+         … devpts devtmpfs … iso9660 … nfs nfs4 … proc …
+         smbfs sysfs tmpfs tracefs udev udf usbfs"</pre>
+      <div class="point"><b>形：</b>1 行に「変数="値"」。値は<b>空白区切り</b>。# から行末はコメント。空行は無視。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">変数</th><th>入れないもの</th></tr>
+        <tr><td class="t">PRUNEFS</td><td style="text-align:left"><b>ファイルシステムの種類</b>（NFS・proc・tmpfs…）。大文字小文字を区別しない</td></tr>
+        <tr><td class="t">PRUNENAMES</td><td style="text-align:left"><b>ディレクトリの名前</b>（.git など。パスなし・ワイルドカードなし）</td></tr>
+        <tr><td class="t">PRUNEPATHS</td><td style="text-align:left"><b>ディレクトリのパス</b>（/tmp・/media…）</td></tr>
+        <tr><td class="t">PRUNE_BIND_MOUNTS</td><td style="text-align:left">yes ならバインドマウントを入れない</td></tr>
+      </table>
+      <div class="point"><b>prune：</b>「余計な枝を刈り込む」。<b>FS は種類、NAMES は名前、PATHS はパス</b>と覚える。</div>
+      <div class="point warn"><b>引っかけ：</b>NFS を除くのは PRUNE<b>FS</b>。PRUNEPATHS="nfs" ではない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：刈り込んだディレクトリは「名前だけ載って中身は載らない」</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>find tree -type f</b>                    <i># この時点のファイル</i>
+tree/img/photo.jpg.zip
+tree/img/photo.jpg
+tree/.git/config
+tree/docs/report2026.txt
+tree/docs/Report_old.TXT
+tree/docs/jpg_specs.doc
+
+$ <b>updatedb -U /root/lp12w/tree -o tree2.db \</b>
+<b>    --prunenames ".git" --prunepaths "/root/lp12w/tree/img"</b>
+$ <b>locate -d tree2.db tree/</b>
+/root/lp12w/tree/<span class="hl">.git</span>                 <i># ディレクトリは載る</i>
+/root/lp12w/tree/docs
+/root/lp12w/tree/<span class="hl">img</span>
+/root/lp12w/tree/docs/Report_old.TXT
+/root/lp12w/tree/docs/jpg_specs.doc
+/root/lp12w/tree/docs/report2026.txt
+                                      <i># config・photo.jpg は載らない</i></pre>
+      <div class="mini">plocate の updatedb には設定ファイルを変えるオプションがないので、同じ意味のコマンドラインのオプションで試した。</div>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><b>PRUNENAMES</b> 相当で .git という<b>名前</b>のディレクトリの中を除いた</li>
+        <li><b>PRUNEPATHS</b> 相当で tree/img という<b>パス</b>の中を除いた</li>
+        <li>除いた<b>ディレクトリ自身は載る</b>が、中のファイルは載らない（plocate・mlocate の動き）</li>
+      </ol>
+      <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>ntfs のファイルシステムを updatedb の対象から外すには、/etc/updatedb.conf にどう書くか。<br><b>答え：</b>PRUNEFS に ntfs を足す（例：<span class="mono">PRUNEFS="NFS nfs nfs4 ntfs"</span>）</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>発展：locate の実装は 3 つ。複数のパターンの扱いが違う</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%"></th><th>mlocate</th><th>plocate</th><th>GNU findutils</th></tr>
+        <tr><td class="t">使われる所</td><td>少し前の多くのディストリ（LPI 学習教材）</td><td>Ubuntu 24.04・Debian 12 など</td><td>findutils の locate</td></tr>
+        <tr><td class="t">DB</td><td>/var/lib/mlocate/mlocate.db</td><td>/var/lib/plocate/plocate.db</td><td>locatedb</td></tr>
+        <tr><td class="t">複数パターン</td><td><b>どれか</b>に合う（OR）。-A で全部（AND）</td><td><b>全部</b>に合う（AND）。-A は無視</td><td>どれか（OR）。-A で全部</td></tr>
+        <tr><td class="t">見えるもの</td><td colspan="2">その利用者が<b>読める</b>ものだけ（setgid で DB を読み、権限を確かめる）</td><td>DB にあるもの</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>locate -d tree.db zip doc</b>      <i># plocate：両方含むもの</i>
+                                <i># → 0 件</i>
+$ <b>locate -d tree.db -A jpg zip</b>
+/root/lp12w/tree/img/photo.jpg.zip</pre>
+      <div class="point warn"><b>試験では：</b>LPI 学習教材（mlocate）の説明で答える。「locate -i zip jpg は zip <b>または</b> jpg」「<b>-A</b> を付けると<b>両方</b>」。</div>
+      <div class="point"><b>LPI 学習教材の例：</b>locate -A .jpg .zip → Pentaro.jpg.zip だけ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第9章</div>
+  <h1>コマンドを探す：which・type・whereis と find</h1>
+  <p>which は PATH の実行ファイル、type はシェルから見た正体、whereis は実行ファイル・man ページ・ソース。条件で探すなら find。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>which：PATH を前から探し、実行される実行ファイルのフルパスを出す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>which bash</b>
+/usr/bin/bash
+$ <b>which -a bash</b>                <i># PATH の中の同名を全部</i>
+/usr/bin/bash
+/bin/bash
+$ <b>which cd</b>; echo rc=$?        <i># 組み込みは出ない</i>
+rc=1
+$ <b>which nosuch</b>; echo rc=$?
+rc=1
+
+$ <b>echo $PATH</b>
+/root/lp12w/b1:/root/lp12w/b2:/usr/bin:/bin
+$ <b>which -a mytool</b>
+<span class="hl">/root/lp12w/b1/mytool</span>        <i># これが実行される</i>
+/root/lp12w/b2/mytool
+$ <b>mytool</b>
+b1</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>PATH のディレクトリを<b>左から順に</b>見て、最初に見つかった実行ファイルを出す</li>
+        <li><b>-a</b>：見つかったものを<b>全部</b>。先頭が実際に実行されるもの</li>
+        <li>ファイルしか探さないので、<b>組み込みコマンド・エイリアス・関数</b>はわからない（which cd は何も出さない）</li>
+        <li>見つからなければ何も出さず、終了ステータス 1</li>
+      </ol>
+      <div class="point"><b>PATH を見る：</b>echo $PATH。区切りは「:」。PATH の詳しい話は #06・#14。</div>
+      <div class="point warn"><b>引っかけ：</b>「which で man ページの場所」「which で エイリアスの中身」は誤り。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>type：シェルから見たコマンドの正体（エイリアス・組み込み・関数・ファイル）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>type ls cd if</b>
+ls is /usr/bin/ls
+cd is a shell <span class="hl">builtin</span>
+if is a shell <span class="hl">keyword</span>
+$ <b>alias ll='ls -l'</b>; <b>type ll</b>
+ll is <span class="hl">aliased</span> to `ls -l'
+$ <b>f(){ :; }</b>; <b>type -t f</b>
+function
+$ <b>type -t ll</b>; <b>type -t cd</b>; <b>type -t if</b>; <b>type -t bash</b>
+alias
+builtin
+keyword
+file
+$ <b>type -a pwd</b>
+pwd is a shell builtin
+pwd is /usr/bin/pwd
+pwd is /bin/pwd
+$ <b>type -P cd</b>; echo rc=$?
+rc=1</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:20%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">「〜 is …」の文で答える</td></tr>
+        <tr><td class="t">-t</td><td style="text-align:left">種類を 1 語で：<b>alias・keyword・function・builtin・file</b></td></tr>
+        <tr><td class="t">-a</td><td style="text-align:left">当たるものを<b>全部</b>（組み込みとファイルの両方など）</td></tr>
+        <tr><td class="t">-p</td><td style="text-align:left">ファイルのときだけそのパス</td></tr>
+        <tr><td class="t">-P</td><td style="text-align:left">組み込みがあっても PATH を探す</td></tr>
+      </table>
+      <div class="point"><b>which より正確：</b>シェルが実際に使う順（エイリアス → キーワード → 関数 → 組み込み → PATH のファイル）で答える。</div>
+      <div class="point warn"><b>type 自身は組み込み：</b>説明は man type ではなく <b>help type</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>whereis：実行ファイル・man ページ・ソースの場所をまとめて</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>whereis ls mount</b>
+ls: /usr/bin/ls
+mount: /usr/bin/mount
+$ <b>whereis -b bash</b>              <i># バイナリだけ</i>
+bash: /usr/bin/bash
+$ <b>whereis -m bash</b>              <i># man ページだけ</i>
+bash:                         <i># この環境は man ページなし</i>
+$ <b>whereis -l</b> | head -3         <i># 探す場所の一覧</i>
+bin: /usr/bin
+bin: /usr/sbin
+bin: /usr/lib/x86_64-linux-gnu</pre>
+      <div class="cap" style="margin-top:6px">LPI 学習教材の例（man ページのある環境）</div>
+<pre class="cli small">$ <b>whereis locate</b>
+locate: /usr/bin/locate /usr/share/man/man1/locate.1.gz
+$ <b>whereis -m locate</b>
+locate: /usr/share/man/man1/locate.1.gz</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-b</td><td style="text-align:left">バイナリ（実行ファイル）だけ</td></tr>
+        <tr><td class="t">-m</td><td style="text-align:left"><b>man ページ</b>だけ</td></tr>
+        <tr><td class="t">-s</td><td style="text-align:left">ソースだけ</td></tr>
+        <tr><td class="t">-B・-M・-S 場所 -f</td><td style="text-align:left">探す場所を自分で決める（-f で場所の終わりを示す）</td></tr>
+        <tr><td class="t">-l</td><td style="text-align:left">探している場所の一覧</td></tr>
+      </table>
+      <div class="point"><b>which との違い：</b>whereis は PATH ではなく<b>決まった標準の場所</b>を探し、<b>man ページやソース</b>も出す。見つからなくても「名前:」だけを出す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>which・type・whereis を並べて比べる</h1>
+  <table>
+    <tr><th style="width:18%"></th><th style="width:27%">which</th><th style="width:27%">type</th><th>whereis</th></tr>
+    <tr><td class="t">正体</td><td>外部コマンド（debianutils など）</td><td><b>bash の組み込み</b></td><td>外部コマンド（util-linux）</td></tr>
+    <tr><td class="t">探す場所</td><td>PATH</td><td>エイリアス・関数・組み込み・PATH</td><td>決まった標準の場所</td></tr>
+    <tr><td class="t">出すもの</td><td>実行ファイルのフルパス</td><td>種類（とパス）</td><td>実行ファイル・<b>man ページ</b>・ソース</td></tr>
+    <tr><td class="t">全部出す</td><td>-a</td><td>-a</td><td>（最初から全部）</td></tr>
+    <tr><td class="t">しぼる</td><td></td><td>-t（種類だけ）・-p・-P</td><td>-b・-m・-s</td></tr>
+    <tr><td class="t">cd を渡すと</td><td>何も出ない（rc=1）</td><td>cd is a shell builtin</td><td>cd:（標準の場所になければ）</td></tr>
+    <tr><td class="t">ll（エイリアス）</td><td>何も出ない</td><td>ll is aliased to `ls -l'</td><td>ll:</td></tr>
+  </table>
+  <div class="cols" style="margin-top:4px">
+    <div class="point"><b>選び方：</b>「実行されるファイルは？」→ <b>which</b>、「エイリアスか組み込みか？」→ <b>type</b>、「man ページはどこ？」→ <b>whereis -m</b>。</div>
+    <div class="point warn"><b>似たもの：</b>command -v ls（POSIX のシェル組み込み。type に近い）、man -w ls（man ページのパス）、hash（覚えた場所。#06）。ファイル一般を探すのは locate・find。whereis -m は /usr/share/man を探す。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>find を「探す道具」として：ファイルシステムの境目を意識する</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>touch mnt/data/report_a.txt mnt/usb/report_b.txt</b>
+$ <b>find /root/lp12w -name 'report*'</b>
+/root/lp12w/mnt/usb/report_b.txt     <i># loop2（ext2）の中</i>
+/root/lp12w/mnt/data/report_a.txt    <i># loop1（ext4）の中</i>
+$ <b>find /root/lp12w <span class="hl">-xdev</span> -name 'report*'</b>
+                                     <i># 別のファイルシステムに入らない</i>
+$ <b>find /root/lp12w <span class="hl">-fstype ext2</span> -name 'report*'</b>
+/root/lp12w/mnt/usb/report_b.txt
+$ <b>find tree -iname 'report*'</b>
+tree/docs/Report_old.TXT
+$ <b>find /root/lp12w/tree -path '*docs*' -name '*.txt'</b>
+/root/lp12w/tree/docs/new_report.txt
+
+$ <b>find / -xdev -name fstab 2&gt;/dev/null</b>   <i># 読めない所のエラーを捨てる</i></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">条件</th><th>探す道具としての意味</th></tr>
+        <tr><td class="t">-xdev ／ -mount</td><td style="text-align:left">探し始めた所と<b>同じファイルシステム</b>だけ（同じ意味）</td></tr>
+        <tr><td class="t">-fstype 種類</td><td style="text-align:left">その種類のファイルシステムの中だけ</td></tr>
+        <tr><td class="t">-name ／ -iname</td><td style="text-align:left">名前（グロブ。-iname は大文字小文字を区別しない）</td></tr>
+        <tr><td class="t">-path</td><td style="text-align:left">パス全体で照合</td></tr>
+        <tr><td class="t">-maxdepth N</td><td style="text-align:left">深さで切る（ファイルシステムとは無関係）</td></tr>
+      </table>
+      <div class="point"><b>条件の詳しい使い方</b>（-type・-size・-mtime・-perm・-exec）は <b>#08</b>。ここは「locate との使い分け」と「マウントとの関係」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>どれで探す？ 目的から道具を選ぶ</h1>
+  <table>
+    <tr><th style="width:42%">したいこと</th><th style="width:28%">道具</th><th>理由</th></tr>
+    <tr><td>名前の一部しか覚えていないファイルを、すぐに</td><td class="t">locate 名前</td><td>データベースを引くので一瞬</td></tr>
+    <tr><td>さっき作ったファイルを探す</td><td class="t">find（または updatedb のあと locate）</td><td>locate のデータベースにはまだない</td></tr>
+    <tr><td>10 日以内に更新した 4 GiB 超のファイル</td><td class="t">find . -mtime -10 -size +4G</td><td>大きさ・時刻は find だけ</td></tr>
+    <tr><td>/home など別のディスクに入らずに / を探す</td><td class="t">find / -xdev …</td><td>ファイルシステムの境目で止まる</td></tr>
+    <tr><td>ls と打つと実際にどのファイルが動くか</td><td class="t">which ls ／ type ls</td><td>PATH の順で最初のもの</td></tr>
+    <tr><td>ll がエイリアスかどうか</td><td class="t">type ll</td><td>which はエイリアスを知らない</td></tr>
+    <tr><td>ifconfig の man ページのファイル</td><td class="t">whereis -m ifconfig</td><td>man ページを探すのは whereis</td></tr>
+    <tr><td>locate で .git の中を出したくない</td><td class="t">PRUNENAMES=".git"</td><td>名前で刈り込む</td></tr>
+  </table>
+  <div class="point"><b>一言で：</b>locate＝<b>速いが古いかも</b>、find＝<b>遅いが今の正確な状態・条件が豊富</b>、which・type・whereis＝<b>コマンド専用</b>。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第10章</div>
+  <h1>まとめ</h1>
+  <p>トラブル表と、本番で狙われやすい 10 の点。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>104.3・104.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：症状 → 原因 → 直し方</h1>
+  <table>
+    <tr><th style="width:30%">症状</th><th style="width:34%">原因</th><th>直し方</th></tr>
+    <tr><td>umount: target is busy.</td><td>中のファイルを開いている・cd している</td><td>lsof・fuser -vm で探して終わらせる／cd で出る</td></tr>
+    <tr><td>mount point does not exist</td><td>マウントポイントのディレクトリがない</td><td>mkdir -p で作ってから mount</td></tr>
+    <tr><td>can't find in /etc/fstab</td><td>片方だけ書いたが fstab に行がない</td><td>デバイスとマウントポイントの両方を書く</td></tr>
+    <tr><td>wrong fs type, bad option</td><td>種類の間違い・オプションのつづり（default）</td><td>blkid で種類を確かめ、defaults と書く。dmesg を見る</td></tr>
+    <tr><td>Read-only file system</td><td>ro でマウントされている（errors=remount-ro で落ちた）</td><td>mount -o remount,rw（原因のエラーも調べる）</td></tr>
+    <tr><td>Permission denied（実行）</td><td>noexec（user を付けると自動で付く）</td><td>exec を足す（user,exec）</td></tr>
+    <tr><td>USB の名前が sdb → sdc に変わった</td><td>デバイス名は検出順</td><td>fstab を UUID= ・LABEL= で書く</td></tr>
+    <tr><td>locate で新しいファイルが出ない</td><td>データベースが古い</td><td>updatedb（-e では直らない）</td></tr>
+    <tr><td>locate で /media の中が出ない</td><td>PRUNEPATHS で除かれている</td><td>find で探す／設定を見直す</td></tr>
+    <tr><td>which で ll が出ない</td><td>エイリアスは PATH のファイルではない</td><td>type ll</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>狙われやすい 10</h1>
+  <table class="mx mini">
+    <tr><th style="width:5%">#</th><th style="width:28%">点</th><th>押さえること</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>umount</b> のつづりと busy</td><td style="text-align:left">unmount ではない。busy → lsof・fuser。-l（遅延）・-f（強制）・-r（ro に）</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left"><b>remount</b></td><td style="text-align:left">mount -o remount,ro 場所。種類は不要。fstab には書かない</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left">fstab の<b>6 欄</b></td><td style="text-align:left">デバイス・場所・種類・オプション・dump・パス（/ は 1、他は 2、しない 0）</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>defaults</b> の中身</td><td style="text-align:left">rw・suid・dev・exec・auto・nouser・async（s 付き）</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>noauto</b> と mount -a</td><td style="text-align:left">noauto は mount -a・起動時につながない。手でならつなげる</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left"><b>user・users</b></td><td style="text-align:left">noexec・nosuid・nodev が付く。users は誰でも外せる。既定は nouser</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>UUID・LABEL</b> と blkid・lsblk</td><td style="text-align:left">UUID= ・LABEL=。blkid -s UUID -o value、blkid -L。変えるのは e2label</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left"><b>マウントユニット</b>の名前</td><td style="text-align:left">/mnt/external → mnt-external.mount（/etc/systemd/system/）。.automount と組</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>FHS</b> の置き場所</td><td style="text-align:left">/tmp と /var/tmp と /run、/usr/local と /opt、/var/spool・/var/lib・/var/cache、/mnt と /media</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>locate・updatedb</b> と which・type・whereis</td><td style="text-align:left">DB が古い → updatedb。PRUNEFS・PRUNENAMES・PRUNEPATHS。type は種類、whereis -m は man</td></tr>
+  </table>
+  <table class="mx mini" style="margin-top:6px">
+    <tr><th>/ のパス</th><th>他のパス</th><th>umount busy の rc</th><th>noexec 実行の rc</th><th>locate の DB（plocate）</th><th>設定</th><th>ユニットの置き場所</th></tr>
+    <tr><td><b>1</b></td><td><b>2</b>（しない 0）</td><td>32</td><td>126</td><td>/var/lib/plocate/plocate.db</td><td>/etc/updatedb.conf</td><td>/etc/systemd/system/</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #12 マウントとFHS・ファイルの検索</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 101 Objectives（v5.0）」104.3・104.7</a><span class="pg" data-pages="2,3,75">p.2・3・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/losetup.8.html">man losetup(8)</a><span class="pg" data-pages="4,8">p.4・8</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/104/104.3/104.3_01/">LPI 学習教材「104.3 レッスン 1」</a><span class="pg" data-pages="6,7,9,10,12,14,15,16,18,20,22,23,30,31,32,33,35,37,39,42,43,44,45,74">p.6・7・9・10・12・14・15・16・18・20・22・23・30・31・32・33・35・37・39・42・43・44・45・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/mount.8.html">man mount(8)</a><span class="pg" data-pages="6,7,8,10,11,18,25,26,29,31,32,33,74">p.6・7・8・10・11・18・25・26・29・31・32・33・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/findmnt.8.html">man findmnt(8)</a><span class="pg" data-pages="11,27">p.11・27</span></li>
+    <li><a class="src" href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch03.html">FHS 3.0「3. The Root Filesystem」</a><span class="pg" data-pages="12,49,51,53,54,56">p.12・49・51・53・54・56</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/104/104.7/104.7_01/">LPI 学習教材「104.7 レッスン 1」</a><span class="pg" data-pages="12,47,49,50,52,53,55,58,59,61,62,63,64,67,68,69,70,71,72,74">p.12・47・49・50・52・53・55・58・59・61・62・63・64・67・68・69・70・71・72・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/umount.8.html">man umount(8)</a><span class="pg" data-pages="14,19,74">p.14・19・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/lsof.8.html">man lsof(8)</a><span class="pg" data-pages="16">p.16</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/fuser.1.html">man fuser(1)</a><span class="pg" data-pages="16,17">p.16・17</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/fstab.5.html">man fstab(5)</a><span class="pg" data-pages="22,23,24,29,30,35,38">p.22・23・24・29・30・35・38</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/swapon.8.html">man swapon(8)</a><span class="pg" data-pages="23">p.23</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/blkid.8.html">man blkid(8)</a><span class="pg" data-pages="36,39">p.36・39</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/lsblk.8.html">man lsblk(8)</a><span class="pg" data-pages="37,39">p.37・39</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/e2label.8.html">man e2label(8)</a><span class="pg" data-pages="38">p.38</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/systemd-fstab-generator.8.html">man systemd-fstab-generator(8)</a><span class="pg" data-pages="41,45">p.41・45</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man7/systemd.generator.7.html">man systemd.generator(7)</a><span class="pg" data-pages="41">p.41</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/systemd.mount.5.html">man systemd.mount(5)</a><span class="pg" data-pages="41,42,43,44">p.41・42・43・44</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man7/systemd.special.7.html">man systemd.special(7)</a><span class="pg" data-pages="43">p.43</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/systemd.automount.5.html">man systemd.automount(5)</a><span class="pg" data-pages="44">p.44</span></li>
+    <li><a class="src" href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html">FHS 3.0</a><span class="pg" data-pages="47">p.47</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man7/hier.7.html">man hier(7)</a><span class="pg" data-pages="47">p.47</span></li>
+    <li><a class="src" href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch02.html">FHS 3.0「2. The Filesystem」</a><span class="pg" data-pages="48">p.48</span></li>
+    <li><a class="src" href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch04.html">FHS 3.0「4. The /usr Hierarchy」</a><span class="pg" data-pages="50,51,56">p.50・51・56</span></li>
+    <li><a class="src" href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch05.html">FHS 3.0「5. The /var Hierarchy」</a><span class="pg" data-pages="52,53,56">p.52・53・56</span></li>
+    <li><a class="src" href="https://refspecs.linuxfoundation.org/FHS_3.0/fhs/ch06.html">FHS 3.0「6. Operating System Specific Annex」</a><span class="pg" data-pages="54">p.54</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man7/file-hierarchy.7.html">man file-hierarchy(7)</a><span class="pg" data-pages="55">p.55</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/plocate.1.html">Ubuntu の man plocate(1)</a><span class="pg" data-pages="59,60,61,62,65">p.59・60・61・62・65</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/locate.1.html">man locate(1)</a><span class="pg" data-pages="60,65">p.60・65</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man5/updatedb.conf.5.html">Ubuntu の man updatedb.conf(5)</a><span class="pg" data-pages="63,64">p.63・64</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/which.debianutils.1.html">Ubuntu の man which(1)</a><span class="pg" data-pages="67">p.67</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/bash.1.html">man bash(1)</a><span class="pg" data-pages="68,70">p.68・70</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/whereis.1.html">man whereis(1)</a><span class="pg" data-pages="69,70">p.69・70</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/find.1.html">man find(1)</a><span class="pg" data-pages="71">p.71</span></li>
+  </ol>
+</section>
+
+</body>
+</html>

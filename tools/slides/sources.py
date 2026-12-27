@@ -7,10 +7,13 @@
 何度実行しても同じ結果になる（作った一覧のページから資料を読み戻す）。
 """
 import html as H
+import os
 import re
 import sys
 
 PER_PAGE = 17
+# 表紙の説明の「根拠にした …は」の部分（ファイル名の頭で選ぶ。ないものは CCNA と同じ）
+LEGEND_WHO = {"lpic": "LPI の資料・man ページなど"}
 
 
 def strip_claude(doc):
@@ -82,8 +85,9 @@ def main(path):
 
     # 表紙の説明
     if out:
+        who = LEGEND_WHO.get(os.path.basename(path).split("-")[0], "Cisco の資料・RFC など")
         out[0] = re.sub(r'<div class="refs-legend">.*?</div>',
-                        '<div class="refs-legend">根拠にした Cisco の資料・RFC などは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>',
+                        f'<div class="refs-legend">根拠にした {who}は、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>',
                         out[0], flags=re.S)
 
     deck = re.search(r"<title>(.*?)</title>", head).group(1).replace(" 図解", "")
