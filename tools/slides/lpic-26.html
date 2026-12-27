@@ -1,0 +1,2290 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #26 暗号化（SSH・GPG） 図解</title>
+<style>
+@font-face { font-family: "BSlash"; src: local("DejaVu Sans"); unicode-range: U+005C, U+007E; }
+@font-face { font-family: "BSlashMono"; src: local("DejaVu Sans Mono"); unicode-range: U+005C, U+007E; }
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "BSlash", "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "BSlash", "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "BSlashMono", "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　暗号化（SSH・GPG）　#26</div>
+  <h1>暗号化によるデータの保護<br>SSH と GPG</h1>
+  <p>出題範囲 110.3 ― 公開鍵暗号のしくみ、ssh の使い方と ~/.ssh/config、known_hosts とホスト鍵、ssh-keygen・authorized_keys・ssh-agent・ssh-add、ポート転送（-L・-R・-D）と X11 転送、gpg での鍵の管理・失効・暗号化・署名・検証、gpg-agent</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>110.3（重み 4）。「どの鍵が・どこにあって・誰が持つか」</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 暗号のしくみと SSH<span>公開鍵暗号・共通鍵暗号・ハッシュ値と鍵指紋・デジタル署名・SSH の流れ・中間者攻撃</span></div>
+      <div class="box b2">2 SSH クライアント<span>ssh のオプション・known_hosts・ssh_known_hosts・~/.ssh/・~/.ssh/config・scp と sftp</span></div>
+      <div class="box b3">3 鍵ペアと公開鍵認証<span>ssh-keygen・id_rsa／id_dsa／id_ecdsa／id_ed25519・authorized_keys・ssh-copy-id・ssh-agent・ssh-add</span></div>
+      <div class="box b3">4 ホスト鍵と sshd<span>/etc/ssh/ssh_host_*_key・sshd_config・ssh-keygen -A・sshd -t</span></div>
+      <div class="box b4">5 SSH トンネル<span>ローカル -L・リモート -R・ダイナミック -D・X11 転送（-X・-x・-Y）</span></div>
+      <div class="box b5">6・7 GnuPG<span>鍵の作成・~/.gnupg/・KEY-ID・エクスポート・失効・暗号化・署名・検証・gpg-agent</span></div>
+    </div>
+    <div>
+      <div class="cap">この分野の芯：鍵の向き</div>
+      <table class="mx mini">
+        <tr><th style="width:34%">したいこと</th><th style="width:30%">使う鍵</th><th>確かめる側</th></tr>
+        <tr><td style="text-align:left">相手だけに読ませる</td><td class="t">相手の公開鍵</td><td style="text-align:left">相手の秘密鍵で復号</td></tr>
+        <tr><td style="text-align:left">本人だと示す（署名）</td><td class="t">自分の秘密鍵</td><td style="text-align:left">自分の公開鍵で検証</td></tr>
+        <tr><td style="text-align:left">SSH の利用者の確認</td><td class="t">利用者の秘密鍵</td><td style="text-align:left">サーバーの authorized_keys</td></tr>
+        <tr><td style="text-align:left">SSH のサーバーの確認</td><td class="t">ホスト鍵（秘密）</td><td style="text-align:left">クライアントの known_hosts</td></tr>
+      </table>
+      <div class="point"><b>すみ分け：</b>SSH のポート番号 22 は #22、ポートの確認（ss）は #24、sshd を止める・ファイアウォールは #25、X11 と xauth は #16。</div>
+      <div class="point warn"><b>版の違いに注意：</b>学習教材は少し古い版。今の版では ssh-keygen の既定が Ed25519、DSA は廃止、gpg の既定の鍵も ed25519。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 110.3 で問われること<small>Key Knowledge Areas と、出てくるファイル・コマンド</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:82%">Key Knowledge Areas（原文の意味）</th><th>章</th></tr>
+        <tr><td style="text-align:left">OpenSSH 2 クライアントの基本的な設定と使い方</td><td>2・3</td></tr>
+        <tr><td style="text-align:left">OpenSSH 2 サーバーのホスト鍵の役割を理解する</td><td>1・4</td></tr>
+        <tr><td style="text-align:left">GnuPG の基本的な設定・使い方・失効</td><td>6</td></tr>
+        <tr><td style="text-align:left">GPG でファイルを暗号化・復号・署名・検証する</td><td>7</td></tr>
+        <tr><td style="text-align:left">SSH のポートトンネル（X11 トンネルも）を理解する</td><td>5</td></tr>
+      </table>
+      <div class="point"><b>説明文：</b>『The candidate should be able to use public key techniques to secure data and communication.』― 公開鍵の技術でデータと通信を守る。</div>
+      <div class="point warn"><b>重み 4：</b>110（セキュリティ）の中では 110.1（3）・110.2（3）より重い。ファイル名とオプションの細かい違いが狙われる。</div>
+    </div>
+    <div>
+      <div class="cap">used files, terms and utilities</div>
+      <table class="mx mini">
+        <tr><td class="t">ssh</td><td class="t">ssh-keygen</td><td class="t">ssh-agent</td><td class="t">ssh-add</td></tr>
+        <tr><td colspan="4" style="text-align:left">~/.ssh/id_rsa・id_dsa・id_ecdsa・id_ed25519 と それぞれの .pub</td></tr>
+        <tr><td colspan="4" style="text-align:left">/etc/ssh/ssh_host_rsa_key・ssh_host_dsa_key・ssh_host_ecdsa_key・ssh_host_ed25519_key と .pub</td></tr>
+        <tr><td colspan="2" class="t">~/.ssh/authorized_keys</td><td colspan="2" class="t">ssh_known_hosts</td></tr>
+        <tr><td class="t">gpg</td><td class="t">gpg-agent</td><td colspan="2" class="t">~/.gnupg/</td></tr>
+      </table>
+      <div class="point"><b>この資料で足したもの：</b>known_hosts・~/.ssh/config・scp と sftp・ssh-copy-id・sshd_config（学習教材の演習）、失効と信用の輪・--clearsign（学習教材の発展演習）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>練習の環境：利用者 2 人で、クライアントとサーバーを演じる</h1>
+  <div class="cols wide-r">
+    <div>
+      <svg width="400" height="250" viewBox="0 0 400 250">
+        <defs><marker id="ar4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="20" width="150" height="150" rx="10" fill="#e8eef8" stroke="#c9daf2"/>
+          <text x="80" y="40" font-weight="700" fill="#1f3a68">クライアント lp26a</text>
+          <rect x="18" y="52" width="124" height="26" rx="5" fill="#1f3a68"/><text x="80" y="69" fill="#fff">ssh・ssh-agent・gpg</text>
+          <text x="80" y="98" fill="#1d1d1f">~/.ssh/id_ed25519 など</text>
+          <text x="80" y="116" fill="#1d1d1f">~/.ssh/known_hosts</text>
+          <text x="80" y="134" fill="#1d1d1f">~/.gnupg/</text>
+          <text x="80" y="156" fill="#6e6e73">Web 127.0.0.1:8082</text>
+          <rect x="245" y="20" width="150" height="150" rx="10" fill="#e8eef8" stroke="#c9daf2"/>
+          <text x="320" y="40" font-weight="700" fill="#1f3a68">サーバー lp26b</text>
+          <rect x="258" y="52" width="124" height="26" rx="5" fill="#2f5596"/><text x="320" y="69" fill="#fff">sshd 127.0.0.1:2222</text>
+          <text x="320" y="98" fill="#1d1d1f">ホスト鍵 ssh_host_*_key</text>
+          <text x="320" y="116" fill="#1d1d1f">~/.ssh/authorized_keys</text>
+          <text x="320" y="134" fill="#1d1d1f">~/.gnupg/</text>
+          <text x="320" y="156" fill="#6e6e73">Web 127.0.0.1:8081</text>
+          <line x1="157" y1="65" x2="243" y2="65" stroke="#2f5596" stroke-width="2.5" marker-end="url(#ar4)"/>
+          <text x="200" y="58" fill="#2f5596" font-weight="700">SSH</text>
+          <text x="200" y="200" fill="#1d1d1f">同じ機械の中で、利用者を分けて</text>
+          <text x="200" y="218" fill="#1d1d1f">「別のコンピュータ」に見立てた</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:32%">もの</th><th>この資料での扱い</th></tr>
+        <tr><td class="t">OpenSSH</td><td style="text-align:left">9.6p1（Ubuntu 24.04）。パッケージを入れずに作業用のフォルダに展開して動かした</td></tr>
+        <tr><td class="t">sshd</td><td style="text-align:left">lp26b の権限で 127.0.0.1:2222 だけで待ち受け。PasswordAuthentication no（鍵だけ）</td></tr>
+        <tr><td class="t">ホスト鍵</td><td style="text-align:left">ssh-keygen -A -f で練習用のフォルダに作った</td></tr>
+        <tr><td class="t">GnuPG</td><td style="text-align:left">2.4.4。lp26a・lp26b それぞれの ~/.gnupg/</td></tr>
+        <tr><td class="t">ホスト名</td><td style="text-align:left">vm（コメントの lp26a@vm）</td></tr>
+      </table>
+      <div class="point"><b>本物の設定には触らない：</b>/etc/ssh・root の ~/.ssh・~/.gnupg は使わず、最後に sshd と ssh-agent を止め、利用者ごと消した。</div>
+      <div class="point warn"><b>出力の読み替え：</b>学習教材は carol（クライアント）・ina（サーバー halof）。この資料の lp26a・lp26b がそれにあたる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>鍵の地図：秘密鍵は手元に、公開鍵は相手のところに</h1>
+  <svg width="856" height="330" viewBox="0 0 856 330">
+    <defs><marker id="ar5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker>
+    <marker id="ar5b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="10" width="300" height="200" rx="12" fill="#e8eef8" stroke="#c9daf2"/>
+      <text x="160" y="32" font-weight="700" fill="#1f3a68" font-size="14">クライアント（利用者 carol）</text>
+      <rect x="30" y="48" width="260" height="34" rx="6" fill="#1f3a68"/><text x="160" y="70" fill="#fff">~/.ssh/id_ed25519（秘密鍵・600）</text>
+      <rect x="30" y="92" width="260" height="34" rx="6" fill="#5b80bf"/><text x="160" y="114" fill="#fff">~/.ssh/id_ed25519.pub（公開鍵・644）</text>
+      <rect x="30" y="148" width="260" height="34" rx="6" fill="#fde7cf" stroke="#b25000"/><text x="160" y="170" fill="#b25000" font-weight="700">~/.ssh/known_hosts（相手のホスト鍵）</text>
+      <rect x="546" y="10" width="300" height="200" rx="12" fill="#e8eef8" stroke="#c9daf2"/>
+      <text x="696" y="32" font-weight="700" fill="#1f3a68" font-size="14">サーバー（sshd・利用者 ina）</text>
+      <rect x="566" y="48" width="260" height="34" rx="6" fill="#fde7cf" stroke="#b25000"/><text x="696" y="70" fill="#b25000" font-weight="700">/etc/ssh/ssh_host_ed25519_key（600）</text>
+      <rect x="566" y="92" width="260" height="34" rx="6" fill="#f5f5f7" stroke="#b25000"/><text x="696" y="114" fill="#b25000">/etc/ssh/ssh_host_ed25519_key.pub（644）</text>
+      <rect x="566" y="148" width="260" height="34" rx="6" fill="#5b80bf"/><text x="696" y="170" fill="#fff">~ina/.ssh/authorized_keys</text>
+      <path d="M290,109 C420,109 430,165 564,165" fill="none" stroke="#2f5596" stroke-width="2.5" marker-end="url(#ar5b)"/>
+      <text x="428" y="98" fill="#2f5596" font-weight="700">ssh-copy-id で追記</text>
+      <path d="M566,109 C430,109 420,165 292,165" fill="none" stroke="#b25000" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#ar5)"/>
+      <text x="428" y="200" fill="#b25000" font-weight="700">初回接続の yes で追加</text>
+      <rect x="10" y="232" width="836" height="88" rx="10" fill="#fff" stroke="#d2d2d7"/>
+      <text x="428" y="254" font-weight="700" fill="#1f3a68" font-size="13">GPG も同じ考え方：~/.gnupg/ に自分の秘密鍵（private-keys-v1.d）と、鍵束（pubring.kbx：自分と相手の公開鍵）</text>
+      <text x="428" y="278" fill="#1d1d1f">相手に送るときは「相手の公開鍵」で暗号化（gpg -e -r 相手）、本人の証明は「自分の秘密鍵」で署名（gpg -s）</text>
+      <text x="428" y="302" fill="#6e6e73">公開鍵は gpg --export -a で書き出して渡し、相手は gpg --import で鍵束に取り込む</text>
+    </g>
+  </svg>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>暗号のしくみと SSH</h1>
+  <p>公開鍵暗号の 2 つの使い方（暗号化と署名）、共通鍵との組み合わせ、鍵指紋、SSH の接続の流れ、中間者攻撃。あとの章のすべての土台。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>110.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>公開鍵暗号の 2 つの使い方：暗号化は相手の公開鍵、署名は自分の秘密鍵</h1>
+  <svg width="856" height="250" viewBox="0 0 856 250">
+    <defs><marker id="ar7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <text x="210" y="18" font-weight="700" fill="#1f3a68" font-size="14">① 暗号化（秘密を守る）</text>
+      <rect x="10" y="34" width="110" height="46" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="65" y="54">平文</text><text x="65" y="70" fill="#6e6e73" font-size="11">carol が書く</text>
+      <rect x="150" y="34" width="120" height="46" rx="8" fill="#5b80bf"/><text x="210" y="54" fill="#fff">ina の公開鍵</text><text x="210" y="70" fill="#fff" font-size="11">で暗号化</text>
+      <rect x="300" y="34" width="110" height="46" rx="8" fill="#1f3a68"/><text x="355" y="54" fill="#fff">暗号文</text><text x="355" y="70" fill="#fff" font-size="11">誰が見ても読めない</text>
+      <line x1="120" y1="57" x2="148" y2="57" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <line x1="270" y1="57" x2="298" y2="57" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <rect x="150" y="104" width="120" height="46" rx="8" fill="#fde7cf" stroke="#b25000"/><text x="210" y="124" fill="#b25000">ina の秘密鍵</text><text x="210" y="140" fill="#b25000" font-size="11">で復号（ina だけ）</text>
+      <line x1="355" y1="80" x2="272" y2="118" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <rect x="10" y="104" width="110" height="46" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="65" y="124">平文</text><text x="65" y="140" fill="#6e6e73" font-size="11">ina が読む</text>
+      <line x1="150" y1="127" x2="122" y2="127" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <text x="640" y="18" font-weight="700" fill="#1f3a68" font-size="14">② 署名（本人の証明・改ざんの発見）</text>
+      <rect x="440" y="34" width="110" height="46" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="495" y="54">文書の</text><text x="495" y="70" font-size="11">ハッシュ値</text>
+      <rect x="580" y="34" width="120" height="46" rx="8" fill="#fde7cf" stroke="#b25000"/><text x="640" y="54" fill="#b25000">carol の秘密鍵</text><text x="640" y="70" fill="#b25000" font-size="11">で署名</text>
+      <rect x="730" y="34" width="116" height="46" rx="8" fill="#1f3a68"/><text x="788" y="54" fill="#fff">文書＋署名</text><text x="788" y="70" fill="#fff" font-size="11">中身は誰でも読める</text>
+      <line x1="550" y1="57" x2="578" y2="57" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <line x1="700" y1="57" x2="728" y2="57" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <rect x="580" y="104" width="120" height="46" rx="8" fill="#5b80bf"/><text x="640" y="124" fill="#fff">carol の公開鍵</text><text x="640" y="140" fill="#fff" font-size="11">で検証（誰でも）</text>
+      <line x1="788" y1="80" x2="702" y2="118" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <rect x="440" y="104" width="110" height="46" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="495" y="124">Good ／ BAD</text><text x="495" y="140" font-size="11">signature</text>
+      <line x1="580" y1="127" x2="552" y2="127" stroke="#2f5596" stroke-width="2" marker-end="url(#ar7)"/>
+      <rect x="10" y="172" width="836" height="70" rx="10" fill="#f5f5f7"/>
+      <text x="428" y="194" font-weight="700" fill="#1f3a68">学習教材：『一方の鍵で暗号化されたものは他方の鍵でしか復号できません。』</text>
+      <text x="428" y="216">公開鍵は配ってよい（.pub・鍵束）。秘密鍵は持ち主だけ（パーミッション 600＋パスフレーズ）。</text>
+      <text x="428" y="234" fill="#6e6e73" font-size="11">鍵の種類（アルゴリズム）：RSA・DSA・ECDSA・Ed25519（GPG の暗号化用は cv25519・ElGamal など）</text>
+    </g>
+  </svg>
+  <div class="point warn"><b>ひっかけ：</b>「ina に送る秘密を自分の秘密鍵で暗号化」は誤り（それは署名で、誰でも読める）。「署名を相手の公開鍵で作る」も誤り。</div>
+</section>
+
+<section class="slide">
+  <h1>共通鍵暗号とハイブリッド暗号：中身は速い共通鍵、鍵の受け渡しは公開鍵</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:22%"></th><th>公開鍵暗号（非対称）</th><th>共通鍵暗号（対称）</th></tr>
+        <tr><td class="t">鍵</td><td>公開鍵と秘密鍵の 2 つ</td><td>同じ 1 つ</td></tr>
+        <tr><td class="t">速さ</td><td>遅い</td><td>速い（AES など）</td></tr>
+        <tr><td class="t">鍵の配り方</td><td>公開鍵は配ってよい</td><td>安全に渡すのが難しい</td></tr>
+        <tr><td class="t">SSH</td><td>鍵交換・ホスト認証・公開鍵認証</td><td>セッションの中身</td></tr>
+        <tr><td class="t">GPG</td><td>gpg -e（セッション鍵を包む）</td><td>中身／gpg -c</td></tr>
+      </table>
+      <div class="point"><b>学習教材の演習の解答（GPG）：</b>暗号化の種類は非対称暗号。訳注に『データの暗号化には対称暗号（共通鍵暗号）も併用されます』。</div>
+    </div>
+    <div>
+      <div class="cap">gpg -c：パスフレーズだけで暗号化（公開鍵を使わない）</div>
+<pre class="cli small">$ <b>gpg -c msg.txt</b>            <i># パスフレーズを 2 回入力</i>
+$ <b>file msg.txt.gpg</b>
+msg.txt.gpg: PGP <span class="hl">symmetric key encrypted data</span> - AES with
+256-bit key salted &amp; iterated - SHA512 .
+$ <b>gpg -d msg.txt.gpg</b>
+gpg: <span class="hl">AES256.CFB encrypted data</span>
+gpg: encrypted with 1 passphrase
+This is the message to sign</pre>
+      <div class="point warn"><b>-c と -e の違い：</b>-c はパスフレーズを知っていれば誰でも戻せる。-e は受け手（-r）の秘密鍵を持つ人だけ。</div>
+      <div class="mini">ハイブリッド暗号：使い捨てのセッション鍵で中身を暗号化し、そのセッション鍵を公開鍵暗号で守る（SSH は鍵交換で決める）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ハッシュ値と鍵指紋：長い鍵を短くして見比べる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">SSH の鍵指紋（ssh-keygen -l）</div>
+<pre class="cli small">$ <b>ssh-keygen -l -f ~/.ssh/id_rsa.pub</b>
+3072 SHA256:pVgcyK/jWQqIFiNjfGlM6j1aKCrCrLnayLDwU/54h7I lp26a@vm (RSA)
+$ <b>ssh-keygen -l -E md5 -f ~/.ssh/id_ed25519.pub</b>
+256 MD5:c0:34:27:ea:6b:9d:dc:2b:63:44:f3:6e:ed:59:67:7c …</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:30%">部分</th><th>意味</th></tr>
+        <tr><td class="t">3072</td><td style="text-align:left">鍵の長さ（ビット）</td></tr>
+        <tr><td class="t">SHA256:…</td><td style="text-align:left">公開鍵の SHA256 ハッシュ（Base64）</td></tr>
+        <tr><td class="t">lp26a@vm</td><td style="text-align:left">コメント（既定は 利用者@ホスト名）</td></tr>
+        <tr><td class="t">(RSA)</td><td style="text-align:left">鍵の種類</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">GPG の鍵指紋（gpg --fingerprint）</div>
+<pre class="cli small">$ <b>gpg --fingerprint lp26a</b>
+pub   ed25519 2026-12-27 [SC] [expires: 2028-12-26]
+      <span class="hl">B613 4421 84A4 00F8 349D  F18A F0BD C529 3638 4B61</span>
+uid           [ultimate] lp26a &lt;lp26a@example.org&gt;
+sub   cv25519 2026-12-27 [E]</pre>
+      <div class="point"><b>学習教材：</b>『公開鍵に暗号学的ハッシュ関数を適用して鍵指紋を作成します。鍵指紋は鍵自体よりも短いので、鍵を管理する際に扱いやすいです。』</div>
+      <div class="point warn"><b>使い道：</b>初回接続で出る指紋や、もらった公開鍵の指紋を、電話や紙など<b>別の経路</b>で本人に確かめる。同じ経路で確かめても意味がない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>デジタル署名：ハッシュ値を秘密鍵で署名し、公開鍵で確かめる</h1>
+  <div class="cols wide-r">
+    <div>
+      <ol class="steps">
+        <li>送り手は文書のハッシュ値を計算し、<b>自分の秘密鍵</b>で署名する</li>
+        <li>文書と署名をいっしょに（または別々に）送る</li>
+        <li>受け手は<b>送り手の公開鍵</b>で署名を確かめ、届いた文書のハッシュ値と比べる</li>
+        <li>合えば Good signature（本人が作り、変えられていない）</li>
+        <li>1 文字でも変わっていれば BAD signature</li>
+      </ol>
+      <div class="point"><b>署名は秘密を守らない：</b>署名だけのファイルは誰でも中身を取り出せる。秘密にもしたいなら暗号化もする（gpg -s -e）。</div>
+    </div>
+    <div>
+      <div class="cap">練習：署名のあとで 1 行足すと BAD になる</div>
+<pre class="cli small">$ <b>gpg --verify msg.txt.sig msg.txt</b>
+gpg: Signature made Sun Dec 27 16:13:40 2026 UTC
+gpg:                using EDDSA key B613442184A4…4B61
+gpg: <span class="hl">Good signature</span> from "lp26a &lt;lp26a@example.org&gt;" [full]
+$ <b>echo "changed" &gt;&gt; msg.txt</b>
+$ <b>gpg --verify msg.txt.sig msg.txt</b>
+gpg: <span class="hl">BAD signature</span> from "lp26a &lt;lp26a@example.org&gt;" [full]
+$ <b>echo $?</b>
+1</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th>SSH での署名</th><th>署名する鍵</th><th>確かめる場所</th></tr>
+        <tr><td class="t">公開鍵認証</td><td>利用者の秘密鍵</td><td>authorized_keys</td></tr>
+        <tr><td class="t">ホスト認証</td><td>ホスト鍵（秘密）</td><td>known_hosts</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SSH の接続の流れ：鍵交換 → ホスト認証 → 利用者認証 → 暗号化</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="300" viewBox="0 0 400 300">
+        <defs><marker id="ar11" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker>
+        <marker id="ar11b" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 z" fill="#2f5596"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="5" width="100" height="28" rx="6" fill="#1f3a68"/><text x="55" y="24" fill="#fff" font-weight="700">ssh（クライアント）</text>
+          <rect x="295" y="5" width="100" height="28" rx="6" fill="#2f5596"/><text x="345" y="24" fill="#fff" font-weight="700">sshd（22 番）</text>
+          <line x1="55" y1="33" x2="55" y2="295" stroke="#d2d2d7" stroke-width="2"/><line x1="345" y1="33" x2="345" y2="295" stroke="#d2d2d7" stroke-width="2"/>
+          <line x1="60" y1="55" x2="340" y2="55" stroke="#2f5596" stroke-width="2" marker-end="url(#ar11)" marker-start="url(#ar11b)"/><text x="200" y="49">① 版の名乗り SSH-2.0-OpenSSH_9.6p1 …</text>
+          <line x1="60" y1="95" x2="340" y2="95" stroke="#2f5596" stroke-width="2" marker-end="url(#ar11)" marker-start="url(#ar11b)"/><text x="200" y="89">② 鍵交換：セッション鍵を決める</text>
+          <line x1="340" y1="140" x2="60" y2="140" stroke="#b25000" stroke-width="2" marker-end="url(#ar11)"/><text x="200" y="128" fill="#b25000">③ ホスト鍵で署名して身元を示す</text><text x="200" y="154" fill="#b25000">→ known_hosts と照らし合わせ</text>
+          <line x1="60" y1="195" x2="340" y2="195" stroke="#2f5596" stroke-width="2" marker-end="url(#ar11)"/><text x="200" y="183">④ 利用者の認証（公開鍵／パスワード）</text><text x="200" y="209" fill="#6e6e73">→ authorized_keys の公開鍵で検証</text>
+          <rect x="60" y="235" width="280" height="44" rx="8" fill="#e8eef8" stroke="#c9daf2"/><text x="200" y="254" font-weight="700" fill="#1f3a68">⑤ シェル・コマンド・転送</text><text x="200" y="270">全部セッション鍵で暗号化</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="cap">ssh -v で各段階が見える（抜粋）</div>
+<pre class="cli small" style="font-size:10px">debug1: Authenticating to 127.0.0.1:2222 as 'lp26b'
+debug1: <span class="hl">Server host key</span>: ssh-ed25519 SHA256:OFCb6Aw…
+debug1: Authentications that can continue: publickey
+debug1: Offering public key: …/id_ecdsa ECDSA … agent
+debug1: Server accepts key: …/id_ecdsa ECDSA … agent
+Authenticated to 127.0.0.1 ([127.0.0.1]:2222)
+ using "<span class="hl">publickey</span>".</pre>
+      <div class="point"><b>学習教材：</b>SSH は『公開鍵暗号を使ってホストとクライアント（ユーザー）の両者をそれぞれ認証し、すべてのやり取りを暗号化します』。</div>
+      <div class="point"><b>プロトコル 2 だけ：</b>man sshd(8)『The OpenSSH SSH daemon supports SSH protocol 2 only.』出題範囲の「OpenSSH 2」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>なぜ SSH か：telnet・rlogin・FTP は平文。中間者攻撃はホスト鍵で見破る</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">道具</th><th style="width:20%">暗号化</th><th>SSH での代わり</th></tr>
+        <tr><td class="t">telnet</td><td class="x">なし</td><td style="text-align:left">ssh（リモートログイン）</td></tr>
+        <tr><td class="t">rlogin・rsh</td><td class="x">なし</td><td style="text-align:left">ssh・ssh ホスト コマンド</td></tr>
+        <tr><td class="t">FTP</td><td class="x">なし</td><td style="text-align:left">scp・sftp</td></tr>
+        <tr><td class="t">HTTP など</td><td class="x">なし</td><td style="text-align:left">SSH トンネル（-L・-R）で包む</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『telnet、rlogin、FTP といった方法は安全ではありませんが、SSH（Secure SHell、安全なシェル）プロトコルは安全に利用できるよう設計されています。』</div>
+    </div>
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <defs><marker id="ar12" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="40" width="90" height="40" rx="8" fill="#1f3a68"/><text x="50" y="65" fill="#fff">クライアント</text>
+          <rect x="155" y="40" width="90" height="40" rx="8" fill="#fde7cf" stroke="#b25000"/><text x="200" y="58" fill="#b25000" font-weight="700">攻撃者</text><text x="200" y="72" fill="#b25000">偽のホスト鍵</text>
+          <rect x="305" y="40" width="90" height="40" rx="8" fill="#2f5596"/><text x="350" y="65" fill="#fff">本物のサーバー</text>
+          <line x1="95" y1="60" x2="153" y2="60" stroke="#b25000" stroke-width="2" marker-end="url(#ar12)"/>
+          <line x1="245" y1="60" x2="303" y2="60" stroke="#b25000" stroke-width="2" marker-end="url(#ar12)"/>
+          <text x="200" y="110" fill="#1d1d1f">known_hosts の鍵と違う → 接続をやめる</text>
+          <text x="200" y="130" fill="#6e6e73">（初回の yes の前に指紋を確かめるのが大事）</text>
+        </g>
+      </svg>
+      <table class="mx mini">
+        <tr><th>警告が出る原因</th><th>対処</th></tr>
+        <tr><td style="text-align:left">中間者攻撃</td><td style="text-align:left">接続しない。管理者に知らせる</td></tr>
+        <tr><td style="text-align:left">再インストール・ホスト鍵の作り直し</td><td style="text-align:left">新しい指紋を確かめて ssh-keygen -R</td></tr>
+        <tr><td style="text-align:left">DHCP で同じ IP が別のホストに</td><td style="text-align:left">同上（学習教材の例）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：暗号のしくみと SSH</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">問1</span>carol が ina だけに読ませたい。GPG で暗号化に使う鍵は？<br>
+      <b>答え：</b>ina の公開鍵。戻せるのは ina の秘密鍵だけ。自分の秘密鍵で作るのは署名。</div>
+      <div class="ex"><span class="lbl">問2</span>鍵指紋とは？<br>
+      <b>答え：</b>公開鍵のハッシュ値。短いので見比べやすい。秘密鍵の暗号化やホスト名のハッシュ（|1|…）とは別。</div>
+      <div class="ex"><span class="lbl">問3</span>gpg -c と gpg -e の違いは？<br>
+      <b>答え：</b>-c はパスフレーズだけの共通鍵暗号（誰でもパスフレーズで戻せる）。-e は受け手の公開鍵で暗号化。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">問4</span>「REMOTE HOST IDENTIFICATION HAS CHANGED!」の意味は？<br>
+      <b>答え：</b>known_hosts に覚えたホスト鍵と違う鍵が来た。中間者攻撃かホスト鍵の作り直し。確かめてから ssh-keygen -R。</div>
+      <div class="ex"><span class="lbl">問5</span>署名を検証するのに使う鍵は？<br>
+      <b>答え：</b>署名した人の公開鍵。中身を 1 文字変えると BAD signature（終了ステータス 1）。</div>
+      <div class="ex"><span class="lbl">問6</span>OpenSSH のサーバーが話すプロトコルの版は？<br>
+      <b>答え：</b>SSH プロトコル 2 だけ（出題範囲の「OpenSSH 2」）。TCP の 22 番。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>SSH クライアントの使い方と設定</h1>
+  <p>ssh の書き方とオプション、初めての接続と known_hosts、ホスト鍵が変わったときの直し方、全体の ssh_known_hosts、~/.ssh/ と ~/.ssh/config、scp と sftp。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>110.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>ssh の書き方：ssh [オプション] [利用者@]ホスト [コマンド]</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:30%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-p ポート</td><td style="text-align:left">接続先のポート（既定 22）</td></tr>
+        <tr><td class="t">-l 利用者</td><td style="text-align:left">ログインする利用者（利用者@ホスト と同じ）</td></tr>
+        <tr><td class="t">-i ファイル</td><td style="text-align:left">使う秘密鍵（identity file）</td></tr>
+        <tr><td class="t">-v（-vvv）</td><td style="text-align:left">詳しい経過を表示（最大 3 つ）</td></tr>
+        <tr><td class="t">-F ファイル</td><td style="text-align:left">別の設定ファイル（/etc/ssh/ssh_config は読まない）</td></tr>
+        <tr><td class="t">-o 設定=値</td><td style="text-align:left">設定を 1 つ指定（例 -o StrictHostKeyChecking=yes）</td></tr>
+        <tr><td class="t">-G</td><td style="text-align:left">最終的な設定を表示して終わる（接続しない）</td></tr>
+        <tr><td class="t">-C</td><td style="text-align:left">通信を圧縮（gzip と同じ方式）</td></tr>
+        <tr><td class="t">-A</td><td style="text-align:left">エージェント転送（第 3 章）</td></tr>
+        <tr><td class="t">-L／-R／-D・-N・-f・-X／-x／-Y</td><td style="text-align:left">トンネル（第 5 章）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つのコマンドだけ実行して戻る</div>
+<pre class="cli small">$ <b>ssh -p 2222 lp26b@127.0.0.1 "whoami; hostname; ls -a .ssh"</b>
+lp26b
+vm
+.
+..
+authorized_keys
+$                        <i># すぐローカルに戻る</i></pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th>学習教材の演習</th><th>答え</th></tr>
+        <tr><td style="text-align:left">serena で ~/.ssh を一覧して戻る</td><td class="mono" style="font-size:11px">ssh serena@halof ls .ssh</td></tr>
+        <tr><td style="text-align:left">serena でログイン</td><td class="mono" style="font-size:11px">ssh serena@halof</td></tr>
+        <tr><td style="text-align:left">今と同じ sonya でログイン</td><td class="mono" style="font-size:11px">ssh halof</td></tr>
+      </table>
+      <div class="point warn"><b>-p と -P：</b>ssh は小文字 -p、scp・sftp は大文字 -P。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>初めての接続：指紋を見せて yes/no を聞き、known_hosts に覚える</h1>
+<pre class="cli">$ <b>ssh -p 2222 lp26b@127.0.0.1</b>
+The authenticity of host '[127.0.0.1]:2222 ([127.0.0.1]:2222)' <span class="hl">can't be established.</span>
+ED25519 key fingerprint is <span class="hl">SHA256:OFCb6AwDJkJwhfasEgXwEuYit9jnCBQC5ykydhChoVk</span>.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? <b>yes</b>
+Warning: <span class="hl">Permanently added</span> '[127.0.0.1]:2222' (ED25519) to the list of known hosts.
+Enter passphrase for key '/root/lp26w/home/lp26a/.ssh/id_ecdsa':</pre>
+  <div class="cols" style="margin-top:10px">
+    <table class="mx mini">
+      <tr><th style="width:36%">行</th><th>意味</th></tr>
+      <tr><td class="t">can't be established</td><td style="text-align:left">known_hosts にない（初めて）</td></tr>
+      <tr><td class="t">key fingerprint</td><td style="text-align:left">サーバーのホスト鍵の指紋。管理者に聞いたものと比べる</td></tr>
+      <tr><td class="t">yes</td><td style="text-align:left">~/.ssh/known_hosts に追加して続ける</td></tr>
+      <tr><td class="t">[fingerprint]</td><td style="text-align:left">指紋を貼ると、一致したときだけ続ける</td></tr>
+      <tr><td class="t">Enter passphrase</td><td style="text-align:left">次は利用者の認証（秘密鍵のパスフレーズ）</td></tr>
+    </table>
+    <div>
+      <div class="point"><b>学習教材：</b>~/.ssh と known_hosts は、初めてリモート接続したときに作られる。練習でも接続前は ls ~/.ssh が No such file or directory。</div>
+      <div class="point warn"><b>端末がないとき：</b>-o BatchMode=yes では聞けないので Host key verification failed. で終わった（StrictHostKeyChecking=accept-new なら自動で追加）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>known_hosts の中身と操作：-F で探す・-R で消す・-H でハッシュ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">1 行＝ホスト名 鍵の種類 Base64 の鍵</div>
+<pre class="cli small" style="font-size:10px"><i># HashKnownHosts no のとき</i>
+[127.0.0.1]:2222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGlN…
+<i># HashKnownHosts yes（Ubuntu の /etc/ssh/ssh_config）</i>
+<span class="hl">|1|</span>a9r0vdBWAejRuOVJmqnfWAL0hj4=|nZlL…= ssh-ed25519 AAAAC3…</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:36%">ssh-keygen</th><th>働き</th></tr>
+        <tr><td class="t">-F ホスト</td><td style="text-align:left">そのホストの行を探して表示</td></tr>
+        <tr><td class="t">-R ホスト</td><td style="text-align:left">そのホストの鍵を全部消す（元は .old に）</td></tr>
+        <tr><td class="t">-H</td><td style="text-align:left">ファイルのホスト名を全部ハッシュに</td></tr>
+        <tr><td class="t">-f ファイル</td><td style="text-align:left">対象のファイル（省くと ~/.ssh/known_hosts）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>ssh-keygen -F "[127.0.0.1]:2222"</b>
+# Host [127.0.0.1]:2222 found: line 1
+|1|Gt3EqZ5Z…= ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA…
+# Host [127.0.0.1]:2222 found: line 2
+|1|2Pn14zKA…= ssh-rsa AAAAB3NzaC1yc2EAAAADAQAB…
+# Host [127.0.0.1]:2222 found: line 3
+|1|J6tjAK8x…= ecdsa-sha2-nistp256 AAAAE2VjZHNh…
+$ <b>ssh-keygen -R "[127.0.0.1]:2222"</b>
+# Host [127.0.0.1]:2222 found: line 1
+# Host [127.0.0.1]:2222 found: line 2
+# Host [127.0.0.1]:2222 found: line 3
+/root/lp26w/home/lp26a/.ssh/known_hosts updated.
+Original contents retained as …/known_hosts.old</pre>
+      <div class="point"><b>22 以外のポート</b>は [ホスト]:ポート と書く。1 台で 3 行あるのは、接続のあと ssh がほかの種類のホスト鍵も足したため（UpdateHostKeys）。学習教材の演習の解答：ssh-keygen -R halof。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ホスト鍵が変わったとき：警告を読み、確かめてから古い鍵を消す</h1>
+<pre class="cli small" style="font-size:10.5px">$ <b>ssh -p 2222 lp26b@127.0.0.1</b>          <i># サーバーの ed25519 のホスト鍵を作り直したあと</i>
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    <span class="hl">WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!</span>     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:vLhGcPgCwQGIHifW3jSXJAMQuLR0zf+D+e1RGajpS6w.
+Please contact your system administrator.
+Add correct host key in /root/lp26w/home/lp26a/.ssh/known_hosts to get rid of this message.
+<span class="hl">Offending ECDSA key in /root/lp26w/home/lp26a/.ssh/known_hosts:3</span>
+  remove with:
+  <b>ssh-keygen -f '/root/lp26w/home/lp26a/.ssh/known_hosts' -R '[127.0.0.1]:2222'</b>
+Host key for [127.0.0.1]:2222 has changed and you have requested strict checking.
+<span class="hl">Host key verification failed.</span></pre>
+  <ol class="steps" style="margin-top:8px">
+    <li>管理者に、新しいホスト鍵の指紋（ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub）を別の経路で確かめる</li>
+    <li>本当に変わっただけなら、表示どおり ssh-keygen -R で古い行を消す → もう一度つないで新しい指紋に yes</li>
+  </ol>
+</section>
+
+<section class="slide">
+  <h1>StrictHostKeyChecking と ssh_known_hosts：全体の一覧があれば聞かれない</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">値</th><th>知らない相手</th><th>鍵が変わった相手</th></tr>
+        <tr><td class="t">ask（既定）</td><td>yes/no を聞く</td><td>断る</td></tr>
+        <tr><td class="t">yes</td><td>断る（手で追加）</td><td>断る</td></tr>
+        <tr><td class="t">accept-new</td><td>自動で追加</td><td>断る</td></tr>
+        <tr><td class="t">no／off</td><td>自動で追加</td><td>制限つきで続ける</td></tr>
+      </table>
+      <div class="point"><b>見るファイルは 2 種類：</b>ssh -G の表示<br><span class="mono" style="font-size:10.5px">userknownhostsfile ~/.ssh/known_hosts ~/.ssh/known_hosts2<br>globalknownhostsfile /etc/ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts2</span></div>
+      <div class="point"><b>man ssh(1)：</b>『This file should be prepared by the system administrator to contain the public host keys of all machines in the organization.』</div>
+    </div>
+    <div>
+      <div class="cap">ssh-keyscan で集めて、全体のファイルにする</div>
+<pre class="cli small" style="font-size:10px">$ <b>ssh-keyscan -p 2222 -t ed25519 127.0.0.1 &gt; ssh_known_hosts</b>
+# 127.0.0.1:2222 SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20
+$ <b>cat ssh_known_hosts</b>
+[127.0.0.1]:2222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGlN…
+$ <b>ssh -o GlobalKnownHostsFile=ssh_known_hosts \
+      -o UserKnownHostsFile=/dev/null lab echo global-ok</b>
+global-ok                     <i># 一度も聞かれない</i></pre>
+      <div class="point warn"><b>注意：</b>ssh-keyscan は相手が名乗った鍵をそのまま集めるだけ。全体のファイルに入れる前に、管理者が指紋を確かめる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/.ssh/ の中身とパーミッション：秘密鍵は 600、ディレクトリは 700</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>ls -la ~/.ssh</b>
+drwx------ 2 lp26a lp26a 4096 … <b>.</b>
+-rw------- 1 lp26a lp26a  154 … config
+-rw------- 1 lp26a lp26a  780 … id_ecdsa
+-rw-r--r-- 1 lp26a lp26a  262 … id_ecdsa.pub
+-rw------- 1 lp26a lp26a  399 … id_ed25519
+-rw-r--r-- 1 lp26a lp26a   93 … id_ed25519.pub
+-rw------- 1 lp26a lp26a 2590 … id_rsa
+-rw-r--r-- 1 lp26a lp26a  562 … id_rsa.pub
+-rw------- 1 lp26a lp26a  978 … known_hosts
+-rw------- 1 lp26a lp26a  142 … known_hosts.old</pre>
+      <div class="mini">サーバー側の利用者なら authorized_keys（600 か 644）も入る。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:38%">ファイル</th><th style="width:18%">目安</th><th>広すぎると</th></tr>
+        <tr><td class="t">~/.ssh/</td><td>700</td><td style="text-align:left">サーバー側なら StrictModes で鍵認証を断る</td></tr>
+        <tr><td class="t">id_*（秘密鍵）</td><td>600</td><td style="text-align:left">ssh がその鍵を使わない</td></tr>
+        <tr><td class="t">id_*.pub</td><td>644</td><td style="text-align:left">問題なし（公開してよい）</td></tr>
+        <tr><td class="t">config</td><td>600</td><td style="text-align:left">ほかの人が書けると読まない</td></tr>
+        <tr><td class="t">authorized_keys</td><td>600</td><td style="text-align:left">bad ownership or modes で断る</td></tr>
+        <tr><td class="t">known_hosts</td><td>644／600</td><td style="text-align:left">最初は 644、書き換え後は 600 だった</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『~/.ssh が、ユーザー固有の設定と認証情報を格納するデフォルトのディレクトリです。』</div>
+      <div class="point warn"><b>man ssh(1) の config：</b>『read/write for the user, and not writable by others』</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/.ssh/config：接続先ごとの設定。最初に決まった値が使われる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"><i># ~/.ssh/config</i>
+<b>Host lab</b>
+    HostName 127.0.0.1
+    Port 2222
+    User lp26b
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
+<b>Host *</b>
+    ServerAliveInterval 60</pre>
+<pre class="cli small" style="margin-top:6px">$ <b>ssh lab hostname</b>
+vm
+$ <b>ssh -G lab | grep -E '^(hostname|port|user|identityfile) '</b>
+user lp26b
+hostname 127.0.0.1
+port 2222
+identityfile ~/.ssh/id_ed25519</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:24%">順番</th><th>どこ</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">コマンドラインの -o・-p・-l など</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">利用者の ~/.ssh/config</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">全体の /etc/ssh/ssh_config</td></tr>
+      </table>
+      <div class="point"><b>man ssh_config(5)：</b>『Since the first obtained value for each parameter is used, more host-specific declarations should be given near the beginning of the file, and general defaults at the end.』</div>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th>キーワード</th><th>意味</th></tr>
+        <tr><td class="t">Host</td><td style="text-align:left">ここから下を当てはめる名前（* も可）</td></tr>
+        <tr><td class="t">HostName</td><td style="text-align:left">本当の接続先</td></tr>
+        <tr><td class="t">User・Port</td><td style="text-align:left">-l・-p と同じ</td></tr>
+        <tr><td class="t">IdentityFile</td><td style="text-align:left">-i と同じ</td></tr>
+        <tr><td class="t">ForwardX11・LocalForward</td><td style="text-align:left">-X・-L と同じ</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>scp と sftp：SSH でファイルを送る。ポートは大文字の -P</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">scp 元 先（リモートは 利用者@ホスト:パス）</div>
+<pre class="cli small">$ <b>scp -P 2222 f.txt lp26b@127.0.0.1:p.txt</b>   <i># 送る</i>
+$ <b>scp lab:copied.txt back.txt</b>             <i># もらう（config の別名）</i>
+$ <b>cat back.txt</b>
+test26</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:24%">scp</th><th>意味</th></tr>
+        <tr><td class="t">-P</td><td style="text-align:left">ポート（ssh の -p にあたる）</td></tr>
+        <tr><td class="t">-p</td><td style="text-align:left">更新時刻・モードを保つ（preserve）</td></tr>
+        <tr><td class="t">-r</td><td style="text-align:left">ディレクトリごと</td></tr>
+        <tr><td class="t">-l</td><td style="text-align:left">帯域の上限（Kbit/s）</td></tr>
+      </table>
+      <div class="point warn"><b>man scp(1)：</b>『Note that this option is written with a capital ‘P’, because -p is already reserved for preserving the times and mode bits of the file.』</div>
+    </div>
+    <div>
+      <div class="cap">sftp：ftp のような対話形式</div>
+<pre class="cli small">$ <b>echo ls | sftp -b - lab</b>
+sftp&gt; ls
+copied.txt   p.txt   srv   tmp   www   www.log</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th>sftp の中</th><th>意味</th></tr>
+        <tr><td class="t">ls・cd・pwd</td><td style="text-align:left">リモートの一覧・移動</td></tr>
+        <tr><td class="t">lls・lcd</td><td style="text-align:left">ローカル側</td></tr>
+        <tr><td class="t">get・put</td><td style="text-align:left">受け取る・送る</td></tr>
+        <tr><td class="t">quit（bye）</td><td style="text-align:left">終わる</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>GPG の公開鍵も scp carol.pub.key ina@halof:/home/ina/ で送っている。コロンを忘れるとローカルにコピーされるだけ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：SSH クライアントの使い方と設定</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">問1</span>2222 番の sshd に f.txt を送る scp は？<br>
+      <b>答え：</b>scp -P 2222 f.txt ina@halof:。小文字 -p は時刻の保存、-l は帯域。</div>
+      <div class="ex"><span class="lbl">問2</span>known_hosts から halof の鍵を全部消すには？<br>
+      <b>答え：</b>ssh-keygen -R halof。-F は探すだけ、-H はハッシュにする。</div>
+      <div class="ex"><span class="lbl">問3</span>ssh serena@halof ls .ssh は何をする？<br>
+      <b>答え：</b>serena で ls .ssh だけ実行して戻る。-N を付けるとコマンドは実行されない。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">問4</span>Host lab に Port 2222、後ろの Host * に Port 22。ssh lab のポートは？<br>
+      <b>答え：</b>2222。最初に決まった値が使われる。ssh -G lab で確かめられる。</div>
+      <div class="ex"><span class="lbl">問5</span>組織のホスト鍵を管理者が用意しておくファイルは？<br>
+      <b>答え：</b>/etc/ssh/ssh_known_hosts。利用者ごとは ~/.ssh/known_hosts。</div>
+      <div class="ex"><span class="lbl">問6</span>知らない相手は自動で追加し、鍵が変わった相手は断る設定は？<br>
+      <b>答え：</b>StrictHostKeyChecking accept-new。既定の ask は聞く、yes は知らない相手も断る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>鍵ペアと公開鍵認証</h1>
+  <p>ssh-keygen で鍵ペアを作り、公開鍵をサーバーの authorized_keys に置き、ssh-agent と ssh-add でパスフレーズの入力を 1 回にする。鍵の 4 つの種類と、パーミッションのトラブルも。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>110.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>公開鍵認証のしくみ：秘密鍵は動かさず、署名だけを送る</h1>
+  <svg width="856" height="250" viewBox="0 0 856 250">
+    <defs><marker id="ar25" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="10" width="270" height="230" rx="12" fill="#e8eef8" stroke="#c9daf2"/>
+      <text x="145" y="32" font-weight="700" fill="#1f3a68" font-size="14">クライアント（lp26a）</text>
+      <rect x="30" y="48" width="230" height="34" rx="6" fill="#1f3a68"/><text x="145" y="70" fill="#fff">① ssh-keygen で鍵ペアを作る</text>
+      <rect x="30" y="94" width="230" height="34" rx="6" fill="#fde7cf" stroke="#b25000"/><text x="145" y="116" fill="#b25000">id_ed25519（秘密鍵）は手元だけ</text>
+      <rect x="30" y="140" width="230" height="34" rx="6" fill="#5b80bf"/><text x="145" y="162" fill="#fff">id_ed25519.pub（公開鍵）</text>
+      <rect x="30" y="186" width="230" height="40" rx="6" fill="#fff" stroke="#c9daf2"/><text x="145" y="204">③ 接続のたびに秘密鍵で署名</text><text x="145" y="219" fill="#6e6e73" font-size="11">（パスフレーズで鍵を開く／ssh-agent）</text>
+      <rect x="576" y="10" width="270" height="230" rx="12" fill="#e8eef8" stroke="#c9daf2"/>
+      <text x="711" y="32" font-weight="700" fill="#1f3a68" font-size="14">サーバー（sshd・利用者 lp26b）</text>
+      <rect x="596" y="94" width="230" height="58" rx="6" fill="#5b80bf"/><text x="711" y="116" fill="#fff">~lp26b/.ssh/authorized_keys</text><text x="711" y="136" fill="#fff" font-size="11">ssh-ed25519 AAAAC3… lp26a@vm</text>
+      <rect x="596" y="174" width="230" height="52" rx="6" fill="#fff" stroke="#c9daf2"/><text x="711" y="196">④ 公開鍵で署名を検証</text><text x="711" y="214" fill="#6e6e73" font-size="11">合えばログイン（パスワード不要）</text>
+      <line x1="262" y1="157" x2="594" y2="123" stroke="#2f5596" stroke-width="2.5" marker-end="url(#ar25)"/>
+      <text x="428" y="128" fill="#2f5596" font-weight="700">② 公開鍵を置く（ssh-copy-id など）</text>
+      <line x1="262" y1="206" x2="594" y2="200" stroke="#2f5596" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar25)"/>
+      <text x="428" y="196" fill="#2f5596">署名（秘密鍵そのものは送らない）</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:6px">
+    <div class="point"><b>学習教材：</b>『そのほうがはるかに安全なので、SSHでリモートサーバーに接続する方法としては、公開鍵認証が望ましいです。』</div>
+    <div class="point warn"><b>向きを間違えない：</b>authorized_keys（サーバー側・利用者の公開鍵）と known_hosts（クライアント側・サーバーのホスト鍵）は逆向き。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ssh-keygen で鍵ペアを作る：秘密鍵と .pub の 2 つのファイルができる</h1>
+  <div class="cols">
+<pre class="cli small" style="font-size:10.5px">$ <b>ssh-keygen -t ed25519 -C lp26a@vm</b>
+Generating public/private ed25519 key pair.
+Enter file in which to save the key
+ (/root/lp26w/home/lp26a/.ssh/id_ed25519):
+Enter passphrase (empty for no passphrase):
+Enter same passphrase again:
+Your identification has been saved in
+ /root/lp26w/home/lp26a/.ssh/<span class="hl">id_ed25519</span>
+Your public key has been saved in
+ /root/lp26w/home/lp26a/.ssh/<span class="hl">id_ed25519.pub</span>
+The key fingerprint is:
+SHA256:aBbQj0qNg3y9UhxKI0GvqGR86K7oe42SJR8KX5Wa3DM lp26a@vm
+The key's randomart image is:
++--[ED25519 256]--+
+| .o...           |
+|  ..o.o          |
+| . +.B.=         |
+|..+.* Oo.        |
+|.=.= O+.S        |
+|*..oBoE          |
++----[SHA256]-----+     <i>（途中を略）</i></pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:36%">聞かれること</th><th>答え方</th></tr>
+        <tr><td class="t">Enter file</td><td style="text-align:left">Enter で ~/.ssh/id_種類（便利なので既定がよい）</td></tr>
+        <tr><td class="t">passphrase</td><td style="text-align:left">付けるのが強くすすめられる（空でも作れる）</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th style="width:36%">できるもの</th><th>中身</th></tr>
+        <tr><td class="t">id_ed25519</td><td style="text-align:left">秘密鍵（-----BEGIN OPENSSH PRIVATE KEY-----）600</td></tr>
+        <tr><td class="t">id_ed25519.pub</td><td style="text-align:left">公開鍵 1 行（ssh-ed25519 AAAAC3… lp26a@vm）644</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>-t に続けて暗号方式を指定し、保存するパス（既定の ~/.ssh/）とパスフレーズを尋ねられる。演習の解答：ssh-keygen -t ecdsa -b 256、ssh-keygen -t ed25519。</div>
+      <div class="point warn"><b>今の版：</b>-t を省くと Ed25519（OpenSSH 9.5 から）。学習教材の「省くと RSA」は古い版の話。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ssh-keygen のオプション：作る・見る・変える・known_hosts</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:24%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-t 種類</td><td style="text-align:left">rsa・ecdsa・ed25519（古い版は dsa も）</td></tr>
+        <tr><td class="t">-b ビット</td><td style="text-align:left">鍵の長さ（RSA 最小 1024・既定 3072）</td></tr>
+        <tr><td class="t">-f ファイル</td><td style="text-align:left">鍵のファイル名</td></tr>
+        <tr><td class="t">-C コメント</td><td style="text-align:left">コメント（既定 利用者@ホスト名）</td></tr>
+        <tr><td class="t">-N ／ -P</td><td style="text-align:left">新しい／古いパスフレーズ</td></tr>
+        <tr><td class="t">-l（-lv）</td><td style="text-align:left">指紋（＋ランダムアート）</td></tr>
+        <tr><td class="t">-E md5</td><td style="text-align:left">指紋を MD5 で</td></tr>
+        <tr><td class="t">-p</td><td style="text-align:left">パスフレーズを変える</td></tr>
+        <tr><td class="t">-y</td><td style="text-align:left">秘密鍵から公開鍵を出力</td></tr>
+        <tr><td class="t">-c</td><td style="text-align:left">コメントを変える</td></tr>
+        <tr><td class="t">-R・-F・-H</td><td style="text-align:left">known_hosts の削除・検索・ハッシュ</td></tr>
+        <tr><td class="t">-A</td><td style="text-align:left">ホスト鍵をまとめて作る（第 4 章）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small" style="font-size:10.5px">$ <b>ssh-keygen -y -f ~/.ssh/id_ed25519</b>
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE6S+8+34h9u…
+$ <b>ssh-keygen -c -C "new comment" -f ~/.ssh/id_ed25519</b>
+Old comment: lp26a@vm
+Comment 'new comment' applied
+$ <b>ssh-keygen -t ecdsa -b 300 -f x -N ""</b>
+<span class="hl">Invalid ECDSA key length</span>: valid lengths are 256, 384
+or 521 bits
+$ <b>ssh-keygen -t rsa -b 512 -f x2 -N ""</b>
+<span class="hl">Invalid RSA key length</span>: minimum is 1024 bits</pre>
+      <div class="point"><b>man ssh-keygen(1) の -b：</b>『For RSA keys, the minimum size is 1024 bits and the default is 3072 bits.』</div>
+      <div class="point warn"><b>ssh-add と混同しない：</b>-l（指紋の一覧）は ssh-add にもあるが、ssh-add -l はエージェントの鍵、ssh-keygen -l はファイルの鍵。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>鍵の 4 つの種類：RSA・DSA・ECDSA・Ed25519 とファイル名</h1>
+  <table class="mx mini">
+    <tr><th style="width:12%">種類（-t）</th><th style="width:22%">利用者の鍵</th><th style="width:16%">長さ（-b）</th><th style="width:18%">公開鍵の書き出し</th><th>学習教材の説明と今の扱い</th></tr>
+    <tr><td class="t">rsa</td><td>~/.ssh/id_rsa ／ id_rsa.pub</td><td>最小 1024・既定 3072</td><td>ssh-rsa AAAAB3…</td><td style="text-align:left">Rivest・Shamir・Adleman（1977 年）。今も安全とされ広く使われる</td></tr>
+    <tr><td class="t">dsa</td><td>~/.ssh/id_dsa ／ id_dsa.pub</td><td>1024</td><td>ssh-dss AAAA…</td><td style="text-align:left">安全でないと判明し OpenSSH 7.0 で非推奨。<b>10.0 で削除</b></td></tr>
+    <tr><td class="t">ecdsa</td><td>~/.ssh/id_ecdsa ／ id_ecdsa.pub</td><td>256・384・521</td><td>ecdsa-sha2-nistp256…</td><td style="text-align:left">DSA を改良した楕円曲線暗号。<b>512 ではなく 521</b></td></tr>
+    <tr><td class="t">ed25519</td><td>~/.ssh/id_ed25519 ／ id_ed25519.pub</td><td>256 固定</td><td>ssh-ed25519 AAAAC3…</td><td style="text-align:left">EdDSA を Curve25519 で。4 つで最も安全。<b>今の既定</b></td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div>
+<pre class="cli small">$ <b>ssh-keygen -l -f id_rsa.pub</b>
+3072 SHA256:pVgcyK/jWQq… lp26a@vm (RSA)
+$ <b>ssh-keygen -l -f id_ecdsa</b>
+521 SHA256:OFfmst7FYkU… lp26a@vm (ECDSA)
+$ <b>ssh-keygen -l -f id_ed25519.pub</b>
+256 SHA256:aBbQj0qNg3y… lp26a@vm (ED25519)</pre>
+    </div>
+    <div>
+      <div class="point"><b>OpenSSH 9.5：</b>『ssh-keygen(1): generate Ed25519 keys by default.』<br><b>OpenSSH 10.0：</b>『This release removes support for the weak DSA signature algorithm』</div>
+      <div class="point warn"><b>本番では：</b>出題範囲のファイル一覧に id_dsa もあるので名前は覚える。「省くと RSA」と聞かれたら学習教材（v5.0 当時）の答え。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>公開鍵を置く：cat | ssh で追記するか、ssh-copy-id に任せる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材の方法（パイプで追記）</div>
+<pre class="cli small">carol@debian:~/.ssh$ <b>cat id_ecdsa.pub |ssh ina@192.168.1.77 \
+   'cat &gt;&gt; .ssh/authorized_keys'</b>
+Password:</pre>
+      <div class="point warn"><b>&gt;&gt; であること：</b>&gt; だと前の鍵が消える。~/.ssh がなければ先に作る（mkdir -m 700 ~/.ssh）。</div>
+      <div class="cap" style="margin-top:10px">置いたあと：パスフレーズの有無で 2 通り</div>
+      <table class="mx mini">
+        <tr><td class="t">パスフレーズなし</td><td style="text-align:left">ssh ですぐログイン（便利だが、鍵が盗まれると危ない）</td></tr>
+        <tr><td class="t">パスフレーズあり</td><td style="text-align:left">毎回 Enter passphrase for key … と聞かれる → ssh-agent</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">ssh-copy-id（学習教材の発展演習の答え）</div>
+<pre class="cli small" style="font-size:10px">$ <b>ssh-copy-id -i ~/.ssh/id_ecdsa.pub -p 2222 lp26b@127.0.0.1</b>
+…: INFO: Source of key(s) to be installed:
+ "/root/lp26w/home/lp26a/.ssh/id_ecdsa.pub"
+…: INFO: attempting to log in with the new key(s), to filter
+ out any that are already installed
+…: INFO: 1 key(s) remain to be installed -- if you are
+ prompted now it is to install the new keys
+
+<span class="hl">Number of key(s) added: 1</span>
+
+Now try logging into the machine, with:
+ "ssh -p 2222 'lp26b@127.0.0.1'"</pre>
+      <div class="mini">-i を省くと ssh-add -L の鍵、なければ ~/.ssh/id*.pub の一番新しいもの（man）。最初の 1 回は別の方法でログインできる必要がある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>authorized_keys の書式：1 行 1 鍵。先頭に制限を書ける</h1>
+  <div class="formula mono" style="font-size:15px">[オプション] 鍵の種類 Base64の鍵 コメント</div>
+  <div class="cols">
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>cat ~lp26b/.ssh/authorized_keys</b>
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE6S… lp26a@vm
+ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlz… lp26a@vm</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:38%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">from="パターン"</td><td style="text-align:left">その接続元からだけ使える</td></tr>
+        <tr><td class="t">command="…"</td><td style="text-align:left">この鍵では、そのコマンドだけ実行</td></tr>
+        <tr><td class="t">no-pty</td><td style="text-align:left">端末を割り当てない</td></tr>
+        <tr><td class="t">no-port-forwarding</td><td style="text-align:left">ポート転送を禁止</td></tr>
+        <tr><td class="t">restrict</td><td style="text-align:left">転送などを全部禁止</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">練習：オプションを付けて試す</div>
+<pre class="cli small" style="font-size:10px"><i># 1 行目の前に from="192.0.2.0/24" を付ける</i>
+$ <b>ssh -o BatchMode=yes lab true</b>
+lp26b@127.0.0.1: <span class="hl">Permission denied (publickey).</span>
+<i># command="date +%Y",no-pty に変える</i>
+$ <b>ssh lab whoami</b>
+<span class="hl">2026</span>                <i># 何を頼んでも date だけ</i></pre>
+      <div class="point"><b>場所：</b>sshd_config の AuthorizedKeysFile。既定は .ssh/authorized_keys と .ssh/authorized_keys2（man sshd(8)）。</div>
+      <div class="point warn"><b>パーミッション：</b>ほかの人が書き込めると StrictModes で使われない（次のページ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>パーミッションのトラブル：秘密鍵が広い・鍵の置き場が広い</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">クライアント側：秘密鍵が 0644</div>
+<pre class="cli small" style="font-size:10px">$ <b>chmod 644 ~/.ssh/id_ed25519; ssh lab true</b>
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@         <span class="hl">WARNING: UNPROTECTED PRIVATE KEY FILE!</span>          @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Permissions 0644 for '…/.ssh/id_ed25519' are too open.
+It is required that your private key files are NOT
+accessible by others.
+This private key will be ignored.
+Load key "…/.ssh/id_ed25519": bad permissions
+lp26b@127.0.0.1: Permission denied (publickey).</pre>
+      <div class="point"><b>直し方：</b>chmod 600 ~/.ssh/id_ed25519</div>
+    </div>
+    <div>
+      <div class="cap">サーバー側：authorized_keys が 0666</div>
+<pre class="cli small" style="font-size:10px">$ <b>ssh lab true</b>
+lp26b@127.0.0.1: Permission denied (publickey).
+<i># sshd のログ</i>
+<span class="hl">Authentication refused: bad ownership or modes</span>
+ for file /root/lp26w/home/lp26b/.ssh/authorized_keys</pre>
+      <div class="point"><b>直し方：</b>chmod 600 ~/.ssh/authorized_keys、chmod 700 ~/.ssh（ホームもほかの人が書けないこと）</div>
+      <div class="point warn"><b>man sshd(8)：</b>このファイル・~/.ssh・ホームがほかの人に書き込めると『sshd will not allow it to be used unless the StrictModes option has been set to “no”.』</div>
+      <div class="mini">クライアントに出るのは Permission denied だけ。原因はサーバーのログで探す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>パスフレーズ：秘密鍵のファイルを守る合言葉</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:30%"></th><th>パスフレーズなし</th><th>パスフレーズあり</th></tr>
+        <tr><td class="t">接続のとき</td><td>何も聞かれない</td><td>毎回 Enter passphrase</td></tr>
+        <tr><td class="t">鍵が盗まれたら</td><td class="x">すぐ使われる</td><td>パスフレーズも要る</td></tr>
+        <tr><td class="t">自動処理</td><td>使いやすい</td><td>ssh-agent が必要</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>パスフレーズを設定していない秘密鍵が流出したら『ペアになる公開鍵が追加されているどのサーバーにでも接続できてしまうので、パスフレーズを設定したほうがよいのです。』</div>
+      <div class="point warn"><b>パスワードとは別物：</b>サーバーには送らない。手元で秘密鍵を開くだけに使う。公開鍵とパスフレーズの 2 層で守る。</div>
+    </div>
+    <div>
+      <div class="cap">付ける・変える：ssh-keygen -p</div>
+<pre class="cli small">$ <b>ssh-keygen -p -P "" -N "secret26" -f ~/.ssh/id_ecdsa</b>
+Key has comment 'lp26a@vm'
+Your identification has been saved with the new passphrase.</pre>
+      <div class="cap" style="margin-top:8px">付いた鍵でつなぐと</div>
+<pre class="cli small">$ <b>ssh -i ~/.ssh/id_ecdsa -p 2222 lp26b@127.0.0.1</b>
+<span class="hl">Enter passphrase for key '/root/lp26w/home/lp26a/.ssh/id_ecdsa':</span>
+logged-in</pre>
+      <div class="mini">-P は古いパスフレーズ、-N は新しいパスフレーズ。対話なら -p だけで順に聞かれる。GPG の秘密鍵も同じくパスフレーズで守る（gpg-agent が覚える）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ssh-agent：開いた秘密鍵をメモリに預け、入力を 1 回にする</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <defs><marker id="ar33" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="10" width="110" height="40" rx="8" fill="#1f3a68"/><text x="60" y="34" fill="#fff">ssh-add</text>
+          <rect x="145" y="60" width="110" height="60" rx="8" fill="#fde7cf" stroke="#b25000"/><text x="200" y="82" fill="#b25000" font-weight="700">ssh-agent</text><text x="200" y="98" fill="#b25000">開いた秘密鍵</text><text x="200" y="112" fill="#b25000" font-size="10">（メモリの中）</text>
+          <rect x="5" y="120" width="110" height="40" rx="8" fill="#1f3a68"/><text x="60" y="144" fill="#fff">ssh・scp</text>
+          <rect x="285" y="70" width="110" height="40" rx="8" fill="#2f5596"/><text x="345" y="94" fill="#fff">sshd</text>
+          <line x1="115" y1="35" x2="150" y2="62" stroke="#2f5596" stroke-width="2" marker-end="url(#ar33)"/><text x="150" y="30" fill="#2f5596" font-size="10">パスフレーズは 1 回</text>
+          <line x1="115" y1="138" x2="150" y2="112" stroke="#2f5596" stroke-width="2" marker-end="url(#ar33)"/><text x="130" y="168" fill="#2f5596" font-size="10">署名を頼む（SSH_AUTH_SOCK）</text>
+          <line x1="255" y1="90" x2="283" y2="90" stroke="#2f5596" stroke-width="2" marker-end="url(#ar33)"/>
+        </g>
+      </svg>
+      <table class="mx mini">
+        <tr><th style="width:36%">起動のしかた</th><th>説明</th></tr>
+        <tr><td class="t">ssh-agent /bin/bash</td><td style="text-align:left">子のシェルを起こす（学習教材）。抜けると終わる</td></tr>
+        <tr><td class="t">eval $(ssh-agent)</td><td style="text-align:left">今のシェルに環境変数を入れる（man）</td></tr>
+        <tr><td class="t">ssh-agent -k</td><td style="text-align:left">SSH_AGENT_PID のエージェントを止める</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>ssh-agent -s</b>
+<span class="hl">SSH_AUTH_SOCK</span>=…/tmp/ssh-qmjozxWUDgA2/agent.6350;
+ export SSH_AUTH_SOCK;
+<span class="hl">SSH_AGENT_PID</span>=6351; export SSH_AGENT_PID;
+echo Agent pid 6351;
+$ <b>eval $(ssh-agent -s)</b>      <i># ふつうはこう使う</i>
+$ <b>ssh-add -l</b>
+The agent has no identities.     <i># 起動直後は空</i>
+$ <b>ssh-agent -k</b>
+unset SSH_AUTH_SOCK;
+unset SSH_AGENT_PID;
+echo Agent pid 6351 killed;</pre>
+      <div class="point"><b>ソケットの場所：</b>man『The default is $TMPDIR/ssh-XXXXXXXXXX/agent.&lt;ppid&gt;.』。-s は sh 形式、-c は csh 形式。</div>
+      <div class="mini">学習教材の注：ログイン時に自動で ssh-agent を起こすディストリビューションもある。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ssh-add：エージェントに鍵を入れる・見る・外す</h1>
+  <div class="cols">
+<pre class="cli small" style="font-size:9.5px;line-height:1.4">$ <b>ssh-add ~/.ssh/id_ecdsa</b>
+Enter passphrase for …/id_ecdsa:     <i># ここで 1 回だけ</i>
+<span class="hl">Identity added</span>: …/.ssh/id_ecdsa (lp26a@vm)
+$ <b>ssh-add ~/.ssh/id_ed25519</b>
+Identity added: …/.ssh/id_ed25519 (lp26a@vm)
+$ <b>ssh-add -l</b>
+521 SHA256:OFfmst7FYkUJu6Q+… lp26a@vm (ECDSA)
+256 SHA256:aBbQj0qNg3y9UhxK… lp26a@vm (ED25519)
+$ <b>ssh-add -L</b>
+ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEA…
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE6S+8+34h9u…
+$ <b>ssh-add -t 600 ~/.ssh/id_rsa</b>
+Identity added: …/.ssh/id_rsa (lp26a@vm)
+<span class="hl">Lifetime set to 600 seconds</span>
+$ <b>ssh-add -d ~/.ssh/id_rsa</b>
+Identity removed: …/.ssh/id_rsa RSA (lp26a@vm)
+$ <b>ssh-add -D</b>
+<span class="hl">All identities removed.</span></pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">ssh-add</th><th>意味</th></tr>
+        <tr><td class="t">（引数なし）</td><td style="text-align:left">既定の id_rsa・id_ecdsa・id_ed25519 など</td></tr>
+        <tr><td class="t">ファイル</td><td style="text-align:left">その鍵を入れる</td></tr>
+        <tr><td class="t">-l</td><td style="text-align:left">入っている鍵の指紋</td></tr>
+        <tr><td class="t">-L</td><td style="text-align:left">入っている鍵の公開鍵そのもの</td></tr>
+        <tr><td class="t">-d ファイル</td><td style="text-align:left">その鍵を外す</td></tr>
+        <tr><td class="t">-D</td><td style="text-align:left">全部外す</td></tr>
+        <tr><td class="t">-t 秒</td><td style="text-align:left">有効時間</td></tr>
+              </table>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th>表示</th><th>意味</th></tr>
+        <tr><td class="mono" style="font-size:10px;text-align:left">The agent has no identities.</td><td style="text-align:left">つながったが鍵が空（終了 1）</td></tr>
+        <tr><td class="mono" style="font-size:10px;text-align:left">Could not open a connection to your authentication agent.</td><td style="text-align:left">エージェントがない・SSH_AUTH_SOCK がない（終了 2）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ssh -v で見る：どの鍵を、どの順番で試したか</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">エージェントなし（ファイルを順に試す）</div>
+<pre class="cli small" style="font-size:9.5px">debug1: Will attempt key: …/.ssh/<b>id_rsa</b> RSA SHA256:pVgc…
+debug1: Will attempt key: …/.ssh/<b>id_ecdsa</b> ECDSA SHA256:OFfm…
+debug1: Will attempt key: …/.ssh/id_ecdsa_sk
+debug1: Will attempt key: …/.ssh/<b>id_ed25519</b> ED25519 SHA256:aBbQ…
+debug1: Will attempt key: …/.ssh/id_ed25519_sk
+debug1: Will attempt key: …/.ssh/id_xmss
+debug1: Will attempt key: …/.ssh/<b>id_dsa</b>
+debug1: Offering public key: …/id_rsa RSA SHA256:pVgc…
+debug1: Offering public key: …/id_ecdsa ECDSA SHA256:OFfm…
+debug1: Offering public key: …/id_ed25519 ED25519 …
+Authenticated to 127.0.0.1 ([127.0.0.1]:2222) using "publickey".</pre>
+    </div>
+    <div>
+      <div class="cap">エージェントあり（行の最後に agent）</div>
+<pre class="cli small" style="font-size:9.5px">debug1: get_agent_identities: agent returned 2 keys
+debug1: Will attempt key: …/id_ecdsa ECDSA SHA256:OFfm… <span class="hl">agent</span>
+debug1: Will attempt key: …/id_ed25519 ED25519 … <span class="hl">agent</span>
+debug1: Offering public key: …/id_ecdsa ECDSA … agent
+debug1: <span class="hl">Server accepts key</span>: …/id_ecdsa ECDSA … agent
+Authenticated to 127.0.0.1 ([127.0.0.1]:2222) using "publickey".</pre>
+      <div class="point"><b>既定の順番：</b>id_rsa → id_ecdsa → id_ecdsa_sk → id_ed25519 → id_ed25519_sk（9.6 では最後に id_xmss・id_dsa）。-i や IdentityFile で指定でき、IdentitiesOnly yes ならその鍵だけ。</div>
+      <div class="point warn"><b>鍵が多すぎると：</b>サーバーの MaxAuthTries（既定 6）を超えて断られることがある。-i と IdentitiesOnly で絞る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>学習教材の手順 6 ステップと、エージェント転送（-A）</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>クライアントで <b>ssh-keygen</b> を実行して鍵ペアを作る</li>
+        <li>リモートのログインしたい利用者の <b>~/.ssh</b> を作る（なければ）</li>
+        <li>その利用者の <b>~/.ssh/authorized_keys</b> にクライアントの公開鍵を追加</li>
+        <li>クライアントで <b>ssh-agent /bin/bash</b> を実行</li>
+        <li>クライアントで <b>ssh-add</b> を実行して秘密鍵をエージェントに入れる</li>
+        <li>リモートのサーバーに接続する</li>
+      </ol>
+      <div class="point warn"><b>順番のひっかけ：</b>ssh-add はエージェントの起動（4）より前には動かない。~/.ssh を作る（2）のは公開鍵の追加（3）より前。</div>
+    </div>
+    <div>
+      <div class="cap">エージェント転送：ssh -A（ForwardAgent yes）</div>
+      <svg width="400" height="110" viewBox="0 0 400 110">
+        <defs><marker id="ar36" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="30" width="100" height="44" rx="8" fill="#1f3a68"/><text x="55" y="50" fill="#fff">手元</text><text x="55" y="65" fill="#fff" font-size="10">ssh-agent</text>
+          <rect x="150" y="30" width="100" height="44" rx="8" fill="#2f5596"/><text x="200" y="50" fill="#fff">踏み台</text><text x="200" y="65" fill="#fff" font-size="10">鍵は置かない</text>
+          <rect x="295" y="30" width="100" height="44" rx="8" fill="#5b80bf"/><text x="345" y="56" fill="#fff">奥のサーバー</text>
+          <line x1="105" y1="52" x2="148" y2="52" stroke="#2f5596" stroke-width="2" marker-end="url(#ar36)"/><text x="127" y="22" fill="#2f5596">ssh -A</text>
+          <line x1="250" y1="52" x2="293" y2="52" stroke="#2f5596" stroke-width="2" marker-end="url(#ar36)"/><text x="272" y="22" fill="#2f5596">ssh</text>
+          <text x="200" y="98" fill="#6e6e73">奥への署名は手元のエージェントに頼む</text>
+        </g>
+      </svg>
+      <div class="point"><b>man ssh-agent(1)：</b>『Authentication passphrases and private keys never go over the network』（パスフレーズも秘密鍵もネットワークに出ない）</div>
+      <div class="point warn"><b>man ssh(1)：</b>『Agent forwarding should be enabled with caution.』踏み台の root はエージェントを使えてしまう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：鍵ペアと公開鍵認証</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">問1</span>ECDSA の -b に指定できる値は？<br>
+      <b>答え：</b>256・384・521（512 はエラー）。Ed25519 は 256 固定、RSA は最小 1024・既定 3072。</div>
+      <div class="ex"><span class="lbl">問2</span>サーバーの authorized_keys に書くのは？<br>
+      <b>答え：</b>クライアントの公開鍵（id_*.pub の 1 行）。秘密鍵やホスト鍵ではない。</div>
+      <div class="ex"><span class="lbl">問3</span>公開鍵をサーバーに簡単に追記するコマンドは？<br>
+      <b>答え：</b>ssh-copy-id（-i 公開鍵、-p ポート）。鍵を作るのは ssh-keygen、エージェントは ssh-add。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">問4</span>「UNPROTECTED PRIVATE KEY FILE!」0644 の直し方は？<br>
+      <b>答え：</b>chmod 600 秘密鍵。ssh-keygen -p はパスフレーズの変更で直らない。</div>
+      <div class="ex"><span class="lbl">問5</span>ssh-add -l が「Could not open a connection to your authentication agent.」<br>
+      <b>答え：</b>エージェントがない（SSH_AUTH_SOCK がない）。eval $(ssh-agent) か ssh-agent /bin/bash。</div>
+      <div class="ex"><span class="lbl">問6</span>エージェントの鍵を全部外す・指紋を一覧するのは？<br>
+      <b>答え：</b>ssh-add -D・ssh-add -l（公開鍵そのものは -L、1 つ外すのは -d）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>サーバーのホスト鍵と sshd</h1>
+  <p>/etc/ssh/ の中身、ssh_host_種類_key の名前の規則とパーミッション、ホスト鍵の役割、ssh-keygen -A、sshd_config の主な設定と sshd -t・-T。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>110.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>/etc/ssh/ の中身：設定 2 つと、種類ごとのホスト鍵</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材の例（openSUSE Leap 15.1 の halof）</div>
+<pre class="cli small">halof:~ # <b>tree /etc/ssh</b>
+/etc/ssh
+├── moduli
+├── <span class="hl">ssh_config</span>
+├── ssh_host_dsa_key
+├── ssh_host_dsa_key.pub
+├── ssh_host_ecdsa_key
+├── ssh_host_ecdsa_key.pub
+├── ssh_host_ed25519_key
+├── ssh_host_ed25519_key.pub
+├── ssh_host_rsa_key
+├── ssh_host_rsa_key.pub
+└── <span class="hl">sshd_config</span></pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:42%">ファイル</th><th>役目</th></tr>
+        <tr><td class="t">ssh_config</td><td style="text-align:left">クライアント（ssh）の全体の設定</td></tr>
+        <tr><td class="t">sshd_config</td><td style="text-align:left">サーバー（sshd）の設定。d＝daemon</td></tr>
+        <tr><td class="t">moduli</td><td style="text-align:left">鍵交換（Diffie-Hellman）に使う素数の表</td></tr>
+        <tr><td class="t">ssh_known_hosts</td><td style="text-align:left">全体の既知のホスト（管理者が置けば）</td></tr>
+        <tr><td class="t">ssh_host_*_key</td><td style="text-align:left">ホスト鍵（秘密鍵）</td></tr>
+        <tr><td class="t">ssh_host_*_key.pub</td><td style="text-align:left">ホスト鍵（公開鍵）</td></tr>
+      </table>
+      <div class="formula" style="font-size:15px;margin-top:10px">ssh_host_ ＋ アルゴリズム ＋ _key（.pub）</div>
+      <div class="point"><b>学習教材：</b>『OpenSSHのグローバル設定ディレクトリは、/etc/ssh です。』ホスト鍵は OpenSSH サーバーのインストール時に作られ、クライアントの要求に応じて提示される。</div>
+      <div class="point warn"><b>利用者の鍵と区別：</b>id_rsa（利用者・~/.ssh）と ssh_host_rsa_key（ホスト・/etc/ssh）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ホスト鍵のパーミッションと指紋：秘密鍵 0600、公開鍵 0644</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材の例</div>
+<pre class="cli small" style="font-size:10px">halof:~ # <b>ls -l /etc/ssh/ssh_host_*</b>
+<span class="hl">-rw-------</span> 1 root root 1381 … /etc/ssh/ssh_host_dsa_key
+-rw-r--r-- 1 root root  605 … /etc/ssh/ssh_host_dsa_key.pub
+<span class="hl">-rw-------</span> 1 root root  505 … /etc/ssh/ssh_host_ecdsa_key
+-rw-r--r-- 1 root root  177 … /etc/ssh/ssh_host_ecdsa_key.pub
+<span class="hl">-rw-------</span> 1 root root  411 … /etc/ssh/ssh_host_ed25519_key
+-rw-r--r-- 1 root root   97 … /etc/ssh/ssh_host_ed25519_key.pub
+<span class="hl">-rw-------</span> 1 root root 1823 … /etc/ssh/ssh_host_rsa_key
+-rw-r--r-- 1 root root  397 … /etc/ssh/ssh_host_rsa_key.pub</pre>
+      <div class="point warn"><b>man sshd(8)：</b>『These files should only be owned by root, readable only by root, and not accessible to others. Note that sshd does not start if these files are group/world-accessible.』</div>
+    </div>
+    <div>
+      <div class="cap">指紋を見る（秘密鍵でも .pub でも同じ）</div>
+<pre class="cli small" style="font-size:10px">$ <b>ssh-keygen -l -f ssh_host_ecdsa_key</b>
+256 SHA256:4XN7lKOC0sasq7dbE9iuMCb3mhqiUXDw5YeSZUOZMPM lp26b@vm (ECDSA)
+$ <b>ssh-keygen -l -f ssh_host_ed25519_key</b>
+256 SHA256:OFCb6AwDJkJwhfasEgXwEuYit9jnCBQC5ykydhChoVk lp26b@vm (ED25519)
+$ <b>ssh-keygen -l -f ssh_host_rsa_key</b>
+3072 SHA256:WuE3/0RjyWT1vo/7uGj+GnYg4gQ0KuZUqk+2Oov1CBs lp26b@vm (RSA)
+$ <b>ssh-keygen -lv -f ssh_host_ed25519_key.pub</b>
+256 SHA256:OFCb6AwDJkJw… lp26b@vm (ED25519)
++--[ED25519 256]--+
+|^XEo. .          |
+|X@*. o o         |
+|@*B+o o          |
++----[SHA256]-----+    <i>（途中を略）</i></pre>
+      <div class="mini">ED25519 の指紋 OFCb6Aw… は、クライアントの初回接続で見えた指紋と同じ。これを利用者に伝えて照らし合わせてもらう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ホスト鍵の役割：サーバーが「本物です」と示し、クライアントが覚える</h1>
+  <svg width="856" height="210" viewBox="0 0 856 210">
+    <defs><marker id="ar42" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="560" y="10" width="286" height="190" rx="12" fill="#e8eef8" stroke="#c9daf2"/>
+      <text x="703" y="32" font-weight="700" fill="#1f3a68" font-size="14">サーバー（sshd）</text>
+      <rect x="580" y="48" width="246" height="34" rx="6" fill="#fde7cf" stroke="#b25000"/><text x="703" y="70" fill="#b25000">ssh_host_ed25519_key で署名</text>
+      <rect x="580" y="96" width="246" height="34" rx="6" fill="#f5f5f7" stroke="#b25000"/><text x="703" y="118" fill="#b25000">ssh_host_ed25519_key.pub を提示</text>
+      <text x="703" y="160" fill="#6e6e73" font-size="11">種類ごとに 1 組（RSA・ECDSA・Ed25519）</text>
+      <text x="703" y="178" fill="#6e6e73" font-size="11">どれを使うかは話し合いで決まる</text>
+      <rect x="10" y="10" width="286" height="190" rx="12" fill="#e8eef8" stroke="#c9daf2"/>
+      <text x="153" y="32" font-weight="700" fill="#1f3a68" font-size="14">クライアント（ssh）</text>
+      <rect x="30" y="48" width="246" height="34" rx="6" fill="#1f3a68"/><text x="153" y="70" fill="#fff">known_hosts／ssh_known_hosts と比べる</text>
+      <rect x="30" y="96" width="115" height="62" rx="6" fill="#5b80bf"/><text x="87" y="118" fill="#fff">ない</text><text x="87" y="136" fill="#fff" font-size="11">指紋を見せて</text><text x="87" y="150" fill="#fff" font-size="11">yes/no</text>
+      <rect x="161" y="96" width="115" height="62" rx="6" fill="#fde7cf" stroke="#b25000"/><text x="218" y="118" fill="#b25000">違う</text><text x="218" y="136" fill="#b25000" font-size="11">CHANGED!</text><text x="218" y="150" fill="#b25000" font-size="11">接続しない</text>
+      <text x="153" y="182" fill="#1d1d1f" font-size="11">同じなら黙って次（利用者の認証）へ</text>
+      <line x1="578" y1="113" x2="298" y2="66" stroke="#b25000" stroke-width="2.5" marker-end="url(#ar42)"/>
+      <text x="438" y="78" fill="#b25000" font-weight="700">ホスト鍵＋署名</text>
+    </g>
+  </svg>
+  <div class="cols" style="margin-top:6px">
+    <div class="point"><b>出題範囲：</b>『Understand the role of OpenSSH 2 server host keys.』― ホスト鍵は「サーバーの身分証」。利用者のログインには使わない。</div>
+    <div class="point warn"><b>作り直すと：</b>全クライアントで CHANGED! の警告が出る。再インストールの前に /etc/ssh/ssh_host_* を保存しておき、戻すのも手。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ssh-keygen -A：ない種類のホスト鍵をまとめて作る（DSA は作らない）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>ssh-keygen -A -f ~/srv</b>          <i># -f は置き場所の接頭辞</i>
+ssh-keygen: <span class="hl">generating new host keys: RSA ECDSA ED25519</span>
+$ <b>ls -l ~/srv/etc/ssh</b>
+-rw------- 1 lp26b lp26b  492 … ssh_host_ecdsa_key
+-rw-r--r-- 1 lp26b lp26b  170 … ssh_host_ecdsa_key.pub
+-rw------- 1 lp26b lp26b  399 … ssh_host_ed25519_key
+-rw-r--r-- 1 lp26b lp26b   90 … ssh_host_ed25519_key.pub
+-rw------- 1 lp26b lp26b 2590 … ssh_host_rsa_key
+-rw-r--r-- 1 lp26b lp26b  562 … ssh_host_rsa_key.pub</pre>
+      <div class="point"><b>man ssh-keygen(1)：</b>『Generate host keys of all default key types (rsa, ecdsa, and ed25519) if they do not already exist.』空のパスフレーズで作る。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:36%">こんなとき</th><th>すること</th></tr>
+        <tr><td class="t">仮想マシンを複製した</td><td style="text-align:left">ホスト鍵が全部同じになるので、消して ssh-keygen -A（#05）</td></tr>
+        <tr><td class="t">鍵が漏れた</td><td style="text-align:left">作り直し → 利用者に新しい指紋を知らせる</td></tr>
+        <tr><td class="t">1 種類だけ作る</td><td style="text-align:left">ssh-keygen -t ed25519 -N "" -f /etc/ssh/ssh_host_ed25519_key</td></tr>
+        <tr><td class="t">作ったあと</td><td style="text-align:left">sshd を再読み込み（練習では kill -HUP）</td></tr>
+      </table>
+      <div class="point warn"><b>DSA：</b>OpenSSH 7.0 で既定で無効（『Support for ssh-dss, ssh-dss-cert-* host and user keys is disabled by default at run-time.』）、10.0 で削除。ssh_host_dsa_key は古い機械でだけ見る。</div>
+      <div class="mini">ホスト鍵にパスフレーズを付けないのは、sshd が起動のときに人の手なしで読むため。そのぶん 0600 で守る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sshd_config の主な設定：PermitRootLogin・AllowUsers・転送の許可</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:38%">設定</th><th style="width:26%">既定</th><th>意味</th></tr>
+        <tr><td class="t">Port</td><td>22</td><td style="text-align:left">待ち受けるポート</td></tr>
+                <tr><td class="t">PermitRootLogin</td><td>prohibit-password</td><td style="text-align:left">root のログイン（yes・no など）</td></tr>
+        <tr><td class="t">AllowUsers・DenyUsers</td><td>全員可</td><td style="text-align:left">ログインしてよい／いけない利用者</td></tr>
+        <tr><td class="t">PasswordAuthentication</td><td>yes</td><td style="text-align:left">パスワード認証</td></tr>
+        <tr><td class="t">PubkeyAuthentication</td><td>yes</td><td style="text-align:left">公開鍵認証</td></tr>
+                        <tr><td class="t">StrictModes</td><td>yes</td><td style="text-align:left">パーミッションを調べる</td></tr>
+        <tr><td class="t">X11Forwarding</td><td>no</td><td style="text-align:left">X11 転送</td></tr>
+        <tr><td class="t">AllowTcpForwarding</td><td>yes</td><td style="text-align:left">ポート転送</td></tr>
+        <tr><td class="t">GatewayPorts</td><td>no</td><td style="text-align:left">-R の待ち受けを外に開く</td></tr>
+              </table>
+    </div>
+    <div>
+      <div class="point"><b>学習教材の発展演習の解答：</b>root のログインを許すディレクティブは <b>PermitRootLogin</b>、SSH 接続できる利用者を指定するのは <b>AllowUsers</b>。</div>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th>クライアント（ssh_config）</th><th>サーバー（sshd_config）</th></tr>
+        <tr><td class="t">ForwardX11</td><td class="t">X11Forwarding</td></tr>
+        <tr><td class="t">ForwardAgent</td><td class="t">AllowAgentForwarding</td></tr>
+        <tr><td class="t">LocalForward・RemoteForward</td><td class="t">AllowTcpForwarding・GatewayPorts</td></tr>
+        <tr><td class="t">StrictHostKeyChecking</td><td class="t">StrictModes</td></tr>
+        <tr><td class="t">IdentityFile</td><td class="t">AuthorizedKeysFile・HostKey</td></tr>
+      </table>
+      <div class="point warn"><b>取り違えに注意：</b>同じ「X11 転送」でも、許すのはサーバーの X11Forwarding、使うのはクライアントの ForwardX11（-X）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sshd -t で書式を確かめ、sshd -T で最終的な値を見る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">間違いのある設定を -t で確かめる</div>
+<pre class="cli small" style="font-size:10px">$ <b>cat bad_config</b>
+Port 22
+BogusDirective yes
+PermitRootLogin maybe
+$ <b>sshd -t -f bad_config -h ssh_host_ed25519_key</b>
+bad_config: <span class="hl">line 2: Bad configuration option: BogusDirective</span>
+bad_config <span class="hl">line 3: unsupported option "maybe".</span>
+$ <b>echo $?</b>
+255
+$ <b>sshd -t -f sshd_config; echo $?</b>
+0                         <i># 正しければ何も出ない</i></pre>
+      <div class="point"><b>直したら：</b>sshd -t → systemctl reload ssh（Debian 系）／sshd（Red Hat 系）。書き損じのまま再起動すると sshd が上がらず、リモートから入れなくなる。</div>
+    </div>
+    <div>
+      <div class="cap">何も書かないときの値（sshd -T、抜粋）</div>
+<pre class="cli small" style="font-size:10px">$ <b>sshd -T -f min_config | grep …</b>
+port 22
+permitrootlogin <span class="hl">without-password</span>
+pubkeyauthentication yes
+passwordauthentication yes
+x11forwarding <span class="hl">no</span>
+strictmodes yes
+permitemptypasswords no
+gatewayports no
+allowtcpforwarding yes
+allowagentforwarding yes
+maxauthtries 6
+authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2</pre>
+      <div class="mini">without-password は prohibit-password の古い別名（man sshd_config(5) の既定は prohibit-password）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：サーバーのホスト鍵と sshd</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">問1</span>ホスト鍵の秘密鍵の名前とパーミッションは？<br>
+      <b>答え：</b>/etc/ssh/ssh_host_ed25519_key など、0600。.pub が公開鍵で 0644。id_rsa は利用者の鍵。</div>
+      <div class="ex"><span class="lbl">問2</span>root の SSH ログインを禁じる設定は？<br>
+      <b>答え：</b>PermitRootLogin no。既定は prohibit-password（鍵なら可）。AllowUsers は許す利用者の一覧。</div>
+      <div class="ex"><span class="lbl">問3</span>ホスト鍵の指紋を利用者に知らせたい。<br>
+      <b>答え：</b>ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub。-y は公開鍵の出力、-F は known_hosts の検索。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">問4</span>ssh-keygen -A は何をする？<br>
+      <b>答え：</b>ない種類のホスト鍵（rsa・ecdsa・ed25519）を既定の場所にまとめて作る。利用者の鍵は作らない。</div>
+      <div class="ex"><span class="lbl">問5</span>秘密のホスト鍵が誰でも読めるとどうなる？<br>
+      <b>答え：</b>sshd が起動しない（man sshd(8)）。chmod 600 で直す。</div>
+      <div class="ex"><span class="lbl">問6</span>sshd_config を直したあと、まずすることは？<br>
+      <b>答え：</b>sshd -t で書式を確かめる。間違いは行番号つきで出る。そのあと再読み込み。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>SSH トンネル</h1>
+  <p>ポート転送の 3 種類（ローカル -L・リモート -R・ダイナミック -D）と X11 転送。「どちらで待ち受けて、宛先は誰から見た名前か」で覚える。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>110.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>ポート転送とは：SSH の接続の中に、別の TCP 通信を通す</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">種類</th><th style="width:22%">オプション</th><th>待ち受ける側</th><th>宛先の名前は</th></tr>
+        <tr><td class="t">ローカル</td><td>-L</td><td>クライアント</td><td>サーバーから見る</td></tr>
+        <tr><td class="t">リモート</td><td>-R</td><td>サーバー</td><td>クライアントから見る</td></tr>
+        <tr><td class="t">ダイナミック</td><td>-D</td><td>クライアント（SOCKS）</td><td>毎回アプリが決める</td></tr>
+        <tr><td class="t">X11</td><td>-X・-Y</td><td>サーバー（:10〜）</td><td>手元の X サーバー</td></tr>
+      </table>
+      <div class="point"><b>学習教材の挙げる利点：</b>①ファイアウォールを回り込んでリモートのポートにつなぐ ②外からプライベートネットワークのホストにつなぐ ③データの受け渡しを暗号化する。</div>
+      <div class="point"><b>出題範囲：</b>『Understand SSH port tunnels (including X11 tunnels).』</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:24%">いっしょに使う</th><th>意味</th></tr>
+        <tr><td class="t">-N</td><td style="text-align:left">リモートでコマンドを実行しない（転送だけ）</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left">認証のあとバックグラウンドへ</td></tr>
+        <tr><td class="t">-g</td><td style="text-align:left">ローカルの転送ポートにほかのホストもつなげる</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>ss -ltnp | grep ssh</b>          <i># 転送中の待ち受け</i>
+LISTEN 0 128 127.0.0.1:11080 0.0.0.0:* users:(("ssh",pid=6521,fd=4))
+LISTEN 0 128 127.0.0.1:18080 0.0.0.0:* users:(("ssh",pid=6511,fd=4))
+$ <b>kill 6511 6521</b>               <i># やめるときは ssh を止める</i></pre>
+      <div class="mini">~/.ssh/config では LocalForward・RemoteForward・DynamicForward。1024 未満のポートで待ち受けられるのは root だけ（man ssh(1)）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ローカルポート転送 -L：手元で待ち、サーバーから宛先へつなぐ</h1>
+  <div class="formula mono" style="font-size:15px">ssh -L [待ち受けアドレス:]手元のポート:宛先ホスト:宛先ポート 利用者@サーバー</div>
+  <svg width="856" height="170" viewBox="0 0 856 170">
+    <defs><marker id="ar50" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="40" width="170" height="70" rx="10" fill="#1f3a68"/><text x="95" y="64" fill="#fff" font-weight="700">debian（carol）</text><text x="95" y="82" fill="#fff">ブラウザ → localhost:8585</text><text x="95" y="98" fill="#fff" font-size="11">ssh が 8585 で待つ</text>
+      <rect x="330" y="40" width="170" height="70" rx="10" fill="#2f5596"/><text x="415" y="64" fill="#fff" font-weight="700">halof（sshd）</text><text x="415" y="82" fill="#fff">ここから宛先へ</text><text x="415" y="98" fill="#fff" font-size="11">新しい TCP 接続</text>
+      <rect x="650" y="40" width="190" height="70" rx="10" fill="#5b80bf"/><text x="745" y="64" fill="#fff" font-weight="700">www.gnu.org:80</text><text x="745" y="82" fill="#fff">宛先</text>
+      <rect x="182" y="62" width="146" height="26" rx="13" fill="#fde7cf" stroke="#b25000"/><text x="255" y="80" fill="#b25000" font-weight="700">SSH（暗号化）</text>
+      <line x1="502" y1="75" x2="648" y2="75" stroke="#2f5596" stroke-width="2.5" marker-end="url(#ar50)"/><text x="575" y="66" fill="#2f5596">暗号化なし</text>
+      <text x="428" y="140" fill="#1d1d1f">学習教材：ssh -L 8585:www.gnu.org:80 ina@halof → ブラウザで http://localhost:8585 を開くと halof 経由で www.gnu.org</text>
+      <text x="428" y="160" fill="#6e6e73" font-size="11">-L は何個でも並べられる：ssh -L 8080:www.gnu.org:80 -L 8585:www.melpa.org:80 -Nf ina@halof（発展演習の解答）</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point warn"><b>宛先の localhost はサーバー自身：</b>ssh -L 8888:localhost:80 -Nf ina@halof で http://localhost:8888 を開くと、halof のウェブサーバーのページ（学習教材の演習の解答）。</div>
+    <div class="point"><b>関係する設定：</b>サーバーの AllowTcpForwarding（既定 yes）。待ち受けは既定で 127.0.0.1 だけ（-g か待ち受けアドレスで外にも開く）。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>-L を試す：手元の 18080 番から、サーバー側の 8081 番のウェブへ</h1>
+  <div class="cols">
+<pre class="cli small" style="font-size:10.5px"><i># サーバー側（lp26b）で 127.0.0.1:8081 にウェブ、
+# クライアント側（lp26a）で 127.0.0.1:8082 にウェブを用意</i>
+$ <b>ssh -p 2222 -L 18080:localhost:8081 -N -f lp26b@127.0.0.1</b>
+$ <b>ss -ltnp | grep 18080</b>
+LISTEN 0 128 <span class="hl">127.0.0.1:18080</span> 0.0.0.0:*
+ users:(("ssh",pid=6511,fd=4))
+$ <b>curl -s http://localhost:18080/</b>
+<span class="hl">hello from lp26b (server side web 8081)</span>
+$ <b>pgrep -a ssh</b>
+6511 ssh -p 2222 -L 18080:localhost:8081 -N -f lp26b@127.0.0.1</pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:36%">部分</th><th>意味</th></tr>
+        <tr><td class="t">18080</td><td style="text-align:left">クライアントで ssh が待つポート</td></tr>
+        <tr><td class="t">localhost</td><td style="text-align:left">サーバー（lp26b 側）から見た宛先</td></tr>
+        <tr><td class="t">8081</td><td style="text-align:left">宛先のポート</td></tr>
+        <tr><td class="t">-N</td><td style="text-align:left">シェルを開かない</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left">すぐプロンプトに戻る（裏で動く）</td></tr>
+      </table>
+      <div class="point"><b>学習教材の 3 つの注意：</b>-N でログインせずに転送だけ、-f でバックグラウンド、ina@192.168.1.77 は ina@halof でもよい。</div>
+      <div class="point warn"><b>-N を「転送しない」と誤らない：</b>-N は「コマンドを実行しない」。転送はちゃんと動く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>リモートポート転送 -R：サーバーで待ち、手元から宛先へつなぐ</h1>
+  <div class="formula mono" style="font-size:15px">ssh -R [待ち受けアドレス:]サーバーのポート:宛先ホスト:宛先ポート 利用者@サーバー</div>
+  <svg width="856" height="160" viewBox="0 0 856 160">
+    <defs><marker id="ar52" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="40" width="190" height="70" rx="10" fill="#5b80bf"/><text x="105" y="64" fill="#fff" font-weight="700">外の利用者</text><text x="105" y="82" fill="#fff">192.168.1.77:8585 へ</text>
+      <rect x="330" y="40" width="170" height="70" rx="10" fill="#2f5596"/><text x="415" y="64" fill="#fff" font-weight="700">halof（sshd）</text><text x="415" y="82" fill="#fff">sshd が 8585 で待つ</text>
+      <rect x="650" y="40" width="190" height="70" rx="10" fill="#1f3a68"/><text x="745" y="64" fill="#fff" font-weight="700">debian（carol）</text><text x="745" y="82" fill="#fff">localhost:80（Apache）</text><text x="745" y="98" fill="#fff" font-size="11">ssh -R を実行した側</text>
+      <line x1="202" y1="75" x2="328" y2="75" stroke="#2f5596" stroke-width="2.5" marker-end="url(#ar52)"/>
+      <rect x="502" y="62" width="146" height="26" rx="13" fill="#fde7cf" stroke="#b25000"/><text x="575" y="80" fill="#b25000" font-weight="700">SSH（逆向き）</text>
+      <text x="428" y="140" fill="#1d1d1f">学習教材：ssh -R 8585:localhost:80 -Nf ina@192.168.1.77 → halof の 8585 番で Debian の Apache のページが見える</text>
+    </g>
+  </svg>
+  <div class="cols">
+<pre class="cli small" style="font-size:10px">$ <b>ssh -p 2222 -R 18081:localhost:8082 -N -f lp26b@127.0.0.1</b>
+<i># サーバー側（lp26b）で</i>
+$ <b>curl -s http://localhost:18081/</b>
+<span class="hl">hello from lp26a (client side web 8082)</span>
+<i># 0.0.0.0 を指定しても GatewayPorts no なら</i>
+$ <b>ssh … -R 0.0.0.0:18082:localhost:8082 …</b>
+$ <b>ss -ltn | grep 18082</b>
+LISTEN 0 128 <span class="hl">127.0.0.1</span>:18082 0.0.0.0:*</pre>
+    <div>
+      <div class="point warn"><b>GatewayPorts（既定 no）：</b>man『By default, sshd(8) binds remote port forwardings to the loopback address.』ほかのホストからつなぐなら yes（または clientspecified）。学習教材の表でリモートに対応するディレクティブ。</div>
+      <div class="mini">別名リバースポート転送。外から入れない手元のサービスを、外のサーバー経由で見せるときに使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ダイナミックポート転送 -D：手元に SOCKS プロキシを作る</h1>
+  <div class="cols">
+    <div>
+      <div class="formula mono" style="font-size:13px">ssh -D [待ち受けアドレス:]ポート 利用者@サーバー</div>
+      <table class="mx mini">
+        <tr><th style="width:24%"></th><th>-L</th><th>-D</th></tr>
+        <tr><td class="t">宛先</td><td>1 つに決めておく</td><td>アプリが毎回決める</td></tr>
+        <tr><td class="t">使い方</td><td>localhost:ポート につなぐ</td><td>アプリのプロキシに SOCKS を設定</td></tr>
+        <tr><td class="t">ポート</td><td>宛先のポートだけ</td><td>限らない</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『ダイナミックポート転送では、SOCKSプロキシーとしてポート番号を限定しないTCP通信を転送します。』（このレッスンでは扱わない、と紹介だけ）</div>
+      <div class="point"><b>man ssh(1)：</b>『Currently the SOCKS4 and SOCKS5 protocols are supported, and ssh will act as a SOCKS server.』</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>ssh -p 2222 -D 11080 -N -f lp26b@127.0.0.1</b>
+$ <b>ss -ltnp | grep 11080</b>
+LISTEN 0 128 127.0.0.1:11080 0.0.0.0:*
+ users:(("ssh",pid=6521,fd=4))
+$ <b>curl -s --socks5-hostname 127.0.0.1:11080 \
+       http://localhost:8081/</b>
+<span class="hl">hello from lp26b (server side web 8081)</span></pre>
+      <div class="mini">--socks5-hostname では名前（localhost）もサーバー側で引かれるので、サーバー側のウェブが返った。ブラウザのプロキシ設定で使えば、すべての通信がサーバー経由になる。</div>
+      <div class="point warn"><b>3 つを並べたときの見分け：</b>コロンで区切った宛先があれば -L か -R、ポートだけなら -D。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>X11 転送：リモートの GUI を手元に映す。-X で使い、-x で使わない</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <defs><marker id="ar55" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2f5596"/></marker></defs>
+        <g font-size="11" text-anchor="middle">
+          <rect x="5" y="20" width="140" height="80" rx="10" fill="#1f3a68"/><text x="75" y="44" fill="#fff" font-weight="700">手元</text><text x="75" y="62" fill="#fff">X サーバー（画面）</text><text x="75" y="80" fill="#fff" font-size="10">ssh -X</text>
+          <rect x="255" y="20" width="140" height="80" rx="10" fill="#2f5596"/><text x="325" y="44" fill="#fff" font-weight="700">リモート</text><text x="325" y="62" fill="#fff">firefox など</text><text x="325" y="80" fill="#fff" font-size="10">DISPLAY=localhost:10.0</text>
+          <line x1="253" y1="60" x2="147" y2="60" stroke="#2f5596" stroke-width="2.5" marker-end="url(#ar55)"/>
+          <text x="200" y="52" fill="#2f5596">逆向きのトンネル</text>
+          <text x="200" y="125" fill="#1d1d1f">sshd が 6000＋10 で待ち、手元へ運ぶ</text>
+        </g>
+      </svg>
+      <table class="mx mini">
+        <tr><th style="width:22%">指定</th><th>意味</th></tr>
+        <tr><td class="t">-X</td><td style="text-align:left">X11 転送を使う（ForwardX11 yes）</td></tr>
+        <tr><td class="t">-x</td><td style="text-align:left">X11 転送を使わない</td></tr>
+        <tr><td class="t">-Y</td><td style="text-align:left">信頼された X11 転送（SECURITY 拡張の制限なし）</td></tr>
+        <tr><td class="t">X11Forwarding</td><td style="text-align:left">サーバーで許す（既定 no）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>ssh -Y -p 2222 lp26b@127.0.0.1 \
+    'echo DISPLAY=$DISPLAY; xauth list; ss -ltn | grep 60'</b>
+DISPLAY=<span class="hl">localhost:10.0</span>
+vm/unix:10  MIT-MAGIC-COOKIE-1  fe31d0f36b18874cfca32aad079b…
+LISTEN 0 128 <span class="hl">127.0.0.1:6010</span> 0.0.0.0:*
+$ <b>ssh -x -p 2222 lp26b@127.0.0.1 'echo DISPLAY=[$DISPLAY]'</b>
+DISPLAY=<span class="hl">[]</span></pre>
+      <div class="cap" style="margin-top:6px">学習教材：-x で入って firefox を起動すると</div>
+<pre class="cli small" style="font-size:10px">ina@halof:~$ <b>firefox</b>
+Error: <span class="hl">no DISPLAY environment variable specified</span></pre>
+      <div class="mini">サーバーに xauth が必要（クッキーを ~/.Xauthority に入れる）。X の基本・xauth は #16。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>転送の種類・オプション・ディレクティブの対応表</h1>
+  <table class="mx">
+    <tr><th style="width:20%">種類</th><th style="width:14%">オプション</th><th style="width:24%">サーバーの設定（sshd_config）</th><th style="width:20%">クライアントの設定</th><th>覚え方</th></tr>
+    <tr><td class="t">ローカル</td><td>-L</td><td class="t">AllowTcpForwarding</td><td>LocalForward</td><td style="text-align:left">Local＝手元で待つ</td></tr>
+    <tr><td class="t">リモート（リバース）</td><td>-R</td><td class="t">GatewayPorts</td><td>RemoteForward</td><td style="text-align:left">Remote＝相手（サーバー）で待つ</td></tr>
+    <tr><td class="t">ダイナミック</td><td>-D</td><td class="t">AllowTcpForwarding</td><td>DynamicForward</td><td style="text-align:left">SOCKS</td></tr>
+    <tr><td class="t">X11</td><td>-X（-Y）／-x</td><td class="t">X11Forwarding</td><td>ForwardX11</td><td style="text-align:left">大文字で使う、小文字で使わない</td></tr>
+    <tr><td class="t">エージェント</td><td>-A</td><td class="t">AllowAgentForwarding</td><td>ForwardAgent</td><td style="text-align:left">第 3 章</td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+    <div class="point"><b>学習教材の演習の解答の表：</b>ローカル＝-L・AllowTcpForwarding、リモート（リバース）＝-R・GatewayPorts、X＝-X・X11Forwarding。学習教材の注は、詳しくは man ssh_config と man sshd_config を見るように、と書く。</div>
+    <div class="point warn"><b>ひっかけの典型：</b>-L と -R の取り違え、宛先の localhost が「どちらの」localhost か、-N は転送しないという誤り、ForwardX11（クライアント）と X11Forwarding（サーバー）の取り違え。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：SSH トンネル</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">問1</span>ssh -L 8888:localhost:80 -Nf ina@halof のあと http://localhost:8888 は？<br>
+      <b>答え：</b>halof のウェブサーバー（80）のページ。宛先の localhost はサーバーから見た名前。</div>
+      <div class="ex"><span class="lbl">問2</span>手元の 80 番を halof の 8585 番から見せるには？<br>
+      <b>答え：</b>ssh -R 8585:localhost:80 -Nf ina@halof。外のホストからも、ならサーバーで GatewayPorts yes。</div>
+      <div class="ex"><span class="lbl">問3</span>-N と -f の意味は？<br>
+      <b>答え：</b>-N はリモートでコマンドを実行しない（転送だけ）、-f はバックグラウンドへ。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">問4</span>ポート番号を限らず転送する SOCKS プロキシは？<br>
+      <b>答え：</b>ssh -D ポート（ダイナミックポート転送）。</div>
+      <div class="ex"><span class="lbl">問5</span>ssh -x で入ると「no DISPLAY environment variable specified」。なぜ？<br>
+      <b>答え：</b>-x は X11 転送を無効にする。-X（-Y）なら DISPLAY=localhost:10.0 がセットされる。</div>
+      <div class="ex"><span class="lbl">問6</span>X11 転送をサーバーで許す設定は？<br>
+      <b>答え：</b>sshd_config の X11Forwarding yes（既定 no）。ForwardX11 はクライアント側。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>GnuPG の鍵の管理</h1>
+  <p>gpg で鍵ペアを作り、~/.gnupg/ の中身と一覧の読み方、KEY-ID と USER-ID、公開鍵のエクスポートとインポート、信用の輪、失効証明書まで。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>110.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>GnuPG とは：ファイルやメールそのものを、公開鍵暗号で守る</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:28%">名前</th><th>中身</th></tr>
+        <tr><td class="t">PGP</td><td style="text-align:left">Pretty Good Privacy。もとのプロプライエタリなソフト</td></tr>
+        <tr><td class="t">OpenPGP</td><td style="text-align:left">IETF の OpenPGP ワーキンググループが RFC 4880 で決めた規格</td></tr>
+        <tr><td class="t">GnuPG（GPG）</td><td style="text-align:left">OpenPGP にしたがう自由なソフトウェア。GNU Privacy Guard</td></tr>
+        <tr><td class="t">gpg</td><td style="text-align:left">そのコマンド（gpg2 と呼ぶ配布もある）</td></tr>
+        <tr><td class="t">gpg-agent</td><td style="text-align:left">秘密鍵を管理するデーモン（第 7 章）</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>リモートにログインせず、ファイルやメールを暗号化して覗き見されずに届けたいとき、改ざんされないようにデジタル署名したいときに GnuPG を使う。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%"></th><th>SSH</th><th>GPG</th></tr>
+        <tr><td class="t">守るもの</td><td>通信路（接続）</td><td>ファイル・メールそのもの</td></tr>
+        <tr><td class="t">鍵の置き場</td><td>~/.ssh/</td><td>~/.gnupg/</td></tr>
+        <tr><td class="t">相手の公開鍵</td><td>authorized_keys・known_hosts</td><td>鍵束（pubring.kbx）</td></tr>
+        <tr><td class="t">エージェント</td><td>ssh-agent</td><td>gpg-agent</td></tr>
+        <tr><td class="t">失効</td><td>（鍵を消す）</td><td>失効証明書</td></tr>
+      </table>
+      <div class="point"><b>出題範囲：</b>『Perform basic GnuPG configuration, usage and revocation.』『Use GPG to encrypt, decrypt, sign and verify files.』</div>
+      <div class="point warn"><b>学習教材の演習の解答：</b>GnuPG の暗号の種類は「非対称暗号（公開鍵暗号）」、主な構成要素は「公開鍵と秘密鍵」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>鍵ペアを作る：gpg --gen-key。名前とメールで USER-ID ができる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材（GnuPG 2.2.12、抜粋）</div>
+<pre class="cli small" style="font-size:9.5px">carol@debian:~$ <b>gpg --gen-key</b>
+gpg: directory '/home/carol/.gnupg' created
+gpg: keybox '/home/carol/.gnupg/pubring.kbx' created
+Note: Use "gpg --full-generate-key" for a full featured …
+Real name: carol
+Email address: carol@debian
+You selected this USER-ID:
+    "carol &lt;carol@debian&gt;"
+Change (N)ame, (E)mail, or (O)kay/(Q)uit? O
+（パスフレーズの入力画面）
+gpg: key 19BBEFD16813034E marked as ultimately trusted
+gpg: revocation certificate stored as '…/openpgp-revocs.d/D18F…034E.rev'
+public and secret key created and signed.
+pub   <span class="hl">rsa3072</span> 2020-07-03 [SC] [expires: 2022-07-03]
+      D18FA0021F644CDAF57FD0F919BBEFD16813034E
+uid                      carol &lt;carol@debian&gt;
+sub   <span class="hl">rsa3072</span> 2020-07-03 [E] [expires: 2022-07-03]</pre>
+    </div>
+    <div>
+      <div class="cap">このコンテナ（GnuPG 2.4.4、既定のまま）</div>
+<pre class="cli small" style="font-size:9.5px">$ <b>gpg --quick-gen-key "lp26a &lt;lp26a@example.org&gt;" \
+      default default 2y</b>
+gpg: directory '…/.gnupg' created
+gpg: keybox '…/.gnupg/pubring.kbx' created
+gpg: …/.gnupg/trustdb.gpg: trustdb created
+gpg: directory '…/.gnupg/openpgp-revocs.d' created
+gpg: revocation certificate stored as
+ '…/openpgp-revocs.d/B6134421…4B61.rev'
+$ <b>gpg -k</b>
+pub   <span class="hl">ed25519</span> 2026-12-27 [SC] [expires: 2028-12-26]
+      B613442184A400F8349DF18AF0BDC52936384B61
+uid           [ultimate] lp26a &lt;lp26a@example.org&gt;
+sub   <span class="hl">cv25519</span> 2026-12-27 [E]</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th>作り方</th><th>特徴</th></tr>
+        <tr><td class="t">--gen-key</td><td style="text-align:left">名前とメールだけ聞く（既定の種類）</td></tr>
+        <tr><td class="t">--full-generate-key</td><td style="text-align:left">種類・長さ・期限も選ぶ</td></tr>
+        <tr><td class="t">--quick-gen-key</td><td style="text-align:left">1 行で作る（USER-ID・種類・用途・期限）</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/.gnupg/ の中身：鍵束・秘密鍵・信用データベース・失効証明書</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>ls -la ~/.gnupg</b>
+drwx------ 4 lp26a lp26a 4096 … .
+srwx------ 1 lp26a lp26a    0 … S.gpg-agent
+srwx------ 1 lp26a lp26a    0 … S.gpg-agent.browser
+srwx------ 1 lp26a lp26a    0 … S.gpg-agent.extra
+srwx------ 1 lp26a lp26a    0 … S.gpg-agent.ssh
+<span class="hl">drwx------</span> 2 lp26a lp26a 4096 … <b>openpgp-revocs.d</b>
+<span class="hl">drwx------</span> 2 lp26a lp26a 4096 … <b>private-keys-v1.d</b>
+-rw-rw-r-- 1 lp26a lp26a  637 … <b>pubring.kbx</b>
+-rw------- 1 lp26a lp26a   32 … pubring.kbx~
+-rw------- 1 lp26a lp26a 1240 … <b>trustdb.gpg</b></pre>
+      <div class="mini">S.gpg-agent… は gpg-agent のソケット（gpg が自動で起こした）。別の場所を使うなら GNUPGHOME=ディレクトリ か gpg --homedir。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:38%">学習教材の演習の解答</th><th>ファイル名</th></tr>
+        <tr><td class="t">信用データベース</td><td>trustdb.gpg</td></tr>
+        <tr><td class="t">失効証明書のディレクトリ</td><td>openpgp-revocs.d</td></tr>
+        <tr><td class="t">秘密鍵のディレクトリ</td><td>private-keys-v1.d</td></tr>
+        <tr><td class="t">公開鍵の鍵束</td><td>pubring.kbx</td></tr>
+      </table>
+      <div class="point warn"><b>GnuPG 2.1 の変更（学習教材の注）：</b>secring.gpg → private-keys-v1.d、pubring.gpg → pubring.kbx。古い名前も選択肢に出る。</div>
+      <div class="point"><b>設定ファイル：</b>gpg.conf（gpg）・gpg-agent.conf（gpg-agent）。man gpg：gpg.conf には長いオプションを先頭の -- を付けずに書く（『the leading two dashes may not be entered』）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>鍵の一覧を読む：pub・sub・sec・ssb・uid と [SC]・[E]</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>gpg --list-keys</b>              <i># -k：公開鍵の鍵束</i>
+/root/lp26w/home/lp26a/.gnupg/pubring.kbx
+-----------------------------------------
+<span class="hl">pub</span>   ed25519 2026-12-27 [SC] [expires: 2028-12-26]
+      B613442184A400F8349DF18AF0BDC52936384B61
+<span class="hl">uid</span>           [ultimate] lp26a &lt;lp26a@example.org&gt;
+<span class="hl">sub</span>   cv25519 2026-12-27 [E]
+$ <b>gpg --list-secret-keys</b>       <i># -K：秘密鍵</i>
+<span class="hl">sec</span>   ed25519 2026-12-27 [SC] [expires: 2028-12-26]
+      B613442184A400F8349DF18AF0BDC52936384B61
+uid           [ultimate] lp26a &lt;lp26a@example.org&gt;
+<span class="hl">ssb</span>   cv25519 2026-12-27 [E]</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">表示</th><th>意味</th></tr>
+        <tr><td class="t">pub ／ sec</td><td style="text-align:left">主鍵の公開鍵／秘密鍵</td></tr>
+        <tr><td class="t">sub ／ ssb</td><td style="text-align:left">副鍵（サブキー）の公開鍵／秘密鍵</td></tr>
+        <tr><td class="t">uid</td><td style="text-align:left">USER-ID（名前 &lt;メール&gt;）</td></tr>
+        <tr><td class="t">[S]・[C]・[E]</td><td style="text-align:left">署名・鍵の証明・暗号化に使う（man：E=encryption, S=signing, C=certification）</td></tr>
+        <tr><td class="t">[expires: …]</td><td style="text-align:left">有効期限</td></tr>
+        <tr><td class="t">[ultimate]</td><td style="text-align:left">自分の鍵（究極の信用）</td></tr>
+        <tr><td class="t">[ unknown]</td><td style="text-align:left">取り込んだだけで未確認</td></tr>
+        <tr><td class="t">[  full  ]</td><td style="text-align:left">署名などで確かめた</td></tr>
+        <tr><td class="t">[ revoked]</td><td style="text-align:left">失効した</td></tr>
+      </table>
+      <div class="mini">暗号化には [E] の副鍵が使われる（復号の表示 encrypted with cv25519 key, ID 0E663740E0FD5219 は副鍵の ID）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>USER-ID・KEY-ID・鍵指紋：鍵を指す 3 つの言い方</h1>
+  <div class="formula mono" style="font-size:15px">B613 4421 84A4 00F8 349D  F18A F0BD <span class="hl">C529 3638 4B61</span></div>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:30%">名前</th><th>例</th></tr>
+        <tr><td class="t">USER-ID</td><td style="text-align:left">lp26a &lt;lp26a@example.org&gt;（一部だけ lp26a でも指定できる）</td></tr>
+        <tr><td class="t">鍵指紋</td><td style="text-align:left">40 桁の 16 進数（上）。gpg --fingerprint</td></tr>
+        <tr><td class="t">KEY-ID（短い）</td><td style="text-align:left">指紋の最後の 8 桁：3638 4B61</td></tr>
+        <tr><td class="t">KEY-ID（長い）</td><td style="text-align:left">最後の 16 桁：F0BDC52936384B61</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『KEY-ID は16進数表記の公開鍵指紋の最後の8桁』。演習：指紋 07A6 5898 2D3A F3DD 43E3 DA95 1F3F 3147 FA7F 54C7 の KEY-ID は『FA7F 54C7』。</div>
+    </div>
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>gpg -k --keyid-format long</b>
+pub   ed25519/<span class="hl">F0BDC52936384B61</span> 2026-12-27 [SC] …
+      B613442184A400F8349DF18AF0BDC52936384B61
+uid                 [ultimate] lp26a &lt;lp26a@example.org&gt;
+sub   cv25519/0E663740E0FD5219 2026-12-27 [E]
+$ <b>gpg --import lp26a.pub.asc</b>      <i># 相手の側</i>
+gpg: key <span class="hl">F0BDC52936384B61</span>: public key "lp26a …" imported</pre>
+      <div class="point warn"><b>指定のしかた：</b>gpg のコマンドで鍵を指すときは、USER-ID の一部・メール・KEY-ID・指紋のどれでもよい（--recipient lp26a、--send-keys 36384B61 など）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>公開鍵を配る：--export で書き出し、相手が --import で取り込む</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>gpg --export lp26a &gt; lp26a.pub.key</b>       <i># バイナリ</i>
+$ <b>gpg --export --armor lp26a &gt; lp26a.pub.asc</b>  <i># ASCII</i>
+$ <b>file lp26a.pub.key</b>
+lp26a.pub.key: <span class="hl">OpenPGP Public Key</span> Version 4, … EdDSA; …
+$ <b>head -1 lp26a.pub.asc</b>
+<span class="hl">-----BEGIN PGP PUBLIC KEY BLOCK-----</span>
+<i># 相手（lp26b）の側</i>
+$ <b>gpg --import lp26a.pub.asc</b>
+gpg: key F0BDC52936384B61: public key "lp26a &lt;lp26a@example.org&gt;" imported
+gpg: Total number processed: 1
+gpg:               imported: 1
+$ <b>gpg --list-keys lp26a</b>
+uid           <span class="hl">[ unknown]</span> lp26a &lt;lp26a@example.org&gt;</pre>
+      <div class="mini">学習教材は scp carol.pub.key ina@halof:/home/ina/ で送っている。-a（--armor）なら本文に貼ってメールでも送れる。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:46%">コマンド</th><th>意味</th></tr>
+        <tr><td class="t">--export [名前]</td><td style="text-align:left">公開鍵（名前なしで全部）</td></tr>
+        <tr><td class="t">--export-secret-keys</td><td style="text-align:left">秘密鍵（扱いに注意）</td></tr>
+        <tr><td class="t">-a（--armor）</td><td style="text-align:left">ASCII 形式</td></tr>
+        <tr><td class="t">-o（--output）</td><td style="text-align:left">出力先のファイル</td></tr>
+        <tr><td class="t">--import ファイル</td><td style="text-align:left">鍵束に取り込む</td></tr>
+        <tr><td class="t">--keyserver 名前</td><td style="text-align:left">使う鍵サーバー</td></tr>
+        <tr><td class="t">--send-keys KEY-ID</td><td style="text-align:left">鍵サーバーに送る</td></tr>
+        <tr><td class="t">--recv-keys KEY-ID</td><td style="text-align:left">鍵サーバーから取り込む</td></tr>
+      </table>
+      <div class="point"><b>学習教材の発展演習：</b>全部の公開鍵 → gpg --export --output all.key、全部の秘密鍵 → gpg --export-secret-keys --output all_private.key。世界に配る方法は「鍵サーバー」（例 keys.openpgp.org）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>信用の輪：指紋を確かめて署名すると、unknown が full になる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">取り込んだだけの鍵で暗号化すると</div>
+<pre class="cli small" style="font-size:9.5px">$ <b>gpg -o enc.asc -r lp26a -a -e plain.txt</b>
+gpg: 0E663740E0FD5219: <span class="hl">There is no assurance this key
+ belongs to the named user</span>
+sub  cv25519/0E663740E0FD5219 2026-12-27 lp26a &lt;lp26a@example.org&gt;
+ Primary key fingerprint: B613 4421 84A4 00F8 349D  F18A …
+It is NOT certain that the key belongs to the person named
+in the user ID.  If you *really* know what you are doing,
+you may answer the next question with yes.
+Use this key anyway? (y/N) y
+<i># --batch なら聞かずに失敗</i>
+gpg: plain.txt: encryption failed: <span class="hl">Unusable public key</span></pre>
+      <div class="cap" style="margin-top:6px">指紋を確かめてローカルに署名</div>
+<pre class="cli small" style="font-size:9.5px">$ <b>gpg --quick-lsign-key B613442184A400F8349DF18AF0BDC52936384B61</b>
+The signature will be marked as non-exportable.
+$ <b>gpg -k lp26a | grep uid</b>
+uid           <span class="hl">[  full  ]</span> lp26a &lt;lp26a@example.org&gt;</pre>
+    </div>
+    <div>
+      <div class="cap">gpg --edit-key：メニューで鍵を管理</div>
+<pre class="cli small" style="font-size:9.5px">$ <b>gpg --edit-key lp26a</b>
+gpg&gt; <b>trust</b>
+  1 = I don't know or won't say
+  2 = I do NOT trust
+  3 = I trust marginally
+  4 = I trust fully
+  5 = I trust ultimately
+  m = back to the main menu
+Your decision? <b>4</b>
+gpg&gt; <b>quit</b></pre>
+      <div class="point"><b>信用の輪（Web of Trust）：</b>知り合いどうしで公開鍵に署名しあい、「この鍵は本人のもの」と確かめる考え方（学習教材では範囲外として訳注で紹介）。trustdb.gpg が関係。</div>
+      <div class="mini">--edit-key のおもなコマンド：trust（信用度）・sign／lsign（署名）・fpr（指紋）・list・quit。発展演習の解答：対話的に鍵を管理するオプションは --edit-key。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>失効証明書：作る → 鍵束に取り込む → 失効した公開鍵を配る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small" style="font-size:9.5px">$ <b>gpg --output revoke.asc --gen-revoke lp26b</b>
+sec  rsa3072/2C5D3107A304DB75 2026-12-27 lp26b &lt;lp26b@example.org&gt;
+Create a revocation certificate for this key? (y/N) y
+Please select the reason for the revocation:
+  0 = No reason specified
+  1 = Key has been compromised
+  2 = Key is superseded
+  3 = Key is no longer used
+  Q = Cancel
+Your decision? 1
+Enter an optional description; end it with an empty line:
+&gt; Test key no longer needed
+Is this okay? (y/N) y
+<span class="hl">ASCII armored output forced.</span>
+Revocation certificate created.
+$ <b>gpg --import revoke.asc</b>
+gpg: key 2C5D3107A304DB75: "lp26b …" <span class="hl">revocation certificate imported</span>
+$ <b>gpg --list-keys lp26b</b>
+pub   rsa3072 2026-12-27 [SC] <span class="hl">[revoked: 2026-12-27]</span>
+uid           [ revoked] lp26b &lt;lp26b@example.org&gt;</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>失効証明書を作る（--gen-revoke、新しい名前は --generate-revocation）</li>
+        <li>失効証明書を自分の鍵束にインポートする（--import）</li>
+        <li>失効させた公開鍵を、前の公開鍵を持つ人・鍵サーバーに配る</li>
+      </ol>
+      <div class="point"><b>学習教材の演習の解答</b>の順番。鍵を作ったときにも ~/.gnupg/openpgp-revocs.d/指紋.rev に自動で作られている。</div>
+      <div class="point warn"><b>保管に注意：</b>盗まれると勝手に失効させられる（表示：if Mallory gets access to this certificate he can use it to make your key unusable.）。失効した鍵へは暗号化できなくなった（skipped: No public key）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：GnuPG の鍵の管理</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">問1</span>秘密鍵のディレクトリ・公開鍵の鍵束・信用データベースは？<br>
+      <b>答え：</b>private-keys-v1.d・pubring.kbx・trustdb.gpg（失効証明書は openpgp-revocs.d）。</div>
+      <div class="ex"><span class="lbl">問2</span>指紋 …F0BD C529 3638 4B61 の KEY-ID（8 桁）は？<br>
+      <b>答え：</b>3638 4B61（最後の 8 桁）。長い KEY-ID は F0BDC52936384B61。</div>
+      <div class="ex"><span class="lbl">問3</span>公開鍵を ASCII 形式で書き出すには？<br>
+      <b>答え：</b>gpg --export --armor carol &gt; carol.pub.asc。-a なしはバイナリ。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">問4</span>鍵の失効の正しい順番は？<br>
+      <b>答え：</b>失効証明書を作る → 鍵束にインポート → 失効した公開鍵を配る。</div>
+      <div class="ex"><span class="lbl">問5</span>鍵サーバーから KEY-ID の鍵を取り込むオプションは？<br>
+      <b>答え：</b>gpg --keyserver サーバー --recv-keys KEY-ID（送るのは --send-keys）。</div>
+      <div class="ex"><span class="lbl">問6</span>鍵の信用度や署名をメニューで扱うオプションは？<br>
+      <b>答え：</b>--edit-key（trust・lsign・quit など）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>GPG でファイルを守る</h1>
+  <p>相手の公開鍵で暗号化して自分の秘密鍵で復号、自分の秘密鍵で署名して相手が検証。--sign・--clearsign・--detach-sign の違い、検証の結果の読み方、gpg-agent。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>110.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>暗号化と復号：-r で受け手を選び、受け手だけが -d で戻せる</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材のコマンド（ina → carol）</div>
+<pre class="cli small" style="font-size:10px">ina@halof:~&gt; <b>gpg --output encrypted-message \
+  --recipient carol --armor --encrypt unencrypted-message</b></pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:42%">部分</th><th>意味</th></tr>
+        <tr><td class="t">--output 名前</td><td style="text-align:left">暗号化したファイルの名前（省くと 元.gpg／.asc）</td></tr>
+        <tr><td class="t">--recipient carol</td><td style="text-align:left">受け手の USER-ID（carol の公開鍵を使う）</td></tr>
+        <tr><td class="t">--armor</td><td style="text-align:left">ASCII 形式（メールの本文に貼れる）</td></tr>
+        <tr><td class="t">--encrypt 元</td><td style="text-align:left">暗号化する元のファイル</td></tr>
+      </table>
+      <div class="point warn"><b>-r がないと：</b>--default-recipient がなければ、実行したときに USER-ID を聞かれる。自分も読みたいなら -r 自分 も足す。</div>
+    </div>
+    <div>
+<pre class="cli small" style="font-size:9.5px">$ <b>head -3 enc.asc</b>
+<span class="hl">-----BEGIN PGP MESSAGE-----</span>
+
+hF4DDmY3QOD9UhkSAQdAbGG04U25iRUqnuCBvwH6c3Wbp7uk…
+<i># 受け手（lp26a）が復号</i>
+$ <b>gpg --decrypt enc.asc</b>
+gpg: encrypted with cv25519 key, ID 0E663740E0FD5219,
+ created 2026-12-27
+      "lp26a &lt;lp26a@example.org&gt;"
+This is the message for lp26a
+$ <b>gpg --output dec.txt --decrypt enc.asc</b>  <i># ファイルに</i>
+<i># 受け手でない lp26b が復号すると</i>
+gpg: public key decryption failed: <span class="hl">No secret key</span>
+gpg: decryption failed: No secret key</pre>
+      <div class="mini">復号のときは秘密鍵のパスフレーズを聞かれる（gpg-agent が覚える）。-s と -e をいっしょに付けると、署名してから暗号化する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>署名の 3 つの形：--sign・--clearsign・--detach-sign</h1>
+  <table class="mx mini">
+    <tr><th style="width:18%">オプション</th><th style="width:18%">できるファイル</th><th style="width:22%">中身</th><th>使いどころ・検証</th></tr>
+    <tr><td class="t">--sign（-s）</td><td>msg.txt.gpg</td><td>中身を圧縮して署名と包む。バイナリ</td><td style="text-align:left">gpg --verify msg.txt.gpg、中身は gpg -o 名前 --decrypt msg.txt.gpg</td></tr>
+    <tr><td class="t">--clearsign</td><td>msg.txt.asc</td><td>本文はそのまま読める＋署名</td><td style="text-align:left">メール・掲示。gpg --verify msg.txt.asc</td></tr>
+    <tr><td class="t">--detach-sign（-b）</td><td>msg.txt.sig（-a で .asc）</td><td>署名だけ。元のファイルは別</td><td style="text-align:left">配布物（tar.gz と .sig）。gpg --verify msg.txt.sig msg.txt</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+<pre class="cli small" style="font-size:10px">$ <b>gpg --clearsign msg.txt; cat msg.txt.asc</b>
+<span class="hl">-----BEGIN PGP SIGNED MESSAGE-----</span>
+Hash: SHA512
+
+This is the message to sign
+<span class="hl">-----BEGIN PGP SIGNATURE-----</span>
+
+iHUEARYKAB0WIQS2E0QhhKQA+DSd8YrwvcUpNjhLYQUCazE5NAAK…
+=nFr8
+-----END PGP SIGNATURE-----</pre>
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>gpg --sign msg.txt; gpg --detach-sign msg.txt</b>
+$ <b>file msg.txt.gpg msg.txt.sig</b>
+msg.txt.gpg: data
+msg.txt.sig: data
+$ <b>gpg --verify msg.txt.sig</b>      <i># 元を省くと</i>
+gpg: <span class="hl">assuming signed data in 'msg.txt'</span>
+gpg: Good signature from "lp26a …" [full]</pre>
+      <div class="point"><b>学習教材：</b>--sign は『圧縮されてから署名されます。出力はバイナリ形式になります。』発展演習：クリアテキストに署名するオプションは --clearsign。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>検証の結果を読む：Good・BAD・WARNING・No public key</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small" style="font-size:9.5px"><i># ① 正しい署名（確かめた鍵）</i>
+gpg: Good signature from "lp26a &lt;lp26a@example.org&gt;" [full]
+<i># ② 中身が変わった（終了ステータス 1）</i>
+gpg: BAD signature from "lp26a &lt;lp26a@example.org&gt;" [full]
+<i># ③ 正しいが、鍵が本人のものか未確認</i>
+gpg: Good signature from "lp26a &lt;lp26a@example.org&gt;" [unknown]
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs
+              to the owner.
+<i># ④ 署名した人の公開鍵がない</i>
+gpg: Can't check signature: No public key
+<i># ⑤ 分離署名の元のファイルがない（終了ステータス 2）</i>
+gpg: no signed data
+gpg: can't hash datafile: No data</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:14%">#</th><th>判断</th><th style="width:34%">すること</th></tr>
+        <tr><td class="t">①</td><td style="text-align:left">本人が作り、変わっていない</td><td style="text-align:left">使ってよい</td></tr>
+        <tr><td class="t">②</td><td style="text-align:left">改ざん・破損</td><td style="text-align:left">使わない。取り直す</td></tr>
+        <tr><td class="t">③</td><td style="text-align:left">署名は正しい。鍵の持ち主が未確認</td><td style="text-align:left">指紋を確かめて署名（lsign）</td></tr>
+        <tr><td class="t">④</td><td style="text-align:left">確かめられない</td><td style="text-align:left">公開鍵を --import</td></tr>
+        <tr><td class="t">⑤</td><td style="text-align:left">元のファイルが見つからない</td><td style="text-align:left">--verify 署名 元 と書く</td></tr>
+      </table>
+      <div class="point warn"><b>--clearsign のファイルを --verify すると：</b>このコンテナでは Good signature のあとに「WARNING: not a detached signature; file 'msg.txt' was NOT verified!」も出た（同じ名前の msg.txt があったため。検証したのは .asc の中の本文）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>gpg のオプション早見表：ロングとショート</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">ロングオプション</th><th style="width:20%">ショート</th><th>意味</th></tr>
+        <tr><td class="t">--armor</td><td>-a</td><td style="text-align:left">ASCII 形式</td></tr>
+        <tr><td class="t">--output</td><td>-o</td><td style="text-align:left">出力先</td></tr>
+        <tr><td class="t">--recipient</td><td>-r</td><td style="text-align:left">受け手</td></tr>
+        <tr><td class="t">--decrypt</td><td>-d</td><td style="text-align:left">復号</td></tr>
+        <tr><td class="t">--encrypt</td><td>-e</td><td style="text-align:left">暗号化</td></tr>
+        <tr><td class="t">--sign</td><td>-s</td><td style="text-align:left">署名</td></tr>
+        <tr><td class="t">--detach-sign</td><td>-b</td><td style="text-align:left">分離署名</td></tr>
+        <tr><td class="t">--symmetric</td><td>-c</td><td style="text-align:left">共通鍵で暗号化</td></tr>
+        <tr><td class="t">--list-keys</td><td>-k</td><td style="text-align:left">公開鍵の一覧</td></tr>
+        <tr><td class="t">--list-secret-keys</td><td>-K</td><td style="text-align:left">秘密鍵の一覧</td></tr>
+        <tr><td class="t">--local-user</td><td>-u</td><td style="text-align:left">署名に使う自分の鍵</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>学習教材の発展演習の解答：</b>--armor＝-a、--output＝-o、--recipient＝-r、--decrypt＝-d、--encrypt＝-e、--sign＝-s。</div>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th>ショートのないもの</th><th>意味</th></tr>
+        <tr><td class="t">--clearsign</td><td style="text-align:left">クリアテキスト署名</td></tr>
+        <tr><td class="t">--verify</td><td style="text-align:left">検証</td></tr>
+        <tr><td class="t">--import ／ --export</td><td style="text-align:left">取り込み／書き出し</td></tr>
+        <tr><td class="t">--gen-key ／ --gen-revoke</td><td style="text-align:left">鍵の作成／失効証明書</td></tr>
+        <tr><td class="t">--fingerprint</td><td style="text-align:left">指紋</td></tr>
+        <tr><td class="t">--edit-key</td><td style="text-align:left">メニューで編集</td></tr>
+      </table>
+      <div class="point warn"><b>-r と -u：</b>-r は相手（暗号化に使う公開鍵）、-u は自分（署名に使う秘密鍵）。-c は「共通鍵」、-e は「公開鍵」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>gpg-agent：GPG の秘密鍵を管理し、パスフレーズをしばらく覚える</h1>
+  <div class="cols">
+    <div>
+      <div class="point"><b>学習教材：</b>『gpg-agent は、gpg の呼び出しに応じて起動する、GPGの秘密鍵を管理するデーモンです。』ssh-agent と同様にパスフレーズを一定時間キャッシュし、ssh-agent の代わりにも使える。</div>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th style="width:42%">gpg-agent.conf の設定</th><th>意味（man gpg-agent）</th></tr>
+        <tr><td class="t">default-cache-ttl</td><td style="text-align:left">パスフレーズを覚える秒数（既定 600）</td></tr>
+        <tr><td class="t">max-cache-ttl</td><td style="text-align:left">最長の秒数</td></tr>
+        <tr><td class="t">default-cache-ttl-ssh</td><td style="text-align:left">SSH の鍵の場合（既定 1800）</td></tr>
+        <tr><td class="t">enable-ssh-support</td><td style="text-align:left">ssh-agent の代わりをする</td></tr>
+        <tr><td class="t">pinentry-program</td><td style="text-align:left">パスフレーズの入力画面のプログラム</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small" style="font-size:10px">$ <b>gpg-agent --version | head -1</b>
+gpg-agent (GnuPG) 2.4.4
+$ <b>pgrep -a gpg-agent</b>
+6824 gpg-agent --homedir /root/lp26w/home/lp26b/.gnupg
+ --use-standard-socket --daemon
+$ <b>gpgconf --list-dirs | grep socket</b>
+socketdir:/root/lp26w/home/lp26a/.gnupg
+dirmngr-socket:/root/lp26w/home/lp26a/.gnupg/S.dirmngr
+$ <b>gpgconf --kill gpg-agent</b>      <i># 止める</i></pre>
+      <div class="mini">学習教材の gpg-agent --help（-h）の表示：『Secret key management for GnuPG』、--daemon（バックグラウンドで動く）・--server など。</div>
+      <div class="point warn"><b>取り違え：</b>鍵サーバーとの通信は dirmngr、鍵束は pubring.kbx、SSH のサーバーは sshd。gpg-agent は「秘密鍵とパスフレーズの番人」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：GPG でファイルを守る</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">問1</span>本文を読める形のまま署名を付けるオプションは？<br>
+      <b>答え：</b>--clearsign。--sign はバイナリに包む、--detach-sign は署名だけ別ファイル。</div>
+      <div class="ex"><span class="lbl">問2</span>gpg --verify msg.txt.sig msg.txt が BAD signature。意味は？<br>
+      <b>答え：</b>署名のあとで msg.txt が変わった（改ざん・破損）。鍵がないなら No public key。</div>
+      <div class="ex"><span class="lbl">問3</span>carol だけが読めるように暗号化する空欄 gpg -o 名前 [　] carol -a -e 元 は？<br>
+      <b>答え：</b>--recipient（-r）。--local-user（-u）は自分の署名用の鍵。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">問4</span>署名つきファイル message.sig の中身を message に取り出すには？<br>
+      <b>答え：</b>gpg --output message --decrypt message.sig（学習教材）。--verify は確かめるだけ。</div>
+      <div class="ex"><span class="lbl">問5</span>パスフレーズだけで暗号化するオプションは？<br>
+      <b>答え：</b>-c（--symmetric）。受け手の公開鍵は使わない。</div>
+      <div class="ex"><span class="lbl">問6</span>gpg-agent の役目は？<br>
+      <b>答え：</b>秘密鍵の管理とパスフレーズのキャッシュ（既定 600 秒）。gpg が必要に応じて起動する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>総まとめ：SSH と GPG を同じ表で見る</h1>
+  <table class="mx mini">
+    <tr><th style="width:20%">したいこと</th><th style="width:40%">SSH（OpenSSH）</th><th>GPG（GnuPG）</th></tr>
+    <tr><td class="t">鍵ペアを作る</td><td>ssh-keygen -t ed25519（-b・-f・-C）</td><td>gpg --gen-key ／ --full-generate-key</td></tr>
+    <tr><td class="t">鍵の置き場</td><td>~/.ssh/id_*（秘密）・id_*.pub（公開）</td><td>~/.gnupg/private-keys-v1.d・pubring.kbx</td></tr>
+    <tr><td class="t">指紋を見る</td><td>ssh-keygen -l -f ファイル</td><td>gpg --fingerprint USER-ID</td></tr>
+    <tr><td class="t">公開鍵を渡す</td><td>ssh-copy-id → authorized_keys</td><td>gpg --export -a → 相手が gpg --import</td></tr>
+    <tr><td class="t">相手の本物確認</td><td>known_hosts・ssh_known_hosts（ホスト鍵）</td><td>指紋の読み合わせ・署名（信用の輪）</td></tr>
+    <tr><td class="t">パスフレーズを覚える</td><td>ssh-agent ＋ ssh-add</td><td>gpg-agent（自動で起動）</td></tr>
+    <tr><td class="t">鍵をやめる</td><td>authorized_keys から行を消す・ssh-keygen -R</td><td>失効証明書（--gen-revoke → --import → 配る）</td></tr>
+    <tr><td class="t">サーバー側の鍵</td><td>/etc/ssh/ssh_host_種類_key（0600）・.pub（0644）</td><td>―</td></tr>
+    <tr><td class="t">暗号化・署名</td><td>通信全体を自動で（セッション鍵）</td><td>-e -r 相手 ／ -s・--clearsign・-b ／ --verify</td></tr>
+    <tr><td class="t">ほかの通信を守る</td><td>-L・-R・-D・-X（トンネル）</td><td>―</td></tr>
+  </table>
+  <div class="point"><b>ひと言で：</b>秘密鍵は 600 で手元、公開鍵は相手へ。SSH はサーバーが authorized_keys で利用者を、クライアントが known_hosts でサーバーを確かめる。GPG は相手の公開鍵で暗号化、自分の秘密鍵で署名。</div>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：表示 → 原因 → 直し方</h1>
+  <table class="mx mini">
+    <tr><th style="width:36%">表示</th><th style="width:32%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">REMOTE HOST IDENTIFICATION HAS CHANGED!</td><td style="text-align:left">ホスト鍵が known_hosts と違う</td><td style="text-align:left">指紋を確かめて ssh-keygen -R ホスト</td></tr>
+        <tr><td style="text-align:left">UNPROTECTED PRIVATE KEY FILE!</td><td style="text-align:left">秘密鍵が 644 など</td><td style="text-align:left">chmod 600 秘密鍵</td></tr>
+    <tr><td style="text-align:left">Permission denied (publickey).</td><td style="text-align:left">鍵がない・違う・StrictModes</td><td style="text-align:left">authorized_keys・パーミッション・ssh -v</td></tr>
+    <tr><td style="text-align:left">Authentication refused: bad ownership or modes</td><td style="text-align:left">~/.ssh・authorized_keys が広い</td><td style="text-align:left">700・600 にする（サーバーのログ）</td></tr>
+    <tr><td style="text-align:left">Could not open a connection to your authentication agent.</td><td style="text-align:left">ssh-agent がない</td><td style="text-align:left">eval $(ssh-agent)</td></tr>
+    <tr><td style="text-align:left">Error: no DISPLAY environment variable specified</td><td style="text-align:left">X11 転送なし（-x・X11Forwarding no）</td><td style="text-align:left">ssh -X、サーバーで X11Forwarding yes</td></tr>
+    <tr><td style="text-align:left">Bad configuration option: …（sshd -t）</td><td style="text-align:left">sshd_config の書き損じ</td><td style="text-align:left">行番号の行を直す</td></tr>
+    <tr><td style="text-align:left">There is no assurance this key belongs to the named user</td><td style="text-align:left">取り込んだ鍵が未確認</td><td style="text-align:left">指紋を確かめて lsign</td></tr>
+    <tr><td style="text-align:left">decryption failed: No secret key</td><td style="text-align:left">自分宛てでない</td><td style="text-align:left">送り手に -r 自分 で作り直してもらう</td></tr>
+    <tr><td style="text-align:left">BAD signature</td><td style="text-align:left">中身が変わった</td><td style="text-align:left">取り直す</td></tr>
+    <tr><td style="text-align:left">Can't check signature: No public key</td><td style="text-align:left">署名者の公開鍵がない</td><td style="text-align:left">gpg --import／--recv-keys</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>狙われやすい10</h1>
+  <table class="mx mini">
+    <tr><th style="width:5%">#</th><th style="width:24%">ポイント</th><th>覚えること</th></tr>
+    <tr><td class="t" style="padding:4px 4px">1</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>暗号化と署名の鍵</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">暗号化は相手の公開鍵、署名は自分の秘密鍵。逆にした選択肢が必ず出る</td></tr>
+    <tr><td class="t" style="padding:4px 4px">2</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>authorized_keys と known_hosts</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">authorized_keys＝サーバー側・利用者の公開鍵、known_hosts＝クライアント側・ホスト鍵</td></tr>
+    <tr><td class="t" style="padding:4px 4px">3</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>ホスト鍵のファイル</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">/etc/ssh/ssh_host_種類_key（0600）と .pub（0644）。id_rsa は利用者の鍵</td></tr>
+    <tr><td class="t" style="padding:4px 4px">4</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>鍵の長さ</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">ECDSA は 256・384・521（512 は誤り）、Ed25519 は 256 固定、RSA は既定 3072。DSA は非推奨</td></tr>
+    <tr><td class="t" style="padding:4px 4px">5</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>known_hosts の操作</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">ssh-keygen -R で消す、-F は探す、-H はハッシュ（演習の答え ssh-keygen -R halof）</td></tr>
+    <tr><td class="t" style="padding:4px 4px">6</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>エージェント</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">ssh-agent → ssh-add の順。-l 指紋・-L 公開鍵・-d 1 つ外す・-D 全部外す</td></tr>
+    <tr><td class="t" style="padding:4px 4px">7</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>-L と -R</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">-L は手元で待つ、-R はサーバーで待つ。-L の宛先 localhost はサーバー自身。-N は転送だけ</td></tr>
+    <tr><td class="t" style="padding:4px 4px">8</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>転送とディレクティブ</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">-L＝AllowTcpForwarding、-R＝GatewayPorts、-X＝X11Forwarding。-x は X11 なし</td></tr>
+    <tr><td class="t" style="padding:4px 4px">9</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>~/.gnupg と KEY-ID</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">pubring.kbx・private-keys-v1.d・trustdb.gpg・openpgp-revocs.d。KEY-ID は指紋の最後の 8 桁</td></tr>
+    <tr><td class="t" style="padding:4px 4px">10</td><td style="text-align:left;font-size:11.5px;padding:4px 6px"><b>失効と署名の形</b></td><td style="text-align:left;font-size:11.5px;padding:4px 6px">失効は作る → インポート → 配る。--clearsign は本文が見える、-b は署名だけ別</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>発展：今の OpenSSH と GnuPG の変化（範囲外）</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">OpenSSH の変化</div>
+      <table class="mx mini">
+        <tr><td class="t">7.0</td><td style="text-align:left">ssh-dss（DSA）を既定で無効</td></tr>
+        <tr><td class="t">9.5</td><td style="text-align:left">ssh-keygen の既定が Ed25519</td></tr>
+        <tr><td class="t">10.0</td><td style="text-align:left">DSA の対応を削除</td></tr>
+      </table>
+      <div class="mini">学習教材（v5.0）の「-t を省くと RSA」「4 種類のホスト鍵」は当時の話。本番は出題範囲どおりに答え、実務では今の既定を使う。</div>
+    </div>
+    <div>
+      <div class="cap">SSH のほかの機能</div>
+      <table class="mx mini">
+        <tr><td class="t">ssh-keygen -Y sign</td><td style="text-align:left">SSH の鍵でファイルに署名（git のコミット署名にも）</td></tr>
+        <tr><td class="t">ed25519-sk</td><td style="text-align:left">FIDO のセキュリティキーに秘密鍵を置く</td></tr>
+        <tr><td class="t">ProxyJump（-J）</td><td style="text-align:left">踏み台を経由して接続</td></tr>
+        <tr><td class="t">証明書</td><td style="text-align:left">ssh-keygen -s で CA が鍵に署名</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">GnuPG の変化</div>
+      <table class="mx mini">
+        <tr><td class="t">2.1</td><td style="text-align:left">pubring.kbx・private-keys-v1.d に変更</td></tr>
+        <tr><td class="t">2.2（学習教材）</td><td style="text-align:left">既定の鍵 rsa3072</td></tr>
+        <tr><td class="t">2.4（このコンテナ）</td><td style="text-align:left">既定の鍵 ed25519／cv25519</td></tr>
+      </table>
+      <div class="point" style="margin-top:8px"><b>110.3 の外：</b>本番は ssh・ssh-keygen・ssh-agent・ssh-add・鍵ファイルの名前・トンネル・gpg の基本操作。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #26 暗号化（SSH・GPG）</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 102 Objectives（v5.0）」110.3</a><span class="pg" data-pages="2,3,41,47,56">p.2・3・41・47・56</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/110/110.3/110.3_01/">LPI 学習教材「110.3 レッスン 1」</a><span class="pg" data-pages="2,4,5,7,9,11,12,13,15,16,18,20,23,25,26,28,29,31,32,33,34,36,37,39,40,41,43,45,47,48,49,50,51,52,53,54,72,74">p.2・4・5・7・9・11・12・13・15・16・18・20・23・25・26・28・29・31・32・33・34・36・37・39・40・41・43・45・47・48・49・50・51・52・53・54・72・74</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/110/110.3/110.3_02/">LPI 学習教材「110.3 レッスン 2」</a><span class="pg" data-pages="2,5,7,8,10,13,22,56,57,58,59,60,61,62,63,64,66,67,68,69,70,71,72,74">p.2・5・7・8・10・13・22・56・57・58・59・60・61・62・63・64・66・67・68・69・70・71・72・74</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/sshd.8.html">man sshd(8)</a><span class="pg" data-pages="4,5,10,11,17,20,25,30,31,39,40,41,44,45,73">p.4・5・10・11・17・20・25・30・31・39・40・41・44・45・73</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/ssh-keygen.1.html">man ssh-keygen(1)</a><span class="pg" data-pages="4,9,17,26,27,32,37,40,42,45,75">p.4・9・17・26・27・32・37・40・42・45・75</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/gpg/gpg.1.en.html">man gpg(1)</a><span class="pg" data-pages="8,9,10,56,57,58,59,60,61,62,63,64,66,67,68,69,71,73">p.8・9・10・56・57・58・59・60・61・62・63・64・66・67・68・69・71・73</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/ssh.1.html">man ssh(1)</a><span class="pg" data-pages="11,12,15,18,19,20,21,35,36,47,48,49,50,51,52,54,73">p.11・12・15・18・19・20・21・35・36・47・48・49・50・51・52・54・73</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/ssh_config.5.html">man ssh_config(5)</a><span class="pg" data-pages="16,17,19,21,23,35,43,53">p.16・17・19・21・23・35・43・53</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/ssh-keyscan.1.html">man ssh-keyscan(1)</a><span class="pg" data-pages="19">p.19</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/scp.1.html">man scp(1)</a><span class="pg" data-pages="22,23">p.22・23</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/sftp.1.html">man sftp(1)</a><span class="pg" data-pages="22">p.22</span></li>
+    <li><a class="src" href="https://www.openssh.com/txt/release-9.5">OpenSSH 9.5 リリースノート</a><span class="pg" data-pages="26,28,75">p.26・28・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/ssh-add.1.html">man ssh-add(1)</a><span class="pg" data-pages="27,34,37">p.27・34・37</span></li>
+    <li><a class="src" href="https://www.openssh.com/txt/release-10.0">OpenSSH 10.0 リリースノート</a><span class="pg" data-pages="28,42,75">p.28・42・75</span></li>
+    <li><a class="src" href="https://www.openssh.com/txt/release-7.0">OpenSSH 7.0 リリースノート</a><span class="pg" data-pages="28,42,75">p.28・42・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/ssh-copy-id.1.html">man ssh-copy-id(1)</a><span class="pg" data-pages="29">p.29</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/sshd_config.5.html">man sshd_config(5)</a><span class="pg" data-pages="30,31,35,43,44,48,50,52,53">p.30・31・35・43・44・48・50・52・53</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/ssh-agent.1.html">man ssh-agent(1)</a><span class="pg" data-pages="33,36">p.33・36</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/gpg-agent/gpg-agent.1.en.html">man gpg-agent(1)</a><span class="pg" data-pages="70">p.70</span></li>
+  </ol>
+</section>
+
+</body>
+</html>
