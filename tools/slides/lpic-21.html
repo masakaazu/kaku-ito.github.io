@@ -1,0 +1,1952 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #21 メール（MTA）と印刷 図解</title>
+<style>
+@font-face { font-family: "BSlash"; src: local("DejaVu Sans"); unicode-range: U+005C, U+007E; }
+@font-face { font-family: "BSlashMono"; src: local("DejaVu Sans Mono"); unicode-range: U+005C, U+007E; }
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "BSlash", "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "BSlash", "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "BSlashMono", "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　メール（MTA）と印刷　#21</div>
+  <h1>メール（MTA）と印刷</h1>
+  <p>出題範囲 108.3・108.4 ― MTA の種類（Postfix・Sendmail・Exim）、/etc/aliases と newaliases、~/.forward、mail・mailq・sendmail 互換コマンド、CUPS の設定（/etc/cups/・lpadmin・lpoptions）、lpr・lp・lpq・lprm・lpstat・cancel・lpmove・cupsenable・cupsaccept</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>108.3（重み 3）と 108.4（重み 2）。どちらも「ためて、あとで渡す」しくみ</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 メールのしくみと MTA<span>MUA・MTA・MDA・SMTP・メールボックス・Sendmail・Postfix・Exim・sendmail 互換コマンド</span></div>
+      <div class="box b2">2 エイリアスと転送<span>/etc/aliases・宛先の種類（/file・|command・:include:）・newaliases・aliases.db・~/.forward・\user</span></div>
+      <div class="box b3">3 mail コマンドとメールキュー<span>mail -s・受信モード・mailq（sendmail -bp）・sendmail -q・postqueue・postsuper</span></div>
+      <div class="box b4">4 CUPS のしくみと設定<span>cupsd・IPP と 631・/etc/cups/・cupsd.conf・printers.conf・PPD・/etc/printcap・lpadmin・lpoptions</span></div>
+      <div class="box b5">5 印刷ジョブの操作<span>lpr・lp・lpq・lprm・lpstat・cancel・lpmove・cupsenable／cupsdisable・cupsaccept／cupsreject・lpc</span></div>
+    </div>
+    <div>
+      <div class="cap">メールも印刷も「キュー」にためる</div>
+      <table class="mx mini">
+        <tr><th></th><th>メール（MTA）</th><th>印刷（CUPS）</th></tr>
+        <tr><td class="t">デーモン</td><td>Postfix の master など</td><td>cupsd</td></tr>
+        <tr><td class="t">ためる場所</td><td>/var/spool/postfix/</td><td>/var/spool/cups/</td></tr>
+        <tr><td class="t">一覧を見る</td><td>mailq（sendmail -bp）</td><td>lpq・lpstat -o</td></tr>
+        <tr><td class="t">消す</td><td>postsuper -d</td><td>lprm・cancel</td></tr>
+        <tr><td class="t">すぐ流す・再開</td><td>sendmail -q</td><td>cupsenable</td></tr>
+        <tr><td class="t">ポート</td><td>SMTP 25（587・465）</td><td>IPP 631（LPD 515）</td></tr>
+      </table>
+      <div class="point"><b>芯：</b>108.3 はエイリアスと転送だけ設定する。108.4 は lp 系と lpr 系の取り違えが狙われる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 108.3・108.4 で問われること<small>Key Knowledge Areas と、出てくるファイル・コマンド</small></h1>
+  <div class="cols">
+    <div>
+      <div class="cap">108.3 Mail Transfer Agent (MTA) basics（重み 3）</div>
+      <table class="mx mini">
+        <tr><th style="width:78%">Key Knowledge Areas（原文の意味）</th><th>章</th></tr>
+        <tr><td style="text-align:left">メールのエイリアスを作る</td><td>2</td></tr>
+        <tr><td style="text-align:left">メールの転送を設定する</td><td>2</td></tr>
+        <tr><td style="text-align:left">よく使われる MTA（postfix・sendmail・exim）を知る（設定は問わない）</td><td>1</td></tr>
+      </table>
+      <table class="mx" style="margin-top:6px">
+        <tr><td class="t">~/.forward</td><td class="t">newaliases</td><td class="t">mail</td><td class="t">mailq</td></tr>
+        <tr><td class="t">postfix</td><td class="t">sendmail</td><td class="t">exim</td><td class="t" style="font-size:10.5px">sendmail emulation layer commands</td></tr>
+      </table>
+      <div class="point warn"><b>説明文：</b>『basic forward and alias configuration on a client host. Other configuration files are not covered.』― main.cf・sendmail.cf の中身は範囲外。</div>
+    </div>
+    <div>
+      <div class="cap">108.4 Manage printers and printing（重み 2）</div>
+      <table class="mx mini">
+        <tr><th style="width:78%">Key Knowledge Areas（原文の意味）</th><th>章</th></tr>
+        <tr><td style="text-align:left">CUPS の基本の設定（ローカルとリモートのプリンター）</td><td>4</td></tr>
+        <tr><td style="text-align:left">利用者の印刷キューを管理する</td><td>5</td></tr>
+        <tr><td style="text-align:left">よくある印刷のトラブルを解決する</td><td>4・5</td></tr>
+        <tr><td style="text-align:left">プリンターのキューにジョブを足す・消す</td><td>5</td></tr>
+      </table>
+      <table class="mx" style="margin-top:6px">
+        <tr><td class="t">CUPS configuration files, tools and utilities</td><td class="t">/etc/cups/</td></tr>
+        <tr><td class="t" colspan="2">lpd legacy interface（lpr・lprm・lpq）</td></tr>
+      </table>
+      <div class="point"><b>すみ分け：</b>ポート番号の一覧は #22（109.1）、syslog の mail ファシリティは #20、cron の MAILTO は #18。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>5 つの章と、試した環境（本物の設定は書き換えない）</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left"><b>MTA のしくみ</b>：MUA・MTA・MDA・SMTP・mbox・Sendmail・Postfix・Exim・sendmail 互換コマンド</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left"><b>エイリアスと転送</b>：/etc/aliases・:include:・/dev/null・newaliases・aliases.db・~/.forward</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left"><b>mail とキュー</b>：mail -s・受信モード・mailq・sendmail -q・postsuper -d</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left"><b>CUPS の設定</b>：cupsd・631・cupsd.conf・printers.conf・printcap・lpadmin・lpoptions・ログ</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left"><b>ジョブの操作</b>：lpr と lp・lpq と lpstat・lprm と cancel・lpmove・cupsenable と cupsaccept</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">試した環境（Ubuntu 24.04、root）</div>
+      <table class="mx mini">
+        <tr><td class="t">Postfix 3.8.6</td><td style="text-align:left">自分のフォルダの main.cf・master.cf を MAIL_CONFIG（-c）で渡し、待ち受けのポートは開かず、外へ送る道（default_transport・relay_transport）を error にしてローカルの配送だけ試した</td></tr>
+        <tr><td class="t">mail</td><td style="text-align:left">GNU Mailutils 3.17（/usr/bin/mail → mail.mailutils）</td></tr>
+        <tr><td class="t">CUPS 2.4.7</td><td style="text-align:left">パッケージを展開し、自分の cupsd.conf（Listen は UNIX ソケットだけ）で cupsd を一時的に動かした。プリンターは file:///dev/null</td></tr>
+        <tr><td class="t">Exim・Sendmail</td><td style="text-align:left">パッケージを展開して、中身と man ページを読んだ（動かしていない）</td></tr>
+      </table>
+      <div class="point"><b>読み方：</b>「# 」は root、「$ 」は一般利用者。練習の利用者は lp21carol・lp21dave（lpq では lp21car と切れる）。練習のパス（/root/lp21w/…）は、本物なら /etc/aliases・/var/mail/… になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>メールのしくみと MTA</h1>
+  <p>メールソフト（MUA）で書いたメールは、MTA が SMTP でリレーし、MDA が宛先のメールボックスに入れる。Linux の MTA は Postfix・Sendmail・Exim。どれも sendmail という名前のコマンドを持つ。</p>
+  <div class="foot"><span>LPIC-1 #21 メール（MTA）と印刷</span><span>108.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>メールが届くまで：MUA → MTA →（SMTP）→ MTA → MDA → メールボックス</h1>
+  <svg width="856" height="250" viewBox="0 0 856 250">
+    <g font-size="12" text-anchor="middle">
+      <text x="160" y="16" fill="#6e6e73" font-size="11.5">lab1.campus（送る側）</text>
+      <text x="640" y="16" fill="#6e6e73" font-size="11.5">lab2.campus（受ける側）</text>
+      <rect x="10" y="30" width="130" height="54" rx="7" fill="#c9daf2"/><text x="75" y="52" fill="#1f3a68" font-weight="700">MUA</text><text x="75" y="70" fill="#1f3a68" font-size="10.5">mail・Thunderbird</text>
+      <rect x="180" y="30" width="150" height="54" rx="7" fill="#1f3a68"/><text x="255" y="52" fill="#fff" font-weight="700">MTA（送信側）</text><text x="255" y="70" fill="#fff" font-size="10.5">Postfix・Exim・Sendmail</text>
+      <rect x="180" y="130" width="150" height="46" rx="7" fill="#fde7cf"/><text x="255" y="150" fill="#b25000" font-weight="700">メールキュー</text><text x="255" y="166" fill="#b25000" font-size="10.5">送れないときはためて再送</text>
+      <rect x="380" y="130" width="120" height="46" rx="7" fill="#e8eef8" stroke="#c9daf2"/><text x="440" y="150" fill="#1f3a68" font-weight="700">DNS</text><text x="440" y="166" fill="#1f3a68" font-size="10.5">lab2.campus の MX</text>
+      <rect x="540" y="30" width="150" height="54" rx="7" fill="#1f3a68"/><text x="615" y="52" fill="#fff" font-weight="700">MTA（受信側）</text><text x="615" y="70" fill="#fff" font-size="10.5">smtpd が 25 番で受ける</text>
+      <rect x="540" y="130" width="150" height="46" rx="7" fill="#2f5596"/><text x="615" y="150" fill="#fff" font-weight="700">MDA</text><text x="615" y="166" fill="#fff" font-size="10.5">Postfix の local・procmail</text>
+      <rect x="720" y="130" width="126" height="46" rx="7" fill="#5b80bf"/><text x="783" y="150" fill="#fff" font-weight="700">メールボックス</text><text x="783" y="166" fill="#fff" font-size="10.5">/var/mail/dave</text>
+      <rect x="720" y="210" width="126" height="34" rx="7" fill="#c9daf2"/><text x="783" y="232" fill="#1f3a68" font-weight="700">MUA（dave が読む）</text>
+      <line x1="140" y1="57" x2="180" y2="57" stroke="#1d1d1f" stroke-width="1.5"/><text x="160" y="100" fill="#6e6e73" font-size="10">sendmail コマンド</text><text x="160" y="112" fill="#6e6e73" font-size="10">か SMTP（587）</text>
+      <line x1="330" y1="57" x2="540" y2="57" stroke="#b25000" stroke-width="2.5"/><text x="435" y="48" fill="#b25000" font-weight="700">SMTP（TCP 25）</text>
+      <line x1="255" y1="84" x2="255" y2="130" stroke="#6e6e73" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <line x1="330" y1="110" x2="380" y2="150" stroke="#6e6e73" stroke-width="1.2" stroke-dasharray="4 3"/><text x="370" y="104" fill="#6e6e73" font-size="10">宛先を調べる</text>
+      <line x1="615" y1="84" x2="615" y2="130" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="690" y1="153" x2="720" y2="153" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="783" y1="176" x2="783" y2="210" stroke="#1d1d1f" stroke-width="1.5"/><text x="680" y="232" fill="#6e6e73" font-size="10">mail・POP3・IMAP</text>
+    </g>
+  </svg>
+  <div class="point"><b>学習教材の 2 つの役目：</b>MTA は ①ネットワークやローカルの利用者から届いた自分宛てのメールを、利用者のメールボックスに配る ②ローカルの利用者が出したメールを、宛先のサーバーへ SMTP で送る。送れなければキューにためて時間をおいて再送する。</div>
+</section>
+
+<section class="slide">
+  <h1>MUA・MTA・MDA：「書く・読む」「運ぶ」「配る」</h1>
+  <table class="vs mini">
+    <tr><th style="width:15%">役割</th><th style="width:30%">何をするか</th><th style="width:27%">例</th><th>見分けのポイント</th></tr>
+    <tr><td><b>MUA</b><br>Mail User Agent</td><td>利用者がメールを書く・読むソフトウェア（メールクライアント）</td><td>mail・mailx・Thunderbird・Evolution・KMail・Web メール</td><td>自分では配送しない。ローカルの /usr/sbin/sendmail を呼ぶか、SMTP（Submission 587）でサーバーに出す</td></tr>
+    <tr><td><b>MTA</b><br>Mail Transfer Agent</td><td>受け取り、宛先のメールサーバーへ SMTP で転送する。キューで再送する</td><td>Postfix・Exim・Sendmail・qmail</td><td>メールサーバーの本体。<b>108.3 の主役</b>。多くのディストリビューションは既定では入れない</td></tr>
+    <tr><td><b>MDA</b><br>Mail Delivery Agent</td><td>MTA から受け取ったメールを利用者のメールボックスに入れる</td><td>Postfix の local(8)・procmail</td><td>迷惑メールのフィルター（SpamAssassin）も MTA と組み合わせる別のソフト</td></tr>
+    <tr><td><b>読む道</b></td><td>サーバーのメールボックスを手元で読む</td><td>POP3（110）・IMAP（143）</td><td>LPIC-1 の範囲外（ポート番号だけ #22）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>練習の maillog：</b>MTA の部品が順に出てくる。<br><span class="mono" style="font-size:11px">postfix/pickup → cleanup → qmgr → local … status=sent (delivered to mailbox)</span></div>
+    <div class="point warn"><b>引っかけ：</b>「mail コマンドは MTA」は誤り（MUA）。「Postfix の local は MUA」も誤り（MDA にあたる部品）。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>SMTP のやり取り：HELO → MAIL FROM → RCPT TO → DATA → QUIT</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">MTA どうしの会話（学習教材の例をもとに）</div>
+<pre class="cli small"><i>S:</i> 220 lab2.campus ESMTP Sendmail
+<i>C:</i> <b>HELO lab1.campus</b>
+<i>S:</i> 250 lab2.campus Hello lab1.campus
+<i>C:</i> <b>MAIL FROM: emma@lab1.campus</b>
+<i>S:</i> 250 2.1.0 emma@lab1.campus... Sender ok
+<i>C:</i> <b>RCPT TO: dave@lab2.campus</b>
+<i>S:</i> 250 2.1.5 dave@lab2.campus... Recipient ok
+<i>C:</i> <b>DATA</b>
+<i>S:</i> 354 Enter mail, end with "." on a line by itself
+<i>C:</i> Subject: hello  （ヘッダー・空行・本文）
+<i>C:</i> <b>.</b>
+<i>S:</i> 250 2.0.0 ... Message accepted for delivery
+<i>C:</i> <b>QUIT</b></pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">応答の頭</th><th>意味</th><th style="width:30%">送り主の MTA は</th></tr>
+        <tr><td class="t">2xx</td><td style="text-align:left">成功（250 など）</td><td style="text-align:left">次へ進む</td></tr>
+        <tr><td class="t">3xx</td><td style="text-align:left">続きを送れ（354）</td><td style="text-align:left">本文を送る</td></tr>
+        <tr><td class="x">4xx</td><td style="text-align:left">一時的な失敗</td><td style="text-align:left">キューに残し、あとで再送</td></tr>
+        <tr><td class="x">5xx</td><td style="text-align:left">恒久的なエラー（550 など）</td><td style="text-align:left">再送せず、送り主に返す（バウンス）</td></tr>
+      </table>
+      <div class="point"><b>ESMTP：</b>拡張版。HELO の代わりに EHLO で始めると、使える拡張（STARTTLS・SIZE など）の一覧が返る。</div>
+      <div class="point"><b>Received:</b> ヘッダーは受け取ったサーバーが上に足していく。下から読むと通った経路が分かる。練習の mbox にも「Received: by vm (Postfix, from userid 0)」。</div>
+      <div class="point warn">nc で 25 番と直接話すのは LPIC-2 の範囲。LPIC-1 は応答の頭の数字の意味まで。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>宛先のサーバーは MX で決まる／中継は断る（オープンリレー）</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">宛先のサーバーの決め方</div>
+      <ol class="steps">
+        <li>アドレスの @ の右（ドメイン）を取り出す：dave@<b>lab2.campus</b></li>
+        <li>DNS でそのドメインの <b>MX レコード</b>（メールを受けるサーバー）を引く。優先度の数字が小さい順に試す</li>
+        <li>MX がなければ、ドメイン名そのもの（A・AAAA）を宛先とみなす（RFC 5321 の implicit MX）</li>
+        <li>そのサーバーの TCP 25 番に SMTP でつなぐ。断られれば 4xx なら再送、5xx なら返送</li>
+      </ol>
+      <div class="point"><b>スマートホスト：</b>組織のメールをまとめて外へ送る中継サーバー。部署のサーバーは全部をそこへ出せばよく、DNS も外への 25 番も要らない（Postfix の relayhost。範囲外）。</div>
+    </div>
+    <div>
+      <div class="cap">中継の拒否（学習教材の例）</div>
+<pre class="cli small"><b>RCPT TO: henry@lab3.campus</b>
+<span class="hl">550 5.7.1</span> henry@lab3.campus... Relaying denied</pre>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th style="width:30%">受け付ける</th><th>例</th></tr>
+        <tr><td class="t">自分のドメイン宛て</td><td style="text-align:left">lab2.campus が dave@lab2.campus を受ける</td></tr>
+        <tr><td class="t">自分のネットワーク・認証した利用者</td><td style="text-align:left">社内の PC から外へ送る（Submission 587 と SMTP 認証）</td></tr>
+        <tr><td class="x">それ以外の中継</td><td style="text-align:left">断る（550 … Relaying denied）</td></tr>
+      </table>
+      <div class="point warn"><b>オープンリレー：</b>誰からの中継でも受けてしまう MTA。迷惑メール（SPAM）の踏み台にされる。練習でも外へ出ないように default_transport・relay_transport を error にした。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Linux の MTA は 3 つ：Sendmail・Postfix・Exim<small>出題範囲は「知っている」まで（no configuration）</small></h1>
+  <table class="vs mini">
+    <tr><th style="width:13%">MTA</th><th style="width:27%">特徴</th><th style="width:24%">設定・エイリアス</th><th style="width:17%">キュー</th><th>よく使われる所</th></tr>
+    <tr><td><b>Sendmail</b></td><td>いちばん古い UNIX の MTA。設定が難しいことで有名</td><td>/etc/mail/sendmail.cf（m4 で sendmail.mc から作る）・/etc/mail/aliases（Debian）</td><td>/var/spool/mqueue/</td><td>古い UNIX、Debian の sendmail-bin</td></tr>
+    <tr><td><b>Postfix</b></td><td>Sendmail 互換で安全・設定しやすい。master が小さな部品を動かす</td><td>/etc/postfix/main.cf・master.cf・/etc/aliases（alias_maps）</td><td>/var/spool/postfix/</td><td>Ubuntu・Red Hat 系（postfix.service）</td></tr>
+    <tr><td><b>Exim</b></td><td>Sendmail 互換の MTA。1 つのプログラム（exim4）で動く</td><td>/etc/exim4/（update-exim4.conf・dpkg-reconfigure exim4-config）・/etc/aliases</td><td>/var/spool/exim4/</td><td>Debian の既定（パッケージ exim4）</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>学習教材：</b>Postfix・qmail・Exim は Sendmail の機能を簡単に使えるように作られた。どれも sendmail 互換のコマンドを持つ。</div>
+    <div class="point warn"><b>引っかけ：</b>「Postfix の設定は /etc/mail/sendmail.cf」「Exim のキューは /var/spool/mqueue」は誤り。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>Postfix の中：master が小さな部品を動かす</h1>
+  <div class="cols wide-r">
+    <svg width="400" height="330" viewBox="0 0 400 330">
+      <g font-size="12" text-anchor="middle">
+        <rect x="10" y="10" width="160" height="40" rx="7" fill="#c9daf2"/><text x="90" y="28" fill="#1f3a68" font-weight="700">sendmail コマンド</text><text x="90" y="43" fill="#1f3a68" font-size="10">mail・cron・スクリプト</text>
+        <rect x="230" y="10" width="160" height="40" rx="7" fill="#c9daf2"/><text x="310" y="28" fill="#1f3a68" font-weight="700">smtpd（25 番）</text><text x="310" y="43" fill="#1f3a68" font-size="10">ネットワークから</text>
+        <rect x="10" y="80" width="160" height="34" rx="7" fill="#fde7cf"/><text x="90" y="102" fill="#b25000" font-weight="700">maildrop（postdrop）</text>
+        <rect x="10" y="140" width="160" height="34" rx="7" fill="#2f5596"/><text x="90" y="162" fill="#fff" font-weight="700">pickup</text>
+        <rect x="120" y="200" width="160" height="34" rx="7" fill="#2f5596"/><text x="200" y="222" fill="#fff" font-weight="700">cleanup → incoming</text>
+        <rect x="120" y="255" width="160" height="34" rx="7" fill="#1f3a68"/><text x="200" y="277" fill="#fff" font-weight="700">qmgr（active・deferred）</text>
+        <rect x="10" y="300" width="110" height="28" rx="7" fill="#5b80bf"/><text x="65" y="319" fill="#fff" font-weight="700">local（配る）</text>
+        <rect x="145" y="300" width="110" height="28" rx="7" fill="#5b80bf"/><text x="200" y="319" fill="#fff" font-weight="700">smtp（外へ）</text>
+        <rect x="280" y="300" width="110" height="28" rx="7" fill="#5b80bf"/><text x="335" y="319" fill="#fff" font-weight="700">error・bounce</text>
+        <line x1="90" y1="50" x2="90" y2="80" stroke="#1d1d1f" stroke-width="1.5"/>
+        <line x1="90" y1="114" x2="90" y2="140" stroke="#1d1d1f" stroke-width="1.5"/>
+        <line x1="90" y1="174" x2="170" y2="200" stroke="#1d1d1f" stroke-width="1.5"/>
+        <line x1="310" y1="50" x2="230" y2="200" stroke="#1d1d1f" stroke-width="1.5"/>
+        <line x1="200" y1="234" x2="200" y2="255" stroke="#1d1d1f" stroke-width="1.5"/>
+        <line x1="160" y1="289" x2="65" y2="300" stroke="#1d1d1f" stroke-width="1.5"/>
+        <line x1="200" y1="289" x2="200" y2="300" stroke="#1d1d1f" stroke-width="1.5"/>
+        <line x1="240" y1="289" x2="335" y2="300" stroke="#1d1d1f" stroke-width="1.5"/>
+      </g>
+    </svg>
+    <div>
+      <div class="cap">練習：1 通が配られるまで（maillog）</div>
+<pre class="cli small">postfix/pickup: 8ACBDAE0BB: uid=0 from=&lt;root&gt;
+postfix/cleanup: 8ACBDAE0BB: message-id=&lt;...@vm&gt;
+postfix/qmgr: 8ACBDAE0BB: from=&lt;root@vm&gt;, size=251,
+    nrcpt=1 (queue active)
+postfix/local: 8ACBDAE0BB: to=&lt;lp21carol@vm&gt;,
+    relay=local, dsn=2.0.0,
+    status=<b>sent (delivered to mailbox)</b>
+postfix/qmgr: 8ACBDAE0BB: removed</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:36%">操作</th><th>コマンド</th></tr>
+        <tr><td class="t">起動・停止・再読込</td><td>postfix start・stop・reload（systemctl … postfix）</td></tr>
+        <tr><td class="t">設定の点検・表示</td><td>postfix check・postconf -n</td></tr>
+      </table>
+      <div class="point"><b>8ACBDAE0BB</b> はキュー ID。mailq と maillog で同じ 1 通を追える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sendmail 互換コマンド：mailq も newaliases も中身は sendmail</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Ubuntu 24.04（Postfix 3.8.6）</div>
+<pre class="cli small"># <b>ls -l /usr/sbin/sendmail /usr/bin/mailq /usr/bin/newaliases</b>
+lrwxrwxrwx 1 root root 16 ... /usr/bin/mailq -&gt; <span class="hl">../sbin/sendmail</span>
+lrwxrwxrwx 1 root root 16 ... /usr/bin/newaliases -&gt; <span class="hl">../sbin/sendmail</span>
+-rwxr-xr-x 1 root root 31184 ... /usr/sbin/sendmail
+# <b>dpkg -S /usr/sbin/sendmail</b>
+postfix: /usr/sbin/sendmail</pre>
+      <div class="cap" style="margin-top:8px">Debian の exim4 のパッケージを展開</div>
+<pre class="cli small">usr/sbin/sendmail -&gt; exim4    usr/sbin/runq -&gt; exim4
+usr/bin/mailq -&gt; ../sbin/exim4 usr/sbin/exim -&gt; exim4</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">互換コマンド</th><th style="width:30%">sendmail の書き方</th><th>働き</th></tr>
+        <tr><td class="t">mailq</td><td>sendmail -bp</td><td style="text-align:left">キューの一覧（Postfix は postqueue -p）</td></tr>
+        <tr><td class="t">newaliases</td><td>sendmail -bi</td><td style="text-align:left">エイリアスの DB を作り直す（Postfix は -I も）</td></tr>
+        <tr><td class="t">（なし）</td><td>sendmail -q</td><td style="text-align:left">キューをすぐ再送（Postfix は postqueue -f）</td></tr>
+        <tr><td class="t">（なし）</td><td>sendmail 宛先</td><td style="text-align:left">標準入力のメールを送る（-f 送信者、-t ヘッダーから宛先）</td></tr>
+      </table>
+      <div class="point"><b>sendmail emulation layer：</b>プログラムは /usr/sbin/sendmail（古くは /usr/lib/sendmail）を呼ぶので、MTA を替えても動く。</div>
+      <div class="point warn"><b>-bp と -bi：</b>p＝print（キューの表示）、i＝initialize（別名）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sendmail コマンドで直接送る：-f・-t と「.」の行</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材の形（ヘッダー・空行・本文・. の行）</div>
+<pre class="cli small">$ <b>sendmail -f emma@lab1.campus dave@lab2.campus</b>
+From: emma@lab1.campus
+To: dave@lab2.campus
+Subject: Sender MTA Test
+
+Hi, Dave!
+<b>.</b></pre>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th style="width:24%">オプション</th><th>意味（Postfix・Sendmail 共通）</th></tr>
+        <tr><td class="t">-f 送信者</td><td style="text-align:left">エンベロープの送信者（MAIL FROM）</td></tr>
+        <tr><td class="t">-t</td><td style="text-align:left">宛先を To:・Cc:・Bcc: のヘッダーから取る</td></tr>
+        <tr><td class="t">-bp・-bi・-q</td><td style="text-align:left">キューの一覧・別名の DB・再送</td></tr>
+        <tr><td class="t">-bs</td><td style="text-align:left">標準入出力で SMTP を話す</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">Exim の sendmail 互換（exim(8)）</div>
+      <table class="mx mini">
+        <tr><th style="width:28%">コマンド</th><th>働き</th></tr>
+        <tr><td class="t">exim -bp</td><td style="text-align:left">キューの一覧（mailq と同じ）</td></tr>
+        <tr><td class="t">exim -q</td><td style="text-align:left">キューを処理（runq も同じ）</td></tr>
+        <tr><td class="t">exim -bV</td><td style="text-align:left">版と、使っている設定ファイル</td></tr>
+        <tr><td class="t">exim -bi</td><td style="text-align:left">bi_command がなければ何もしない</td></tr>
+      </table>
+      <div class="point warn"><b>exim(8) の -bi：</b>『Exim does not have the concept of a single alias file』。Sendmail の -bi を受け付けはするが、設定がなければ『calling Exim with -bi is a no-op』。Exim は /etc/aliases を配送のたびに直接読む（Debian の既定の設定）。</div>
+      <div class="point"><b>Sendmail の newaliases(8)：</b>『Newaliases is identical to "sendmail -bi".』</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>メールボックス：mbox は 1 ファイル、Maildir は 1 通 1 ファイル</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">練習：lp21dave の mbox の先頭</div>
+<pre class="cli small"><span class="hl">From root@vm Sun Dec 27 11:57:49 2026</span>
+Return-Path: &lt;root@vm&gt;
+X-Original-To: lp21dave
+Delivered-To: lp21dave@vm
+Received: by vm (Postfix, from userid 0)
+	id 4A13EAE02E; Sun, 27 Dec 2026 11:57:49 +0000
+Subject: to dave
+To: lp21dave@vm
+User-Agent: mail (GNU Mailutils 3.17)
+From: root &lt;root@vm&gt;
+
+body for dave</pre>
+      <div class="mini">先頭の「From 送信者 日時」の行が mbox の区切り（From: ヘッダーとは別）。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:22%"></th><th>mbox</th><th>Maildir</th></tr>
+        <tr><td class="t">形</td><td>1 人 1 ファイルに続けて書く</td><td>1 通 1 ファイル（new・cur・tmp）</td></tr>
+        <tr><td class="t">場所</td><td>/var/mail/利用者（/var/spool/mail）</td><td>~/Maildir/</td></tr>
+        <tr><td class="t">Postfix</td><td>mail_spool_directory = /var/mail</td><td>home_mailbox = Maildir/</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px"># <b>ls -l /root/lp21w/mail/spool</b>  <i>（練習の /var/mail）</i>
+-rw------- 1 lp21carol lp21carol 4815 ... lp21carol
+-rw------- 1 lp21dave  lp21dave  2068 ... lp21dave
+-rw------- 1 root      root      2026 ... root</pre>
+      <div class="point"><b>学習教材：</b>dave のメールボックスは Sendmail では /var/spool/mail/dave、Postfix では /var/mail/dave が既定（Ubuntu は /var/spool/mail → /var/mail のリンク）。ファイルは本人の持ち物で 600。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題で確かめる：MTA のしくみ</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題 1</span>mailq と同じ働きをする sendmail のオプションは？<br>ア -bi　イ -bp　ウ -q　エ -t<br><b>答え イ</b>：-bp は print（キューの表示）。-bi は newaliases、-q は再送、-t は宛先をヘッダーから取る。</div>
+      <div class="ex"><span class="lbl">例題 2</span>RCPT TO のあと「550 5.7.1 … Relaying denied」が返った。正しい説明は？<br><b>答え</b>：自分のドメイン宛てでない中継を受信側の MTA が断った。5xx は恒久的なエラーなので再送しない（4xx なら再送）。</div>
+      <div class="ex"><span class="lbl">例題 3</span>Debian の既定の MTA と、そのキューの場所は？<br><b>答え</b>：Exim（exim4）、/var/spool/exim4/。Sendmail は /var/spool/mqueue/、Postfix は /var/spool/postfix/。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:34%">よく出る言い方</th><th>答え</th></tr>
+        <tr><td class="t">書く・読むソフト</td><td style="text-align:left">MUA（mail・Thunderbird）</td></tr>
+        <tr><td class="t">サーバー間で運ぶ</td><td style="text-align:left">MTA（Postfix・Exim・Sendmail）</td></tr>
+        <tr><td class="t">メールボックスに入れる</td><td style="text-align:left">MDA（local・procmail）</td></tr>
+        <tr><td class="t">MTA どうしのポート</td><td style="text-align:left">SMTP の TCP 25</td></tr>
+        <tr><td class="t">宛先のサーバーを探す</td><td style="text-align:left">DNS の MX レコード</td></tr>
+        <tr><td class="t">どの MTA にもある</td><td style="text-align:left">/usr/sbin/sendmail・mailq・newaliases</td></tr>
+        <tr><td class="t">mbox の既定の場所</td><td style="text-align:left">/var/mail/利用者（/var/spool/mail）</td></tr>
+      </table>
+      <div class="point warn"><b>設定は問われない：</b>main.cf の書き方・sendmail.cf の m4 などは選択肢の飾りとして出る程度。「範囲外のものが正解になることはまずない」と考えて消去する。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>エイリアスと転送</h1>
+  <p>システム全体の別名は root が /etc/aliases に書き、newaliases でデータベースを作り直す。利用者は自分の ~/.forward で転送できる。宛先には利用者・アドレスのほか、ファイル・コマンド・:include: も書ける。</p>
+  <div class="foot"><span>LPIC-1 #21 メール（MTA）と印刷</span><span>108.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>ローカル宛てのメールは「エイリアス → .forward → メールボックス」の順に調べる</h1>
+  <svg width="856" height="210" viewBox="0 0 856 210">
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="70" width="140" height="50" rx="7" fill="#c9daf2"/><text x="80" y="92" fill="#1f3a68" font-weight="700">宛先 support</text><text x="80" y="109" fill="#1f3a68" font-size="10.5">@ の左（ローカル部）</text>
+      <rect x="200" y="60" width="170" height="70" rx="8" fill="#1f3a68"/><text x="285" y="85" fill="#fff" font-weight="700">エイリアスの DB</text><text x="285" y="103" fill="#fff" font-size="10.5">/etc/aliases.db（alias_maps）</text><text x="285" y="119" fill="#fff" font-size="10.5">newaliases で作る</text>
+      <rect x="420" y="10" width="190" height="44" rx="7" fill="#2f5596"/><text x="515" y="30" fill="#fff" font-weight="700">利用者 carol・dave</text><text x="515" y="46" fill="#fff" font-size="10.5">さらに ~/.forward を調べる</text>
+      <rect x="420" y="72" width="190" height="44" rx="7" fill="#5b80bf"/><text x="515" y="92" fill="#fff" font-weight="700">/path/file に追記</text><text x="515" y="108" fill="#fff" font-size="10.5">/dev/null なら捨てる</text>
+      <rect x="420" y="134" width="190" height="44" rx="7" fill="#5b80bf"/><text x="515" y="154" fill="#fff" font-weight="700">"|コマンド" に渡す</text><text x="515" y="170" fill="#fff" font-size="10.5">標準入力に 1 通</text>
+      <rect x="660" y="10" width="186" height="44" rx="7" fill="#fde7cf"/><text x="753" y="30" fill="#b25000" font-weight="700">~/.forward がある</text><text x="753" y="46" fill="#b25000" font-size="10.5">書かれた宛先へ転送</text>
+      <rect x="660" y="72" width="186" height="44" rx="7" fill="#c9daf2"/><text x="753" y="92" fill="#1f3a68" font-weight="700">ない（または \自分）</text><text x="753" y="108" fill="#1f3a68" font-size="10.5">/var/mail/利用者 に入れる</text>
+      <rect x="660" y="134" width="186" height="44" rx="7" fill="#e8eef8" stroke="#c9daf2"/><text x="753" y="154" fill="#1f3a68" font-weight="700">外のアドレス</text><text x="753" y="170" fill="#1f3a68" font-size="10.5">SMTP で転送（MTA へ）</text>
+      <line x1="150" y1="95" x2="200" y2="95" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="370" y1="80" x2="420" y2="32" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="370" y1="95" x2="420" y2="94" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="370" y1="110" x2="420" y2="156" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="610" y1="32" x2="660" y2="32" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="610" y1="38" x2="660" y2="94" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="370" y1="125" x2="660" y2="156" stroke="#6e6e73" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="285" y="160" fill="#6e6e73" font-size="10.5">別名がなければ、そのまま利用者名として扱う</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>エイリアス＝システム全体の別名</b>（/etc/aliases、root が書く）。自分のホストの宛先（@ の右が自分のドメイン）にだけ使われる。</div>
+    <div class="point"><b>~/.forward＝利用者ごとの転送</b>（ホームに本人が置く）。配送のたびに読まれる。Postfix の local(8) は aliases → .forward → メールボックスの順。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/aliases の書式：「別名: 宛先, 宛先」</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Ubuntu 24.04 の /etc/aliases（入れたばかり）</div>
+<pre class="cli small"># <b>cat /etc/aliases</b>
+# See man 5 aliases for format
+postmaster:    root</pre>
+      <div class="cap" style="margin-top:8px">練習で書いた aliases（本物なら /etc/aliases）</div>
+<pre class="cli small">postmaster:    root
+webmaster:     lp21carol
+support:       lp21carol, lp21dave
+test:          /dev/null
+staff:         :include:/root/lp21w/mail/staff.list
+archive:       /root/lp21w/mail/archive/all.mbox
+ticket:        "|/root/lp21w/mail/ticket.sh"</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:30%">決まり</th><th>中身（aliases(5)）</th></tr>
+        <tr><td class="t">1 行の形</td><td style="text-align:left">『name: value1, value2, ...』。左が別名、右が宛先</td></tr>
+        <tr><td class="t">複数の宛先</td><td style="text-align:left">, で区切る（support は 2 人に配られた）</td></tr>
+        <tr><td class="t">コメント</td><td style="text-align:left"># で始まる行</td></tr>
+        <tr><td class="t">続きの行</td><td style="text-align:left">空白・タブで始まる行は前の行の続き</td></tr>
+        <tr><td class="t">大文字小文字</td><td style="text-align:left">別名は小文字に直して調べる</td></tr>
+        <tr><td class="t">有効にする</td><td style="text-align:left"><b>newaliases</b>（書き換えただけでは効かない）</td></tr>
+      </table>
+      <div class="point"><b>よくある別名：</b>postmaster: root（RFC で必須の窓口）、root: carol（root 宛てを管理者の普段のアカウントへ）、abuse・webmaster・MAILER-DAEMON。</div>
+      <div class="point warn"><b>学習教材の書式：</b>『&lt;alias&gt;: &lt;destination&gt;』。.forward の書き方（宛先だけ）と混同しない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>宛先の種類は 5 つ：利用者・アドレス・/ファイル・|コマンド・:include:</h1>
+  <table class="mx mini">
+    <tr><th style="width:15%">書き方</th><th style="width:27%">例</th><th style="width:20%">意味</th><th>練習の maillog（status=sent の理由）</th></tr>
+    <tr><td class="t">利用者名</td><td>webmaster: lp21carol</td><td style="text-align:left">その利用者へ（さらに .forward を見る）</td><td style="text-align:left" class="mono">to=&lt;lp21carol@vm&gt;, orig_to=&lt;webmaster&gt; … (delivered to mailbox)</td></tr>
+    <tr><td class="t">メールアドレス</td><td>root: carol@example.com</td><td style="text-align:left">外のアドレスへ転送</td><td style="text-align:left">（外へ送らない設定なので試していない）</td></tr>
+    <tr><td class="t">/フルパス</td><td>archive: /var/mail/archive/all.mbox</td><td style="text-align:left">そのファイルに<b>追記</b></td><td style="text-align:left" class="mono">(delivered to file: /root/lp21w/mail/archive/all.mbox)</td></tr>
+    <tr><td class="t">/dev/null</td><td>test: /dev/null</td><td style="text-align:left">捨てる</td><td style="text-align:left" class="mono">to=&lt;test@vm&gt; … (delivered to file: /dev/null)</td></tr>
+    <tr><td class="t">"|コマンド"</td><td>ticket: "|/usr/local/bin/ticket.sh"</td><td style="text-align:left">コマンドの<b>標準入力</b>に渡す</td><td style="text-align:left" class="mono">(delivered to command: /root/lp21w/mail/ticket.sh)</td></tr>
+    <tr><td class="t">:include:</td><td>staff: :include:/etc/mail/staff.list</td><td style="text-align:left">ファイルに 1 行ずつ書いた宛先へ</td><td style="text-align:left" class="mono">orig_to=&lt;staff&gt; … lp21carol と lp21dave に delivered to mailbox</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>権限：</b>ファイルやコマンドへの配送は、root の持ち物の aliases なら default_privs（既定 nobody）の権限で動く。練習の all.mbox も <span class="mono">-rw------- nobody nogroup</span> で作られた。空白を含むコマンドは " で囲む。</div>
+    <div class="point warn"><b>:include: のファイルがない：</b>練習では『unable to lookup :include: file … No such file or directory』で dsn=5.3.5 bounced（送り主に返った）。Sendmail はコマンドを制限付きのシェル smrsh で動かす。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>newaliases：テキストの /etc/aliases から aliases.db を作り直す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">練習（本物なら引数なしの newaliases）</div>
+<pre class="cli small"># <b>export MAIL_CONFIG=/root/lp21w/pf</b>   <i>← 練習用の main.cf</i>
+# <b>newaliases</b>
+# <b>ls -l mail/aliases mail/aliases.db</b>
+-rw-r--r-- 1 root root   323 ... mail/aliases
+-rw-r--r-- 1 root root 12288 ... mail/<span class="hl">aliases.db</span>
+# <b>postalias -q support hash:/root/lp21w/mail/aliases</b>
+lp21carol, lp21dave
+# <b>postalias -q nosuch hash:/root/lp21w/mail/aliases</b>
+# <b>echo $?</b>
+1</pre>
+      <div class="mini">postalias は Postfix の「newaliases の中身」。-q で 1 つの別名を引く（ないと 1）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">書き方</th><th>どの MTA で</th></tr>
+        <tr><td class="t">newaliases</td><td style="text-align:left">すべて（互換コマンド）</td></tr>
+        <tr><td class="t">sendmail -bi</td><td style="text-align:left">Sendmail・Postfix（Exim は設定がなければ何もしない）</td></tr>
+        <tr><td class="t">sendmail -I</td><td style="text-align:left">Postfix（『Initialize alias database.』）</td></tr>
+        <tr><td class="t">postalias /etc/aliases</td><td style="text-align:left">Postfix の本来のコマンド</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『/etc/alias ファイルを変更した後には、newaliases コマンドを実行して MTA が参照する別名データベースを更新して有効化します。』</div>
+      <div class="point warn"><b>忘れると：</b>MTA は .db（ハッシュの索引）を読むので、古い別名が使われ続ける。~/.forward には newaliases は<b>要らない</b>。</div>
+      <div class="point"><b>Postfix の場所：</b>alias_database（Ubuntu は hash:/etc/aliases）に書かれたファイルを作り直す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>書式の誤りは newaliases が警告する：need name:value pair</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">練習：: のない行を 10 行目に足した</div>
+<pre class="cli small"># <b>nl -ba mail/aliases | tail -3</b>
+     8	ticket:        "|/root/lp21w/mail/ticket.sh"
+     9	later:         "|/bin/sh -c \"exit 75\""
+    <span class="hl">10	brokenline lp21carol</span>
+# <b>newaliases</b>
+postalias: warning: /root/lp21w/mail/aliases, line 10:
+    need name:value pair
+# <b>echo $?</b>
+0</pre>
+      <div class="mini">警告を出してその行だけ飛ばし、終了ステータスは 0。ほかの別名は使える。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:42%">起きること</th><th>原因・確かめ方</th></tr>
+        <tr><td class="t">need name:value pair</td><td style="text-align:left">「名前:」の : がない行</td></tr>
+        <tr><td class="t">別名が効かない</td><td style="text-align:left">newaliases を忘れた（.db が古い）</td></tr>
+        <tr><td class="t">別名が見つからない</td><td style="text-align:left">postalias -q 名前 hash:/etc/aliases で確かめる</td></tr>
+        <tr><td class="t">:include: で bounced</td><td style="text-align:left">ファイルがない・読めない</td></tr>
+        <tr><td class="t">ファイルに書けない</td><td style="text-align:left">nobody の権限で書けるか（default_privs）</td></tr>
+      </table>
+      <div class="point"><b>宛先の利用者がいなくても</b>、newaliases は警告しない（配るときに調べる）。, で 2 人以上書くのは正しい書き方。</div>
+      <div class="point warn"><b>読み取り問題：</b>「line 10: need name:value pair」から「10 行目の : がない」を選ばせる形が狙われる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>エイリアスがどこから読まれるかは postconf で分かる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>postconf alias_maps alias_database mail_spool_directory \
+      home_mailbox forward_path default_privs</b>
+alias_maps = <span class="hl">hash:/etc/aliases</span>
+alias_database = hash:/etc/aliases
+mail_spool_directory = /var/mail
+home_mailbox =
+forward_path = $home/.forward${recipient_delimiter}${extension},
+    $home/.forward
+default_privs = nobody
+# <b>postconf -d alias_maps mail_version</b>
+alias_maps = hash:/etc/aliases, nis:mail.aliases
+mail_version = 3.8.6</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:32%">パラメーター</th><th>意味</th></tr>
+        <tr><td class="t">alias_maps</td><td style="text-align:left">配送で引くエイリアスの表</td></tr>
+        <tr><td class="t">alias_database</td><td style="text-align:left">newaliases が作り直す表</td></tr>
+        <tr><td class="t">mail_spool_directory</td><td style="text-align:left">mbox の置き場所（/var/mail）</td></tr>
+        <tr><td class="t">home_mailbox</td><td style="text-align:left">Maildir/ にするとホームに置く</td></tr>
+        <tr><td class="t">forward_path</td><td style="text-align:left">.forward を探す場所（$home/.forward）</td></tr>
+        <tr><td class="t">default_privs</td><td style="text-align:left">ファイル・コマンドへの配送の権限</td></tr>
+      </table>
+      <div class="point"><b>postconf のオプション：</b>引数なし＝全部、名前＝その値、-n＝main.cf で変えたものだけ、-d＝既定値、-c ディレクトリ＝別の設定。変えたら postfix reload。</div>
+      <div class="point warn"><b>範囲の外：</b>main.cf（/etc/postfix/main.cf）の書き方そのものは 108.3 の範囲外。「エイリアスのファイルの場所を確かめる道具」として知っておく。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>~/.forward：一般の利用者が自分で書く転送の設定</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材の例：dave 宛てを emma に転送</div>
+<pre class="cli small">dave@lab2:~$ <b>cat ~/.forward</b>
+emma@lab1.campus</pre>
+      <div class="cap" style="margin-top:8px">練習：lp21dave の .forward に lp21carol</div>
+<pre class="cli small">postfix/local: 2EF01AE03F: to=&lt;lp21dave@vm&gt;,
+    status=sent (<span class="hl">forwarded as 2F807AE03D</span>)
+postfix/local: 2F807AE03D: to=&lt;lp21carol@vm&gt;,
+    orig_to=&lt;lp21dave&gt;, status=sent (delivered to mailbox)</pre>
+      <div class="mini">転送先だけを書いたので、lp21dave のメールボックスには残らなかった（件名 fwd-only は carol だけに届いた）。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:30%">項目</th><th>~/.forward</th></tr>
+        <tr><td class="t">書く人</td><td style="text-align:left">本人（root でなくてよい）</td></tr>
+        <tr><td class="t">場所</td><td style="text-align:left">ホームディレクトリ直下（隠しファイル）</td></tr>
+        <tr><td class="t">書き方</td><td style="text-align:left">1 行に 1 つ宛先（「名前:」は書かない）</td></tr>
+        <tr><td class="t">書ける宛先</td><td style="text-align:left">アドレス・利用者・/ファイル・"|コマンド"・:include:</td></tr>
+        <tr><td class="t">有効にする</td><td style="text-align:left">何もしない（配送のたびに読む）</td></tr>
+        <tr><td class="t">配送の権限</td><td style="text-align:left">受け取る利用者の権限</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『一般ユーザーは、自分専用のエイリアスを定義することができます。』</div>
+      <div class="point warn"><b>トラブル：</b>「メールが届かない」ときは、まず本人の ~/.forward を ls -a で探す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>転送しながら自分にも残す：「\自分の名前」を足す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">carol の ~/.forward</div>
+<pre class="cli">carol@example.com
+<span class="hl">\carol</span></pre>
+      <div class="point"><b>\ の意味：</b>自分の名前がまたエイリアスや .forward で展開されて、転送がぐるぐる回る（ループ）のを防ぐ。「ここで止めて自分のメールボックスへ」という印。</div>
+      <div class="point"><b>学習教材：</b>『エイリアスのループを避けるために、ユーザー名の前に \ を付ける必要があります』</div>
+    </div>
+    <div>
+      <div class="cap">練習：lp21dave の .forward を 2 行にした</div>
+<pre class="cli small">lp21carol
+lp21dave             <i>← \ なしで試した</i>
+<i># maillog</i>
+3355CAE0C2: to=&lt;lp21dave@vm&gt; … (<b>delivered to mailbox</b>)
+3355CAE0C2: to=&lt;lp21dave@vm&gt; … (forwarded as 33A07AE0C1)
+33A07AE0C1: to=&lt;lp21carol@vm&gt; … (delivered to mailbox)</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:44%">.forward の中身</th><th>dave のメールボックス</th></tr>
+        <tr><td class="t">lp21carol だけ</td><td style="text-align:left">残らない（fwd-only）</td></tr>
+        <tr><td class="t">lp21carol と lp21dave</td><td style="text-align:left">残る（fwd-nobackslash）</td></tr>
+      </table>
+      <div class="point warn">Postfix の local(8) は自分の名前を見つけると自分に配るので \ がなくても残ったが、本番では <b>\ 付き</b>の書き方を覚える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>.forward は本人だけが書けるように：誰でも書けると無視される</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">練習：.forward を 666 にした</div>
+<pre class="cli small"># <b>ls -l /root/lp21w/home/lp21dave/.forward</b>
+<span class="hl">-rw-rw-rw-</span> 1 lp21dave lp21dave 19 ... .forward
+<i># maillog</i>
+postfix/local: warning: file
+  /root/lp21w/home/lp21dave/.forward is <span class="hl">world writable</span>
+postfix/local: 39F78AE23E: to=&lt;lp21dave@vm&gt;,
+  status=sent (delivered to mailbox)</pre>
+      <div class="mini">.forward を使わずに、そのまま本人のメールボックスに配った（件名 fwd-worldwritable）。</div>
+    </div>
+    <div>
+      <div class="point"><b>学習教材：</b>『.forward ファイルのパーミッションは、所有者のみが書き込み可能でなくてはなりません。』</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:30%">パーミッション</th><th>結果</th></tr>
+        <tr><td class="t">644・600</td><td style="text-align:left">使われる（正しい）</td></tr>
+        <tr><td class="x">666・662</td><td style="text-align:left">他人が書き換えられるので無視される</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>chmod 644 ~/.forward</b>   <i>（または chmod go-w）</i></pre>
+      <div class="point warn"><b>なぜ危ない：</b>"|コマンド" は受け取る利用者の権限で動く。他人が .forward を書き換えられると、その人の権限でコマンドを動かされてしまう。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/aliases と ~/.forward を見比べる</h1>
+  <table class="vs mini">
+    <tr><th style="width:20%"></th><th style="width:40%">/etc/aliases</th><th>~/.forward</th></tr>
+    <tr><td class="t">対象</td><td>システム全体（実在しない名前にも別名を作れる）</td><td>その利用者宛てのメールだけ</td></tr>
+    <tr><td class="t">書く人</td><td>root（管理者）</td><td>本人</td></tr>
+    <tr><td class="t">1 行の形</td><td><b>別名: 宛先, 宛先</b></td><td><b>宛先</b>（1 行に 1 つ）</td></tr>
+    <tr><td class="t">有効にする</td><td><b>newaliases</b>（sendmail -bi）</td><td>不要（配送のたびに読む）</td></tr>
+    <tr><td class="t">MTA が読むもの</td><td>/etc/aliases.db（ハッシュの索引）</td><td>.forward のテキストそのもの</td></tr>
+    <tr><td class="t">ファイル・コマンドの権限</td><td>default_privs（nobody）など</td><td>受け取る利用者</td></tr>
+    <tr><td class="t">注意</td><td>: のない行は警告して飛ばす</td><td>誰でも書けるパーミッションだと無視</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="ex"><span class="lbl">どっち？</span>一般の利用者が自分宛てを外へ転送したい → <b>~/.forward</b>。webmaster という別名を作って 2 人に配りたい → <b>/etc/aliases</b> ＋ newaliases。</div>
+    <div class="point"><b>Sendmail の場所：</b>Debian の sendmail-bin では /etc/mail/aliases（newaliases(8) の FILES）。どの MTA でも書式は同じ。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題で確かめる：エイリアスと転送</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題 1</span>test 宛てのメールを全部捨てたい。/etc/aliases に書く行は？<br><b>答え</b> <span class="mono">test: /dev/null</span>（そのあと newaliases）。「\test」は自分のメールボックスへ、「:include:test」はファイルに書いた宛先へ。</div>
+      <div class="ex"><span class="lbl">例題 2</span>/etc/aliases に「staff: :include:/etc/mail/staff.list」。staff 宛ては？<br><b>答え</b>：staff.list に 1 行ずつ書かれた宛先に配られる。ファイルへの追記は「/パス」、コマンドは「"|コマンド"」。</div>
+      <div class="ex"><span class="lbl">例題 3</span>carol が dave@lab2.campus に転送しつつ自分にも残す ~/.forward は？<br><b>答え</b>：<span class="mono">dave@lab2.campus</span> と <span class="mono">\carol</span> の 2 行。「carol: dave@lab2.campus」は /etc/aliases の書き方。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題 4</span>/etc/aliases を書き換えたのに効かない。最初に疑うのは？<br><b>答え</b>：newaliases（sendmail -bi）を実行していない。sendmail -q（再送）や mailq（一覧）では DB は作り直されない。</div>
+      <div class="ex"><span class="lbl">例題 5</span>newaliases が「line 9: need name:value pair」。原因は？<br><b>答え</b>：9 行目に : がない。宛先の利用者がいない、, で複数書いた、は原因にならない。</div>
+      <div class="point warn"><b>覚え方：</b>「aliases は root と newaliases」「.forward は本人で newaliases 不要」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>mail コマンドとメールキュー</h1>
+  <p>mail は宛先を付ければ送信モード、付けなければ受信モード。配れなかったメールは MTA のキューに残る。一覧は mailq（sendmail -bp）、すぐ再送は sendmail -q。</p>
+  <div class="foot"><span>LPIC-1 #21 メール（MTA）と印刷</span><span>108.3</span></div>
+</section>
+
+<section class="slide">
+  <h1>mail の送信モード：-s で件名、本文は標準入力、Ctrl+D で送る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">端末から（学習教材の流れ）</div>
+<pre class="cli small">$ <b>mail -s "Maintenance fail" henry@lab3.campus</b>
+The maintenance script failed at 03:00.
+<i>（本文を打ち終えたら Ctrl+D ＝ EOF で送る）</i></pre>
+      <div class="cap" style="margin-top:8px">スクリプトから（パイプ・ヒア文字列・リダイレクト）</div>
+<pre class="cli small">$ <b>uname -a | mail -s "Daily report" root</b>
+$ <b>mail -s "report" root &lt; /var/log/report.txt</b>
+$ <b>mail -s "Maintenance fail" henry@lab3.campus \
+    &lt;&lt;&lt;"The maintenance script failed at $(date)"</b></pre>
+      <div class="cap" style="margin-top:8px">練習（GNU Mailutils）</div>
+<pre class="cli small"># <b>echo "body for dave" | mail -s "to dave" lp21dave</b>
+<i># maillog: to=&lt;lp21dave@vm&gt; … (delivered to mailbox)</i></pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:25%">キー</th><th>mail の本文の入力では</th></tr>
+        <tr><td class="t">Ctrl+D</td><td style="text-align:left">EOF。入力を終えて<b>送る</b></td></tr>
+        <tr><td class="x">Ctrl+C</td><td style="text-align:left">割り込み。書きかけを取りやめる</td></tr>
+        <tr><td class="x">Ctrl+Z</td><td style="text-align:left">一時停止（ジョブ制御）</td></tr>
+        <tr><td class="x">:wq</td><td style="text-align:left">vi のコマンド。mail では使わない</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『EOF（Ctrl+D）を押すと、プログラムが閉じて電子メールが送信されます。』『件名（Subject）フィールドを追加するために、-s オプションを指定』</div>
+      <div class="point"><b>中で呼ぶもの：</b>mail は MUA なので、送るときは /usr/sbin/sendmail（MTA の互換コマンド）にメールを渡す。MTA がなければ送れない。</div>
+      <div class="point warn">件名に空白があれば " で囲む。囲まないと 2 語目以降が宛先と見なされる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>mail の実装は 3 つ：-a の意味が違う</h1>
+  <table class="mx mini">
+    <tr><th style="width:14%">オプション</th><th style="width:24%">s-nail（mailx）</th><th style="width:24%">bsd-mailx</th><th style="width:24%">GNU Mailutils（Ubuntu 既定）</th><th>メモ</th></tr>
+    <tr><td class="t">-s 件名</td><td>件名</td><td>件名</td><td>件名</td><td style="text-align:left">どれも同じ</td></tr>
+    <tr><td class="t">-c 宛先</td><td>カーボンコピー</td><td>カーボンコピー</td><td class="x">なし（unrecognized option '-c'）</td><td style="text-align:left">練習で確かめた</td></tr>
+    <tr><td class="t">-b 宛先</td><td>ブラインド CC</td><td>ブラインド CC</td><td>―</td><td style="text-align:left"></td></tr>
+    <tr><td class="t">-a</td><td class="t">ファイルの添付</td><td>ヘッダーを足す</td><td>ヘッダーを足す（添付は -A）</td><td style="text-align:left">学習教材の答えは s-nail の -a</td></tr>
+    <tr><td class="t">-f ファイル</td><td>そのメールボックスを読む</td><td>同じ</td><td>同じ</td><td style="text-align:left">受信モード</td></tr>
+    <tr><td class="t">-H</td><td>見出しの一覧だけ</td><td>同じ</td><td>同じ</td><td style="text-align:left">受信モード</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div>
+<pre class="cli small"># <b>ls -l /usr/bin/mail /etc/alternatives/mail</b>
+/usr/bin/mail -&gt; /etc/alternatives/mail
+/etc/alternatives/mail -&gt; /usr/bin/mail.mailutils
+# <b>mail -c a b &lt; /dev/null</b>
+mail: unrecognized option '-c'</pre>
+    </div>
+    <div class="point"><b>学習教材の添付の例：</b><span class="mono">uname -a | mail -a logs.tar.gz emma@lab1.campus</span>（s-nail）。mail は 1971 年の最初の UNIX からあり、mailx の流れをくむ実装がいくつもある。本番では <b>-s＝件名</b> がいちばん大事。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>mail の受信モード：一覧から番号で p・d・r・q</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">練習：mail -H -f で見出しの一覧</div>
+<pre class="cli small"># <b>mail -H -f mail/spool/lp21dave</b>
+<span class="hl">&gt;N</span>   1 root   Sun Dec 27 11:57  13/356   to dave
+ N   2 root   Sun Dec 27 11:57  13/355   to support
+ N   3 root   Sun Dec 27 11:57  16/451   to staff
+ N   4 root   Sun Dec 27 11:59  13/352   fwd-nobackslash
+ N   5 root   Sun Dec 27 11:59  13/354   fwd-worldwritable</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:24%">欄</th><th>意味</th></tr>
+        <tr><td class="t">&gt;</td><td style="text-align:left">今のメッセージ</td></tr>
+        <tr><td class="t">N・U</td><td style="text-align:left">新着（New）・未読（Unread）</td></tr>
+        <tr><td class="t">13/356</td><td style="text-align:left">行数／バイト数</td></tr>
+        <tr><td class="t">最後</td><td style="text-align:left">件名（Subject）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">引数なしの mail（自分の /var/mail/利用者 を開く）</div>
+<pre class="cli small">$ <b>mail</b>
+&amp; <b>p 1</b>     <i>← 1 番を表示（print）</i>
+&amp; <b>d 1</b>     <i>← 1 番を削除（delete）</i>
+&amp; <b>r</b>       <i>← 今のメッセージに返事（reply）</i>
+&amp; <b>q</b>       <i>← 終わる（quit）</i>
+Held 7 messages in /var/mail/carol</pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:30%">使い方</th><th>意味</th></tr>
+        <tr><td class="t">mail</td><td style="text-align:left">自分のメールボックス（受信モード・ノーマルモード）</td></tr>
+        <tr><td class="t">mail -f file</td><td style="text-align:left">別のメールボックスを開く</td></tr>
+        <tr><td class="t">mail 宛先</td><td style="text-align:left">送信モード</td></tr>
+      </table>
+      <div class="point">番号を省くと今のメッセージ。q で抜けると読んだものは残す（Held）か mbox に移す（実装と設定による）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>メールキュー：配り終えていないメールの置き場所</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Postfix のキュー（/var/spool/postfix/ の下）</div>
+      <svg width="400" height="230" viewBox="0 0 400 230">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="120" height="40" rx="7" fill="#fde7cf"/><text x="70" y="28" fill="#b25000" font-weight="700">maildrop</text><text x="70" y="43" fill="#b25000" font-size="10">出したばかり</text>
+          <rect x="150" y="10" width="110" height="40" rx="7" fill="#c9daf2"/><text x="205" y="28" fill="#1f3a68" font-weight="700">incoming</text><text x="205" y="43" fill="#1f3a68" font-size="10">cleanup 済み</text>
+          <rect x="280" y="10" width="110" height="40" rx="7" fill="#1f3a68"/><text x="335" y="28" fill="#fff" font-weight="700">active</text><text x="335" y="43" fill="#fff" font-size="10">配送中</text>
+          <rect x="280" y="100" width="110" height="40" rx="7" fill="#b25000"/><text x="335" y="118" fill="#fff" font-weight="700">deferred</text><text x="335" y="133" fill="#fff" font-size="10">一時的な失敗</text>
+          <rect x="150" y="100" width="110" height="40" rx="7" fill="#e8eef8" stroke="#c9daf2"/><text x="205" y="118" fill="#1f3a68" font-weight="700">hold</text><text x="205" y="133" fill="#1f3a68" font-size="10">postsuper -h</text>
+          <rect x="280" y="180" width="110" height="40" rx="7" fill="#5b80bf"/><text x="335" y="198" fill="#fff" font-weight="700">配送 or 返送</text><text x="335" y="213" fill="#fff" font-size="10">removed</text>
+          <line x1="130" y1="30" x2="150" y2="30" stroke="#1d1d1f" stroke-width="1.5"/>
+          <line x1="260" y1="30" x2="280" y2="30" stroke="#1d1d1f" stroke-width="1.5"/>
+          <line x1="325" y1="50" x2="325" y2="100" stroke="#b25000" stroke-width="2"/>
+          <line x1="345" y1="100" x2="345" y2="50" stroke="#b25000" stroke-width="2" stroke-dasharray="4 3"/><text x="372" y="80" fill="#b25000" font-size="10">再送</text>
+          <line x1="335" y1="140" x2="335" y2="180" stroke="#1d1d1f" stroke-width="1.5"/>
+          <text x="90" y="175" fill="#6e6e73" font-size="10.5">何日も送れなければ</text><text x="90" y="190" fill="#6e6e73" font-size="10.5">エラーを付けて送り主へ</text><text x="90" y="205" fill="#6e6e73" font-size="10.5">（バウンス）</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:24%">MTA</th><th>キューのディレクトリ</th></tr>
+        <tr><td class="t">Sendmail</td><td>/var/spool/mqueue/</td></tr>
+        <tr><td class="t">Postfix</td><td>/var/spool/postfix/（maildrop・incoming・active・deferred・hold）</td></tr>
+        <tr><td class="t">Exim</td><td>/var/spool/exim4/（Debian）</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px"><i># 練習：Postfix を止めたまま出す</i>
+# <b>echo "queued while down" | mail -s "queued while down" lp21carol</b>
+# <b>find pf/spool/maildrop -type f</b>
+pf/spool/maildrop/<span class="hl">BD371AE0C2</span>
+# <b>postfix start</b>   <i>→ pickup がすぐ拾って配った</i></pre>
+      <div class="point"><b>キュー（queue）＝待ち行列。</b>相手が応答しない・一時的な失敗のとき、MTA は決まった間隔で再送を試み、数日〜1 週間たつとバウンスする。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>mailq の読み方：ID・大きさ・時刻・送信者・失敗の理由・残りの宛先</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">練習：一時的に失敗するコマンドへのエイリアス（later）に出した</div>
+<pre class="cli small"># <b>mailq</b>
+-Queue ID-  --Size-- ----Arrival Time---- -Sender/Recipient-------
+<span class="hl">527D4AE0C4</span>      282 Sun Dec 27 15:19:32  root@vm
+                                     <span class="hl">(temporary failure)</span>
+                                         later@vm
+
+-- 0 Kbytes in 1 Request.
+# <b>mailq</b>   <i>（キューが空のとき）</i>
+Mail queue is empty</pre>
+      <div class="mini">later: "|/bin/sh -c \"exit 75\""（終了ステータス 75＝一時的な失敗）なので deferred に残った。maillog は dsn=4.3.0, status=deferred。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:30%">欄</th><th>意味</th></tr>
+        <tr><td class="t">527D4AE0C4</td><td style="text-align:left">キュー ID（postsuper -d に渡す）</td></tr>
+        <tr><td class="t">282</td><td style="text-align:left">大きさ（バイト）</td></tr>
+        <tr><td class="t">Arrival Time</td><td style="text-align:left">キューに入った時刻</td></tr>
+        <tr><td class="t">root@vm</td><td style="text-align:left">送信者</td></tr>
+        <tr><td class="t">( … )</td><td style="text-align:left">前回の配送の失敗の理由</td></tr>
+        <tr><td class="t">later@vm</td><td style="text-align:left">まだ配っていない宛先</td></tr>
+      </table>
+      <div class="point"><b>Postfix sendmail(1)：</b>『Each entry shows the queue file ID, message size, arrival time, sender, and the recipients that still need to be delivered.』</div>
+      <div class="point warn">配り終えたメールは mailq に<b>出ない</b>（キューから removed）。「mailq で届いたか確かめる」は誤り。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>MTA が止まっていても mailq・sendmail -bp はキューを読める</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>postfix status</b>
+postfix/postlog: the Postfix mail system is not running
+# <b>mailq</b>
+postqueue: warning: <span class="hl">Mail system is down -- accessing
+  queue directly</span> (Connect to the Postfix showq
+  service: Connection refused)
+-Queue ID-  --Size-- ----Arrival Time---- -Sender/Recipient--
+BD371AE0C2      216 Sun Dec 27 15:19:28  root@vm
+                                         lp21carol
+
+-- 0 Kbytes in 1 Request.
+# <b>sendmail -bp</b>   <i>（同じ表示）</i></pre>
+    </div>
+    <div>
+      <div class="point"><b>学習教材の演習：</b>『ローカルシステムに留まっている未配信のメッセージを、一覧表示するコマンドは何ですか？』→ <b>mailq</b> か <b>sendmail -bp</b>。</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:42%">キューの一覧</th><th>どの MTA で</th></tr>
+        <tr><td class="t">mailq</td><td style="text-align:left">すべて（互換コマンド）</td></tr>
+        <tr><td class="t">sendmail -bp</td><td style="text-align:left">すべて</td></tr>
+        <tr><td class="t">postqueue -p</td><td style="text-align:left">Postfix の本来のコマンド</td></tr>
+        <tr><td class="t">exim -bp</td><td style="text-align:left">Exim</td></tr>
+      </table>
+      <div class="point">止まっている間に出したメールは maildrop にたまり、起動すると pickup が拾う（練習では起動の直後に配られた）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sendmail -q ですぐ再送、postsuper -d でキューから消す</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>sendmail -q</b>        <i>← すぐ再送させる</i>
+# <b>mailq</b>
+-Queue ID-  --Size-- ----Arrival Time---- -Sender/Recipient--
+527D4AE0C4      282 Sun Dec 27 15:19:32  root@vm
+                                     (temporary failure)
+                                         later@vm
+<i># 理由が残っているので、また deferred に戻った</i>
+# <b>postsuper -d 527D4AE0C4</b>
+postsuper: 527D4AE0C4: removed
+postsuper: Deleted: 1 message
+# <b>mailq</b>
+Mail queue is empty</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:34%">コマンド</th><th>働き</th></tr>
+        <tr><td class="t">sendmail -q</td><td style="text-align:left">キューのメールをすぐ配送しなおす（Postfix は postqueue -f を動かす）</td></tr>
+        <tr><td class="t">sendmail -q30m</td><td style="text-align:left">Sendmail：30 分ごとにキューを処理（デーモンとして）</td></tr>
+        <tr><td class="t">postqueue -f</td><td style="text-align:left">Postfix：『Flush the queue』</td></tr>
+        <tr><td class="t">postsuper -d ID</td><td style="text-align:left">Postfix：キューから消す（ALL で全部、root だけ）</td></tr>
+        <tr><td class="t">postsuper -h・-H</td><td style="text-align:left">保留（hold）にする・保留を解く</td></tr>
+        <tr><td class="t">exim -q・runq</td><td style="text-align:left">Exim：キューを処理</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『sendmail -q コマンドで、送信キューに残っているすべてのメールメッセージの再送をすぐに試みさせることができます。』</div>
+      <div class="point warn"><b>-q と -bp：</b>q は queue の処理（送る）、bp は表示だけ。相手のサーバーが直ったあとに使うのは -q。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>MTA ごとのコマンド対応表：互換コマンドを軸に覚える</h1>
+  <table class="vs mini">
+    <tr><th style="width:20%">したいこと</th><th style="width:20%">互換コマンド</th><th style="width:16%">Sendmail</th><th style="width:22%">Postfix</th><th>Exim</th></tr>
+    <tr><td class="t">メールを送る</td><td>sendmail 宛先・mail</td><td>sendmail</td><td>sendmail（→ postdrop）</td><td>exim 宛先</td></tr>
+    <tr><td class="t">キューの一覧</td><td><b>mailq</b></td><td>sendmail -bp</td><td>postqueue -p</td><td>exim -bp</td></tr>
+    <tr><td class="t">すぐ再送</td><td>sendmail -q</td><td>sendmail -q</td><td>postqueue -f</td><td>exim -q・runq</td></tr>
+    <tr><td class="t">別名の DB</td><td><b>newaliases</b></td><td>sendmail -bi</td><td>postalias・sendmail -I</td><td>（-bi は既定で何もしない）</td></tr>
+    <tr><td class="t">キューから消す</td><td>―</td><td>（ファイルを消す）</td><td>postsuper -d</td><td>exim -Mrm</td></tr>
+    <tr><td class="t">設定</td><td>―</td><td>/etc/mail/sendmail.cf</td><td>/etc/postfix/main.cf</td><td>/etc/exim4/</td></tr>
+    <tr><td class="t">キューの場所</td><td>―</td><td>/var/spool/mqueue</td><td>/var/spool/postfix</td><td>/var/spool/exim4</td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>本番の軸：</b>互換コマンド（mailq・newaliases・sendmail -q）はどの MTA でも使える。出題範囲の used files には postfix・sendmail・exim の名前が並ぶ。</div>
+    <div class="point warn"><b>exim -Mrm</b> は Exim のキューからの削除（exim(8)）。範囲外の発展として見分けられればよい。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>メールのトラブル表と例題</h1>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:38%">症状</th><th>まず確かめること</th></tr>
+      <tr><td class="t">別名に届かない</td><td style="text-align:left">newaliases を実行したか、postalias -q</td></tr>
+      <tr><td class="t">本人に届かない</td><td style="text-align:left">~/.forward がないか（ls -a）</td></tr>
+      <tr><td class="t">転送されない</td><td style="text-align:left">.forward が world writable で無視されていないか</td></tr>
+      <tr><td class="t">外へ出ない</td><td style="text-align:left">mailq で理由を見る。相手が直ったら sendmail -q</td></tr>
+      <tr><td class="t">送り主に返ってきた</td><td style="text-align:left">5xx の理由（User unknown・Relaying denied）</td></tr>
+      <tr><td class="t">mail で送れない</td><td style="text-align:left">MTA（/usr/sbin/sendmail）が入っているか</td></tr>
+      <tr><td class="t">ログ</td><td style="text-align:left">/var/log/mail.log（Debian）・/var/log/maillog（Red Hat）</td></tr>
+    </table>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題 1</span>相手のサーバーが直った。キューのメールを今すぐ送らせるのは？<br>ア sendmail -q　イ sendmail -bp　ウ newaliases　エ mail -f<br><b>答え ア</b>。イは一覧、ウは別名の DB、エは別のメールボックスを読む。</div>
+      <div class="ex"><span class="lbl">例題 2</span>uname -a | mail 【空欄】 "Daily report" root<br><b>答え -s</b>。-a は添付（s-nail）かヘッダー、-c は CC、-f はメールボックスを開く。</div>
+      <div class="ex"><span class="lbl">例題 3</span>mailq に「(temporary failure)」と later@vm。正しいのは？<br><b>答え</b>：まだ配られず、前回は一時的な失敗。配り終えたなら mailq に出ない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>CUPS のしくみと設定</h1>
+  <p>cupsd がジョブを受け取ってスプールにため、フィルターで変換し、バックエンドでプリンターへ送る。設定は /etc/cups/ にあり、プリンターの登録は lpadmin か Web 画面（http://localhost:631）で行う。</p>
+  <div class="foot"><span>LPIC-1 #21 メール（MTA）と印刷</span><span>108.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>印刷の流れ：ジョブ → cupsd → スプール → フィルター → バックエンド → プリンター</h1>
+  <svg width="856" height="200" viewBox="0 0 856 200">
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="20" width="130" height="56" rx="7" fill="#c9daf2"/><text x="75" y="42" fill="#1f3a68" font-weight="700">利用者</text><text x="75" y="60" fill="#1f3a68" font-size="10.5">lp・lpr・アプリ</text>
+      <rect x="175" y="20" width="140" height="56" rx="7" fill="#1f3a68"/><text x="245" y="42" fill="#fff" font-weight="700">cupsd</text><text x="245" y="60" fill="#fff" font-size="10.5">スケジューラー</text>
+      <rect x="350" y="20" width="140" height="56" rx="7" fill="#fde7cf"/><text x="420" y="42" fill="#b25000" font-weight="700">スプール</text><text x="420" y="60" fill="#b25000" font-size="10.5">/var/spool/cups/</text>
+      <rect x="525" y="20" width="140" height="56" rx="7" fill="#2f5596"/><text x="595" y="42" fill="#fff" font-weight="700">フィルター</text><text x="595" y="60" fill="#fff" font-size="10.5">PPD・ドライバーで変換</text>
+      <rect x="700" y="20" width="146" height="56" rx="7" fill="#5b80bf"/><text x="773" y="42" fill="#fff" font-weight="700">バックエンド</text><text x="773" y="60" fill="#fff" font-size="10.5">ipp・socket・usb・lpd</text>
+      <rect x="700" y="120" width="146" height="50" rx="7" fill="#e8eef8" stroke="#c9daf2"/><text x="773" y="142" fill="#1f3a68" font-weight="700">プリンター</text><text x="773" y="159" fill="#1f3a68" font-size="10.5">デバイス URI の先</text>
+      <rect x="175" y="120" width="140" height="50" rx="7" fill="#e8eef8" stroke="#c9daf2"/><text x="245" y="142" fill="#1f3a68" font-weight="700">/etc/cups/</text><text x="245" y="159" fill="#1f3a68" font-size="10.5">cupsd.conf・printers.conf</text>
+      <rect x="350" y="120" width="140" height="50" rx="7" fill="#e8eef8" stroke="#c9daf2"/><text x="420" y="142" fill="#1f3a68" font-weight="700">/var/log/cups/</text><text x="420" y="159" fill="#1f3a68" font-size="10.5">access・error・page</text>
+      <line x1="140" y1="48" x2="175" y2="48" stroke="#1d1d1f" stroke-width="1.5"/><text x="157" y="95" fill="#6e6e73" font-size="10">IPP（631）</text>
+      <line x1="315" y1="48" x2="350" y2="48" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="490" y1="48" x2="525" y2="48" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="665" y1="48" x2="700" y2="48" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="773" y1="76" x2="773" y2="120" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="245" y1="76" x2="245" y2="120" stroke="#6e6e73" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <line x1="300" y1="76" x2="400" y2="120" stroke="#6e6e73" stroke-width="1.2" stroke-dasharray="4 3"/>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>学習教材の流れ：</b>利用者がファイルを送る → cupsd がジョブを<b>スプール</b>し、ジョブ ID・印刷キュー・文書の名前を結び付ける → フィルターで変換 → プリンターへ送る。CUPS は Common UNIX Printing System。今は OpenPrinting が開発。</div>
+    <div class="point"><b>入れ方：</b>Debian は apt install cups、Fedora は dnf install cups のあと systemctl start cups.service（cupsd -l）。ほとんどのデスクトップ版には最初から入っている。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>コマンドは 3 系統：LPD（BSD）互換・System V 互換・CUPS 独自</h1>
+  <table class="mx mini">
+    <tr><th style="width:18%">したいこと</th><th style="width:24%">LPD（BSD）互換</th><th style="width:24%">System V 互換</th><th>CUPS 独自・管理</th></tr>
+    <tr><td class="t">印刷する</td><td><b>lpr</b> -P プリンター</td><td><b>lp</b> -d プリンター</td><td>―</td></tr>
+    <tr><td class="t">キューを見る</td><td><b>lpq</b>（-P・-a・-l）</td><td><b>lpstat</b> -o</td><td>―</td></tr>
+    <tr><td class="t">ジョブを消す</td><td><b>lprm</b> 番号・lprm -</td><td><b>cancel</b> プリンター-番号・-a</td><td>―</td></tr>
+    <tr><td class="t">プリンターの状態</td><td><b>lpc</b> status</td><td>lpstat -p・-a・-t</td><td>―</td></tr>
+    <tr><td class="t">登録・削除・既定</td><td>（/etc/printcap）</td><td>lpadmin（-p・-x・-d）</td><td>lpoptions -d・lpinfo</td></tr>
+    <tr><td class="t">印刷の停止・再開</td><td>―</td><td>disable・enable（昔の名前）</td><td><b>cupsdisable</b>・<b>cupsenable</b></td></tr>
+    <tr><td class="t">受付の停止・再開</td><td>―</td><td>reject・accept（昔の名前）</td><td><b>cupsreject</b>・<b>cupsaccept</b></td></tr>
+    <tr><td class="t">ジョブを移す</td><td>―</td><td>―</td><td><b>lpmove</b></td></tr>
+  </table>
+  <div class="cols" style="margin-top:8px">
+    <div class="point"><b>出題範囲：</b>『lpd legacy interface (lpr, lprm, lpq)』。LPD は CUPS の前の方式で、コマンドの形が残る。</div>
+    <div class="point warn"><b>覚え方：</b>lpr・lprm・lpq・lpc が BSD 系（-P）。lp・lpstat・cancel が System V 系（-d）。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>IPP と 631 番：Web インターフェースは http://localhost:631</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">ポート</th><th>使うもの</th></tr>
+        <tr><td class="t">TCP 631</td><td style="text-align:left"><b>IPP</b>（Internet Printing Protocol。HTTP の上で動く）と CUPS の <b>Web インターフェース</b></td></tr>
+        <tr><td class="x">TCP 515</td><td style="text-align:left">LPD（/etc/services の printer・spooler）</td></tr>
+        <tr><td class="x">TCP 9100</td><td style="text-align:left">プリンター直結の socket（JetDirect）</td></tr>
+        <tr><td class="x">TCP 25</td><td style="text-align:left">SMTP（メール）</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『CUPSのWebインターフェースは、デフォルトで http://localhost:631 にあります。ポート番号が631/TCPであることに注意してください。』</div>
+    </div>
+    <div>
+      <div class="cap">Web 画面でできること</div>
+      <ol class="steps">
+        <li>Administration → <b>Add Printer</b>：見つかったプリンターを選び、名前・置き場所・ドライバー（PPD）を決める</li>
+        <li>Printers：キューの一覧、ジョブの取り消し、テストページ</li>
+        <li>管理の操作は root など SystemGroup の利用者の認証が要る（cupsd.conf の Require user @SYSTEM）</li>
+        <li>無効にするには cupsd.conf の <b>WebInterface No</b>（止めて書き換え、再起動）</li>
+      </ol>
+      <div class="point"><b>IPP Everywhere：</b>プリンターに IPP で機能を問い合わせ、ドライバーなしで印刷する方式。今の CUPS の勧め（lpadmin -m everywhere）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/cups/ の中身：どのファイルに何があるか</h1>
+  <table class="mx mini">
+    <tr><th style="width:28%">ファイル・ディレクトリ</th><th style="width:40%">中身</th><th>注意</th></tr>
+    <tr><td class="t">/etc/cups/cupsd.conf</td><td style="text-align:left">cupsd 本体：Listen・WebInterface・LogLevel・&lt;Location&gt;・&lt;Policy&gt;</td><td style="text-align:left">Apache に似た書き方。cupsd -t で点検</td></tr>
+    <tr><td class="t">/etc/cups/cups-files.conf</td><td style="text-align:left">ファイルの場所・SystemGroup・FileDevice・ログの場所</td><td style="text-align:left">変えたら cupsd を再起動</td></tr>
+    <tr><td class="t">/etc/cups/printers.conf</td><td style="text-align:left">登録したプリンター（&lt;Printer 名前&gt; … &lt;/Printer&gt;）</td><td style="text-align:left"><b>cupsd が動いている間は直接編集しない</b></td></tr>
+    <tr><td class="t">/etc/cups/classes.conf</td><td style="text-align:left">クラス（プリンターのまとまり）</td><td style="text-align:left">lpadmin -c で作る</td></tr>
+    <tr><td class="t">/etc/cups/ppd/</td><td style="text-align:left">プリンターごとの PPD ファイル</td><td style="text-align:left">lpadmin -m・-P で入る</td></tr>
+    <tr><td class="t">/etc/cups/lpoptions</td><td style="text-align:left">root が lpoptions で決めた既定</td><td style="text-align:left">一般利用者は ~/.cups/lpoptions</td></tr>
+    <tr><td class="t">/etc/printcap</td><td style="text-align:left">LPD 形式のプリンター一覧（cupsd が作る）</td><td style="text-align:left">多くは /run/cups/printcap へのリンク</td></tr>
+    <tr><td class="t">/var/spool/cups/</td><td style="text-align:left">印刷待ちのジョブ（c 制御・d データ）</td><td style="text-align:left">RequestRoot</td></tr>
+    <tr><td class="t">/var/log/cups/</td><td style="text-align:left">access_log・error_log・page_log</td><td style="text-align:left">トラブルのときに見る</td></tr>
+  </table>
+  <div class="point"><b>cupsd(8) の FILES：</b>/etc/cups/classes.conf・cups-files.conf・cupsd.conf・printers.conf・subscriptions.conf。練習では cups-files.conf の ServerRoot を自分のフォルダにして、そこに printers.conf・lpoptions が作られた。</div>
+</section>
+
+<section class="slide">
+  <h1>cupsd.conf：待ち受け・Web 画面・ログ・アクセス制御</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">CUPS 2.4.7 の既定（cupsd.conf.default から抜き出し）</div>
+<pre class="cli small">LogLevel warn
+MaxLogSize 0
+ErrorPolicy retry-job
+<b>Listen localhost:631</b>
+Listen /run/cups/cups.sock
+Browsing No
+DefaultAuthType Basic
+<b>WebInterface Yes</b>
+IdleExitTimeout 60
+&lt;Location /&gt;
+  Order allow,deny
+&lt;/Location&gt;
+&lt;Location /admin&gt;
+  AuthType Default
+  <b>Require user @SYSTEM</b>
+  Order allow,deny
+&lt;/Location&gt;</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:34%">ディレクティブ</th><th>意味</th></tr>
+        <tr><td class="t">Listen・Port</td><td style="text-align:left">待ち受け。外に公開するなら Port 631（Listen *:631）</td></tr>
+        <tr><td class="t">WebInterface</td><td style="text-align:left">Web 画面の有効（Yes）・無効（No）</td></tr>
+        <tr><td class="t">LogLevel</td><td style="text-align:left">ログの細かさ（warn・info・debug）</td></tr>
+        <tr><td class="t">Browsing</td><td style="text-align:left">ほかのホストの共有プリンターを探す</td></tr>
+        <tr><td class="t">ErrorPolicy</td><td style="text-align:left">送れないときの既定（retry-job など）</td></tr>
+        <tr><td class="t">&lt;Location パス&gt;</td><td style="text-align:left">URL ごとの許可（/admin は管理者だけ）</td></tr>
+        <tr><td class="t">&lt;Policy&gt;・&lt;Limit&gt;</td><td style="text-align:left">IPP の操作ごとの許可（次のページ）</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>cupsd.conf は『Apache Webサーバーの設定ファイルとよく似た構文』。印刷キューへのアクセス、Web 画面の有効・無効、ログの細かさを決める。</div>
+      <div class="point warn">変えたら <b>cupsd -t</b> で点検し、systemctl restart cups。cupsctl でも一部の値を変えられる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>アクセス制御：@SYSTEM（管理者）と @OWNER（ジョブの持ち主）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">&lt;Policy default&gt;
+  &lt;Limit Create-Job Print-Job Print-URI Validate-Job&gt;
+    Order deny,allow                 <i>← 印刷は誰でも</i>
+  &lt;/Limit&gt;
+  &lt;Limit Send-Document … Purge-Jobs … CUPS-Move-Job&gt;
+    Require user <b>@OWNER @SYSTEM</b>
+  &lt;/Limit&gt;
+  &lt;Limit CUPS-Add-Modify-Printer CUPS-Delete-Printer
+         CUPS-Set-Default …&gt;
+    AuthType Default
+    Require user <b>@SYSTEM</b>          <i>← 登録・削除・既定</i>
+  &lt;/Limit&gt;
+  &lt;Limit Pause-Printer Resume-Printer … Cancel-Jobs
+         CUPS-Accept-Jobs CUPS-Reject-Jobs&gt;
+    Require user @SYSTEM            <i>← 停止・再開・受付</i>
+  &lt;/Limit&gt;
+  &lt;Limit Cancel-Job&gt;
+    Require user @OWNER @SYSTEM     <i>← 自分のジョブは消せる</i>
+  &lt;/Limit&gt;</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">名前</th><th>意味</th></tr>
+        <tr><td class="t">@SYSTEM</td><td style="text-align:left">cups-files.conf の SystemGroup の人（Ubuntu は lpadmin・root など）</td></tr>
+        <tr><td class="t">@OWNER</td><td style="text-align:left">そのジョブを出した人</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">練習の access_log（root の lpadmin）</div>
+<pre class="cli small">"POST /admin/ HTTP/1.1" 401 0 - -
+root "POST /admin/ HTTP/1.1" 200 202
+    CUPS-Add-Modify-Printer successful-ok
+lp21dave "POST /jobs/ HTTP/1.1" <span class="hl">403</span> 143
+    Cancel-Job</pre>
+      <div class="point">最初に 401（認証を求める）、認証できた root は 200。他人のジョブを消そうとした lp21dave は 403（Forbidden）。</div>
+      <div class="point warn">一般の利用者は sudo なしでは lpadmin・cupsenable・lpmove などを使えない。学習教材の例が sudo 付きなのはこのため。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>cupsd -t：設定ファイルを点検するだけで起動しない</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">正しいとき（練習の設定）</div>
+<pre class="cli small"># <b>cupsd -t -c cupsd.conf -s cups-files.conf</b>
+"/root/lp21w/cups/etc/cups-files.conf" is OK.
+"/root/lp21w/cups/etc/cupsd.conf" <span class="hl">is OK.</span>
+# <b>echo $?</b>
+0</pre>
+      <div class="cap" style="margin-top:8px">誤りがあるとき（LogLevl・&lt;/Locaton&gt; と書いた）</div>
+<pre class="cli small"># <b>cupsd -t -c bad.conf -s cups-files.conf</b>
+Unknown directive LogLevl on line 8 of .../bad.conf.
+Missing value on line 37 of .../bad.conf.
+"/root/lp21w/cups/bad.conf" <span class="hl">contains errors.</span>
+# <b>echo $?</b>
+1</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">オプション</th><th>意味（cupsd(8)）</th></tr>
+        <tr><td class="t">-t</td><td style="text-align:left">設定ファイルの書き方を点検して終わる</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left">フォアグラウンドで動かす</td></tr>
+        <tr><td class="t">-l</td><td style="text-align:left">launchd・systemd から起動されるとき</td></tr>
+        <tr><td class="t">-c ファイル</td><td style="text-align:left">cupsd.conf を指定</td></tr>
+        <tr><td class="t">-s ファイル</td><td style="text-align:left">cups-files.conf を指定</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px"># <b>systemctl status cups.service</b>   <i>（学習教材の例）</i>
+   Main PID: 3136 (cupsd)
+   CGroup: /system.slice/cups.service
+           └─3136 /usr/sbin/cupsd -l</pre>
+      <div class="point"><b>systemd のユニット：</b>cups.service のほか cups.socket（631 と /run/cups/cups.sock で待って起こす）・cups.path。</div>
+      <div class="point warn">lpstat -r の「scheduler is running」で cupsd が動いているか分かる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>printers.conf：cupsd が書く「登録したプリンター」の一覧</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat /root/lp21w/cups/etc/printers.conf</b>
+# Printer configuration file for CUPS v2.4.7
+# Written by cupsd
+# <span class="hl">DO NOT EDIT THIS FILE WHEN CUPSD IS RUNNING</span>
+NextPrinterId 4
+&lt;DefaultPrinter ACCOUNTING&gt;
+ …
+&lt;/DefaultPrinter&gt;
+<b>&lt;Printer FRONT-DESK&gt;</b>
+Info FRONT-DESK
+Location 1F lobby
+DeviceURI file:///dev/null
+State Idle
+Accepting Yes
+Shared No
+AllowUser lp21carol
+ErrorPolicy abort-job
+<b>&lt;/Printer&gt;</b></pre>
+    </div>
+    <div>
+      <div class="point warn"><b>学習教材：</b>『CUPSサービスの実行中に、/etc/cups/printers.conf ファイルを直接変更してはいけません。』変更は lpadmin か Web 画面で。</div>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th style="width:32%">行</th><th>もとになった操作</th></tr>
+        <tr><td class="t">Location</td><td style="text-align:left">lpadmin -L "1F lobby"</td></tr>
+        <tr><td class="t">DeviceURI</td><td style="text-align:left">lpadmin -v file:///dev/null</td></tr>
+        <tr><td class="t">State・Accepting</td><td style="text-align:left">cupsenable／cupsdisable・cupsaccept／cupsreject</td></tr>
+        <tr><td class="t">Shared No</td><td style="text-align:left">-o printer-is-shared=false</td></tr>
+        <tr><td class="t">AllowUser</td><td style="text-align:left">-u allow:lp21carol</td></tr>
+        <tr><td class="t">ErrorPolicy</td><td style="text-align:left">-o printer-error-policy=abort-job</td></tr>
+        <tr><td class="t">&lt;DefaultPrinter&gt;</td><td style="text-align:left">lpadmin -d ACCOUNTING（サーバーの既定）</td></tr>
+      </table>
+      <div class="point">cupsd は書き込みを少し遅らせる。練習でも lpadmin のあと 30 秒ほどしてから、新しい値がファイルに出た。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/printcap：LPD 時代の形式で、cupsd が自動で作る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat /root/lp21w/cups/run/printcap</b>   <i>（Printcap の設定先）</i>
+# This file was automatically generated by cupsd(8) from the
+# /root/lp21w/cups/etc/printers.conf file.  <span class="hl">All changes to
+# this file will be lost.</span>
+ACCOUNTING|ACCOUNTING:rm=vm:rp=ACCOUNTING:
+FRONT-DESK|FRONT-DESK:rm=vm:rp=FRONT-DESK:</pre>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th style="width:30%">部分</th><th>意味</th></tr>
+        <tr><td class="t">名前|別名</td><td style="text-align:left">プリンター名（| で別名を並べる）</td></tr>
+        <tr><td class="t">rm=vm</td><td style="text-align:left">remote machine（リモートのホスト）</td></tr>
+        <tr><td class="t">rp=…</td><td style="text-align:left">remote printer（リモートのキュー名）</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>学習教材：</b>/etc/printcap は CUPS の前の LPD（Line Printer Daemon）が使っていた古いファイルで、互換性のために作られる。『多くの場合は /run/cups/printcap へのシンボリックリンク』で、1 行に 1 台。</div>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:40%">やること</th><th>正しい方法</th></tr>
+        <tr><td class="x">printcap に 1 行足す</td><td style="text-align:left">作り直されて消える</td></tr>
+        <tr><td class="t">プリンターを足す</td><td style="text-align:left">lpadmin -p か Web 画面</td></tr>
+        <tr><td class="t">場所を変える</td><td style="text-align:left">cups-files.conf の Printcap</td></tr>
+      </table>
+      <div class="point warn">printcap を読むのは古いアプリ（LPD 形式でプリンターの一覧を探すもの）。登録したプリンターが消えれば、この行も消える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lpadmin -p でプリンターを登録する：-v・-m・-L・-E</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">学習教材の例（ネットワークのプリンター）</div>
+<pre class="cli small">$ <b>sudo lpadmin -p ENVY-4510 -L "office" \
+    -v socket://192.168.150.25 -m everywhere</b></pre>
+      <div class="cap" style="margin-top:8px">練習（デバイスは /dev/null、PPD なし）</div>
+<pre class="cli small"># <b>lpadmin -p FRONT-DESK -E -v file:///dev/null -L "1F lobby"</b>
+# <b>lpstat -p -d</b>
+printer ACCOUNTING is idle.  enabled since Sun Dec 27 11:56:02 2026
+printer FRONT-DESK is idle.  enabled since Sun Dec 27 15:17:24 2026
+system default destination: ACCOUNTING
+# <b>lpstat -v</b>
+device for ACCOUNTING: ///dev/null
+device for FRONT-DESK: ///dev/null</pre>
+      <div class="mini">error_log には「Raw queues are deprecated and will stop working in a future version of CUPS.」</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">オプション</th><th>意味（lpadmin(8)）</th></tr>
+        <tr><td class="t">-p 名前</td><td style="text-align:left">そのプリンターを追加・変更</td></tr>
+        <tr><td class="t">-v URI</td><td style="text-align:left"><b>デバイス URI</b>（どこへどう送るか）</td></tr>
+        <tr><td class="t">-m モデル</td><td style="text-align:left">PPD・ドライバー。everywhere は IPP で問い合わせ、raw は変換なし</td></tr>
+        <tr><td class="t">-L 文字列</td><td style="text-align:left">置き場所（Location）</td></tr>
+        <tr><td class="t">-D 文字列</td><td style="text-align:left">説明（Info）</td></tr>
+        <tr><td class="t">-E</td><td style="text-align:left">-p のあと：有効にして受け付ける（cupsenable＋cupsaccept）。-p の前：暗号化</td></tr>
+        <tr><td class="t">-P ファイル</td><td style="text-align:left">PPD ファイルを指定（非推奨）</td></tr>
+      </table>
+      <div class="point warn"><b>-E の二重の意味：</b>『When specified before the -d, -p, or -x options, forces the use of TLS encryption … Otherwise, enables the destination and accepts jobs』。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>デバイス URI とバックエンド、PPD と everywhere</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:42%">デバイス URI の例</th><th>送り方（バックエンド）</th></tr>
+        <tr><td class="t">ipp://host/ipp/print</td><td style="text-align:left">IPP（631）。ipps:// は TLS</td></tr>
+        <tr><td class="t">socket://192.168.150.25</td><td style="text-align:left">JetDirect（9100 番に生のデータ）</td></tr>
+        <tr><td class="t">lpd://host/queue</td><td style="text-align:left">LPD（515）</td></tr>
+        <tr><td class="t">usb://HP/ENVY…</td><td style="text-align:left">USB でつないだプリンター</td></tr>
+        <tr><td class="t">file:///dev/null</td><td style="text-align:left">ファイルに書く（cups-files.conf の FileDevice Yes のときだけ）</td></tr>
+      </table>
+      <div class="point"><b>バックエンド：</b>URI のスキームごとのプログラムで /usr/lib/cups/backend/ にある。lpinfo -v で使えるデバイスを探す。</div>
+<pre class="cli small"># <b>lpinfo -v</b>   <i>（展開しただけの CUPS には cups-deviced がない）</i>
+lpinfo: cups-deviced failed to execute.</pre>
+    </div>
+    <div>
+      <div class="cap">PPD（PostScript Printer Description）</div>
+      <ul class="anno">
+        <li>プリンターの機能（用紙・両面・解像度）を書いたテキスト。登録すると /etc/cups/ppd/名前.ppd に置かれる</li>
+        <li><b>lpinfo -m</b> で使えるモデルの一覧。学習教材：<span class="mono">lpinfo --make-and-model "HP Envy 4510" -m</span></li>
+        <li><b>-m everywhere</b>：IPP でプリンターに問い合わせて自動で作る（今の勧め）</li>
+        <li><b>-m raw</b>：変換しない（raw キュー）。非推奨</li>
+      </ul>
+      <div class="point warn"><b>lpadmin(8)：</b>『Models other than "everywhere" are deprecated』『PPD files and printer drivers are deprecated and will not be supported in a future version of CUPS.』</div>
+      <div class="point"><b>リモートのプリンター：</b>ネットワークのプリンターも、ほかのホストの CUPS のキューも、-v に ipp:// などを書いて同じように登録する（出題範囲の「ローカルとリモートのプリンター」）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lpadmin で変える・消す：-u・-o・-c・-x</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>lpadmin -p FRONT-DESK -u allow:lp21carol</b>
+# <b>lpadmin -p FRONT-DESK -o printer-error-policy=abort-job \
+      -o printer-is-shared=false</b>
+$ <b>lpr -P FRONT-DESK report.txt</b>     <i>（lp21dave）</i>
+lpr: <span class="hl">Not allowed to print.</span>
+$ <b>lp -d FRONT-DESK report.txt</b>      <i>（lp21carol）</i>
+request id is FRONT-DESK-15 (1 file(s))
+<i># error_log（前の担当の練習）</i>
+Returning IPP client-error-not-authorized for Create-Job
+# <b>lpadmin -x FRONT-DESK</b>
+# <b>lpstat -p</b>
+printer ACCOUNTING is idle.  enabled since ...</pre>
+      <div class="mini">-x で消すと、そのキューに残っていたジョブ（保留中の FRONT-DESK-19）も消えた。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:42%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">-u allow:carol,frank</td><td style="text-align:left">この利用者だけ印刷できる（AllowUser）</td></tr>
+        <tr><td class="t">-u deny:@sales</td><td style="text-align:left">sales グループは印刷できない</td></tr>
+        <tr><td class="t">-o printer-is-shared=true</td><td style="text-align:left">ネットワークに共有する</td></tr>
+        <tr><td class="t">-o printer-error-policy=…</td><td style="text-align:left">abort-job・retry-job・retry-current-job・stop-printer</td></tr>
+        <tr><td class="t">-c クラス・-r クラス</td><td style="text-align:left">クラス（まとまり）に入れる・外す</td></tr>
+        <tr><td class="t">-d 名前</td><td style="text-align:left">サーバーの既定のプリンター</td></tr>
+        <tr><td class="t">-x 名前</td><td style="text-align:left">プリンター（クラス）を削除</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>消す前に cupsreject -r "Printer to be removed" で受付を止め、残ったジョブを lpmove で移してから lpadmin -x。</div>
+      <div class="point warn"><b>クラス：</b>複数のプリンターを 1 つの名前にまとめ、空いている 1 台で印刷する（classes.conf）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>既定のプリンター：LPDEST・PRINTER → lpoptions → lpadmin -d の順</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">練習：lpoptions の既定が lpadmin -d に勝つ</div>
+<pre class="cli small"># <b>lpoptions -d FRONT-DESK</b>     <i>→ /etc/cups/lpoptions</i>
+# <b>lpadmin -d ACCOUNTING</b>       <i>→ サーバーの既定</i>
+# <b>lpstat -d</b>
+system default destination: <span class="hl">FRONT-DESK</span>
+# <b>lpoptions -x FRONT-DESK</b>
+# <b>lpstat -d</b>
+system default destination: <span class="hl">ACCOUNTING</span>
+$ <b>lpoptions -d FRONT-DESK</b>     <i>（lp21carol）</i>
+$ <b>cat ~/.cups/lpoptions</b>
+Default FRONT-DESK
+$ <b>lpstat -d</b>
+system default destination: FRONT-DESK</pre>
+    </div>
+    <div>
+      <ol class="steps">
+        <li>環境変数 <b>LPDEST</b>・<b>PRINTER</b>（あればいちばん強い）</li>
+        <li><b>lpoptions -d</b> の既定（一般利用者は ~/.cups/lpoptions、root は /etc/cups/lpoptions）</li>
+        <li><b>lpadmin -d</b> のサーバーの既定（printers.conf の &lt;DefaultPrinter&gt;）</li>
+      </ol>
+      <div class="point"><b>lp(1)：</b>『The LPDEST and PRINTER environment variables are consulted first. If neither are set, the current default set using the lpoptions(1) command is used, followed by the default set using the lpadmin(8) command.』</div>
+      <div class="point"><b>学習教材の演習：</b>既定を office-mgr にする → <span class="mono">lpoptions -d office-mgr</span>。lpstat -d は表示するだけ、lpr -P はその 1 回だけ。</div>
+      <div class="point warn">lpoptions -p 名前 でオプションの一覧、-l で選べる値、-o で値を決める。消したプリンターが既定のままだと「no system default destination」になった。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/var/log/cups/：access_log・error_log・page_log</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">ファイル</th><th>中身（学習教材）</th></tr>
+        <tr><td class="t">access_log</td><td style="text-align:left">Web インターフェース・IPP へのアクセスと、そこでの管理の操作</td></tr>
+        <tr><td class="t">error_log</td><td style="text-align:left">印刷ジョブの失敗・Web インターフェースのエラー</td></tr>
+        <tr><td class="t">page_log</td><td style="text-align:left">CUPS のキューで印刷されたジョブの記録</td></tr>
+      </table>
+      <div class="cap" style="margin-top:8px">練習の error_log</div>
+<pre class="cli small">E [27/Dec/2026:11:55:18 +0000] [Client 7] Returning IPP
+  server-error-not-accepting-jobs for Create-Job
+  (ipp://localhost/printers/FRONT-DESK) from localhost.
+E [27/Dec/2026:11:55:55 +0000] [Client 46] Returning IPP
+  client-error-not-authorized for Create-Job ...
+W [...] Raw queues are deprecated and will stop working
+  in a future version of CUPS.</pre>
+    </div>
+    <div>
+      <div class="cap">練習の access_log</div>
+<pre class="cli small">root "POST /admin/ HTTP/1.1" 200 202
+    CUPS-Reject-Jobs successful-ok
+"POST /printers/FRONT-DESK HTTP/1.1" 200 339
+    Create-Job server-error-not-accepting-jobs
+root "POST /admin/ HTTP/1.1" 200 155
+    CUPS-Accept-Jobs successful-ok
+lp21dave "POST /jobs/ HTTP/1.1" 403 194 Purge-Jobs</pre>
+      <div class="point"><b>調べ方：</b>LogLevel を debug にする（cupsctl --debug-logging でも）→ 印刷し直す → tail /var/log/cups/error_log。終わったら戻す。</div>
+      <div class="point warn">CUPS は rsyslog を通さず自分でログを書く（#20）。「/var/log/syslog に印刷の失敗が出る」とは限らない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題で確かめる：CUPS の設定</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題 1</span>CUPS の Web インターフェースを無効にする設定を書くファイルは？<br>ア cupsd.conf　イ printers.conf　ウ /etc/printcap　エ ppd/<br><b>答え ア</b>：WebInterface No。イは cupsd が書くプリンターの一覧、ウは自動で作られる LPD 形式、エは PPD の置き場所。</div>
+      <div class="ex"><span class="lbl">例題 2</span>sudo lpadmin -p ENVY-4510 -L "office" 【空欄】 socket://192.168.150.25 -m everywhere<br><b>答え -v</b>（デバイス URI）。-d は既定、-x は削除、-u は利用者の制限。</div>
+      <div class="ex"><span class="lbl">例題 3</span>一般の利用者が自分の既定のプリンターを決めるには？<br><b>答え</b> lpoptions -d 名前（~/.cups/lpoptions に書かれ、lpadmin -d より優先）。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:44%">よく出る言い方</th><th>答え</th></tr>
+        <tr><td class="t">Web 画面の URL</td><td style="text-align:left">http://localhost:631</td></tr>
+        <tr><td class="t">cupsd 本体の設定</td><td style="text-align:left">/etc/cups/cupsd.conf</td></tr>
+        <tr><td class="t">動作中に直接編集しない</td><td style="text-align:left">/etc/cups/printers.conf</td></tr>
+        <tr><td class="t">LPD 互換で自動生成</td><td style="text-align:left">/etc/printcap</td></tr>
+        <tr><td class="t">印刷したジョブの記録</td><td style="text-align:left">/var/log/cups/page_log</td></tr>
+        <tr><td class="t">設定の書き方の点検</td><td style="text-align:left">cupsd -t</td></tr>
+        <tr><td class="t">ドライバーなしの勧め</td><td style="text-align:left">-m everywhere（IPP Everywhere）</td></tr>
+        <tr><td class="t">利用者を制限</td><td style="text-align:left">lpadmin -u allow:・deny:</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>印刷ジョブの操作</h1>
+  <p>出す（lpr・lp）、見る（lpq・lpstat）、消す（lprm・cancel）、移す（lpmove）、止める（cupsdisable・cupsreject）。BSD 系と System V 系でオプションの文字が違うのがいちばんの狙い所。</p>
+  <div class="foot"><span>LPIC-1 #21 メール（MTA）と印刷</span><span>108.4</span></div>
+</section>
+
+<section class="slide">
+  <h1>lpr と lp：プリンターは -P と -d、部数は -# と -n</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">したいこと</th><th>lpr（BSD 系）</th><th>lp（System V 系）</th></tr>
+        <tr><td class="t">プリンター</td><td class="t">-P 名前</td><td class="t">-d 名前</td></tr>
+        <tr><td class="t">部数</td><td class="t">-# 部数（-#7）</td><td class="t">-n 部数</td></tr>
+        <tr><td class="t">ジョブ名</td><td>-T 名前（-J・-C）</td><td>-t 名前</td></tr>
+        <tr><td class="t">ページの範囲</td><td>-o page-ranges=…</td><td>-P "1,3-5,16"</td></tr>
+        <tr><td class="t">保留</td><td>-q</td><td>-H hold（resume で再開）</td></tr>
+        <tr><td class="t">優先度</td><td>―</td><td>-q 1〜100（既定 50）</td></tr>
+        <tr><td class="t">出したあと</td><td>何も表示しない</td><td>request id is …</td></tr>
+        <tr><td class="t">その他</td><td>-r 元を消す・-h バナーなし</td><td>-i ID 出したジョブを変える</td></tr>
+      </table>
+      <div class="point warn"><b>-P の罠：</b>lpr の -P はプリンター、lp の -P はページの範囲。</div>
+    </div>
+    <div>
+      <div class="cap">練習（印刷を止めた FRONT-DESK に出した）</div>
+<pre class="cli small">$ <b>lpr -P FRONT-DESK report.txt</b>
+$ <b>lp -d FRONT-DESK -n 3 finance.txt</b>
+request id is FRONT-DESK-13 (1 file(s))
+$ <b>lpq -P FRONT-DESK -l</b>
+FRONT-DESK is not ready
+lp21carol: 1st                 [job 12 localhost]
+        report.txt                    1024 bytes
+lp21carol: 2nd                 [job 13 localhost]
+        <span class="hl">3 copies of</span> finance.txt       1024 bytes</pre>
+      <div class="cap" style="margin-top:6px">学習教材の例：同じ 7 部をそろえて</div>
+<pre class="cli small">$ <b>lpr -#7 -o collate=true status-report.pdf</b>
+$ <b>lp -d ACCOUNTING-LASERJET -n 7 -o collate=true status-report.pdf</b></pre>
+      <div class="mini">ファイルを書かなければ標準入力を印刷する（ls | lpr）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>-o で決める印刷オプション：lpr と lp で共通</h1>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:44%">-o の値</th><th>意味</th></tr>
+      <tr><td class="t">landscape</td><td style="text-align:left">横向き（orientation-requested=4 も同じ向き）</td></tr>
+      <tr><td class="t">media=A4・Letter・Legal</td><td style="text-align:left">用紙の大きさ</td></tr>
+      <tr><td class="t">sides=two-sided-long-edge</td><td style="text-align:left">両面（長辺とじ。縦向きの文書）</td></tr>
+      <tr><td class="t">sides=two-sided-short-edge</td><td style="text-align:left">両面（短辺とじ。横向きの文書）</td></tr>
+      <tr><td class="t">sides=one-sided</td><td style="text-align:left">片面</td></tr>
+      <tr><td class="t">page-ranges=5-7,9</td><td style="text-align:left">そのページだけ</td></tr>
+      <tr><td class="t">fit-to-page</td><td style="text-align:left">用紙に合わせて拡大・縮小</td></tr>
+      <tr><td class="t">number-up=2（4・6・9・16）</td><td style="text-align:left">1 枚に何ページ（N-up）</td></tr>
+      <tr><td class="t">collate=true</td><td style="text-align:left">部単位でそろえる</td></tr>
+      <tr><td class="t">outputorder=reverse</td><td style="text-align:left">逆順に出す</td></tr>
+      <tr><td class="t">job-sheets=standard</td><td style="text-align:left">バナー（表紙）を付ける</td></tr>
+    </table>
+    <div>
+      <div class="ex"><span class="lbl">例</span>A4・両面（長辺）・2 ページを 1 枚に、FRONT-DESK へ 2 部<br><span class="mono">lp -d FRONT-DESK -n 2 -o media=A4 -o sides=two-sided-long-edge -o number-up=2 report.pdf</span><br><span class="mono">lpr -P FRONT-DESK -#2 -o media=A4 -o sides=two-sided-long-edge -o number-up=2 report.pdf</span></div>
+      <div class="point"><b>学習教材：</b>lpr と lp には共通の -o オプションがあり、landscape・two-sided-long-edge・two-sided-short-edge・media・collate・page-ranges・fit-to-page・outputorder を例に挙げる。</div>
+      <div class="point"><b>いつも同じなら：</b>lpoptions -p 名前 -o sides=two-sided-long-edge で既定にしておける（~/.cups/lpoptions）。</div>
+      <div class="point warn">-o のあとは「名前=値」。lp では -o "a=1 b=2" と 1 つにまとめても書ける。出したジョブの部数は lpq -l で確かめられる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lpq と lpstat -o：ジョブの番号の書き方が違う</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>lpq -P FRONT-DESK</b>          <i>（lp21carol）</i>
+FRONT-DESK is not ready
+Rank    Owner   Job     File(s)          Total Size
+1st     lp21car 12      report.txt       1024 bytes
+2nd     lp21car 13      finance.txt      1024 bytes
+3rd     <span class="hl">unknown 14      unknown</span>          9216 bytes
+$ <b>lpstat -o</b>
+FRONT-DESK-12   lp21carol   1024   Sun Dec 27 15:17:24 2026
+FRONT-DESK-13   lp21carol   1024   Sun Dec 27 15:17:24 2026
+FRONT-DESK-14   unknown     9216   Sun Dec 27 15:17:24 2026
+# <b>lpstat -o</b>                  <i>（root には持ち主が見える）</i>
+FRONT-DESK-14   <b>lp21dave</b>    9216   Sun Dec 27 15:17:24 2026</pre>
+      <div class="mini">他人のジョブは持ち主もファイル名も「unknown」（cupsd.conf の JobPrivateValues default）。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:30%"></th><th>lpq</th><th>lpstat -o</th></tr>
+        <tr><td class="t">ジョブの表し方</td><td><b>12</b>（番号だけ）</td><td><b>FRONT-DESK-12</b></td></tr>
+        <tr><td class="t">渡す先</td><td>lprm 12</td><td>cancel FRONT-DESK-12</td></tr>
+        <tr><td class="t">1 行目</td><td>プリンターの状態</td><td>―</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th style="width:30%">lpq の</th><th>意味（lpq(1)）</th></tr>
+        <tr><td class="t">-P 名前</td><td style="text-align:left">そのプリンター（なしなら既定）</td></tr>
+        <tr><td class="t">-a</td><td style="text-align:left">全部のプリンター</td></tr>
+        <tr><td class="t">-l</td><td style="text-align:left">詳しく（何部かも出る）</td></tr>
+        <tr><td class="t">+秒数</td><td style="text-align:left">その間隔でくり返し表示</td></tr>
+      </table>
+      <div class="point"><b>1 行目：</b>「is not ready」＝印刷が止まっている（cupsdisable）、「is ready」＋「no entries」＝空。番号はサーバー全体で 1 つずつ増える。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lpstat のオプション：-p・-d・-o・-a・-v・-r・-t</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>lpstat -t</b>
+scheduler is running                         <i>← -r</i>
+system default destination: FRONT-DESK       <i>← -d</i>
+device for ACCOUNTING: ///dev/null           <i>← -v</i>
+device for FRONT-DESK: ///dev/null
+ACCOUNTING accepting requests since ...      <i>← -a</i>
+FRONT-DESK accepting requests since ...
+printer ACCOUNTING is idle.  enabled since ...  <i>← -p</i>
+printer FRONT-DESK is idle.  enabled since ...
+# <b>lpstat -l -o FRONT-DESK</b>  <i>（lp -H hold で出したジョブ）</i>
+FRONT-DESK-19   lp21carol   1024   Sun Dec 27 15:18:56 2026
+	Alerts: job-hold-until-specified
+	queued for FRONT-DESK</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:24%">オプション</th><th>表示するもの（lpstat(1)）</th></tr>
+        <tr><td class="t">-p</td><td style="text-align:left">プリンターと、印刷できるか（idle・disabled）</td></tr>
+        <tr><td class="t">-d</td><td style="text-align:left">既定のプリンター</td></tr>
+        <tr><td class="t">-o</td><td style="text-align:left">ジョブ（-W completed で終わったものも）</td></tr>
+        <tr><td class="t">-a</td><td style="text-align:left">ジョブを受け付けているか（accepting）</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">デバイス URI</td></tr>
+        <tr><td class="t">-r</td><td style="text-align:left">cupsd が動いているか</td></tr>
+        <tr><td class="t">-s</td><td style="text-align:left">概要（既定・クラス・デバイス）</td></tr>
+        <tr><td class="t">-t</td><td style="text-align:left">全部（-r -c -d -v -a -p -o と同じ）</td></tr>
+        <tr><td class="t">-u・-c・-l</td><td style="text-align:left">その利用者のジョブ・クラス・詳しく</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『lpstat コマンドに p オプションを指定すれば、利用可能なプリンタのリストが表示され、d オプションを指定すると、どのプリンタがデフォルトであるかが表示されます』</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lprm と cancel：自分のジョブは消せる、他人のは Forbidden</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>lprm -P FRONT-DESK 12</b>     <i>（lp21dave が carol のジョブを）</i>
+lprm: <span class="hl">Forbidden</span>                <i>[終了ステータス 1]</i>
+$ <b>cancel FRONT-DESK-12</b>      <i>（lp21dave）</i>
+cancel: cancel-job failed: Forbidden
+$ <b>cancel FRONT-DESK-12</b>      <i>（持ち主の lp21carol）→ 消えた</i>
+$ <b>lprm -P ACCOUNTING -</b>      <i>（lp21dave。自分のジョブだけでも）</i>
+lprm: Forbidden
+$ <b>cancel -a ACCOUNTING</b>      <i>（lp21dave）</i>
+cancel: cancel-job failed: Forbidden
+# <b>lprm -P ACCOUNTING -</b>      <i>（root）</i>
+# <b>lpq -P ACCOUNTING</b>
+ACCOUNTING is not ready
+no entries</pre>
+      <div class="mini">Ubuntu の既定の cupsd.conf では、lprm - が送る Purge-Jobs と cancel -a・-u は管理者（@SYSTEM）だけに許される。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:28%">消し方</th><th>lprm（BSD 系）</th><th>cancel（System V 系）</th></tr>
+        <tr><td class="t">指定のジョブ</td><td>lprm 12</td><td>cancel FRONT-DESK-12（12 でも可）</td></tr>
+        <tr><td class="t">全部</td><td><b>lprm -</b></td><td><b>cancel -a</b>［プリンター］</td></tr>
+        <tr><td class="t">ある利用者の</td><td>―</td><td>cancel -u carol</td></tr>
+        <tr><td class="t">今のジョブ</td><td>引数なし</td><td>引数なし</td></tr>
+        <tr><td class="t">プリンター指定</td><td>-P 名前</td><td>名前-番号 か -a 名前</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>『印刷キュー内のすべてのジョブをキャンセルするには、lprm に -（ハイフン）のみを指定します。』演習の答え：<span class="mono">cancel office-mgr-15</span>。</div>
+      <div class="point warn"><b>引っかけ：</b>lprm -a・lprm all はない。cancel 15-office-mgr の順も誤り。cancel -x はデータのファイルも消す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lpmove：ジョブを別のプリンターのキューへ移す</h1>
+  <div class="cols">
+    <div>
+      <div class="formula mono" style="font-size:17px">lpmove <span style="color:#b25000">ジョブ</span> <span style="color:#2f5596">移す先</span></div>
+<pre class="cli small"># <b>lpstat -o</b>
+FRONT-DESK-13   lp21carol   1024   Sun Dec 27 15:17:24 2026
+# <b>lpmove FRONT-DESK-13 ACCOUNTING</b>
+# <b>lpstat -W completed -o</b>
+ACCOUNTING-13   lp21carol   1024   Sun Dec 27 15:17:33 2026</pre>
+      <div class="mini">移しても番号（13）は変わらず、表示が ACCOUNTING-13 になった。</div>
+      <div class="ex" style="margin-top:8px"><span class="lbl">学習教材の演習</span>FRONT-DESK-2 を ACCOUNTING-LASERJET へ<br><span class="mono">sudo lpmove FRONT-DESK-2 ACCOUNTING-LASERJET</span></div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:44%">書き方</th><th>意味（lpmove(8)）</th></tr>
+        <tr><td class="t">lpmove 名前-番号 先</td><td style="text-align:left">そのジョブを移す</td></tr>
+        <tr><td class="t">lpmove 番号 先</td><td style="text-align:left">番号だけでもよい</td></tr>
+        <tr><td class="t">lpmove 元 先</td><td style="text-align:left">元のプリンターのジョブを全部移す</td></tr>
+      </table>
+      <div class="point"><b>使う場面：</b>プリンターが壊れた・紙やトナーが切れた・ほかのプリンターの機能（カラー・両面）が要る・消す前に残りを逃がす。</div>
+      <div class="point warn"><b>引っかけ：</b>順番を逆にした「lpmove ACCOUNTING FRONT-DESK-2」、lpr -P で出し直す、lpadmin -c（クラスに入れる）は誤り。管理の権限（sudo）が要る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「印刷するか」と「受け付けるか」は別のスイッチ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%"></th><th>受け付ける（accept）</th><th>受け付けない（reject）</th></tr>
+        <tr><th class="rowh">印刷する（enable）</th><td class="t">ふつう</td><td class="a">たまったジョブは印刷、新しいジョブは断る</td></tr>
+        <tr><th class="rowh">印刷しない（disable）</th><td class="a">ジョブはキューにたまる（紙詰まり中）</td><td class="x">何もしない</td></tr>
+      </table>
+      <table class="mx mini" style="margin-top:8px">
+        <tr><th style="width:38%">コマンド</th><th>表示</th></tr>
+        <tr><td class="t">cupsdisable 名前</td><td style="text-align:left">lpstat -p：disabled since … Paused／lpq：is not ready</td></tr>
+        <tr><td class="t">cupsenable 名前</td><td style="text-align:left">lpstat -p：is idle. enabled since …</td></tr>
+        <tr><td class="t">cupsreject -r 理由 名前</td><td style="text-align:left">lpstat -a：not accepting requests since … 理由</td></tr>
+        <tr><td class="t">cupsaccept 名前</td><td style="text-align:left">lpstat -a：accepting requests since …</td></tr>
+      </table>
+      <div class="point">lpadmin -E は両方（cupsenable＋cupsaccept）。昔の名前は enable・disable・accept・reject（bash の enable とぶつかるので改名）。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>cupsdisable -r "paper jam" ACCOUNTING</b>
+# <b>lpstat -p ACCOUNTING</b>
+printer ACCOUNTING disabled since Sun Dec 27 15:18:30 2026 -
+	<span class="hl">paper jam</span>
+# <b>cupsreject -r "Printer to be removed" FRONT-DESK</b>
+# <b>lpstat -a FRONT-DESK</b>
+FRONT-DESK not accepting requests since ... -
+	Printer to be removed
+$ <b>lp -d FRONT-DESK report.txt</b>
+lp: Destination "FRONT-DESK" is <span class="hl">not accepting jobs.</span>
+$ <b>lpr -P FRONT-DESK report.txt</b>
+lpr: Destination "FRONT-DESK" is not accepting jobs.
+# <b>cupsaccept FRONT-DESK</b>
+# <b>cupsenable FRONT-DESK</b></pre>
+      <div class="point"><b>cupsenable(8)：</b>--hold で残りのジョブを保留、--release で解く、-c で全部取り消す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>lpc status：BSD 互換の「キューとプリンターの状態」</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>lpc status</b>
+ACCOUNTING:
+	printer is on device '///dev/null' speed -1
+	queuing is enabled
+	printing is enabled
+	no entries
+	daemon present
+FRONT-DESK:
+	printer is on device '///dev/null' speed -1
+	queuing is enabled
+	<span class="hl">printing is disabled</span>
+	3 entries
+	daemon present</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:38%">lpc の行</th><th>対応する CUPS の操作</th></tr>
+        <tr><td class="t">queuing is enabled</td><td style="text-align:left">受け付け中（cupsaccept）。lpstat -a と同じ情報</td></tr>
+        <tr><td class="t">printing is disabled</td><td style="text-align:left">印刷が止まっている（cupsdisable）。lpstat -p と同じ情報</td></tr>
+        <tr><td class="t">3 entries・no entries</td><td style="text-align:left">キューのジョブの数（lpq）</td></tr>
+        <tr><td class="t">daemon present</td><td style="text-align:left">cupsd が動いている（lpstat -r）</td></tr>
+      </table>
+      <div class="point"><b>lpc(8)：</b>『lpc provides limited control over printer and class queues provided by CUPS』。CUPS 版では status くらいしか使えず、止める・再開するは cupsdisable・cupsenable、cupsreject・cupsaccept を使う。</div>
+      <div class="point warn">「lpc で印刷を再開する」より「cupsenable」が CUPS の答え。lpc は line printer control。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>印刷のトラブル表：表示から原因と直し方を選ぶ</h1>
+  <table class="mx mini">
+    <tr><th style="width:34%">表示（練習で出たもの）</th><th style="width:30%">原因</th><th>直し方</th></tr>
+    <tr><td class="t">lpq：is not ready／lpstat -p：disabled … Paused</td><td style="text-align:left">印刷が止められている</td><td style="text-align:left">原因（紙詰まり）を直して <b>cupsenable</b></td></tr>
+    <tr><td class="t">Destination "…" is not accepting jobs.</td><td style="text-align:left">受け付けが止められている</td><td style="text-align:left"><b>cupsaccept</b></td></tr>
+    <tr><td class="t">lpr: Not allowed to print.</td><td style="text-align:left">lpadmin -u で許されていない</td><td style="text-align:left">lpadmin -p 名前 -u allow:利用者</td></tr>
+    <tr><td class="t">lprm: Forbidden</td><td style="text-align:left">他人のジョブ・管理の操作</td><td style="text-align:left">持ち主か管理者（sudo）が消す</td></tr>
+    <tr><td class="t">no system default destination</td><td style="text-align:left">既定のプリンターがない・消された</td><td style="text-align:left">lpoptions -d・lpadmin -d</td></tr>
+    <tr><td class="t">lpstat: Scheduler is not running.</td><td style="text-align:left">cupsd が止まっている</td><td style="text-align:left">systemctl start cups（cupsd -t で設定を点検）</td></tr>
+    <tr><td class="t">contains errors.（cupsd -t）</td><td style="text-align:left">cupsd.conf の書き間違い</td><td style="text-align:left">Unknown directive の行を直す</td></tr>
+    <tr><td class="t">ジョブが別のプリンターで要る</td><td style="text-align:left">プリンターの故障・紙切れ</td><td style="text-align:left"><b>lpmove</b> ジョブ 移す先</td></tr>
+    <tr><td class="t">どれでもない</td><td style="text-align:left">フィルター・バックエンド</td><td style="text-align:left">LogLevel debug にして /var/log/cups/error_log</td></tr>
+  </table>
+  <div class="point"><b>学習教材の発展演習：</b>印刷されない → lpstat -t で全体を見る → disabled なら cupsenable、not accepting なら cupsaccept。まず「止まっているのは印刷か受付か」を分ける。</div>
+</section>
+
+<section class="slide">
+  <h1>例題で確かめる：印刷ジョブの操作</h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題 1</span>「lp -d FRONT-DESK -n 3 report.txt」と同じ lpr は？<br>ア lpr -d FRONT-DESK -n 3　イ lpr -P FRONT-DESK -n 3　ウ lpr -# FRONT-DESK -P 3　エ lpr -P FRONT-DESK -#3<br><b>答え エ</b>：プリンターは -P、部数は -#。</div>
+      <div class="ex"><span class="lbl">例題 2</span>office-mgr のジョブ 15 を cancel で消す書き方は？<br><b>答え</b> cancel office-mgr-15。lprm なら lprm -P office-mgr 15。</div>
+      <div class="ex"><span class="lbl">例題 3</span>lpstat -a が「not accepting requests … Printer to be removed」。印刷できるように戻すのは？<br><b>答え</b> cupsaccept FRONT-DESK（cupsenable は印刷の再開で、受付は戻らない）。</div>
+    </div>
+    <div class="stack">
+      <div class="ex"><span class="lbl">例題 4</span>lpstat -p が「disabled … Paused」、lpq が「is not ready」でジョブが並ぶ。紙詰まりを直したあとは？<br><b>答え</b> cupsenable FRONT-DESK。lprm - はジョブが消えるだけ。</div>
+      <div class="ex"><span class="lbl">例題 5</span>FRONT-DESK-2 を ACCOUNTING-LASERJET へ移すには？<br><b>答え</b> sudo lpmove FRONT-DESK-2 ACCOUNTING-LASERJET（ジョブ → 移す先の順）。</div>
+      <div class="point warn"><b>最後の確認：</b>lpq・lprm は番号、lpstat・cancel は「名前-番号」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>狙われやすい 10</h1>
+  <table class="mx mini">
+    <tr><th style="width:5%">#</th><th style="width:43%">狙い所</th><th>正しい理解</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left">/etc/aliases を変えたあと</td><td style="text-align:left"><b>newaliases</b>（＝sendmail -bi）。~/.forward には要らない</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left">mailq と同じもの</td><td style="text-align:left">sendmail <b>-bp</b>（-bi は別名、-q は再送）</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left">キューをすぐ送らせる</td><td style="text-align:left">sendmail <b>-q</b>（Postfix は postqueue -f）</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left">aliases の宛先の種類</td><td style="text-align:left">/file に追記・"|command"・:include:ファイル・/dev/null で捨てる</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left">転送して自分にも残す</td><td style="text-align:left">~/.forward に転送先と <b>\自分の名前</b>。本人だけ書けるパーミッション</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left">mail の件名と送信</td><td style="text-align:left"><b>-s</b> "件名"、本文のあと <b>Ctrl+D</b></td></tr>
+    <tr><td class="t">7</td><td style="text-align:left">CUPS の Web 画面と設定</td><td style="text-align:left">http://localhost:<b>631</b>・WebInterface は <b>cupsd.conf</b>・printers.conf は動作中に直接編集しない</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left">lp と lpr のオプション</td><td style="text-align:left">プリンター <b>-d</b>／<b>-P</b>、部数 <b>-n</b>／<b>-#</b>。lp の -P はページ</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left">ジョブの消し方</td><td style="text-align:left">lprm 番号・<b>lprm -</b>（全部）／cancel 名前-番号・cancel -a</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left">印刷と受付</td><td style="text-align:left">cupsenable／cupsdisable は印刷、cupsaccept／cupsreject は受付。移すのは lpmove ジョブ 先、既定は lpoptions -d</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #21 メール（MTA）と印刷</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/3）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 102 Objectives（v5.0）」108.3・108.4</a><span class="pg" data-pages="2,3,22,40,65">p.2・3・22・40・65</span></li>
+    <li><a class="src" href="https://www.postfix.org/postconf.5.html">Postfix postconf(5)</a><span class="pg" data-pages="4,9,14,22">p.4・9・14・22</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-cupsd.html">CUPS cupsd(8)</a><span class="pg" data-pages="4,39,42,45,63">p.4・39・42・45・63</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/108/108.3/108.3_01/">LPI 学習教材「108.3 レッスン 1」</a><span class="pg" data-pages="6,7,8,9,10,12,13,14,15,17,18,19,20,23,24,25,26,27,29,30,31,34,35,37,65">p.6・7・8・9・10・12・13・14・15・17・18・19・20・23・24・25・26・27・29・30・31・34・35・37・65</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321 SMTP</a><span class="pg" data-pages="6,8,9">p.6・8・9</span></li>
+    <li><a class="src" href="https://www.postfix.org/local.8.html">Postfix local(8)</a><span class="pg" data-pages="7,11,14,17,19,23,24,25,33,37">p.7・11・14・17・19・23・24・25・33・37</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/sendmail-bin/sendmail.8.en.html">Debian sendmail(8)（sendmail-bin）</a><span class="pg" data-pages="10,12,32,34,36">p.10・12・32・34・36</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/man8/exim4.8.html">Ubuntu exim4(8)</a><span class="pg" data-pages="10,15,32">p.10・15・32</span></li>
+    <li><a class="src" href="https://www.postfix.org/OVERVIEW.html">Postfix Architecture Overview</a><span class="pg" data-pages="10,11,32">p.10・11・32</span></li>
+    <li><a class="src" href="https://www.postfix.org/sendmail.1.html">Postfix sendmail(1)</a><span class="pg" data-pages="12,13,15,20,33,35,36,37">p.12・13・15・20・33・35・36・37</span></li>
+    <li><a class="src" href="https://www.exim.org/exim-html-current/doc/html/spec_html/ch-the_exim_command_line.html">Exim 文書「The Exim command line」</a><span class="pg" data-pages="13,36">p.13・36</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/sendmail-bin/newaliases.8.en.html">Debian newaliases(8)（sendmail-bin）</a><span class="pg" data-pages="13,26">p.13・26</span></li>
+    <li><a class="src" href="https://www.postfix.org/aliases.5.html">Postfix aliases(5)</a><span class="pg" data-pages="18,19,21,26,27">p.18・19・21・26・27</span></li>
+    <li><a class="src" href="https://www.postfix.org/newaliases.1.html">Postfix newaliases(1)</a><span class="pg" data-pages="20">p.20</span></li>
+    <li><a class="src" href="https://www.postfix.org/postalias.1.html">Postfix postalias(1)</a><span class="pg" data-pages="20,21">p.20・21</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/man1/mail.mailutils.1.html">Ubuntu mail.mailutils(1)</a><span class="pg" data-pages="29,30,31">p.29・30・31</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/man1/s-nail.1.html">Ubuntu s-nail(1)</a><span class="pg" data-pages="30,31">p.30・31</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/3）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/man1/bsd-mailx.1.html">Ubuntu bsd-mailx(1)</a><span class="pg" data-pages="30">p.30</span></li>
+    <li><a class="src" href="https://www.postfix.org/postsuper.1.html">Postfix postsuper(1)</a><span class="pg" data-pages="32,35">p.32・35</span></li>
+    <li><a class="src" href="https://www.postfix.org/postqueue.1.html">Postfix postqueue(1)</a><span class="pg" data-pages="33,34,35">p.33・34・35</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/108/108.4/108.4_01/">LPI 学習教材「108.4 レッスン 1」</a><span class="pg" data-pages="39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,55,56,58,59,60,61,63,64,65">p.39・40・41・42・43・44・45・46・47・48・49・50・51・52・53・55・56・58・59・60・61・63・64・65</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpc.html">CUPS lpc(8)</a><span class="pg" data-pages="40,62">p.40・62</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-cupsd.conf.html">CUPS cupsd.conf(5)</a><span class="pg" data-pages="41,43,44,57">p.41・43・44・57</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-cups-files.conf.html">CUPS cups-files.conf(5)</a><span class="pg" data-pages="42,44,47,49,52">p.42・44・47・49・52</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-cupsctl.html">CUPS cupsctl(8)</a><span class="pg" data-pages="43,52">p.43・52</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpstat.html">CUPS lpstat(1)</a><span class="pg" data-pages="45,57,58,63">p.45・57・58・63</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-printers.conf.html">CUPS printers.conf(5)</a><span class="pg" data-pages="46">p.46</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpadmin.html">CUPS lpadmin(8)</a><span class="pg" data-pages="46,48,49,50,53">p.46・48・49・50・53</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpinfo.html">CUPS lpinfo(8)</a><span class="pg" data-pages="49">p.49</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lp.html">CUPS lp(1)</a><span class="pg" data-pages="51,55,56">p.51・55・56</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpoptions.html">CUPS lpoptions(1)</a><span class="pg" data-pages="51,53,56">p.51・53・56</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpr.html">CUPS lpr(1)</a><span class="pg" data-pages="55,56">p.55・56</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpq.html">CUPS lpq(1)</a><span class="pg" data-pages="57">p.57</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lprm.html">CUPS lprm(1)</a><span class="pg" data-pages="59">p.59</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（3/3）</h1>
+  <ol class="srcs" start="35">
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-cancel.html">CUPS cancel(1)</a><span class="pg" data-pages="59,64">p.59・64</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-lpmove.html">CUPS lpmove(8)</a><span class="pg" data-pages="60,64">p.60・64</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-cupsenable.html">CUPS cupsenable(8)</a><span class="pg" data-pages="61">p.61</span></li>
+    <li><a class="src" href="https://openprinting.github.io/cups/doc/man-cupsaccept.html">CUPS cupsaccept(8)</a><span class="pg" data-pages="61">p.61</span></li>
+  </ol>
+</section>
+
+</body>
+</html>
