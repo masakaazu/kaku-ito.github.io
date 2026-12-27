@@ -1,0 +1,1946 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #20 システムログ 図解</title>
+<style>
+@font-face { font-family: "BSlash"; src: local("DejaVu Sans"); unicode-range: U+005C, U+007E; }
+@font-face { font-family: "BSlashMono"; src: local("DejaVu Sans Mono"); unicode-range: U+005C, U+007E; }
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "BSlash", "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "BSlash", "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "BSlashMono", "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　システムログ　#20</div>
+  <h1>システムログ</h1>
+  <p>出題範囲 108.2 ― rsyslog の設定（ファシリティ・プライオリティ・アクション）、集中ログサーバー、logger、logrotate、systemd ジャーナル（journalctl・systemd-cat・journald.conf）、syslog と syslog-ng</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>108.2（重み 4）。ログを「集める・振り分ける・回す・調べる」</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 ログのしくみとログファイル<span>syslog・rsyslog・syslog-ng・/dev/log・/var/log・auth.log・messages・dmesg</span></div>
+      <div class="box b2">2 rsyslog の設定<span>/etc/rsyslog.conf・モジュール・ファシリティ・プライオリティ・セレクター・アクション・-N1</span></div>
+      <div class="box b3">3 集中ログサーバーと logger<span>imudp・imtcp・@ と @@・テンプレート・& stop・logger・PRI 値</span></div>
+      <div class="box b4">4 logrotate<span>/etc/logrotate.conf・/etc/logrotate.d/・rotate・compress・delaycompress・create・postrotate</span></div>
+      <div class="box b5">5 systemd ジャーナル<span>systemd-journald・journalctl（-b・-p・-u・--since）・systemd-cat・journald.conf・Storage=・vacuum・-D</span></div>
+    </div>
+    <div>
+      <div class="cap">1 つのメッセージが 2 つの道に入る（Ubuntu 24.04）</div>
+<pre class="cli small">$ <b>logger -p mail.err -t postfix "forwarded to rsyslog?"</b>
+<i># ① systemd-journald のジャーナル（バイナリ）</i>
+# <b>journalctl -n 1</b>
+Dec 27 11:26:09 vm postfix[23137]: forwarded to rsyslog?
+<i># ② rsyslog が書いたテキストのログ</i>
+# <b>tail -1 /var/log/syslog</b>
+Dec 27 11:26:09 vm postfix: forwarded to rsyslog?</pre>
+      <div class="point"><b>芯：</b>今の Linux は journald が /dev/log を受け、rsyslog に転送してテキストのファイルにも書く。どちらの設定・どちらのコマンドかを見分けるのが 108.2。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 108.2 で問われること<small>Key Knowledge Areas と、出てくるファイル・コマンド</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:78%">Key Knowledge Areas（原文の意味）</th><th>章</th></tr>
+        <tr><td style="text-align:left">rsyslog の基本の設定</td><td>2</td></tr>
+        <tr><td style="text-align:left">標準のファシリティ・プライオリティ・アクションを理解する</td><td>2</td></tr>
+        <tr><td style="text-align:left">systemd ジャーナルに問い合わせる</td><td>5</td></tr>
+        <tr><td style="text-align:left">日時・サービス・プライオリティなどでジャーナルを絞る</td><td>5</td></tr>
+        <tr><td style="text-align:left">ジャーナルの永続的な保存とサイズを設定する</td><td>5</td></tr>
+        <tr><td style="text-align:left">古いジャーナルのデータを消す</td><td>5</td></tr>
+        <tr><td style="text-align:left">レスキューシステムやファイルシステムのコピーからジャーナルを取り出す</td><td>5</td></tr>
+        <tr><td style="text-align:left">rsyslog と systemd-journald のやり取りを理解する</td><td>5</td></tr>
+        <tr><td style="text-align:left">logrotate の設定</td><td>4</td></tr>
+        <tr><td style="text-align:left">syslog と syslog-ng を知っている</td><td>1</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">used files, terms and utilities</div>
+      <table class="mx">
+        <tr><td class="t">/etc/rsyslog.conf</td><td class="t">/var/log/</td><td class="t">logger</td></tr>
+        <tr><td class="t">logrotate</td><td class="t">/etc/logrotate.conf</td><td class="t">/etc/logrotate.d/</td></tr>
+        <tr><td class="t">journalctl</td><td class="t">systemd-cat</td><td class="t">/var/log/journal/</td></tr>
+        <tr><td class="t" colspan="3">/etc/systemd/journald.conf</td></tr>
+      </table>
+      <div class="point"><b>説明文：</b>『configuring the logging daemon to send log output to a central log server or accept log output as a central log server』― 送る側と受ける側の両方（第3章）。</div>
+      <div class="point warn"><b>すみ分け：</b>dmesg の基本は #01、systemd と systemctl は #02、cron・タイマーは #18、last・lastb は #25。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>5 つの章と、試した環境（本物の設定は書き換えない）</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left"><b>ログのしくみ</b>：syslog・rsyslog・syslog-ng・/dev/log・/var/log の主なファイル・dmesg</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left"><b>rsyslog の設定</b>：rsyslog.conf・モジュール・ファシリティ・プライオリティ・セレクター・アクション</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left"><b>集中ログサーバー</b>：imudp・imtcp・@ と @@・テンプレート・logger</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left"><b>logrotate</b>：設定ファイル・ディレクティブ・状態ファイル・-d と -f</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left"><b>ジャーナル</b>：journalctl の絞り込み・systemd-cat・Storage=・サイズ・vacuum・レスキュー・rsyslog との連携</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">試した環境</div>
+      <table class="mx mini">
+        <tr><td class="t">OS</td><td style="text-align:left">Ubuntu 24.04（root）、rsyslog 8.2312.0、logrotate 3.21.0、systemd 255</td></tr>
+        <tr><td class="t">rsyslog</td><td style="text-align:left">練習用の設定を -f で渡し、-i で別の pid ファイルにして別に起動。自分のソケット（-u で logger から）と 127.0.0.1 の 5514／5515 番で試した</td></tr>
+        <tr><td class="t">logrotate</td><td style="text-align:left">設定の写しと -s の状態ファイルで、自分のフォルダのログを回した</td></tr>
+        <tr><td class="t">ジャーナル</td><td style="text-align:left">systemd-journal-remote で 2 回分の起動のジャーナルを作って --file・-D で読み、別のマウント名前空間で journald を一時的に動かした（最後に止めた）</td></tr>
+      </table>
+      <div class="point"><b>読み方：</b>「# 」は root、「$ 」は一般利用者。練習のパス（/root/lp20w/…）は、本物なら /var/log/… になる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>ログのしくみとログファイル</h1>
+  <p>プログラムは /dev/log に、カーネルはリングバッファに書く。syslog のデーモン（rsyslog）がそれを受け取り、規則に従って /var/log の下のファイルに書き分ける。</p>
+  <div class="foot"><span>LPIC-1 #20 システムログ</span><span>108.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>ログはどこから来て、どこへ行くか</h1>
+  <svg width="856" height="300" viewBox="0 0 856 300">
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="20" width="150" height="46" rx="7" fill="#1f3a68"/><text x="85" y="40" fill="#fff" font-weight="700">アプリ・サービス</text><text x="85" y="57" fill="#fff" font-size="10.5">syslog(3)・logger</text>
+      <rect x="10" y="100" width="150" height="46" rx="7" fill="#2f5596"/><text x="85" y="120" fill="#fff" font-weight="700">サービスの標準出力</text><text x="85" y="137" fill="#fff" font-size="10.5">systemd-cat もここへ</text>
+      <rect x="10" y="190" width="150" height="46" rx="7" fill="#b25000"/><text x="85" y="210" fill="#fff" font-weight="700">カーネル</text><text x="85" y="227" fill="#fff" font-size="10.5">printk</text>
+      <rect x="215" y="20" width="130" height="46" rx="7" fill="#c9daf2"/><text x="280" y="40" fill="#1f3a68" font-weight="700">/dev/log</text><text x="280" y="57" fill="#1f3a68" font-size="10.5">UNIX ドメインソケット</text>
+      <rect x="215" y="190" width="130" height="46" rx="7" fill="#fde7cf"/><text x="280" y="208" fill="#b25000" font-weight="700">リングバッファ</text><text x="280" y="225" fill="#b25000" font-size="10.5">/dev/kmsg・dmesg</text>
+      <rect x="405" y="80" width="170" height="70" rx="8" fill="#1f3a68"/><text x="490" y="108" fill="#fff" font-weight="700" font-size="13">systemd-journald</text><text x="490" y="128" fill="#fff" font-size="10.5">/etc/systemd/journald.conf</text>
+      <rect x="405" y="200" width="170" height="60" rx="8" fill="#2f5596"/><text x="490" y="226" fill="#fff" font-weight="700" font-size="13">rsyslogd</text><text x="490" y="244" fill="#fff" font-size="10.5">/etc/rsyslog.conf</text>
+      <rect x="640" y="80" width="200" height="70" rx="8" fill="#5b80bf"/><text x="740" y="104" fill="#fff" font-weight="700">ジャーナル（バイナリ）</text><text x="740" y="122" fill="#fff" font-size="10.5">/var/log/journal/ か</text><text x="740" y="138" fill="#fff" font-size="10.5">/run/log/journal/ → journalctl</text>
+      <rect x="640" y="200" width="200" height="60" rx="8" fill="#c9daf2"/><text x="740" y="222" fill="#1f3a68" font-weight="700">/var/log/ のテキスト</text><text x="740" y="242" fill="#1f3a68" font-size="10.5">syslog・auth.log … → less・grep</text>
+      <line x1="160" y1="43" x2="215" y2="43" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="345" y1="43" x2="405" y2="100" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="160" y1="123" x2="405" y2="118" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="160" y1="213" x2="215" y2="213" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="345" y1="205" x2="405" y2="140" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="575" y1="115" x2="640" y2="115" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="490" y1="150" x2="490" y2="200" stroke="#b25000" stroke-width="2.5"/><text x="580" y="180" fill="#b25000" font-size="11">ForwardToSyslog=yes</text><text x="580" y="194" fill="#b25000" font-size="10.5">/run/systemd/journal/syslog</text>
+      <line x1="575" y1="230" x2="640" y2="230" stroke="#1d1d1f" stroke-width="1.5"/>
+      <line x1="345" y1="225" x2="405" y2="235" stroke="#6e6e73" stroke-width="1.2" stroke-dasharray="4 3"/><text x="372" y="262" fill="#6e6e73" font-size="10">imklog</text>
+      <text x="428" y="290" fill="#1d1d1f" font-size="12">systemd のない古いシステムでは、rsyslogd が直接 /dev/log を受ける（学習教材のレッスン 1 の流れ）</text>
+    </g>
+  </svg>
+</section>
+
+<section class="slide">
+  <h1>ロギングのしくみは 4 つ：syslog・rsyslog・syslog-ng・journald</h1>
+  <table class="vs mini">
+    <tr><th style="width:15%">しくみ</th><th style="width:22%">デーモン・設定</th><th>特徴</th><th style="width:20%">本番での扱い</th></tr>
+    <tr><td><b>syslog</b></td><td>syslogd（sysklogd）・/etc/syslog.conf</td><td>昔からの UNIX の方式。「ファシリティ.プライオリティ　アクション」の規則。UDP 514 で送る。プロトコルの名前でもある（RFC 5424）</td><td>知っていること（awareness）</td></tr>
+    <tr><td><b>rsyslog</b></td><td>rsyslogd・/etc/rsyslog.conf・/etc/rsyslog.d/</td><td>syslog と同じ書式に、モジュール・TCP・RELP・テンプレート・式の条件を足した。今の主流</td><td><b>設定まで問われる</b></td></tr>
+    <tr><td><b>syslog-ng</b></td><td>syslog-ng・/etc/syslog-ng/syslog-ng.conf</td><td>「新世代」。source・filter・destination を定義して log { } でつなぐ独自の書式</td><td>知っていること</td></tr>
+    <tr><td><b>journald</b></td><td>systemd-journald・/etc/systemd/journald.conf</td><td>systemd の一部。全部を 1 つのバイナリのジャーナルに入れ、journalctl で絞って読む。サイズは自分で管理</td><td><b>使い方まで問われる</b></td></tr>
+  </table>
+  <div class="point"><b>学習教材：</b>『rsyslog には（RELPサポートなどの）重要な改良が追加されたので、現在、最も人気のある選択肢になっています。』 なお Apache・CUPS・Samba などは rsyslog を通さず、自分でログを書く。</div>
+</section>
+
+<section class="slide">
+  <h1>ログ 1 行の読み方：時刻・ホスト・プログラム[PID]・メッセージ</h1>
+  <div class="formula mono" style="font-size:17px"><span style="color:#2f5596">Sep 13 21:47:56</span> <span style="color:#b25000">debian-server</span> <span style="color:#1f3a68">sshd</span>[<span style="color:#b25000">515</span>]: Server listening on 0.0.0.0 port 22</div>
+  <div class="cols">
+    <table class="mx">
+      <tr><th style="width:30%">部分</th><th>意味</th></tr>
+      <tr><td class="t">Sep 13 21:47:56</td><td style="text-align:left">タイムスタンプ（年がない昔の形）</td></tr>
+      <tr><td class="t">debian-server</td><td style="text-align:left">メッセージを出したホスト名</td></tr>
+      <tr><td class="t">sshd</td><td style="text-align:left">プログラム名（logger なら -t のタグ）</td></tr>
+      <tr><td class="t">[515]</td><td style="text-align:left">そのプロセスの PID（logger なら -i）</td></tr>
+      <tr><td class="t">Server listening …</td><td style="text-align:left">メッセージ本文</td></tr>
+    </table>
+    <div>
+      <div class="cap">時刻の形は 2 通り（rsyslog のテンプレート）</div>
+<pre class="cli small"><i># Ubuntu 24.04 の既定（細かい時刻・時差つき）</i>
+2026-12-27T11:22:47.953744+00:00 vm postfix: mail err test
+<i># RSYSLOG_TraditionalFileFormat（昔の形）</i>
+Dec 27 11:23:05 vm postfix: warn</pre>
+      <div class="point"><b>学習教材の演習：</b>バラバラの「debian-server／sshd／[515]:／Sep 13 21:47:56／Server listening …」を並べ替える問題。順番を覚えておく。</div>
+      <div class="point warn"><b>ない情報：</b>ファシリティとプライオリティはふつう行に書かれない（振り分けに使われるだけ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/var/log の主なファイル：Debian 系と Red Hat 系で名前が違う</h1>
+  <table class="mx mini">
+    <tr><th style="width:26%">中身</th><th style="width:22%">Debian・Ubuntu</th><th style="width:22%">Red Hat 系</th><th>読み方・注意</th></tr>
+    <tr><td class="t">ほぼすべて</td><td>/var/log/syslog</td><td>/var/log/messages</td><td style="text-align:left">いちばん大きい。logger のテストもここ。tail -f で見張る</td></tr>
+    <tr><td class="t">認証（auth・authpriv）</td><td>/var/log/auth.log</td><td>/var/log/secure</td><td style="text-align:left">ログイン・sudo・ssh の失敗</td></tr>
+    <tr><td class="t">カーネル・メール</td><td>kern.log・mail.log・mail.err</td><td>（messages）・maillog</td><td style="text-align:left">kern.*・mail.*</td></tr>
+    <tr><td class="t">cron</td><td>/var/log/cron.log（既定はコメントアウト）</td><td>/var/log/cron</td><td style="text-align:left">cron.*</td></tr>
+    <tr><td class="t">成功したログイン</td><td colspan="2">/var/log/wtmp（今のログインは /var/run/utmp）</td><td style="text-align:left">バイナリ。last・who</td></tr>
+    <tr><td class="t">失敗したログイン</td><td colspan="2">/var/log/btmp</td><td style="text-align:left">バイナリ。lastb・utmpdump</td></tr>
+    <tr><td class="t">最後のログイン</td><td colspan="2">/var/log/lastlog</td><td style="text-align:left">バイナリ。lastlog</td></tr>
+    <tr><td class="t">サービスが自分で</td><td colspan="2">/var/log/apache2/（httpd/）・cups/・samba/・mysql/</td><td style="text-align:left">rsyslog を通らない</td></tr>
+  </table>
+  <div class="point"><b>覚え方：</b>「Debian は syslog と auth.log、Red Hat は messages と secure」。名前は rsyslog の規則で決まる（次のページ）。</div>
+</section>
+
+<section class="slide">
+  <h1>振り分けの規則を見比べる：Ubuntu 24.04 と CentOS Stream 9</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">Ubuntu：/etc/rsyslog.d/50-default.conf</div>
+<pre class="cli small">auth,authpriv.*                 /var/log/auth.log
+*.*;auth,authpriv.none          <span class="hl">-</span>/var/log/syslog
+#cron.*                         /var/log/cron.log
+kern.*                          -/var/log/kern.log
+mail.*                          -/var/log/mail.log
+mail.err                        /var/log/mail.err
+*.emerg                         :omusrmsg:*</pre>
+      <div class="mini">syslog は「全部。ただし認証は除く」。cron.log は # で無効。</div>
+    </div>
+    <div>
+      <div class="cap">CentOS Stream 9：/etc/rsyslog.conf</div>
+<pre class="cli small">*.info;mail.none;authpriv.none;cron.none
+        action(type="omfile" file="/var/log/messages")
+authpriv.*  action(type="omfile" file="/var/log/secure")
+mail.*      action(type="omfile" file="/var/log/maillog"
+                   sync="on")
+cron.*      action(type="omfile" file="/var/log/cron")
+local7.*    action(type="omfile" file="/var/log/boot.log")</pre>
+      <div class="mini">messages は「info 以上。メール・認証・cron は除く」。右側は今の書き方 action()。</div>
+    </div>
+  </div>
+  <div class="point"><b>読み方：</b>左がセレクター（どれを）、右がアクション（どこへ）。; でセレクターを並べ、none で除く。- は書くたびに同期しない（第2章で詳しく）。</div>
+</section>
+
+<section class="slide">
+  <h1>ログを読む道具：テキストは less・tail・grep、圧縮は zless</h1>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:38%">やりたいこと</th><th>コマンド</th></tr>
+      <tr><td class="t">ページごとに読む</td><td>less・more</td></tr>
+      <tr><td class="t">gzip した古いログを読む</td><td>zless・zmore・zcat・zgrep</td></tr>
+      <tr><td class="t">新しく書かれる行を見張る</td><td>tail -f（Ctrl+C で終わる）</td></tr>
+      <tr><td class="t">最初・最後の数行</td><td>head・tail -n 20</td></tr>
+      <tr><td class="t">文字列で絞る</td><td>grep renewal /var/log/syslog</td></tr>
+      <tr><td class="t">成功したログイン（wtmp）</td><td>last・who（utmp）</td></tr>
+      <tr><td class="t">失敗したログイン（btmp）</td><td>lastb・utmpdump</td></tr>
+      <tr><td class="t">最後のログイン（lastlog）</td><td>lastlog</td></tr>
+      <tr><td class="t">ジャーナル</td><td>journalctl（less では読めない）</td></tr>
+    </table>
+    <div>
+<pre class="cli small"># <b>tail -f /var/log/syslog</b>
+… 新しい行が書かれるたびに表示 …
+# <b>zless /var/log/auth.log.3.gz</b>
+# <b>grep "Failed password" /var/log/auth.log</b>
+# <b>ls -l /var/log/syslog</b>
+-rw-r----- 1 syslog adm … /var/log/syslog</pre>
+      <div class="point"><b>読む権限：</b>Ubuntu のログは syslog:adm の 640（rsyslog.conf の $FileOwner syslog・$FileGroup adm・$FileCreateMode 0640）。adm グループの人か root が読める。</div>
+      <div class="point warn"><b>学習教材の演習：</b>syslog.7.gz を読む → zmore／zless、faillog を読む → faillog -a、実時間で読む → tail -f。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>カーネルリングバッファと dmesg：rsyslogd より前のメッセージ</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="170" viewBox="0 0 400 170">
+        <g font-size="11.5" text-anchor="middle">
+          <circle cx="110" cy="85" r="66" fill="none" stroke="#2f5596" stroke-width="18"/>
+          <circle cx="110" cy="85" r="66" fill="none" stroke="#b25000" stroke-width="18" stroke-dasharray="60 355"/>
+          <text x="110" y="80" fill="#1f3a68" font-weight="700">決まった大きさ</text><text x="110" y="97" fill="#1f3a68">古いものから上書き</text>
+          <rect x="220" y="25" width="170" height="38" rx="6" fill="#1f3a68"/><text x="305" y="49" fill="#fff">dmesg（表示・消去）</text>
+          <rect x="220" y="73" width="170" height="38" rx="6" fill="#2f5596"/><text x="305" y="97" fill="#fff">journalctl -k（今回の起動）</text>
+          <rect x="220" y="121" width="170" height="38" rx="6" fill="#5b80bf"/><text x="305" y="145" fill="#fff">rsyslog の imklog → kern.*</text>
+        </g>
+      </svg>
+      <div class="point"><b>学習教材：</b>『固定サイズなので、いっぱいになると古いメッセージが新しいメッセージで上書きされて消えていきます。』 メモリの中なので再起動で消える。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>dmesg | head -3</b>
+[    0.000000] Linux version 6.18.44-fc-v5796 …
+[    0.000000] Command line: console=ttyS0 quiet …
+[    0.000000] BIOS-provided physical RAM map:
+# <b>dmesg | grep -i usb</b>
+<i># 起動からの秒数 [ ] が付く</i></pre>
+      <table class="mx mini" style="margin-top:6px">
+        <tr><th>コマンド</th><th>同じもの</th></tr>
+        <tr><td>dmesg</td><td>journalctl -k ／ journalctl --dmesg</td></tr>
+        <tr><td>journalctl -k</td><td>journalctl _TRANSPORT=kernel -b 0</td></tr>
+      </table>
+      <div class="point warn"><b>引っかけ：</b>カーネルのメッセージを logger で書くことはできない（-p kern.info を指定しても user に変えられた）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>syslog-ng を見分ける：source・filter・destination・log</h1>
+  <div class="cols wide-r">
+<pre class="cli small"><i># /etc/syslog-ng/syslog-ng.conf（Ubuntu 24.04 の syslog-ng-core 4.3.1）</i>
+@version: 3.38
+options { chain_hostnames(off); flush_lines(0);
+          owner("root"); group("adm"); perm(0640); };
+source s_src { system(); internal(); };
+destination d_auth   { file("/var/log/auth.log"); };
+destination d_syslog { file("/var/log/syslog"); };
+filter f_auth { facility(auth, authpriv)
+                and not filter(f_dbg); };
+filter f_crit { level(crit .. emerg); };
+log { source(s_src); filter(f_auth);
+      destination(d_auth); };</pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:36%">syslog-ng</th><th>rsyslog で言うと</th></tr>
+        <tr><td class="t">source</td><td style="text-align:left">入力（imuxsock・imudp）</td></tr>
+        <tr><td class="t">filter</td><td style="text-align:left">セレクター（auth,authpriv.*）</td></tr>
+        <tr><td class="t">destination</td><td style="text-align:left">アクション（ファイル名・@ホスト）</td></tr>
+        <tr><td class="t">log { }</td><td style="text-align:left">3 つをつないで 1 つの規則にする</td></tr>
+        <tr><td class="t">level(crit .. emerg)</td><td style="text-align:left">*.crit（crit 以上）</td></tr>
+      </table>
+      <div class="point"><b>本番の範囲：</b>『Awareness of syslog and syslog-ng.』― 名前と「rsyslog の代わりになるデーモン」「書き方が違う」が分かれば足りる。</div>
+      <div class="point warn"><b>同時には使えない：</b>Debian 系では rsyslog と syslog-ng のパッケージはどちらか 1 つ。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：第1章の確認</h1>
+  <div class="cols">
+    <div class="ex"><span class="lbl">例題1</span>Red Hat 系で、ssh のパスワードの失敗や sudo の記録を探すとき、まず開くファイルはどれか。<br>ア /var/log/messages　イ /var/log/secure　ウ /var/log/syslog　エ /var/log/wtmp
+      <div class="point"><b>答え：イ</b>　Red Hat 系は authpriv.* → /var/log/secure。Debian 系なら /var/log/auth.log。messages は認証を除いた「何でも」、wtmp は成功したログインのバイナリ。</div>
+    </div>
+    <div class="ex"><span class="lbl">例題2</span>起動の直後に出たカーネルのメッセージを見たい。正しいものを 2 つ選べ。<br>ア dmesg　イ logger -p kern.info　ウ journalctl -k　エ tail /var/log/auth.log
+      <div class="point"><b>答え：ア・ウ</b>　どちらもカーネルリングバッファ（ジャーナルの _TRANSPORT=kernel）を表示する。logger は書く道具で、kern は user に変えられる。</div>
+    </div>
+  </div>
+  <div class="ex" style="margin-top:12px"><span class="lbl">例題3</span>次の設定ファイルの書き方をするデーモンは？　<span class="mono">destination d_mail { file("/var/log/mail.log"); };</span>
+    <div class="point"><b>答え：syslog-ng</b>　destination・filter・source・log { } は syslog-ng。rsyslog なら mail.* -/var/log/mail.log。</div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>rsyslog の設定</h1>
+  <p>規則は「セレクター（ファシリティ.プライオリティ）＋アクション」。mail.err は「mail の err 以上」。none・=・! で意味を変え、- やパス・@・:omusrmsg: で行き先を決める。</p>
+  <div class="foot"><span>LPIC-1 #20 システムログ</span><span>108.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>/etc/rsyslog.conf の 3 つの部分：MODULES・GLOBAL DIRECTIVES・RULES</h1>
+  <div class="cols wide-r">
+<pre class="cli small"><i>#### MODULES ####（Ubuntu 24.04 の /etc/rsyslog.conf）</i>
+module(load="<b>imuxsock</b>") # local system logging
+#module(load="immark")  # --MARK-- message
+#module(load="<b>imudp</b>")
+#input(type="imudp" port="514")
+#module(load="<b>imtcp</b>")
+#input(type="imtcp" port="514")
+module(load="<b>imklog</b>" permitnonkernelfacility="on")
+<i>#### GLOBAL DIRECTIVES ####</i>
+$RepeatedMsgReduction on
+$FileOwner syslog
+$FileGroup adm
+$FileCreateMode 0640
+$DirCreateMode 0755
+$WorkDirectory /var/spool/rsyslog
+<span class="hl">$IncludeConfig /etc/rsyslog.d/*.conf</span></pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:32%">部分</th><th>書くこと</th></tr>
+        <tr><td class="t">MODULES</td><td style="text-align:left">読み込む機能。ローカルのソケット・カーネル・ネットワーク（受信は既定でコメントアウト）</td></tr>
+        <tr><td class="t">GLOBAL</td><td style="text-align:left">作るログファイルの持ち主・パーミッション、作業ディレクトリ、読み込むほかの設定</td></tr>
+        <tr><td class="t">RULES</td><td style="text-align:left">セレクター＋アクション。Ubuntu では /etc/rsyslog.d/50-default.conf に分かれている</td></tr>
+      </table>
+      <div class="point"><b>/etc/rsyslog.d/：</b>$IncludeConfig で *.conf を全部読み込む。パッケージ（Ubuntu では postfix.conf）や自分の規則はここに足すと、本体を書き換えずに済む。</div>
+      <div class="point warn"><b>変えたら：</b>rsyslogd -N1 で点検 → systemctl restart rsyslog。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>書き方は 3 種類が混ざってよい</h1>
+  <table class="mx">
+    <tr><th style="width:18%">書き方</th><th style="width:38%">例</th><th>特徴</th></tr>
+    <tr><td class="t">sysklogd 形式</td><td class="mono" style="text-align:left;font-size:12px">mail.*  -/var/log/mail.log<br>*.* @@192.168.1.6:514</td><td style="text-align:left">昔の syslog と同じ「セレクター　アクション」。<b>本番で一番よく出る</b></td></tr>
+    <tr><td class="t">古い rsyslog（$）</td><td class="mono" style="text-align:left;font-size:12px">$ModLoad imtcp<br>$InputTCPServerRun 514<br>$template RemoteLogs,"…"</td><td style="text-align:left">$ で始まる 1 行の指示。後ろの行に効くので順番に注意。学習教材の openSUSE の例</td></tr>
+    <tr><td class="t">RainerScript</td><td class="mono" style="text-align:left;font-size:12px">module(load="imtcp")<br>input(type="imtcp" port="514")<br>action(type="omfile" file="…")</td><td style="text-align:left">今の推奨。module()・input()・template()・action()・if … then</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>man rsyslog.conf(5)：</b>sysklogd 形式は『Still supported, but hard to read and deprecated for new configurations.』― 古い書き方でも動く。</div>
+    <div class="point"><b>処理の順番：</b>『Rules are evaluated from top to bottom. Unless processing is stopped with the stop statement, all rules are evaluated for every message.』</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>モジュール：im は入力、om は出力</h1>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:30%">モジュール</th><th>役目</th></tr>
+      <tr><td class="t">imuxsock</td><td style="text-align:left">ローカルの UNIX ドメインソケット（/dev/log・/run/systemd/journal/syslog）から受け取る</td></tr>
+      <tr><td class="t">imklog</td><td style="text-align:left">カーネルのメッセージ（kern）を受け取る</td></tr>
+      <tr><td class="t">imudp</td><td style="text-align:left">ネットワークから UDP で受け取る（514）</td></tr>
+      <tr><td class="t">imtcp</td><td style="text-align:left">ネットワークから TCP で受け取る（514）</td></tr>
+      <tr><td class="t">imjournal</td><td style="text-align:left">systemd のジャーナルを直接読む</td></tr>
+      <tr><td class="t">immark</td><td style="text-align:left">決まった間隔で --MARK-- を書く（動いている印）</td></tr>
+      <tr><td class="t">omfile</td><td style="text-align:left">ファイルに書く（/var/log/… と書いたとき）</td></tr>
+      <tr><td class="t">omfwd</td><td style="text-align:left">別のホストへ転送（@・@@ の正体）</td></tr>
+      <tr><td class="t">omusrmsg</td><td style="text-align:left">ログイン中の利用者の端末に表示</td></tr>
+    </table>
+    <div>
+<pre class="cli small"># <b>ls /usr/lib/x86_64-linux-gnu/rsyslog/</b>
+fmhash.so    imfile.so   imjournal.so imklog.so
+imkmsg.so    immark.so   impstats.so  imptcp.so
+imtcp.so     imudp.so    imuxsock.so  lmnet.so …
+mmanon.so …  omjournal.so ommail.so  omprog.so …</pre>
+      <div class="point"><b>読み方：</b>im＝input module、om＝output module。uxsock＝UNIX socket、klog＝kernel log、fwd＝forward。</div>
+      <div class="point warn"><b>試験の形：</b>「集中ログサーバーで UDP を受けるために読み込むモジュールは？」→ imudp。imuxsock（ローカル）や omfwd（送る側）と間違えない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ファシリティ：メッセージの「出どころの種類」</h1>
+  <div class="cols wide-r">
+    <table class="mx mini">
+      <tr><th style="width:12%">番号</th><th style="width:28%">キーワード</th><th>中身</th></tr>
+      <tr><td>0</td><td class="t">kern</td><td style="text-align:left">カーネル</td></tr>
+      <tr><td>1</td><td class="t">user</td><td style="text-align:left">一般のプログラム（logger の既定）</td></tr>
+      <tr><td>2</td><td class="t">mail</td><td style="text-align:left">メールシステム</td></tr>
+      <tr><td>3</td><td class="t">daemon</td><td style="text-align:left">システムのデーモン</td></tr>
+      <tr><td>4・10</td><td class="t">auth・authpriv</td><td style="text-align:left">認証・認可（authpriv は他人に見せない情報）</td></tr>
+      <tr><td>5</td><td class="t">syslog</td><td style="text-align:left">syslogd 自身</td></tr>
+      <tr><td>6・7・8</td><td class="t">lpr・news・uucp</td><td style="text-align:left">印刷・ネットニュース・UUCP</td></tr>
+      <tr><td>9</td><td class="t">cron</td><td style="text-align:left">時刻のデーモン（cron・at）</td></tr>
+      <tr><td>16〜23</td><td class="t">local0〜local7</td><td style="text-align:left"><b>自由に使ってよい</b>（自作のアプリ・機器）</td></tr>
+    </table>
+    <div>
+<pre class="cli small"><i># 練習用の設定（rs.conf）の規則</i>
+local3.*   /root/lp20w/rs/log/local3.log
+$ <b>logger -u …/log.sock -p local3.debug -t myapp "local3 debug test"</b>
+# <b>cat log/local3.log</b>
+2026-12-27T11:22:47.962574+00:00 vm myapp: local3 debug test</pre>
+      <div class="point"><b>local0〜local7：</b>RFC 5424 の『local use 0 (local0)』〜『local use 7 (local7)』。アプリに local3 を使わせ、local3.* で専用のファイルに分けるのが定番。</div>
+      <div class="point warn"><b>ジャーナルでは：</b>SYSLOG_FACILITY=番号（journalctl SYSLOG_FACILITY=1 で user）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>プライオリティ：数字が小さいほど重大</h1>
+  <svg width="856" height="100" viewBox="0 0 856 100">
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="20" width="100" height="44" rx="6" fill="#b25000"/><text x="60" y="40" fill="#fff" font-weight="700">0 emerg</text><text x="60" y="56" fill="#fff" font-size="10">panic</text>
+      <rect x="115" y="20" width="100" height="44" rx="6" fill="#c8641a"/><text x="165" y="40" fill="#fff" font-weight="700">1 alert</text>
+      <rect x="220" y="20" width="100" height="44" rx="6" fill="#d8823a"/><text x="270" y="40" fill="#fff" font-weight="700">2 crit</text>
+      <rect x="325" y="20" width="100" height="44" rx="6" fill="#1f3a68"/><text x="375" y="40" fill="#fff" font-weight="700">3 err</text><text x="375" y="56" fill="#fff" font-size="10">error</text>
+      <rect x="430" y="20" width="100" height="44" rx="6" fill="#2f5596"/><text x="480" y="40" fill="#fff" font-weight="700">4 warning</text><text x="480" y="56" fill="#fff" font-size="10">warn</text>
+      <rect x="535" y="20" width="100" height="44" rx="6" fill="#5b80bf"/><text x="585" y="40" fill="#fff" font-weight="700">5 notice</text>
+      <rect x="640" y="20" width="100" height="44" rx="6" fill="#c9daf2"/><text x="690" y="40" fill="#1f3a68" font-weight="700">6 info</text>
+      <rect x="745" y="20" width="100" height="44" rx="6" fill="#e8eef8" stroke="#c9daf2"/><text x="795" y="40" fill="#1f3a68" font-weight="700">7 debug</text>
+      <text x="200" y="88" fill="#b25000">← 重大（数字が小さい）</text><text x="660" y="88" fill="#1f3a68">軽い（数字が大きい）→</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:22%">名前</th><th>意味（RFC 5424）</th></tr>
+      <tr><td class="t">emerg</td><td style="text-align:left">システムが使えない</td></tr>
+      <tr><td class="t">alert</td><td style="text-align:left">すぐに手を打つ必要がある</td></tr>
+      <tr><td class="t">crit</td><td style="text-align:left">危ない状態</td></tr>
+      <tr><td class="t">err</td><td style="text-align:left">エラー</td></tr>
+      <tr><td class="t">warning</td><td style="text-align:left">警告</td></tr>
+      <tr><td class="t">notice</td><td style="text-align:left">正常だが注意が要る（logger の既定）</td></tr>
+      <tr><td class="t">info／debug</td><td style="text-align:left">情報（systemd-cat の既定）／デバッグ</td></tr>
+    </table>
+    <div>
+      <div class="point"><b>覚え方：</b>「エ・ア・ク・エ・ワ・ノ・イ・デ」（emerg・alert・crit・err・warning・notice・info・debug）。</div>
+      <div class="point"><b>古い別名：</b>panic＝emerg、error＝err、warn＝warning。logger -p user.panic は user.emerg として記録された。</div>
+      <div class="point warn"><b>どこでも同じ番号：</b>rsyslog の mail.err、journalctl -p err、ジャーナルの PRIORITY=3、systemd-cat -p err。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>セレクターの読み方：「そのプライオリティ以上」が基本</h1>
+  <table class="kmap">
+    <tr><th style="width:24%">セレクター</th><th>emerg</th><th>alert</th><th>crit</th><th>err</th><th>warning</th><th>notice</th><th>info</th><th>debug</th></tr>
+    <tr><td class="mono">mail.err</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="mono">mail.crit</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="mono">mail.=info</td><td></td><td></td><td></td><td></td><td></td><td></td><td class="on2">○</td><td></td></tr>
+    <tr><td class="mono">mail.*</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td class="on">○</td><td class="on">○</td></tr>
+    <tr><td class="mono">mail.*;mail.!err</td><td></td><td></td><td></td><td></td><td class="on2">○</td><td class="on2">○</td><td class="on2">○</td><td class="on2">○</td></tr>
+    <tr><td class="mono">mail.alert</td><td class="on">○</td><td class="on">○</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <div class="cols" style="margin-top:12px">
+    <div class="point"><b>学習教材：</b>『<priority> には、指定したレベルよりも重大なもの（コードが小さいもの）が一致します。』 演習：mail の alert と emergency → <b>mail.alert</b>。</div>
+    <div class="point warn"><b>区切り：</b>, はファシリティを並べる（auth,authpriv.*）。; はセレクターを並べる（*.=info;*.=notice）。* は全部。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>none・=・!：除く・だけ・以上を除く</h1>
+  <table class="mx">
+    <tr><th style="width:12%">記号</th><th style="width:36%">例</th><th>意味</th></tr>
+    <tr><td class="t">none</td><td class="mono" style="text-align:left">*.*;auth,authpriv.none</td><td style="text-align:left">全部。ただし auth と authpriv の<b>ファシリティを除く</b>（Ubuntu の syslog）</td></tr>
+    <tr><td class="t">none</td><td class="mono" style="text-align:left">*.*;cron.none;ntp.none</td><td style="text-align:left">cron と ntp を除いて全部（学習教材の演習）</td></tr>
+    <tr><td class="t">=</td><td class="mono" style="text-align:left">*.=debug</td><td style="text-align:left">debug <b>だけ</b>（それより重大なものは入らない）</td></tr>
+    <tr><td class="t">=</td><td class="mono" style="text-align:left">*.=info;*.=notice;*.=warn</td><td style="text-align:left">info と notice と warning だけ（昔の Debian の messages）</td></tr>
+    <tr><td class="t">!</td><td class="mono" style="text-align:left">mail.*;mail.!err</td><td style="text-align:left">mail の全部から err 以上を除く → debug〜warning</td></tr>
+    <tr><td class="t">!</td><td class="mono" style="text-align:left">mail.!err（単独）</td><td style="text-align:left"><b>何も選ばない</b>（試すとファイルは作られなかった）</td></tr>
+  </table>
+<pre class="cli small" style="margin-top:8px"><i># 練習：mail.*;mail.!err /root/lp20w/rs/log/mail.below-err に、warning と err を送った結果</i>
+# <b>cat log/mail.below-err</b>
+Dec 27 11:23:05 vm postfix: warn          <i># err は入らない</i></pre>
+</section>
+
+<section class="slide">
+  <h1>アクション：どこへ書く・送る・やめる</h1>
+  <table class="mx">
+    <tr><th style="width:30%">書き方</th><th>意味</th><th style="width:28%">例</th></tr>
+    <tr><td class="t">/var/log/ファイル</td><td style="text-align:left">そのファイルに書く（書くたびにディスクへ同期）</td><td class="mono">auth,authpriv.* /var/log/auth.log</td></tr>
+    <tr><td class="t">-/var/log/ファイル</td><td style="text-align:left">先頭の - ＝ 書くたびには同期しない（速い。落ちると最後が消えることも）</td><td class="mono">kern.* -/var/log/kern.log</td></tr>
+    <tr><td class="t">@ホスト[:ポート]</td><td style="text-align:left">UDP で転送（既定 514）</td><td class="mono">*.* @192.168.1.6</td></tr>
+    <tr><td class="t">@@ホスト[:ポート]</td><td style="text-align:left">TCP で転送</td><td class="mono">mail.* @@192.168.1.88:514</td></tr>
+    <tr><td class="t">:omusrmsg:名前,名前</td><td style="text-align:left">その利用者の端末に表示（* でログイン中の全員）</td><td class="mono">*.emerg :omusrmsg:*</td></tr>
+    <tr><td class="t">/dev/tty8 など</td><td style="text-align:left">端末・コンソールに出す</td><td class="mono">daemon,mail.* /dev/tty8</td></tr>
+    <tr><td class="t">stop（昔は ~）</td><td style="text-align:left">そこで処理をやめる。後ろの規則に渡さない</td><td class="mono">local3.* stop</td></tr>
+    <tr><td class="t">?テンプレート名</td><td style="text-align:left">テンプレートでファイル名を作る（第3章）</td><td class="mono">… then ?RemoteLogs</td></tr>
+  </table>
+  <div class="point"><b>学習教材の発展演習：</b>すべてのファシリティの emerg を root と carol に → <b>*.emerg :omusrmsg:root,carol</b>。</div>
+</section>
+
+<section class="slide">
+  <h1>実験：練習用の rsyslogd を別に起動して規則を試す</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">練習用の設定（/root/lp20w/rs/rs.conf の要点）</div>
+<pre class="cli small">module(load="imuxsock" SysSock.Use="off")
+input(type="imuxsock" Socket="/root/lp20w/rs/log.sock")
+module(load="imudp")
+input(type="imudp" address="127.0.0.1" port="5514")
+auth,authpriv.*         …/log/auth.log
+*.*;auth,authpriv.none  -…/log/syslog
+mail.err                …/log/mail.err
+mail.=info              …/log/mail.info.only
+*.=warning              -…/log/warnings
+local3.*                …/log/local3.log
+local3.*                stop</pre>
+    </div>
+    <div>
+<pre class="cli small"># <b>rsyslogd -f /root/lp20w/rs/rs.conf \
+    -i /root/lp20w/rs/rs.pid</b>
+<i># 本物の /dev/log は使わず、自分のソケットへ送る</i>
+$ <b>S=/root/lp20w/rs/log.sock</b>
+$ <b>logger -u $S "hello from logger (default)"</b>
+$ <b>logger -u $S -p mail.err -t postfix "mail err test"</b>
+$ <b>logger -u $S -p mail.info -t postfix "mail info test"</b>
+$ <b>logger -u $S -p mail.warning -t postfix "mail warning test"</b>
+$ <b>logger -u $S -p mail.crit -t postfix "mail crit test"</b>
+$ <b>logger -u $S -p auth.notice -t sshd "auth notice test"</b>
+$ <b>logger -u $S -p local3.debug -t myapp "local3 debug test"</b>
+$ <b>logger -u $S -p user.warn -i -t script "user warn with pid"</b></pre>
+      <div class="point"><b>-f と -i：</b>設定ファイルと pid ファイルを変えれば、本物の rsyslogd と別にいくつでも動かせる（man の『Use a distinct file for every instance』）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験の結果：1 つのメッセージが複数のファイルに入る</h1>
+  <table class="mx mini">
+    <tr><th style="width:24%">送ったもの</th><th>auth.log</th><th>syslog</th><th>mail.err</th><th>mail.info.only</th><th>warnings</th><th>local3.log</th></tr>
+    <tr><td class="t">user.notice（既定）</td><td></td><td class="t">○</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="t">mail.err</td><td></td><td class="t">○</td><td class="t">○</td><td></td><td></td><td></td></tr>
+    <tr><td class="t">mail.info</td><td></td><td class="t">○</td><td></td><td class="t">○</td><td></td><td></td></tr>
+    <tr><td class="t">mail.warning</td><td></td><td class="t">○</td><td></td><td></td><td class="t">○</td><td></td></tr>
+    <tr><td class="t">mail.crit</td><td></td><td class="t">○</td><td class="t">○</td><td></td><td></td><td></td></tr>
+    <tr><td class="t">auth.notice</td><td class="t">○</td><td class="x">×（none）</td><td></td><td></td><td></td><td></td></tr>
+    <tr><td class="t">local3.debug</td><td></td><td class="t">○</td><td></td><td></td><td></td><td class="t">○</td></tr>
+    <tr><td class="t">user.warn（-i）</td><td></td><td class="t">○</td><td></td><td></td><td class="t">○</td><td></td></tr>
+  </table>
+<pre class="cli small" style="margin-top:8px"># <b>cat log/mail.err</b>
+2026-12-27T11:22:47.953744+00:00 vm postfix: mail err test
+2026-12-27T11:22:47.959267+00:00 vm postfix: mail crit test     <i># crit も「err 以上」</i></pre>
+  <div class="point warn"><b>local3 も syslog に入った理由：</b>*.* の規則が local3.* stop より<b>前</b>にあるから。stop は後ろの規則にしか効かない（順番が大事）。</div>
+</section>
+
+<section class="slide">
+  <h1>rsyslogd -N1：再起動の前に書き方を点検する</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>rsyslogd -N1</b>
+rsyslogd: version 8.2312.0, config validation run
+ (level 1), master config /etc/rsyslog.conf
+rsyslogd: End of config validation run. Bye.
+# <b>echo $?</b>
+0
+# <b>cat bad.conf</b>
+mail.err /root/lp20w/rs/log/x
+mail.<span class="hl">foo</span> /root/lp20w/rs/log/y
+module(load="<span class="hl">imnothere</span>")
+# <b>rsyslogd -N1 -f bad.conf</b>
+rsyslogd: unknown priority name "foo" [v8.2312.0]
+rsyslogd: could not load module 'imnothere', …
+# <b>echo $?</b>
+1</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-N1</td><td style="text-align:left">設定を点検して終わる（レベル 1）</td></tr>
+        <tr><td class="t">-f ファイル</td><td style="text-align:left">設定ファイル（既定 /etc/rsyslog.conf）</td></tr>
+        <tr><td class="t">-n</td><td style="text-align:left">端末から切り離さない（systemd が使う）</td></tr>
+        <tr><td class="t">-i ファイル</td><td style="text-align:left">pid ファイル（既定 /var/run/rsyslogd.pid、NONE で作らない）</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">版と組み込まれた機能を表示</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px"><i># Ubuntu の rsyslog.service</i>
+ExecStart=/usr/sbin/rsyslogd -n -iNONE
+Alias=syslog.service</pre>
+      <div class="point"><b>SIGHUP：</b>ログファイルを開き直させる（logrotate のあとに送る）。設定の読み直しは restart。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：第2章の確認（学習教材の演習の形）</h1>
+  <table class="mx">
+    <tr><th style="width:52%">やりたいこと</th><th>/etc/rsyslog.conf の規則</th></tr>
+    <tr><td style="text-align:left">mail の crit 以上を /var/log/mail.crit へ</td><td class="mono" style="text-align:left">mail.crit　/var/log/mail.crit</td></tr>
+    <tr><td style="text-align:left">mail の alert と emerg を /var/log/mail.urgent へ</td><td class="mono" style="text-align:left">mail.alert　/var/log/mail.urgent</td></tr>
+    <tr><td style="text-align:left">cron と ntp を除くすべてを /var/log/allmessages へ</td><td class="mono" style="text-align:left">*.*;cron.none;ntp.none　/var/log/allmessages</td></tr>
+    <tr><td style="text-align:left">warning だけを、同期を減らして /var/log/warnings へ</td><td class="mono" style="text-align:left">*.=warning　-/var/log/warnings</td></tr>
+    <tr><td style="text-align:left">全ファシリティの emerg を root と carol の端末へ</td><td class="mono" style="text-align:left">*.emerg　:omusrmsg:root,carol</td></tr>
+    <tr><td style="text-align:left">debug だけ（認証・メール・ニュースは除く）を /var/log/debug へ</td><td class="mono" style="text-align:left">*.=debug;auth,authpriv.none;news.none;mail.none　-/var/log/debug</td></tr>
+  </table>
+  <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>mail.warning のメッセージが書かれるのは？　(1) mail.err の規則　(2) *.=warning の規則　(3) mail.* の規則
+    <div class="point"><b>答え：(2) と (3)</b>　warning は err より軽いので mail.err には入らない。</div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>集中ログサーバーと logger</h1>
+  <p>受ける側は imudp・imtcp で 514 番を待つ。送る側は規則のアクションに @（UDP）か @@（TCP）を書く。logger はコマンドラインからログを送る道具で、規則の確かめにも使う。</p>
+  <div class="foot"><span>LPIC-1 #20 システムログ</span><span>108.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>集中ログサーバーの構成：クライアントが送り、サーバーが受ける</h1>
+  <svg width="856" height="230" viewBox="0 0 856 230">
+    <g font-size="12" text-anchor="middle">
+      <rect x="20" y="20" width="230" height="90" rx="8" fill="#2f5596"/><text x="135" y="44" fill="#fff" font-weight="700" font-size="13">クライアント debian（192.168.1.4）</text><text x="135" y="66" fill="#fff" class="mono">*.* @@suse-server:514</text><text x="135" y="88" fill="#fff" font-size="11">規則のアクションで転送（omfwd）</text>
+      <rect x="20" y="130" width="230" height="70" rx="8" fill="#5b80bf"/><text x="135" y="155" fill="#fff" font-weight="700">ほかのクライアント</text><text x="135" y="176" fill="#fff" class="mono">*.* @192.168.1.6</text><text x="135" y="192" fill="#fff" font-size="10.5">@ 1 つ＝UDP</text>
+      <rect x="560" y="40" width="270" height="150" rx="8" fill="#1f3a68"/><text x="695" y="66" fill="#fff" font-weight="700" font-size="13">ログサーバー suse-server（192.168.1.6）</text><text x="695" y="90" fill="#fff" class="mono" font-size="11">module(load="imtcp")</text><text x="695" y="108" fill="#fff" class="mono" font-size="11">input(type="imtcp" port="514")</text><text x="695" y="130" fill="#fff" class="mono" font-size="11">module(load="imudp") …</text><text x="695" y="158" fill="#fff" font-size="11">/var/log/remotehosts/debian/…</text><text x="695" y="176" fill="#fff" font-size="11">（テンプレートでホストごと）</text>
+      <line x1="250" y1="65" x2="560" y2="95" stroke="#b25000" stroke-width="3"/><text x="405" y="65" fill="#b25000" font-weight="700">TCP 514（@@）</text>
+      <line x1="250" y1="165" x2="560" y2="150" stroke="#1d1d1f" stroke-width="2" stroke-dasharray="6 4"/><text x="405" y="178" fill="#1d1d1f">UDP 514（@）― 届いたか確かめない</text>
+      <text x="428" y="222" fill="#6e6e73" font-size="11">受ける側はファイアウォールも開ける（firewall-cmd --add-port 514/tcp。LPIC-1 の範囲外）</text>
+    </g>
+  </svg>
+  <div class="point"><b>利点：</b>多くのホストのログを 1 か所で調べられ、侵入されたホストでログを消されてもサーバーに残る。各行には送ったホスト名が付くので、同じファイルに入っても区別できる。</div>
+</section>
+
+<section class="slide">
+  <h1>サーバー側：imudp・imtcp を読み込み、514 番で待つ</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">今の書き方（RainerScript）</div>
+<pre class="cli small"># provides UDP syslog reception
+module(load="imudp")
+input(type="imudp" port="514")
+# provides TCP syslog reception
+module(load="imtcp")
+input(type="imtcp" port="514")</pre>
+      <div class="cap" style="margin-top:8px">古い書き方（学習教材の openSUSE の remote.conf）</div>
+<pre class="cli small">$ModLoad imtcp.so          # load module
+$InputTCPServerRun 514     # Starts a TCP server
+#$ModLoad imudp.so
+#$UDPServerRun 514</pre>
+    </div>
+    <div>
+<pre class="cli small"><i># 練習：サーバー役は 127.0.0.1:5515（TCP）、5514（UDP）</i>
+# <b>rsyslogd -N1 -f /root/lp20w/srv/srv.conf</b>
+rsyslogd: End of config validation run. Bye.
+# <b>rsyslogd -f /root/lp20w/srv/srv.conf -i /root/lp20w/srv/srv.pid</b>
+# <b>ss -ltnp | grep 551</b>
+LISTEN 0  25  127.0.0.1:5515  0.0.0.0:*
+   users:(("rsyslogd",pid=21827,fd=3))
+# <b>ss -lunp | grep 551</b>
+UNCONN 0  0   127.0.0.1:5514  0.0.0.0:*
+   users:(("rsyslogd",pid=21748,fd=4))</pre>
+      <div class="point"><b>確かめ方：</b>本物なら systemctl restart rsyslog のあと ss -tln（または netstat -nltp）で :514 の LISTEN を見る。</div>
+      <div class="point warn"><b>引っかけ：</b>imuxsock はローカルのソケット用で、ポートは待たない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>クライアント側：@ は UDP、@@ は TCP</h1>
+  <table class="mx">
+    <tr><th style="width:36%">書き方</th><th>意味</th></tr>
+    <tr><td class="mono" style="text-align:left">*.* @192.168.1.6</td><td style="text-align:left">全部を UDP の 514 番へ（ポートを省くと 514）</td></tr>
+    <tr><td class="mono" style="text-align:left">*.* @@192.168.1.6:514</td><td style="text-align:left">全部を TCP の 514 番へ</td></tr>
+    <tr><td class="mono" style="text-align:left">mail.* @@192.168.1.88:514</td><td style="text-align:left">mail だけを TCP で（学習教材の演習）</td></tr>
+    <tr><td class="mono" style="text-align:left">auth,authpriv.* @@logs.example.net</td><td style="text-align:left">認証のログを名前で指定したホストへ（man の例）</td></tr>
+    <tr><td class="mono" style="text-align:left">*.* :omrelp:192.168.1.6:2514</td><td style="text-align:left">RELP で（届いたことを確かめる。omrelp モジュール）</td></tr>
+    <tr><td class="mono" style="text-align:left">action(type="omfwd" target="192.168.1.6" port="514" protocol="tcp")</td><td style="text-align:left">@@ と同じことを今の書き方で</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>学習教材：</b>『@@ はTCPでリモートホスト（suse-server）宛てにログメッセージを送信することを示しています。（訳注: UDPを使用する場合には、@ を指定します）』</div>
+    <div class="point warn"><b>ローカルにも残すなら：</b>転送の規則とファイルの規則は別。両方書けば両方に行く（規則は全部調べられる）。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>テンプレートとフィルター：ホストごとのファイルに分ける</h1>
+  <div class="formula mono" style="font-size:12.5px;text-align:left">$template RemoteLogs,"/var/log/remotehosts/%HOSTNAME%/%$NOW%.%syslogseverity-text%.log"<br>if $FROMHOST-IP=='192.168.1.4' then ?RemoteLogs<br>&amp; stop</div>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:36%">部分</th><th>意味</th></tr>
+      <tr><td class="t">$template 名前,"…"</td><td style="text-align:left">テンプレートを定義（名前 RemoteLogs）</td></tr>
+      <tr><td class="t">%HOSTNAME%</td><td style="text-align:left">送ったホスト名に置き換わる（プロパティ）</td></tr>
+      <tr><td class="t">%$NOW%</td><td style="text-align:left">今日の日付（YYYY-MM-DD）</td></tr>
+      <tr><td class="t">%syslogseverity-text%</td><td style="text-align:left">プライオリティの名前（info・notice …）</td></tr>
+      <tr><td class="t">if … then</td><td style="text-align:left">式ベースのフィルター（送り元の IP で選ぶ）</td></tr>
+      <tr><td class="t">?RemoteLogs</td><td style="text-align:left">テンプレートでファイル名を作って書く</td></tr>
+      <tr><td class="t">&amp; stop</td><td style="text-align:left">同じ条件のとき、ここで処理をやめる（messages などに入れない）</td></tr>
+    </table>
+    <div>
+<pre class="cli small"># <b>ls /var/log/remotehosts/debian/</b>
+2019-09-17.info.log  2019-09-17.notice.log</pre>
+      <div class="point"><b>プロパティベースのフィルター：</b>同じ条件を <span class="mono">:fromhost-ip, isequal, "192.168.1.4" ?RemoteLogs</span> とも書ける（学習教材の発展演習）。</div>
+      <div class="point warn"><b>範囲：</b>テンプレートとフィルターの細かい書き方は学習教材でも『LPIC−1範囲外』。&amp; stop の意味が分かればよい。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：2 つの rsyslogd でクライアントとサーバーを作る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">サーバー役（srv.conf）</div>
+<pre class="cli small">module(load="imtcp")
+input(type="imtcp" address="127.0.0.1" port="5515")
+$template RemoteLogs,
+ "/root/lp20w/srv/log/%HOSTNAME%/%PROGRAMNAME%.log"
+$ActionFileDefaultTemplate
+ RSYSLOG_TraditionalFileFormat
+if $fromhost-ip == '127.0.0.1'
+ then ?RemoteLogs
+&amp; stop</pre>
+      <div class="cap" style="margin-top:6px">クライアント役（cli.conf）</div>
+<pre class="cli small">*.*   @@127.0.0.1:5515
+*.*   /root/lp20w/rs/log/cli-local.log</pre>
+    </div>
+    <div>
+<pre class="cli small">$ <b>C=/root/lp20w/rs/cli.sock</b>
+$ <b>logger -u $C -t DEBIAN-CLIENT "Hi from client"</b>
+$ <b>logger -u $C -p mail.warning -t postfix "warn"</b>
+$ <b>logger -u $C -p mail.err -t postfix "err"</b>
+# <b>find /root/lp20w/srv/log -type f</b>
+/root/lp20w/srv/log/vm/postfix.log
+/root/lp20w/srv/log/vm/DEBIAN-CLIENT.log
+# <b>cat /root/lp20w/srv/log/vm/DEBIAN-CLIENT.log</b>
+Dec 27 11:23:05 vm DEBIAN-CLIENT: Hi from client
+# <b>cat /root/lp20w/rs/log/cli-local.log</b>
+Dec 27 11:23:05 vm DEBIAN-CLIENT: Hi from client
+Dec 27 11:23:05 vm postfix: warn
+Dec 27 11:23:05 vm postfix: err</pre>
+      <div class="point"><b>分かること：</b>@@ で TCP で届き、テンプレートでホスト名（vm）・プログラム名ごとのファイルに分かれた。クライアントは 2 つめの規則でローカルにも残した。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>logger：コマンドラインからログを送る</h1>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:28%">オプション</th><th>意味</th></tr>
+      <tr><td class="t">（なし）</td><td style="text-align:left">user.notice で送る。タグは利用者名</td></tr>
+      <tr><td class="t">-p 施設.レベル</td><td style="text-align:left">ファシリティとプライオリティ（-p err ならファシリティは user）</td></tr>
+      <tr><td class="t">-t タグ</td><td style="text-align:left">プログラム名の欄（SYSLOG_IDENTIFIER）</td></tr>
+      <tr><td class="t">-i</td><td style="text-align:left">logger の PID を付ける</td></tr>
+      <tr><td class="t">-f ファイル</td><td style="text-align:left">ファイルの中身を 1 行ずつ送る</td></tr>
+      <tr><td class="t">-s</td><td style="text-align:left">標準エラー出力にも出す</td></tr>
+      <tr><td class="t">-n サーバー</td><td style="text-align:left">リモートの syslog サーバーに直接送る</td></tr>
+      <tr><td class="t">-P ポート</td><td style="text-align:left">ポート（既定 514）</td></tr>
+      <tr><td class="t">-d／-T</td><td style="text-align:left">UDP だけ／TCP だけ</td></tr>
+      <tr><td class="t">-u ソケット</td><td style="text-align:left">/dev/log の代わりのソケット</td></tr>
+    </table>
+    <div>
+<pre class="cli small">$ <b>logger this comment goes into "/var/log/syslog"</b>
+# <b>tail -1 /var/log/syslog</b>
+Sep 17 17:55:33 debian carol: this comment goes into /var/log/syslog
+$ <b>logger -t DEBIAN-CLIENT Hi from 192.168.1.4</b>
+$ <b>echo "piped" | logger -t pipe</b>
+$ <b>logger -t fromfile -f in.txt</b>
+$ <b>logger -n 127.0.0.1 -P 5514 -d --rfc3164 \
+    -p daemon.err -t udp3164 "rfc3164 over udp"</b>
+$ <b>logger -p foo.info x</b>
+logger: unknown facility name: foo</pre>
+      <div class="point"><b>学習教材：</b>『logger コマンドは、ファシリティ user、プライオリティ notice で、指定されたメッセージをsyslogに送ります』。シェルスクリプトの中や、規則のテストに使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実験：logger の指定がどう記録されるか</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">ファシリティ・プライオリティを見せるテンプレート</div>
+<pre class="cli small"><i># 実際の設定では string="…" は 1 行</i>
+template(name="ShowPri" type="string"
+ string="%syslogfacility-text%.%syslogseverity-text%
+ (%pri%) %programname%: %msg%\n")
+*.*  /root/lp20w/rs/log/pri.log;ShowPri</pre>
+      <div class="point"><b>分かること：</b>①既定は user.notice ②レベルだけなら user ③kern は user に変えられる ④panic・warn は emerg・warning の別名 ⑤-f は 1 行ずつ別のメッセージ ⑥-n で UDP でも届く。</div>
+    </div>
+<pre class="cli small"># <b>cat log/pri.log</b>
+user.notice (13) root:  default pri
+user.err (11) root:  only level             <i># -p err</i>
+local0.info (134) app:  local0 info
+user.emerg (8) root:  kern from user?       <i># -p kern.emerg</i>
+user.emerg (8) x:  panic alias              <i># -p user.panic</i>
+mail.warning (20) x:  warn alias            <i># -p mail.warn</i>
+user.notice (13) stderrtest:  also to stderr
+user.notice (13) fromfile:  line1
+user.notice (13) fromfile:  line2
+user.notice (13) pipe:  piped
+daemon.err (27) udp3164:  rfc3164 over udp</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>PRI 値：&lt;13&gt; ＝ ファシリティ × 8 ＋ プライオリティ</h1>
+  <div class="formula">PRI ＝ ファシリティの番号 × 8 ＋ プライオリティの番号</div>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>logger -s -t stderrtest "also to stderr"</b>
+<span class="hl">&lt;13&gt;</span>Dec 27 11:23:18 stderrtest: also to stderr</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th>指定</th><th>計算</th><th>PRI</th></tr>
+        <tr><td class="mono">user.notice</td><td>1×8＋5</td><td class="t">13</td></tr>
+        <tr><td class="mono">user.err</td><td>1×8＋3</td><td class="t">11</td></tr>
+        <tr><td class="mono">mail.warning</td><td>2×8＋4</td><td class="t">20</td></tr>
+        <tr><td class="mono">daemon.err</td><td>3×8＋3</td><td class="t">27</td></tr>
+        <tr><td class="mono">local0.info</td><td>16×8＋6</td><td class="t">134</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="point"><b>RFC 5424：</b>『The Priority value is calculated by first multiplying the Facility number by 8 and then adding the numerical value of the Severity.』</div>
+      <div class="point"><b>-s の出力：</b>man は『The complete message is output in the same form as sent to syslog or journald』― 実際にソケットに送る形（先頭が &lt;PRI&gt;）が見える。</div>
+      <div class="point warn"><b>逆算：</b>&lt;27&gt; → 27÷8＝3 余り 3 → daemon.err。ネットワークのパケットやログの解析で使う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：第3章の確認</h1>
+  <div class="cols">
+    <div class="ex"><span class="lbl">例題1</span>すべてのメッセージを 192.168.1.6 の既定のポートへ UDP で送る規則は？
+      <div class="point"><b>答え：</b><span class="mono">*.* @192.168.1.6</span>（または :514）。TCP なら @@。受ける側は imudp を読み込む。</div>
+    </div>
+    <div class="ex"><span class="lbl">例題2</span>logger "test" と同じ記録になるのは？<br>ア logger -p user.info test　イ logger -p user.notice test　ウ logger -p daemon.notice test
+      <div class="point"><b>答え：イ</b>　logger の既定は user.notice。info は systemd-cat の既定。</div>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:12px">
+    <div class="ex"><span class="lbl">例題3</span>サーバーで TCP 514 を受けるのに足りない行は？　<span class="mono">input(type="imtcp" port="514")</span>
+      <div class="point"><b>答え：</b><span class="mono">module(load="imtcp")</span>　モジュールを先に読み込む（オブジェクトは使う前に定義）。</div>
+    </div>
+    <div class="ex"><span class="lbl">例題4</span>&lt;134&gt; のファシリティとプライオリティは？
+      <div class="point"><b>答え：local0.info</b>　134＝16×8＋6。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>logrotate</h1>
+  <p>ログは放っておくと太り続ける。logrotate は毎日 1 回動き、/etc/logrotate.conf と /etc/logrotate.d/ の設定に従って、名前を変え・圧縮し・古いものを消す。</p>
+  <div class="foot"><span>LPIC-1 #20 システムログ</span><span>108.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>ローテーションの流れ：番号が 1 つずつ増え、いちばん古いものが消える</h1>
+  <svg width="856" height="200" viewBox="0 0 856 200">
+    <g font-size="12" text-anchor="middle">
+      <text x="60" y="22" fill="#1f3a68" font-weight="700">今</text>
+      <rect x="10" y="32" width="120" height="34" rx="6" fill="#1f3a68"/><text x="70" y="54" fill="#fff" class="mono">messages</text>
+      <rect x="150" y="32" width="120" height="34" rx="6" fill="#2f5596"/><text x="210" y="54" fill="#fff" class="mono">messages.1</text>
+      <rect x="290" y="32" width="130" height="34" rx="6" fill="#5b80bf"/><text x="355" y="54" fill="#fff" class="mono">messages.2.gz</text>
+      <rect x="440" y="32" width="130" height="34" rx="6" fill="#5b80bf"/><text x="505" y="54" fill="#fff" class="mono">messages.3.gz</text>
+      <rect x="590" y="32" width="130" height="34" rx="6" fill="#5b80bf"/><text x="655" y="54" fill="#fff" class="mono">messages.4.gz</text>
+      <text x="60" y="112" fill="#1f3a68" font-weight="700">回した後</text>
+      <rect x="10" y="122" width="120" height="34" rx="6" fill="#c9daf2"/><text x="70" y="144" fill="#1f3a68" class="mono">messages（空）</text>
+      <rect x="150" y="122" width="120" height="34" rx="6" fill="#2f5596"/><text x="210" y="144" fill="#fff" class="mono">messages.1</text>
+      <rect x="290" y="122" width="130" height="34" rx="6" fill="#5b80bf"/><text x="355" y="144" fill="#fff" class="mono">messages.2.gz</text>
+      <rect x="440" y="122" width="130" height="34" rx="6" fill="#5b80bf"/><text x="505" y="144" fill="#fff" class="mono">messages.3.gz</text>
+      <rect x="590" y="122" width="130" height="34" rx="6" fill="#5b80bf"/><text x="655" y="144" fill="#fff" class="mono">messages.4.gz</text>
+      <rect x="740" y="32" width="100" height="34" rx="6" fill="#fde7cf"/><text x="790" y="54" fill="#b25000">消える</text>
+      <line x1="70" y1="66" x2="210" y2="122" stroke="#b25000" stroke-width="2"/><line x1="210" y1="66" x2="355" y2="122" stroke="#b25000" stroke-width="2"/>
+      <line x1="355" y1="66" x2="505" y2="122" stroke="#b25000" stroke-width="2"/><line x1="505" y1="66" x2="655" y2="122" stroke="#b25000" stroke-width="2"/>
+      <line x1="720" y1="49" x2="740" y2="49" stroke="#b25000" stroke-width="2"/>
+      <text x="140" y="95" fill="#1d1d1f" font-size="10.5">名前を変える（create なら空を作る）</text>
+      <text x="290" y="95" fill="#1d1d1f" font-size="10.5">ここで圧縮（delaycompress）</text>
+      <text x="428" y="190" fill="#6e6e73" font-size="11">rotate 4・compress・delaycompress のとき。.1 だけは圧縮しないで残る</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>回す理由（学習教材）：</b>『古いログファイルが必要以上にディスク容量を使用することを防ぐ』『操作しやすいように、ログを扱いやすい長さに保つ』。</div>
+    <div class="point warn"><b>順番：</b>4.gz を消す → 3.gz を 4.gz に → 2.gz を 3.gz に → .1 を圧縮して 2.gz に → messages を .1 に → 空の messages を作る。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>logrotate を毎日動かすしくみ：systemd タイマーか cron.daily</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat /usr/lib/systemd/system/logrotate.timer</b>
+[Unit]
+Description=Daily rotation of log files
+[Timer]
+<span class="hl">OnCalendar=daily</span>
+AccuracySec=1h
+Persistent=true
+# <b>grep ExecStart /usr/lib/systemd/system/logrotate.service</b>
+ExecStart=/usr/sbin/logrotate /etc/logrotate.conf</pre>
+      <div class="point"><b>デーモンではない：</b>logrotate は 1 回動いて終わるコマンド。タイマー（#18）か cron が毎日起こす。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>cat /etc/cron.daily/logrotate</b>
+#!/bin/sh
+<i># skip in favour of systemd timer</i>
+if [ -d /run/systemd/system ]; then
+    exit 0
+fi
+…
+/usr/sbin/logrotate /etc/logrotate.conf
+EXITVALUE=$?
+if [ $EXITVALUE != 0 ]; then
+    /usr/bin/logger -t logrotate "ALERT exited
+       abnormally with [$EXITVALUE]"
+fi</pre>
+      <div class="point warn"><b>学習教材：</b>『cronによって毎日実行される /etc/cron.daily/logrotate スクリプトから実行されます』。systemd のある Ubuntu ではタイマーが動かし、cron の方は先頭で譲る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/logrotate.conf：全体の既定と include</h1>
+  <div class="cols wide-r">
+<pre class="cli small"># <b>grep -v '^#' /etc/logrotate.conf | grep -v '^$'</b>
+<i># （Ubuntu 24.04、コメントを省いたもの）</i>
+<b>weekly</b>                 <i># 毎週回す</i>
+su root adm            <i># root:adm の権限で回す</i>
+<b>rotate 4</b>               <i># 4 世代残す</i>
+<b>create</b>                 <i># 回したら空のファイルを作る</i>
+<i>#dateext               # 日付を付けるなら</i>
+<i>#compress              # 圧縮するなら</i>
+<b>include /etc/logrotate.d</b></pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:34%">書く場所</th><th>効く範囲</th></tr>
+        <tr><td class="t">{ } の外</td><td style="text-align:left">全体の既定（後ろのブロックに引き継がれる）</td></tr>
+        <tr><td class="t">ファイル名 { }</td><td style="text-align:left">そのファイル（空白区切りで複数、ワイルドカードも可）だけ</td></tr>
+        <tr><td class="t">include</td><td style="text-align:left">ファイルかディレクトリをその場に読み込む</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px"># <b>logrotate -d -s …/state …/rot.conf</b>
+reading config file …/rot.conf
+including /root/lp20w/rot/rot.d
+reading config file big
+note: <span class="hl">'daily' overrides previously specified 'weekly'</span></pre>
+      <div class="point"><b>優先：</b>ブロックの中の指定が外の既定より強い。ディレクティブと値は空白か = で区切る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>/etc/logrotate.d/：パッケージごとの設定（例：rsyslog）</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>ls /etc/logrotate.d/</b>
+alternatives  apt  dpkg  rsyslog …
+# <b>cat /etc/logrotate.d/rsyslog</b>
+/var/log/syslog
+/var/log/mail.log
+/var/log/kern.log
+/var/log/auth.log
+/var/log/user.log
+/var/log/cron.log
+{
+	rotate 4
+	weekly
+	missingok
+	notifempty
+	compress
+	delaycompress
+	sharedscripts
+	postrotate
+		/usr/lib/rsyslog/rsyslog-rotate
+	endscript
+}</pre>
+    </div>
+    <div>
+<pre class="cli small"># <b>cat /usr/lib/rsyslog/rsyslog-rotate</b>
+#!/bin/sh
+if [ -d /run/systemd/system ]; then
+    systemctl kill -s HUP rsyslog.service
+fi</pre>
+      <div class="point"><b>読み方：</b>6 つのファイルを毎週・4 世代・なくてもよい・空なら回さない・圧縮（.1 は次の回）。最後に <b>1 回だけ</b>（sharedscripts）rsyslog に SIGHUP を送ってファイルを開き直させる。</div>
+      <div class="point"><b>学習教材：</b>『これらのファイルは /etc/logrotate.conf の後に読み込まれるので、ここで指定するオプションはグローバルオプションよりも優先されます。』</div>
+      <div class="point warn"><b>自作アプリ：</b>/etc/logrotate.d/myapp を 1 つ足せばよい。本体の logrotate.conf は触らない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ディレクティブ（1）：いつ回すか・何世代残すか</h1>
+  <table class="mx">
+    <tr><th style="width:26%">ディレクティブ</th><th>意味</th></tr>
+    <tr><td class="t">daily／weekly／monthly／yearly</td><td style="text-align:left">その周期で回す。weekly は「曜日が来たか、7 日以上たったら」</td></tr>
+    <tr><td class="t">rotate N</td><td style="text-align:left">古いログを N 世代残し、それより古いものは消す。0 は残さない、-1 は消さない</td></tr>
+    <tr><td class="t">size 100k</td><td style="text-align:left">大きさがそれを超えたら回す（k・M・G）。<b>周期とは一緒に使わない</b></td></tr>
+    <tr><td class="t">minsize 1M</td><td style="text-align:left">周期が来て、<b>かつ</b>大きさを超えたら回す</td></tr>
+    <tr><td class="t">maxsize 100M</td><td style="text-align:left">周期の前でも、大きさを超えたら回す</td></tr>
+    <tr><td class="t">maxage 30</td><td style="text-align:left">30 日より古い世代を消す（回すときに調べる）</td></tr>
+    <tr><td class="t">dateext・dateformat</td><td style="text-align:left">番号の代わりに日付（-20261227）を付ける</td></tr>
+    <tr><td class="t">olddir ディレクトリ</td><td style="text-align:left">古いログを別のディレクトリに移す</td></tr>
+  </table>
+  <div class="point"><b>man：</b>rotate は『Log files are rotated count times before being removed』。学習教材の samba の例 rotate 7・weekly は「7 週分」。これらは /etc/logrotate.conf か /etc/logrotate.d/ のブロックに書き、周期は状態ファイルの日時と比べて logrotate が判断する。</div>
+</section>
+
+<section class="slide">
+  <h1>ディレクティブ（2）：圧縮・空のとき・ないとき・作り方</h1>
+  <table class="mx">
+    <tr><th style="width:22%">ディレクティブ</th><th>意味</th><th style="width:22%">反対（既定）</th></tr>
+    <tr><td class="t">compress</td><td style="text-align:left">古いログを gzip で圧縮（.gz）</td><td>nocompress（既定）</td></tr>
+    <tr><td class="t">delaycompress</td><td style="text-align:left">直前の古いログ（.1）の圧縮を次の回へ延ばす。compress と一緒のときだけ</td><td>―</td></tr>
+    <tr><td class="t">missingok</td><td style="text-align:left">ログがなくてもエラーにしない</td><td>nomissingok（既定）</td></tr>
+    <tr><td class="t">notifempty</td><td style="text-align:left">空なら回さない（not if empty）</td><td>ifempty（既定）</td></tr>
+    <tr><td class="t">create 0640 root adm</td><td style="text-align:left">回したあと、そのモード・持ち主・グループで空のファイルを作る</td><td>nocreate</td></tr>
+    <tr><td class="t">copytruncate</td><td style="text-align:left">コピーしてから元を 0 バイトにする（ファイルは同じまま）</td><td>create</td></tr>
+    <tr><td class="t">postrotate … endscript</td><td style="text-align:left">回したあとに /bin/sh で動かすコマンド</td><td>prerotate（回す前）</td></tr>
+    <tr><td class="t">sharedscripts</td><td style="text-align:left">ブロックに何ファイルあってもスクリプトは 1 回</td><td>nosharedscripts</td></tr>
+  </table>
+  <div class="point warn"><b>名前の引っかけ：</b>notifempty は notify（知らせる）ではなく「not if empty」。学習教材の表は notifyempty と書いている所もあるが、正しい綴りは <b>notifempty</b>。</div>
+</section>
+
+<section class="slide">
+  <h1>create と copytruncate：書き続けるプログラムへの 2 つの対策</h1>
+  <svg width="856" height="170" viewBox="0 0 856 170">
+    <g font-size="12" text-anchor="middle">
+      <text x="210" y="18" fill="#1f3a68" font-weight="700" font-size="13">create（名前を変えて、新しく作る）</text>
+      <rect x="20" y="30" width="110" height="34" rx="6" fill="#1f3a68"/><text x="75" y="52" fill="#fff" class="mono">app.log</text>
+      <rect x="160" y="30" width="110" height="34" rx="6" fill="#2f5596"/><text x="215" y="52" fill="#fff" class="mono">app.log.1</text>
+      <rect x="300" y="30" width="110" height="34" rx="6" fill="#c9daf2"/><text x="355" y="52" fill="#1f3a68" class="mono">app.log（新）</text>
+      <line x1="130" y1="47" x2="160" y2="47" stroke="#b25000" stroke-width="2"/>
+      <text x="215" y="90" fill="#b25000" font-size="11">プログラムは開いたままの .1 に書き続ける</text>
+      <text x="215" y="108" fill="#1d1d1f" font-size="11">→ postrotate で SIGHUP・reload を送って開き直させる</text>
+      <text x="640" y="18" fill="#1f3a68" font-weight="700" font-size="13">copytruncate（写してから空にする）</text>
+      <rect x="460" y="30" width="110" height="34" rx="6" fill="#1f3a68"/><text x="515" y="52" fill="#fff" class="mono">app.log</text>
+      <rect x="600" y="30" width="110" height="34" rx="6" fill="#2f5596"/><text x="655" y="52" fill="#fff" class="mono">app.log.1</text>
+      <rect x="740" y="30" width="100" height="34" rx="6" fill="#c9daf2"/><text x="790" y="52" fill="#1f3a68" class="mono">app.log 0B</text>
+      <line x1="570" y1="47" x2="600" y2="47" stroke="#1d1d1f" stroke-width="2" stroke-dasharray="4 3"/><text x="585" y="80" fill="#1d1d1f" font-size="10.5">コピー</text>
+      <text x="650" y="108" fill="#1d1d1f" font-size="11">同じファイルなので開き直さなくてよい</text>
+      <text x="650" y="126" fill="#b25000" font-size="11">コピーと切り詰めの間の行は消えることがある</text>
+    </g>
+  </svg>
+<pre class="cli small"># <b>logrotate -v -f -s …/state2 …/ct.conf</b>   <i># copytruncate・olddir・compress</i>
+copying /root/lp20w/rot/log/ct.log to /root/lp20w/rot/old/ct.log.1
+truncating /root/lp20w/rot/log/ct.log
+compressing log with: /bin/gzip
+# <b>ls -l log/ct.log old/</b>
+-rw-r--r-- 1 root root    0 Dec 27 11:23 log/ct.log
+-rw-r--r-- 1 root root   22 Dec 27 11:23 ct.log.1.gz</pre>
+</section>
+
+<section class="slide">
+  <h1>実験：logrotate -d は予定を見せるだけ</h1>
+  <div class="cols wide-r">
+    <div>
+      <div class="cap">練習用の設定（rot.conf の一部）</div>
+<pre class="cli small">/root/lp20w/rot/log/app.log {
+    rotate 3
+    daily
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 root adm
+    postrotate
+        echo "postrotate ran" \
+          >> /root/lp20w/rot/post.out
+    endscript
+}</pre>
+    </div>
+<pre class="cli small"># <b>logrotate -d -s /root/lp20w/rot/state \
+    /root/lp20w/rot/rot.conf</b>
+warning: logrotate in debug mode does nothing
+ except printing debug messages!
+…
+rotating pattern: …/big.log  1024 bytes (2 rotations)
+considering log /root/lp20w/rot/log/big.log
+  log needs rotating
+renaming …/big.log to …/big.log-20261227
+creating new …/big.log mode = 0644 uid = 0 gid = 0
+rotating pattern: …/empty.log …/nothere.log
+ weekly (4 rotations)
+empty log files are not rotated, …
+  log …/nothere.log does not exist -- skipping
+rotating pattern: …/app.log  after 1 days (3 rotations)
+  log does not need rotating
+  (log has already been rotated)</pre>
+  </div>
+  <div class="point"><b>読み取れること：</b>size 1k は大きさで「回す」、missingok のファイルは飛ばす、初めて見る app.log は「もう回したことにする」（状態ファイルに今の時刻を書く）ので、すぐには回らない。-d では何も変わらない。</div>
+</section>
+
+<section class="slide">
+  <h1>実験：-f で 5 回強制的に回すと、世代はこう並ぶ</h1>
+  <div class="cols">
+<pre class="cli small"># <b>for n in 1 2 3 4 5; do echo "run $n" &gt;&gt; log/app.log
+    logrotate -f -s …/state …/rot.conf; ls log; done</b>
+-- after run 1: app.log app.log.1
+-- after run 2: app.log app.log.1 app.log.2.gz
+-- after run 3: app.log app.log.1 app.log.2.gz app.log.3.gz
+-- after run 4: app.log app.log.1 app.log.2.gz app.log.3.gz
+-- after run 5: app.log app.log.1 app.log.2.gz app.log.3.gz
+# <b>ls -l log/app.log*</b>
+-rw-r----- 1 root adm  0 … log/app.log
+-rw-r----- 1 root adm  6 … log/app.log.1
+-rw-r----- 1 root adm 26 … log/app.log.2.gz
+-rw-r----- 1 root adm 26 … log/app.log.3.gz
+# <b>zcat log/app.log.2.gz</b>
+run 4
+# <b>cat post.out</b>
+postrotate ran        <i># 5 回分</i></pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:36%">見るところ</th><th>理由</th></tr>
+        <tr><td class="t">.3.gz で止まる</td><td style="text-align:left">rotate 3。4 世代目は消える</td></tr>
+        <tr><td class="t">.1 が .gz でない</td><td style="text-align:left">delaycompress</td></tr>
+        <tr><td class="t">root adm 640</td><td style="text-align:left">create 0640 root adm</td></tr>
+        <tr><td class="t">app.log が 0 バイト</td><td style="text-align:left">回したあとに作られた新しいファイル</td></tr>
+        <tr><td class="t">.2.gz の中身が run 4</td><td style="text-align:left">新しいほど番号が小さい</td></tr>
+      </table>
+      <div class="point warn"><b>-f の使いどころ：</b>周期を待たずに試したいとき、設定を足した直後。本番のログに使うと実際に回る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>状態ファイルと logrotate のオプション</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat /root/lp20w/rot/state</b>
+logrotate state -- version 2
+"/root/lp20w/rot/log/nothere.log" 2026-12-27-11:0:0
+"/root/lp20w/rot/log/app.log" 2026-12-27-11:23:30
+"/root/lp20w/rot/log/empty.log" 2026-12-27-11:0:0
+"/root/lp20w/rot/log/big.log" 2026-12-27-11:23:30
+# <b>strings /usr/sbin/logrotate | grep /var/lib</b>
+/var/lib/logrotate/status</pre>
+      <div class="point"><b>状態ファイル：</b>「最後に回した日時」の記録。daily・weekly はこれと比べる。Ubuntu の既定は /var/lib/logrotate/status（man に書かれた本来の既定は /var/lib/logrotate.status）。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:26%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-d</td><td style="text-align:left">デバッグ。ログも状態ファイルも変えない</td></tr>
+        <tr><td class="t">-f</td><td style="text-align:left">必要がなくても強制的に回す</td></tr>
+        <tr><td class="t">-v</td><td style="text-align:left">何をしているか詳しく表示</td></tr>
+        <tr><td class="t">-s ファイル</td><td style="text-align:left">別の状態ファイルを使う</td></tr>
+        <tr><td class="t">-m コマンド</td><td style="text-align:left">メールを送るコマンド（既定 /usr/bin/mail）</td></tr>
+        <tr><td class="t">-l ファイル</td><td style="text-align:left">logrotate 自身のログ（syslog も可）</td></tr>
+      </table>
+      <div class="point warn"><b>終了ステータス：</b>状態ファイルのロックが取れないと 3。設定ファイルがないと「error: cannot stat … No such file or directory」で 1 だった。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：第4章の確認（学習教材の samba の設定）</h1>
+  <div class="cols">
+<pre class="cli small">$ <b>sudo head -n 11 /etc/logrotate.d/samba</b>
+/var/log/samba/log.smbd {
+        weekly
+        missingok
+        rotate 7
+        postrotate
+                [ ! -f /var/run/samba/smbd.pid ] || \
+                /etc/init.d/smbd reload &gt; /dev/null
+        endscript
+        compress
+        delaycompress
+        notifempty
+}</pre>
+    <table class="mx mini">
+      <tr><th style="width:30%">行</th><th>意味</th></tr>
+      <tr><td class="t">weekly</td><td style="text-align:left">毎週回す</td></tr>
+      <tr><td class="t">missingok</td><td style="text-align:left">ログがなくてもエラーにしない</td></tr>
+      <tr><td class="t">rotate 7</td><td style="text-align:left">7 週分の古いログを残す</td></tr>
+      <tr><td class="t">postrotate</td><td style="text-align:left">回したあとに次の行からを動かす（smbd に reload）</td></tr>
+      <tr><td class="t">endscript</td><td style="text-align:left">スクリプトの終わり</td></tr>
+      <tr><td class="t">compress</td><td style="text-align:left">gzip で圧縮</td></tr>
+      <tr><td class="t">delaycompress</td><td style="text-align:left">.1 の圧縮は次の回へ</td></tr>
+      <tr><td class="t">notifempty</td><td style="text-align:left">空なら回さない</td></tr>
+    </table>
+  </div>
+  <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>この設定で 8 週目の古いログはどうなる？
+    <div class="point"><b>答え：消える</b>　rotate 7 なので log.smbd.1・log.smbd.2.gz〜log.smbd.7.gz が残り、それより古いものは消される。</div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>systemd ジャーナル</h1>
+  <p>systemd-journald は全部のログを 1 つのバイナリのジャーナルに入れ、journalctl で起動・プライオリティ・ユニット・時刻ごとに絞って読む。保存場所とサイズは journald.conf で決める。</p>
+  <div class="foot"><span>LPIC-1 #20 システムログ</span><span>108.2</span></div>
+</section>
+
+<section class="slide">
+  <h1>systemd-journald：何を集め、どこへ書き、どこへ渡すか</h1>
+  <svg width="856" height="250" viewBox="0 0 856 250">
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="10" width="200" height="34" rx="6" fill="#b25000"/><text x="110" y="32" fill="#fff">カーネル（/dev/kmsg）</text>
+      <rect x="10" y="52" width="200" height="34" rx="6" fill="#1f3a68"/><text x="110" y="74" fill="#fff">syslog の形（/dev/log）</text>
+      <rect x="10" y="94" width="200" height="34" rx="6" fill="#2f5596"/><text x="110" y="116" fill="#fff">ジャーナルの API（sd_journal）</text>
+      <rect x="10" y="136" width="200" height="34" rx="6" fill="#5b80bf"/><text x="110" y="158" fill="#fff">サービスの標準出力・エラー</text>
+      <rect x="10" y="178" width="200" height="34" rx="6" fill="#c9daf2"/><text x="110" y="200" fill="#1f3a68">監査（audit）</text>
+      <rect x="300" y="70" width="200" height="90" rx="10" fill="#1f3a68"/><text x="400" y="104" fill="#fff" font-weight="700" font-size="14">systemd-journald</text><text x="400" y="126" fill="#fff" font-size="11">構造化・索引付け</text><text x="400" y="144" fill="#fff" font-size="11">journald.conf</text>
+      <line x1="210" y1="27" x2="300" y2="90" stroke="#1d1d1f"/><line x1="210" y1="69" x2="300" y2="100" stroke="#1d1d1f"/><line x1="210" y1="111" x2="300" y2="115" stroke="#1d1d1f"/><line x1="210" y1="153" x2="300" y2="130" stroke="#1d1d1f"/><line x1="210" y1="195" x2="300" y2="145" stroke="#1d1d1f"/>
+      <rect x="600" y="20" width="240" height="56" rx="8" fill="#2f5596"/><text x="720" y="42" fill="#fff" font-weight="700">/var/log/journal/ID/</text><text x="720" y="62" fill="#fff" font-size="11">永続（persistent）</text>
+      <rect x="600" y="86" width="240" height="56" rx="8" fill="#5b80bf"/><text x="720" y="108" fill="#fff" font-weight="700">/run/log/journal/ID/</text><text x="720" y="128" fill="#fff" font-size="11">揮発（volatile）再起動で消える</text>
+      <rect x="600" y="152" width="240" height="56" rx="8" fill="#fde7cf"/><text x="720" y="174" fill="#b25000" font-weight="700">転送（Forward）</text><text x="720" y="194" fill="#b25000" font-size="11">syslog・kmsg・console・wall</text>
+      <line x1="500" y1="100" x2="600" y2="48" stroke="#1d1d1f"/><line x1="500" y1="115" x2="600" y2="114" stroke="#1d1d1f"/><line x1="500" y1="135" x2="600" y2="180" stroke="#b25000" stroke-width="2"/>
+      <text x="400" y="240" fill="#6e6e73" font-size="11">読むのは journalctl だけ（バイナリなので less では読めない）</text>
+    </g>
+  </svg>
+  <div class="point"><b>学習教材：</b>『カーネルメッセージ、（syslog形式の）シンプルなシステムメッセージ、サービスの標準出力と標準エラー出力、カーネル監査サブシステムからの監査レコード』を受け取り、『構造化され索引付けされたジャーナルを作成および保守しています。』</div>
+</section>
+
+<section class="slide">
+  <h1>rsyslog とジャーナルの違い</h1>
+  <table class="vs mini">
+    <tr><th style="width:22%">比べること</th><th>rsyslog</th><th>systemd-journald</th></tr>
+    <tr><td><b>形式</b></td><td>テキスト（less・grep で読める）</td><td>バイナリ（journalctl で読む）</td></tr>
+    <tr><td><b>振り分け</b></td><td>規則でファイルを分ける（auth.log・syslog …）</td><td>分けない。読むときに -u・-p・-b で絞る</td></tr>
+    <tr><td><b>1 件の情報</b></td><td>時刻・ホスト・プログラム・メッセージ</td><td>MESSAGE に加え _PID・_UID・_SYSTEMD_UNIT・_BOOT_ID … のフィールド</td></tr>
+    <tr><td><b>設定</b></td><td>/etc/rsyslog.conf・/etc/rsyslog.d/</td><td>/etc/systemd/journald.conf・journald.conf.d/</td></tr>
+    <tr><td><b>回す・消す</b></td><td>logrotate（/etc/logrotate.d/rsyslog）</td><td>自分で上限を守る（SystemMaxUse=）・journalctl --vacuum-*</td></tr>
+    <tr><td><b>ネットワーク</b></td><td>@・@@・imudp・imtcp（514）</td><td>systemd-journal-remote／upload（範囲外）</td></tr>
+    <tr><td><b>手で書く</b></td><td>logger</td><td>systemd-cat（logger も届く）</td></tr>
+  </table>
+  <div class="point"><b>一緒に使う：</b>journald で集め、rsyslog にも渡してテキストでも残すのがふつう（この章の最後）。</div>
+</section>
+
+<section class="slide">
+  <h1>ジャーナルのファイル：場所・名前・バイナリ</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>cat /etc/machine-id</b>
+86bc6de5ee66085fd19c8d780ef28d86
+# <b>ls -l /var/log/journal/86bc…/</b>
+-rw-r----- … system.journal
+-rw-r----- … system@f016…-00000000000001c8-0006639bd2caed04.journal
+# <b>journalctl --header | head -6</b>
+File path: /run/log/journal/86bc…/system.journal
+File ID: 782fd121082c47c3ba03b083b43725c1
+Machine ID: 86bc6de5ee66085fd19c8d780ef28d86
+Boot ID: ea4e72b02df74aa1ab12ee3f501cc499
+State: ONLINE
+Incompatible flags: COMPRESSED-ZSTD KEYED-HASH COMPACT</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:42%">名前</th><th>意味</th></tr>
+        <tr><td class="t">system.journal</td><td style="text-align:left">今書いている（アクティブ）</td></tr>
+        <tr><td class="t">user-1000.journal</td><td style="text-align:left">UID 1000 の利用者の分</td></tr>
+        <tr><td class="t">system@….journal</td><td style="text-align:left">閉じたもの（アーカイブ）。vacuum で消える</td></tr>
+        <tr><td class="t">….journal~</td><td style="text-align:left">壊れた・異常終了したもの</td></tr>
+      </table>
+      <div class="point"><b>マシン ID：</b>/etc/machine-id の 32 桁の 16 進数。ディレクトリの名前になるので、別のマシンのジャーナルはそのままでは見えない（レスキューで -D）。</div>
+      <div class="point warn"><b>less で開くと：</b>『may be a binary file.  See it anyway?』。journalctl --verify で点検（PASS: …）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>journalctl の基本：-r・-n・-f・-e・-k</h1>
+  <div class="cols">
+    <table class="mx mini">
+      <tr><th style="width:30%">オプション</th><th>意味</th></tr>
+      <tr><td class="t">（なし）</td><td style="text-align:left">全部を古い順にページャー（less）で</td></tr>
+      <tr><td class="t">-r</td><td style="text-align:left">新しい順（逆順）</td></tr>
+      <tr><td class="t">-n N</td><td style="text-align:left">末尾の N 行（N を省くと 10）</td></tr>
+      <tr><td class="t">-f</td><td style="text-align:left">末尾を表示して追いかける（tail -f と同じ）</td></tr>
+      <tr><td class="t">-e</td><td style="text-align:left">ページャーで末尾に飛ぶ（-n 1000・-b 0 を含む）</td></tr>
+      <tr><td class="t">-k（--dmesg）</td><td style="text-align:left">カーネルのメッセージ（今回の起動）</td></tr>
+      <tr><td class="t">--no-pager</td><td style="text-align:left">ページャーを使わない</td></tr>
+      <tr><td class="t">-o 形式</td><td style="text-align:left">short・short-iso・short-precise・verbose・json・cat</td></tr>
+      <tr><td class="t">-g パターン</td><td style="text-align:left">MESSAGE を正規表現で絞る</td></tr>
+    </table>
+    <div>
+<pre class="cli small"><i># 2 回分の起動を記録した練習のジャーナル（jd/system.journal）</i>
+# <b>J="journalctl --file jd/system.journal"</b>
+# <b>$J -r -n 3</b>
+Dec 27 10:05:00 server1 backup.sh[1201]: disk /backup is full
+Dec 27 10:00:00 server1 backup.sh[1201]: backup started
+Dec 27 09:10:00 server1 systemd[1]: nginx.service: Failed with result 'exit-code'.
+# <b>$J -g full</b>
+Dec 27 10:05:00 server1 backup.sh[1201]: disk /backup is full</pre>
+      <div class="point"><b>ページャーの中：</b>less と同じ。/ と ? で検索、n・N で次・前、&gt; と &lt; で末尾・先頭、q で終わる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>-b と --list-boots：起動ごとに絞る</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mx">
+        <tr><th>指定</th><th>意味</th></tr>
+        <tr><td class="t">-b（-b 0）</td><td style="text-align:left">今回の起動</td></tr>
+        <tr><td class="t">-b -1</td><td style="text-align:left">1 つ前の起動</td></tr>
+        <tr><td class="t">-b -2</td><td style="text-align:left">2 つ前</td></tr>
+        <tr><td class="t">-b 1</td><td style="text-align:left">ジャーナルでいちばん古い起動</td></tr>
+        <tr><td class="t">-b ブート ID</td><td style="text-align:left">その起動（_BOOT_ID=）</td></tr>
+      </table>
+      <div class="point warn"><b>前の起動は永続化が前提：</b>揮発だと『Specifying boot ID has no effect, no persistent journal was found』。練習の journald でも「No journal boot entry found from the specified boot offset (-1).」</div>
+    </div>
+<pre class="cli small"># <b>$J --list-boots</b>
+IDX BOOT ID                          FIRST ENTRY …
+ -1 11111111111111111111111111111111 Sat 2026-12-26 09:00:00 UTC
+  0 22222222222222222222222222222222 Sun 2026-12-27 08:30:00 UTC
+# <b>$J -b -1</b>
+Dec 26 09:00:00 server1 kernel: Linux version 6.8.0 …
+Dec 26 09:00:05 server1 systemd[1]: Started ssh.service - …
+Dec 26 09:00:06 server1 sshd[812]: Server listening on 0.0.0.0 port 22.
+Dec 26 21:15:00 server1 sshd[1450]: Failed password for invalid
+ user admin from 203.0.113.9 port 50122 ssh2
+Dec 26 23:59:00 server1 CRON[1502]: (root) CMD (run-parts …)
+# <b>$J -p warning -b -1</b>
+Dec 26 21:15:00 server1 sshd[1450]: Failed password for …</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>-p：プライオリティで絞る（1 つなら「以上」、FROM..TO で範囲）</h1>
+  <div class="cols">
+<pre class="cli small"># <b>$J -p err</b>
+Dec 27 08:30:01 server1 kernel: EXT4-fs error (device sda2): …
+Dec 27 09:10:00 server1 nginx[901]: bind() to 0.0.0.0:80 failed
+ (98: Address already in use)
+Dec 27 09:10:00 server1 systemd[1]: nginx.service: Failed with
+ result 'exit-code'.
+Dec 27 10:05:00 server1 backup.sh[1201]: disk /backup is full
+# <b>$J -p crit..emerg</b>
+Dec 27 10:05:00 server1 backup.sh[1201]: disk /backup is full
+# <b>$J PRIORITY=3</b>        <i># 3 だけ（crit の行は出ない）</i>
+Dec 27 08:30:01 server1 kernel: EXT4-fs error …
+Dec 27 09:10:00 server1 nginx[901]: bind() …
+Dec 27 09:10:00 server1 systemd[1]: nginx.service: Failed …
+# <b>$J -p 8</b>
+Unknown log level 8</pre>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:38%">指定</th><th>出るもの</th></tr>
+        <tr><td class="t">-p err（-p 3）</td><td>emerg・alert・crit・err</td></tr>
+        <tr><td class="t">-p warning</td><td>0〜4</td></tr>
+        <tr><td class="t">-p 2..3</td><td>crit と err だけ</td></tr>
+        <tr><td class="t">PRIORITY=3</td><td>err だけ（フィールドの一致）</td></tr>
+      </table>
+      <div class="point"><b>man：</b>『If a single log level is specified, all messages with this log level or a lower (hence more important) log level are shown.』</div>
+      <div class="point warn"><b>この練習の中身：</b>disk /backup is full は PRIORITY=2（crit）なので -p err にも crit..emerg にも出るが、PRIORITY=3 には出ない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>-u・-t・パス：ユニット・識別子・実行ファイルで絞る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>$J -u ssh.service</b>
+Dec 26 09:00:06 server1 sshd[812]: Server listening on …
+Dec 26 21:15:00 server1 sshd[1450]: Failed password for …
+-- Boot 22222222222222222222222222222222 --
+Dec 27 08:30:07 server1 sshd[733]: Server listening on …
+# <b>$J -u nginx</b>              <i># .service は省ける</i>
+Dec 27 09:10:00 server1 nginx[901]: bind() to 0.0.0.0:80 failed …
+# <b>$J -t sshd</b>
+<i>（-u ssh.service と同じ 3 行）</i>
+# <b>$J /usr/bin/bash</b>         <i># _EXE=/usr/bin/bash</i>
+Dec 27 10:00:00 server1 backup.sh[1201]: backup started
+Dec 27 10:05:00 server1 backup.sh[1201]: disk /backup is full
+# <b>$J /usr/sbin/sshd</b>        <i># このマシンにないパス</i>
+Couldn't canonicalize path: No such file or directory</pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:34%">指定</th><th>一致させるフィールド</th></tr>
+        <tr><td class="t">-u ユニット</td><td style="text-align:left">_SYSTEMD_UNIT（＋ systemd がそのユニットについて出したもの）</td></tr>
+        <tr><td class="t">-t 識別子</td><td style="text-align:left">SYSLOG_IDENTIFIER（logger -t・systemd-cat -t）</td></tr>
+        <tr><td class="t">/パス/実行ファイル</td><td style="text-align:left">_EXE（スクリプトなら _COMM も）</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>journalctl /usr/sbin/sshd ・ journalctl -u ssh.service。ユニットの一覧は systemctl list-units・list-unit-files。</div>
+      <div class="point warn"><b>-- Boot … --：</b>起動が変わる所に入る区切り。-u は起動をまたいで全部出す（今回だけなら -b を足す）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>--since と --until：時刻の範囲で絞る</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>$J --since "2026-12-27 09:00" --until "2026-12-27 10:00"</b>
+Dec 27 09:10:00 server1 nginx[901]: bind() …
+Dec 27 09:10:00 server1 systemd[1]: nginx.service: Failed …
+Dec 27 10:00:00 server1 backup.sh[1201]: backup started
+# <b>$J -S "2026-12-26 21:00" -U "2026-12-27 08:30:05"</b>
+Dec 26 21:15:00 server1 sshd[1450]: Failed password …
+Dec 26 23:59:00 server1 CRON[1502]: (root) CMD …
+-- Boot 22222222222222222222222222222222 --
+Dec 27 08:30:00 server1 kernel: Linux version 6.8.0 …
+Dec 27 08:30:01 server1 kernel: EXT4-fs error …
+# <b>$J --since yesterday --until today</b>
+<i>（12 月 26 日の 5 行）</i></pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:42%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">"2026-12-27 18:17:16"</td><td style="text-align:left">日時（空白があるので " で囲む）</td></tr>
+        <tr><td class="t">"2026-12-27"</td><td style="text-align:left">時刻を省くと 00:00:00</td></tr>
+        <tr><td class="t">"19:00"</td><td style="text-align:left">日付を省くと今日、秒は :00</td></tr>
+        <tr><td class="t">yesterday・today・tomorrow</td><td style="text-align:left">その日の 0 時</td></tr>
+        <tr><td class="t">now</td><td style="text-align:left">今</td></tr>
+        <tr><td class="t">"2 minutes ago"・"-2 minutes"</td><td style="text-align:left">今から 2 分前</td></tr>
+      </table>
+      <div class="point"><b>学習教材：</b>今日の 0 時から 21 時まで → journalctl --since "today" --until "21:00:00"。新しいものを待つ → journalctl --since "now" -f。</div>
+      <div class="point warn"><b>引用符を忘れると：</b>日付と時刻が別の引数になり「Failed to add match '09:00'」になった。</div>
+      <div class="point"><b>組み合わせ：</b>-b・-p・-u と一緒に使える（ジャーナルの条件は AND）。例：journalctl -u nginx -p err --since today。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>フィールドで絞る：違う名前は AND、同じ名前と + は OR</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>$J -o verbose -n 1</b>
+Sun 2026-12-27 10:05:00.000000 UTC [s=1285…;i=c;b=2222…]
+    _MACHINE_ID=86bc6de5ee66085fd19c8d780ef28d86
+    _HOSTNAME=server1
+    _TRANSPORT=journal
+    _BOOT_ID=22222222222222222222222222222222
+    SYSLOG_FACILITY=1
+    SYSLOG_IDENTIFIER=backup.sh
+    _PID=1201
+    _EXE=/usr/bin/bash
+    _COMM=bash
+    _SYSTEMD_UNIT=backup.service
+    PRIORITY=2
+    MESSAGE=disk /backup is full</pre>
+      <div class="mini">_ なし＝アプリが付けた、_ 1 つ＝journald が付けた（信用できる）、_ 2 つ＝位置（__CURSOR など）。</div>
+    </div>
+    <div>
+<pre class="cli small"># <b>$J _PID=1</b>
+Dec 26 09:00:05 server1 systemd[1]: Started ssh.service …
+-- Boot 2222… --
+Dec 27 09:10:00 server1 systemd[1]: nginx.service: Failed …
+# <b>$J SYSLOG_FACILITY=4 PRIORITY=4</b>     <i># AND</i>
+-- No entries --
+# <b>$J PRIORITY=3 PRIORITY=2</b>           <i># OR</i>
+<i>（err と crit の 4 行）</i>
+# <b>$J PRIORITY=3 + SYSLOG_FACILITY=1</b>  <i># OR</i>
+<i>（err の 3 行＋ user の 2 行）</i>
+# <b>$J _TRANSPORT=stdout</b>
+Dec 27 09:10:00 server1 nginx[901]: bind() …
+# <b>$J -F _SYSTEMD_UNIT</b>                <i># 値の一覧</i>
+backup.service
+nginx.service
+cron.service
+ssh.service</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>systemd-cat：コマンドの出力をジャーナルへ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:44%">書き方</th><th>送るもの</th></tr>
+        <tr><td class="t">systemd-cat</td><td style="text-align:left">標準入力（Ctrl+D で終わり）</td></tr>
+        <tr><td class="t">echo "…" | systemd-cat</td><td style="text-align:left">前のコマンドの出力（識別子は cat）</td></tr>
+        <tr><td class="t">systemd-cat コマンド</td><td style="text-align:left">そのコマンドの標準出力と標準エラー出力</td></tr>
+        <tr><td class="t">-p レベル</td><td style="text-align:left">プライオリティ（既定 info）</td></tr>
+        <tr><td class="t">-t 名前</td><td style="text-align:left">識別子（SYSLOG_IDENTIFIER）</td></tr>
+      </table>
+      <div class="point"><b>logger との違い：</b>logger は引数の 1 行を syslog として送る。systemd-cat はコマンドを動かして出力をまるごとつなぐ（_TRANSPORT=stdout）。</div>
+      <div class="point warn"><b>journald が止まっていると：</b>「Failed to create stream fd: No such file or directory」で終了ステータス 1。</div>
+    </div>
+<pre class="cli small"><i># 別のマウント名前空間で一時的に動かした journald で</i>
+$ <b>systemd-cat echo "And so does this line too."</b>
+$ <b>echo "piped line" | systemd-cat -t mytag -p warning</b>
+$ <b>systemd-cat -p emerg echo "This is not a real emergency."</b>
+$ <b>logger -u /run/systemd/journal/dev-log -p local0.err \
+    -t lp20 "logger into journal"</b>
+# <b>journalctl -n 4 -o short-iso</b>
+…T11:25:28+00:00 vm …[22998]: And so does this line too.
+…T11:25:28+00:00 vm mytag[23000]: piped line
+…T11:25:28+00:00 vm echo[23001]: This is not a real emergency.
+…T11:25:28+00:00 vm lp20[23002]: logger into journal
+# <b>journalctl -t mytag -o verbose</b>
+    PRIORITY=4
+    _TRANSPORT=stdout
+    SYSLOG_IDENTIFIER=mytag
+    MESSAGE=piped line</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>journald.conf と Storage=：どこに保存するか</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>grep -E '^#?(Storage|SystemMax|ForwardTo)' /etc/systemd/journald.conf</b>
+<i># Ubuntu 24.04。# の行はコンパイル時の既定値</i>
+#Storage=auto
+#SystemMaxUse=
+#SystemMaxFileSize=
+#SystemMaxFiles=100
+#ForwardToSyslog=no
+#ForwardToKMsg=no
+#ForwardToConsole=no
+#ForwardToWall=yes</pre>
+      <div class="point"><b>書き換え方：</b>[Journal] の行の # を外して値を書くか、/etc/systemd/journald.conf.d/*.conf に置く。そのあと systemctl restart systemd-journald。</div>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:24%">Storage=</th><th>保存先</th></tr>
+        <tr><td class="t">volatile</td><td style="text-align:left">/run/log/journal/ だけ（メモリ。再起動で消える）。なければ作る</td></tr>
+        <tr><td class="t">persistent</td><td style="text-align:left">/var/log/journal/（<b>なければ作る</b>）。起動の初めやディスクに書けないときは /run</td></tr>
+        <tr><td class="t">auto</td><td style="text-align:left">/var/log/journal/ が<b>あれば</b> persistent、なければ volatile（作らない）</td></tr>
+        <tr><td class="t">none</td><td style="text-align:left">保存しない。コンソール・syslog などへの転送は続く</td></tr>
+      </table>
+      <div class="point warn"><b>既定：</b>systemd 255（Ubuntu 24.04）は auto。新しい systemd の man は persistent に変わっている。試験は「auto はディレクトリがあれば永続」を押さえる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>永続化の手順：/run から /var へ（--flush）</h1>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>auto のまま：<b>mkdir /var/log/journal</b> → systemctl restart systemd-journald</li>
+        <li>または journald.conf に <b>Storage=persistent</b> → systemctl restart systemd-journald（ディレクトリは自動で作られる）</li>
+        <li>起動のときはまず /run/log/journal に書き、systemd-journal-flush.service（journalctl --flush、SIGUSR1）で /var/log/journal に移る</li>
+        <li>journalctl --list-boots で前の起動が並べば成功。-b -1 が使える</li>
+      </ol>
+      <div class="point warn"><b>学習教材：</b>/var/log/journal/ を消すと、journald はそれを作り直さずに /run/log/journal に書く（auto のとき）。</div>
+    </div>
+<pre class="cli small"><i># 練習：Storage=persistent・SystemMaxUse=50M を渡して起動</i>
+# <b>journalctl --flush; echo $?</b>
+0
+# <b>ls -lR /var/log/journal</b>
+/var/log/journal:
+drwxr-xr-x 2 root root 4096 … 86bc6de5ee66085fd19c8d780ef28d86
+/var/log/journal/86bc…:
+-rw-r----- 1 root root 8388608 … system.journal
+# <b>journalctl -n 2</b>
+… systemd-journald[23133]: System Journal
+ (/var/log/journal/86bc…) is 8.0M, max 50.0M, 42.0M free.
+… systemd-journald[23133]: Received client request to
+ flush runtime journal.</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>サイズの上限：System〜 は /var、Runtime〜 は /run<small>/etc/systemd/journald.conf の [Journal]</small></h1>
+  <table class="mx">
+    <tr><th style="width:30%">設定</th><th>意味</th><th style="width:26%">既定</th></tr>
+    <tr><td class="t">SystemMaxUse=／RuntimeMaxUse=</td><td style="text-align:left">ジャーナル全体が使う量の上限</td><td>ファイルシステムの 10%（4G まで）</td></tr>
+    <tr><td class="t">SystemKeepFree=／RuntimeKeepFree=</td><td style="text-align:left">ほかのために空けておく量</td><td>15%（4G まで）</td></tr>
+    <tr><td class="t">SystemMaxFileSize=／RuntimeMaxFileSize=</td><td style="text-align:left">1 つのファイルの上限（超えたら回す）</td><td>MaxUse の 1/8（128M まで）</td></tr>
+    <tr><td class="t">SystemMaxFiles=／RuntimeMaxFiles=</td><td style="text-align:left">ファイルの数の上限（アーカイブだけ消す）</td><td>100</td></tr>
+    <tr><td class="t">MaxRetentionSec=</td><td style="text-align:left">これより古いエントリを消す</td><td>0（しない）</td></tr>
+    <tr><td class="t">MaxFileSec=</td><td style="text-align:left">1 つのファイルに書く最長の時間</td><td>1month</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+    <div class="point"><b>両方守る：</b>MaxUse と KeepFree の『smaller of the two values』。単位 K・M・G は 1024 倍。サイズで回すので、時間で回す（logrotate のような）しくみは要らない。</div>
+    <div class="point warn"><b>消えるのはアーカイブだけ：</b>『only archived files are deleted』― 今のファイルは残る。System〜 は /var/log/journal/（Storage=persistent など）、Runtime〜 は /run/log/journal/ に効く。手で消すなら --vacuum-size=。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>古いジャーナルを消す：--disk-usage と --vacuum-*</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small"># <b>ls …/rescue/var/log/journal/86bc…/</b>
+system.journal
+system@1285…-0000000000000001-0005a0f0a0000000.journal
+system@1285…-0000000000000010-0005a1f0a0000000.journal
+# <b>journalctl -D …/var/log/journal --disk-usage</b>
+Archived and active journals take up 24.0M in the file system.
+# <b>journalctl -D …/var/log/journal --vacuum-size=10M</b>
+Deleted archived journal …/system@…0001-….journal (8.0M).
+Deleted archived journal …/system@…0010-….journal (8.0M).
+Vacuuming done, freed 16.0M of archived journals from …
+# <b>ls …/86bc…/</b>
+system.journal                <i># アクティブは残る</i></pre>
+    </div>
+    <div>
+      <table class="mx mini">
+        <tr><th style="width:42%">オプション</th><th>消し方</th></tr>
+        <tr><td class="t">--vacuum-size=200M</td><td style="text-align:left">古いアーカイブから、合計がその量を下回るまで</td></tr>
+        <tr><td class="t">--vacuum-time=1months</td><td style="text-align:left">その期間より古いアーカイブ（s・m・h・days・weeks・months・years）</td></tr>
+        <tr><td class="t">--vacuum-files=10</td><td style="text-align:left">ファイルがその数以下になるまで</td></tr>
+        <tr><td class="t">--rotate</td><td style="text-align:left">今のファイルをアーカイブにする（SIGUSR2）。vacuum と組み合わせて全部消す</td></tr>
+        <tr><td class="t">--disk-usage</td><td style="text-align:left">アクティブ＋アーカイブの合計</td></tr>
+      </table>
+      <div class="point warn"><b>学習教材：</b>『--disk-usage はアクティブなジャーナルとアーカイブされたジャーナルの合計容量を示しますが、--vacuum-size はアーカイブのみに適用されます。』</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>レスキューシステムから読む：-D・--file・--root</h1>
+  <div class="cols">
+    <div>
+      <svg width="400" height="150" viewBox="0 0 400 150">
+        <g font-size="11.5" text-anchor="middle">
+          <rect x="10" y="10" width="170" height="60" rx="8" fill="#b25000"/><text x="95" y="36" fill="#fff" font-weight="700">壊れたサーバー</text><text x="95" y="54" fill="#fff" font-size="10.5">マシン ID が違う</text>
+          <rect x="220" y="10" width="170" height="60" rx="8" fill="#1f3a68"/><text x="305" y="36" fill="#fff" font-weight="700">レスキューシステム</text><text x="305" y="54" fill="#fff" font-size="10.5">CD・USB から起動</text>
+          <line x1="180" y1="40" x2="220" y2="40" stroke="#1d1d1f" stroke-width="2"/>
+          <rect x="10" y="90" width="380" height="46" rx="8" fill="#c9daf2"/><text x="200" y="110" fill="#1f3a68" class="mono">mount /dev/sda1 /media/carol/faulty.system</text><text x="200" y="127" fill="#1f3a68" class="mono" font-size="10.5">journalctl -D /media/carol/faulty.system/var/log/journal/</text>
+        </g>
+      </svg>
+      <table class="mx mini">
+        <tr><th style="width:30%">オプション</th><th>指定するもの</th></tr>
+        <tr><td class="t">-D、--directory</td><td style="text-align:left">ジャーナルのディレクトリ</td></tr>
+        <tr><td class="t">--file</td><td style="text-align:left">ジャーナルのファイル（グロブ可）</td></tr>
+        <tr><td class="t">--root</td><td style="text-align:left">ルートとみなすディレクトリ（その下の /var/log/journal・/run/log/journal）</td></tr>
+        <tr><td class="t">-m、--merge</td><td style="text-align:left">リモートの分も含め全部を混ぜて表示</td></tr>
+      </table>
+    </div>
+<pre class="cli small"><i># 別の場所に置いたジャーナルで試す</i>
+# <b>R=/root/lp20w/j/rescue</b>
+# <b>journalctl -D $R/var/log/journal -n 2</b>
+Dec 27 10:00:00 server1 backup.sh[1201]: backup started
+Dec 27 10:05:00 server1 backup.sh[1201]: disk /backup is full
+# <b>journalctl --root $R --disk-usage</b>
+Archived and active journals take up 24.0M in the file system.
+# <b>journalctl -D $R/var/log/journal --verify</b>
+PASS: …/system@…0010-….journal
+PASS: …/system.journal
+PASS: …/system@…0001-….journal
+# <b>journalctl --file jd/system.journal --verify; echo $?</b>
+PASS: jd/system.journal
+0</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>rsyslog とジャーナルをつなぐ 2 つの方法</h1>
+  <svg width="856" height="170" viewBox="0 0 856 170">
+    <g font-size="12" text-anchor="middle">
+      <rect x="20" y="50" width="170" height="60" rx="8" fill="#1f3a68"/><text x="105" y="76" fill="#fff" font-weight="700">systemd-journald</text><text x="105" y="96" fill="#fff" font-size="10.5">/dev/log を受ける</text>
+      <rect x="330" y="10" width="220" height="50" rx="8" fill="#fde7cf"/><text x="440" y="32" fill="#b25000" font-weight="700">① ForwardToSyslog=yes</text><text x="440" y="50" fill="#b25000" font-size="10.5">/run/systemd/journal/syslog へ送る</text>
+      <rect x="330" y="100" width="220" height="50" rx="8" fill="#c9daf2"/><text x="440" y="122" fill="#1f3a68" font-weight="700">② imjournal</text><text x="440" y="140" fill="#1f3a68" font-size="10.5">rsyslog がジャーナルのファイルを読む</text>
+      <rect x="660" y="50" width="170" height="60" rx="8" fill="#2f5596"/><text x="745" y="76" fill="#fff" font-weight="700">rsyslogd</text><text x="745" y="96" fill="#fff" font-size="10.5">→ /var/log のテキスト</text>
+      <line x1="190" y1="70" x2="330" y2="35" stroke="#b25000" stroke-width="2"/><line x1="550" y1="35" x2="660" y2="70" stroke="#b25000" stroke-width="2"/>
+      <line x1="190" y1="95" x2="330" y2="125" stroke="#2f5596" stroke-width="2" stroke-dasharray="5 4"/><line x1="550" y1="125" x2="660" y2="95" stroke="#2f5596" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="440" y="86" fill="#6e6e73" font-size="11">imuxsock が syslog.socket から受け取る</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>① の Ubuntu：</b>/usr/lib/systemd/journald.conf.d/syslog.conf に <span class="mono">ForwardToSyslog=yes</span>（本来の既定 no を上書き）。rsyslog.service は Requires=syslog.socket（ListenDatagram=/run/systemd/journal/syslog）。</div>
+    <div class="point warn"><b>② の注意：</b>学習教材『この場合、journaldの設定ファイルで、Storage が none 以外の値を指定する必要があります。』― 読むファイルがないと困る。</div>
+  </div>
+  <div class="point"><b>ほかの転送先：</b>ForwardToKMsg（カーネルのバッファ）・ForwardToConsole（コンソール）・ForwardToWall（ログイン中の全員、既定で有効）。MaxLevelSyslog= などで渡すレベルを絞る。</div>
+</section>
+
+<section class="slide">
+  <h1>実験：journald に送ったログが rsyslog のファイルにも入る</h1>
+  <div class="cols">
+    <div>
+      <div class="cap">別のマウント名前空間（unshare -m）の中だけで</div>
+<pre class="cli small"><i># /run を tmpfs、/var/log/journal と journald.conf を</i>
+<i># 自分のフォルダで覆ってから起動（外には見えない）</i>
+# <b>cat journald.conf</b>
+[Journal]
+Storage=persistent
+SystemMaxUse=50M
+SystemMaxFileSize=10M
+ForwardToSyslog=yes
+# <b>cat rs.conf</b>
+module(load="imuxsock"
+  SysSock.Name="/run/systemd/journal/syslog")
+$ActionFileDefaultTemplate RSYSLOG_TraditionalFileFormat
+*.*;auth,authpriv.none   /root/lp20w/ns2/log/syslog</pre>
+    </div>
+    <div>
+<pre class="cli small">$ <b>logger -u /run/systemd/journal/dev-log \
+    -p mail.err -t postfix "forwarded to rsyslog?"</b>
+$ <b>systemd-cat -t lp20cat -p info echo "systemd-cat line"</b>
+# <b>journalctl -n 2</b>             <i># ① ジャーナル</i>
+Dec 27 11:26:09 vm postfix[23137]: forwarded to rsyslog?
+Dec 27 11:26:09 vm lp20cat[23139]: systemd-cat line
+# <b>tail -2 /root/lp20w/ns2/log/syslog</b>   <i># ② rsyslog</i>
+Dec 27 11:26:09 vm postfix: forwarded to rsyslog?
+Dec 27 11:26:09 vm lp20cat[23139]: systemd-cat line</pre>
+      <div class="point"><b>分かること：</b>rsyslog は /dev/log を直接は受けていないのに、journald の ForwardToSyslog で同じメッセージが届いた。systemd-cat の行もテキストのログに入る。</div>
+      <div class="point warn"><b>止める：</b>実験のあと journald と rsyslogd は kill で止め、名前空間ごと片付けた。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>トラブルと確かめ方</h1>
+  <table class="mx mini">
+    <tr><th style="width:32%">困ったこと</th><th style="width:34%">よくある原因</th><th>確かめ方・直し方</th></tr>
+    <tr><td style="text-align:left">rsyslog を再起動したら止まった</td><td style="text-align:left">設定の書き間違い（名前・括弧）</td><td style="text-align:left">rsyslogd -N1 で場所を見る</td></tr>
+    <tr><td style="text-align:left">ログサーバーに届かない</td><td style="text-align:left">imudp／imtcp がない、@ と @@ の違い、ファイアウォール</td><td style="text-align:left">ss -tlnp／-ulnp で 514、logger -n サーバー で直接送る</td></tr>
+    <tr><td style="text-align:left">ある規則のファイルに書かれない</td><td style="text-align:left">プライオリティが軽い、前の規則で stop</td><td style="text-align:left">logger -p で送って確かめる、規則の順番</td></tr>
+    <tr><td style="text-align:left">回したのに古いファイルに書かれる</td><td style="text-align:left">プログラムが開き直していない</td><td style="text-align:left">postrotate で HUP・reload、または copytruncate</td></tr>
+    <tr><td style="text-align:left">logrotate が回さない</td><td style="text-align:left">まだ周期が来ていない、notifempty</td><td style="text-align:left">logrotate -d で理由、試すなら -f</td></tr>
+    <tr><td style="text-align:left">journalctl -b -1 が出ない</td><td style="text-align:left">揮発（/run）に保存している</td><td style="text-align:left">mkdir /var/log/journal か Storage=persistent</td></tr>
+    <tr><td style="text-align:left">ジャーナルがディスクを使いすぎ</td><td style="text-align:left">上限が既定（10%）のまま</td><td style="text-align:left">--disk-usage、--vacuum-size=、SystemMaxUse=</td></tr>
+    <tr><td style="text-align:left">less でジャーナルが読めない</td><td style="text-align:left">バイナリ</td><td style="text-align:left">journalctl --file／-D</td></tr>
+    <tr><td style="text-align:left">--rotate・--flush が失敗</td><td style="text-align:left">journald が動いていない</td><td style="text-align:left">systemctl status systemd-journald</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>例題：第5章の確認（学習教材の演習の形）</h1>
+  <table class="mx">
+    <tr><th style="width:50%">目的</th><th>コマンド・設定</th></tr>
+    <tr><td style="text-align:left">カーネルからのエントリを表示</td><td class="mono" style="text-align:left">journalctl -k（--dmesg）</td></tr>
+    <tr><td style="text-align:left">ジャーナルの先頭から 2 番目の起動</td><td class="mono" style="text-align:left">journalctl -b 2</td></tr>
+    <tr><td style="text-align:left">末尾から 2 番目（2 つ前）の起動</td><td class="mono" style="text-align:left">journalctl -b -2</td></tr>
+    <tr><td style="text-align:left">前回の起動の warning 以上を新しい順に</td><td class="mono" style="text-align:left">journalctl -b -1 -p warning -r</td></tr>
+    <tr><td style="text-align:left">新着だけを表示し続ける</td><td class="mono" style="text-align:left">journalctl --since "now" -f</td></tr>
+    <tr><td style="text-align:left">保存しないが転送はする</td><td class="mono" style="text-align:left">Storage=none</td></tr>
+    <tr><td style="text-align:left">/var/log/journal がなければ作って保存</td><td class="mono" style="text-align:left">Storage=persistent</td></tr>
+    <tr><td style="text-align:left">アーカイブを 200MiB 以内に</td><td class="mono" style="text-align:left">journalctl --vacuum-size=200M</td></tr>
+  </table>
+  <div class="ex" style="margin-top:8px"><span class="lbl">例題</span>--vacuum-size=200M のあと --disk-usage が 200M より大きいのはなぜ？
+    <div class="point"><b>答え：</b>vacuum はアーカイブだけを消し、今書いている（アクティブな）ファイルは残すから。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1 style="margin-bottom:6px">狙われやすい10</h1>
+  <table class="mx mini">
+    <tr><th style="width:5%">#</th><th style="width:28%">ポイント</th><th>覚えること</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>プライオリティの順</b></td><td style="text-align:left">emerg・alert・crit・err・warning・notice・info・debug（0〜7）。小さいほど重大</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left"><b>セレクター</b></td><td style="text-align:left">mail.err は err 以上。=＝だけ、none＝除く、!＝以上を除く。, と ;</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>アクション</b></td><td style="text-align:left">- は同期しない、@ は UDP、@@ は TCP、:omusrmsg:* は全員、stop は後ろに渡さない</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>集中ログサーバー</b></td><td style="text-align:left">受ける側は imudp・imtcp と 514。送る側は *.* @@ホスト:514</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left"><b>logger</b></td><td style="text-align:left">既定 user.notice。-p 施設.レベル、-t タグ、-i PID、-f ファイル</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left"><b>logrotate の設定</b></td><td style="text-align:left">/etc/logrotate.conf ＋ include /etc/logrotate.d。毎日タイマー（cron.daily）</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>ディレクティブ</b></td><td style="text-align:left">rotate・compress・delaycompress（.1 は次へ）・missingok・notifempty・create・copytruncate</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left"><b>journalctl の絞り込み</b></td><td style="text-align:left">-b -1・-p err（以上）・-u ユニット・--since "…"・-k・-f・-r・-n</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>Storage= とサイズ</b></td><td style="text-align:left">persistent は作る、auto はあれば。SystemMaxUse=。--vacuum-* はアーカイブだけ</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>レスキューと連携</b></td><td style="text-align:left">-D・--file・--root。ForwardToSyslog=yes か imjournal で rsyslog へ</td></tr>
+  </table>
+  <div class="cap" style="margin-top:3px;padding:2px">ファイルの早見表</div>
+  <table class="mx mini">
+    <tr><th>/etc/rsyslog.conf</th><th>/var/log/</th><th>/etc/logrotate.conf</th><th>/etc/logrotate.d/</th><th>/etc/systemd/journald.conf</th><th>/var/log/journal/</th><th>/run/log/journal/</th></tr>
+    <tr><td>規則</td><td>テキストのログ</td><td>全体の既定</td><td>パッケージごと</td><td>Storage・上限・転送</td><td>永続</td><td>揮発</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>発展：TLS・RELP・journal-remote・構造化ログ（範囲外）</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">確実・安全に送る</div>
+<pre class="cli small">module(load="omrelp")
+action(type="omrelp"
+  target="log.example.net"
+  port="2514")</pre>
+      <div class="mini">UDP は落ちる、TCP でも接続が切れると失うことがある。RELP は届いたことを確かめる。盗み見を防ぐには TLS（gtls）で暗号化する。</div>
+    </div>
+    <div>
+      <div class="cap">ジャーナルを集める</div>
+<pre class="cli small"># <b>/usr/lib/systemd/systemd-journal-remote \
+   -o …/system.journal in.export</b>
+Finishing after writing 12 entries</pre>
+      <div class="mini">systemd-journal-upload が送り、systemd-journal-remote が受けてジャーナルに書く（HTTP、19532 番）。この資料の練習のジャーナルもこれで作った。</div>
+    </div>
+    <div>
+      <div class="cap">構造化ログ</div>
+<pre class="cli small">$ <b>logger --journald &lt;&lt;X
+MESSAGE=structured from logger
+PRIORITY=5
+SYSLOG_IDENTIFIER=lp20j
+X</b></pre>
+      <div class="mini">フィールドを自分で付けて送れる。journalctl -o json で JSON に出し、ログの集計基盤（Elasticsearch・Loki など）に流すのが今の実務。</div>
+    </div>
+  </div>
+  <div class="point"><b>108.2 の外：</b>本番は rsyslog の規則・logger・logrotate・journalctl・journald.conf が中心。実務では集中ログサーバーに TLS で送り、集計基盤で検索することが多い。</div>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #20 システムログ</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 102 Objectives（v5.0）」108.2</a><span class="pg" data-pages="2,3,13">p.2・3・13</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/108/108.2/108.2_02/">LPI 学習教材「108.2 レッスン 2」</a><span class="pg" data-pages="2,51,52,53,54,55,57,58,59,60,61,62,63,64,65,66,69">p.2・51・52・53・54・55・57・58・59・60・61・62・63・64・65・66・69</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/102-500/108/108.2/108.2_01/">LPI 学習教材「108.2 レッスン 1」</a><span class="pg" data-pages="6,7,8,9,11,12,14,16,17,18,19,21,22,23,27,29,30,31,32,34,37,39,40,41,42,43,44,49">p.6・7・8・9・11・12・14・16・17・18・19・21・22・23・27・29・30・31・32・34・37・39・40・41・42・43・44・49</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/systemd-journald.service.8.html">man systemd-journald.service(8)</a><span class="pg" data-pages="6,51">p.6・51</span></li>
+    <li><a class="src" href="https://www.rfc-editor.org/rfc/rfc5424">RFC 5424 The Syslog Protocol</a><span class="pg" data-pages="7,19,20,36">p.7・19・20・36</span></li>
+    <li><a class="src" href="https://gitlab.com/redhat/centos-stream/rpms/rsyslog/-/raw/c9s/rsyslog.conf">CentOS Stream 9 の rsyslog.conf</a><span class="pg" data-pages="9,10,14">p.9・10・14</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/rsyslog.conf.5.html">man rsyslog.conf(5)</a><span class="pg" data-pages="10,16,17,21,22,23,25,30,31,32,33">p.10・16・17・21・22・23・25・30・31・32・33</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/dmesg.1.html">man dmesg(1)</a><span class="pg" data-pages="12">p.12</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/journalctl.1.html">man journalctl(1)</a><span class="pg" data-pages="12,54,55,56,57,58,62,64,65,68">p.12・54・55・56・57・58・62・64・65・68</span></li>
+    <li><a class="src" href="https://syslog-ng.github.io/">syslog-ng 公式文書</a><span class="pg" data-pages="13">p.13</span></li>
+    <li><a class="src" href="https://www.rsyslog.com/doc/configuration/modules/imuxsock.html">rsyslog 文書 imuxsock</a><span class="pg" data-pages="18,67">p.18・67</span></li>
+    <li><a class="src" href="https://www.rsyslog.com/doc/configuration/modules/omfwd.html">rsyslog 文書 omfwd</a><span class="pg" data-pages="18,31">p.18・31</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man3/syslog.3.html">man syslog(3)</a><span class="pg" data-pages="20">p.20</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/rsyslogd.8.html">man rsyslogd(8)</a><span class="pg" data-pages="24,26,68">p.24・26・68</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/logger.1.html">man logger(1)</a><span class="pg" data-pages="24,33,34,35,36,37,71">p.24・33・34・35・36・37・71</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/logrotate.8.html">man logrotate(8)</a><span class="pg" data-pages="40,41,43,44,45,46,47,48,68">p.40・41・43・44・45・46・47・48・68</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man7/systemd.journal-fields.7.html">man systemd.journal-fields(7)</a><span class="pg" data-pages="52,59">p.52・59</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.freedesktop.org/software/systemd/man/255/systemd-journald.service.html">systemd 255 systemd-journald.service</a><span class="pg" data-pages="53">p.53</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/systemd-cat.1.html">man systemd-cat(1)</a><span class="pg" data-pages="60">p.60</span></li>
+    <li><a class="src" href="https://www.freedesktop.org/software/systemd/man/255/journald.conf.html">systemd 255 journald.conf</a><span class="pg" data-pages="61,63,66,67">p.61・63・66・67</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man5/journald.conf.5.html">man journald.conf(5)</a><span class="pg" data-pages="61">p.61</span></li>
+    <li><a class="src" href="https://www.rsyslog.com/doc/configuration/modules/imjournal.html">rsyslog 文書 imjournal</a><span class="pg" data-pages="66">p.66</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man8/systemd-journal-remote.service.8.html">man systemd-journal-remote.service(8)</a><span class="pg" data-pages="71">p.71</span></li>
+  </ol>
+</section>
+
+</body></html>
