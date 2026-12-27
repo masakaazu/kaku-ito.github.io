@@ -1,0 +1,2230 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LPIC-1 #10 正規表現とvi 図解</title>
+<style>
+@font-face { font-family: "BSlash"; src: local("DejaVu Sans"); unicode-range: U+005C; }
+@font-face { font-family: "BSlashMono"; src: local("DejaVu Sans Mono"); unicode-range: U+005C; }
+@page { size: 960px 540px; margin: 0; }
+:root {
+  --ink: #1d1d1f; --muted: #6e6e73; --line: #d2d2d7; --soft: #f5f5f7;
+  --navy: #1f3a68; --navy2: #2f5596; --navy3: #5b80bf; --pale: #c9daf2; --paler: #e8eef8;
+  --blue: #0071e3; --warn: #b25000;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "BSlash", "IPAPGothic", "IPA Pゴシック", sans-serif; color: var(--ink); }
+.slide { width: 960px; height: 540px; padding: 40px 52px; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.slide:last-child { page-break-after: auto; }
+h1 { font-size: 30px; margin: 0 0 22px; color: var(--navy); font-weight: 700; }
+h1 small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 10px; }
+.foot { position: absolute; left: 52px; right: 52px; bottom: 18px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.cols.wide-r { grid-template-columns: 0.9fr 1.1fr; }
+.def dt { font-weight: 700; font-size: 14px; color: var(--navy); margin-top: 10px; }
+.def dt:first-child { margin-top: 0; }
+.def dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.55; }
+.box { border-radius: 8px; color: #fff; text-align: center; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+.box span { display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; opacity: .92; }
+.b1 { background: var(--navy); } .b2 { background: var(--navy2); } .b3 { background: var(--navy3); }
+.b4 { background: var(--pale); color: var(--navy); } .b5 { background: var(--paler); color: var(--navy); border: 1px solid var(--pale); }
+.cap { background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 6px 6px 0 0; }
+.stack { display: grid; gap: 6px; }
+.arrow { text-align: center; color: var(--navy3); font-size: 18px; line-height: 1; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { background: var(--navy); color: #fff; font-weight: 700; padding: 7px 8px; text-align: left; }
+td { border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; line-height: 1.45; }
+tr:nth-child(even) td { background: var(--soft); }
+.point { margin-top: 14px; background: var(--paler); border-left: 4px solid var(--navy2); padding: 9px 12px; font-size: 13px; line-height: 1.55; border-radius: 0 6px 6px 0; }
+.point b { color: var(--navy); }
+.warn { border-left-color: var(--warn); background: #fdf3ea; }
+.formula { font-size: 19px; font-weight: 700; color: var(--navy); background: var(--soft); border-radius: 8px; padding: 12px 16px; text-align: center; margin: 6px 0 12px; }
+.tag { display: inline-block; background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11.5px; margin-right: 6px; }
+.title { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.title .k { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
+.title h1 { font-size: 46px; line-height: 1.3; margin: 0; color: var(--ink); }
+.title p { font-size: 19px; color: var(--muted); margin-top: 22px; }
+ol.toc { font-size: 16px; line-height: 1.85; margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; }
+.flow { display: flex; align-items: center; gap: 8px; }
+.flow .box { flex: 1; }
+.flow .to { color: var(--navy3); font-size: 20px; }
+svg text { font-family: "BSlash", "IPAPGothic", sans-serif; }
+
+.chapter { display:flex; flex-direction:column; justify-content:center; background: var(--navy); color:#fff; padding-left:90px; }
+.chapter .k { font-size:18px; opacity:.8; margin-bottom:10px; }
+.slide.chapter h1 { color:#fff; font-size:44px; margin:0; }
+.chapter p { font-size:17px; opacity:.9; margin-top:18px; }
+.chapter .foot { color: rgba(255,255,255,.7); }
+table td, table th { font-size: 12.5px; }
+.point { font-size: 12.5px; padding: 7px 11px; margin-top: 10px; }
+.slide h1 { font-size: 25px; margin-bottom: 16px; }
+.title h1 { font-size: 46px; }
+.flow .box { font-size: 13px; }
+.flow .box span { font-size: 11px; }
+table.vs td { font-size: 13.5px; padding: 9px 8px; }
+
+.ico { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
+.hero-icons { position: absolute; right: 70px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 110px); gap: 18px; }
+.hero-icons img { width: 110px; height: 110px; background: rgba(255,255,255,.92); border-radius: 22px; padding: 16px; }
+.title .icons { margin-top: 26px; display: flex; gap: 22px; justify-content: center; }
+.title .icons img { width: 64px; height: 64px; }
+.box img { width: 30px; height: 30px; display: block; margin: 0 auto 4px; }
+.illust { position: absolute; right: 52px; bottom: 34px; height: 120px; }
+.chapter .hero-icons.ira img { background:#fff; padding: 8px; object-fit: contain; }
+.mono { font-family: "BSlashMono", "IPAGothic", monospace; letter-spacing: 1px; }
+.kmap td, .kmap th { text-align: center; padding: 5px 0; font-size: 14px; }
+.kmap td.on { background: var(--pale); font-weight: 700; color: var(--navy); }
+.kmap td.on2 { background: #fde7cf; font-weight: 700; color: var(--warn); }
+.mini td { font-size: 12px; padding: 4px 6px; }
+.big { font-size: 15px; line-height: 1.7; }
+.chapter p { max-width: 500px; line-height: 1.7; }
+svg { max-width: 100%; height: auto; }
+/* 例題・手順・出典（2026-11 参考書レベル版で追加） */
+.cite { position: absolute; left: 52px; right: 52px; bottom: 34px; font-size: 10px; line-height: 1.4; color: #6e6e73; }
+.cite a { color: var(--blue); text-decoration: none; }
+.steps { counter-reset: st; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: st; position: relative; padding: 6px 0 6px 32px; font-size: 13px; line-height: 1.5; border-bottom: 1px dashed var(--line); }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: #fff; text-align: center; font-weight: 700; font-size: 12px; line-height: 22px; }
+.ex { border: 2px solid var(--navy2); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.55; background: #fff; }
+.ex .lbl { display: inline-block; background: var(--navy2); color: #fff; font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 1px 8px; margin-right: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hl { background: #fde7cf; color: var(--warn); font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.cap a.ref, .ex .lbl a.ref, th a.ref, .box a.ref { color: #fff !important; text-decoration-color: rgba(255,255,255,.7); }
+.box.b4 a.ref, .box.b5 a.ref { color: var(--navy) !important; text-decoration-color: rgba(31,58,104,.45); }
+/* 参照元リンク（tools/slides/addrefs.py が付ける） */
+a.ref, a.src { color: inherit; text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); text-underline-offset: 2px; }
+a.ref.q, a.src { color: var(--blue, #0071e3); }
+.refs { position: absolute; left: 52px; text-align: left; right: 80px; bottom: 14px; font-size: 11px; color: #6e6e73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.refs a.ref { color: var(--blue, #0071e3); }
+.refs-legend { position: absolute; left: 52px; right: 52px; bottom: 22px; font-size: 12px; color: #6e6e73; text-align: center; }
+</style>
+<style>
+/* CCNA 用（コマンドと show の出力） */
+.cli { font-family: "DejaVu Sans Mono", "IPAGothic", monospace; font-size: 11.5px; line-height: 1.5; background: #f5f5f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; white-space: pre; color: #1d1d1f; margin: 0; }
+.cli b { color: var(--navy); }
+.cli i { font-style: normal; color: #6e6e73; }
+.cli .hl { font-weight: 700; }
+.cli.small { font-size: 10.5px; }
+.vl10 { fill: #5b80bf; } .vl20 { fill: #e08a2c; }
+.legend span { display: inline-block; margin-right: 14px; font-size: 12px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.anno { font-size: 12px; line-height: 1.5; }
+.anno li { margin: 3px 0; }
+.mx td, .mx th { text-align: center; font-size: 12.5px; padding: 6px 4px; }
+.mx td.t { background: var(--pale); color: var(--navy); font-weight: 700; }
+.mx td.a { background: #f5f5f7; }
+.mx td.x { background: #fde7cf; color: var(--warn); font-weight: 700; }
+.mx th.rowh { background: var(--navy2); }
+</style>
+<style>
+.cli .hl { padding: 0; border-radius: 0; }
+div.mini { font-size: 11.5px; color: #4a5a78; margin-top: 4px; line-height: 1.5; }
+</style>
+<style>
+/* 出典の一覧（tools/slides/sources.py が作る） */
+ol.srcs { margin: 0; padding-left: 26px; font-size: 12.5px; line-height: 1.45; }
+ol.srcs li { margin: 0 0 5px; }
+ol.srcs a.src { color: var(--blue, #0071e3); text-decoration: none; }
+ol.srcs .pg { color: #6e6e73; font-size: 11px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<section class="slide title">
+  <div class="k">LPIC-1（101-500／102-500 v5.0）　正規表現とvi　#10</div>
+  <h1>正規表現と vi</h1>
+  <p>出題範囲 103.7・103.8 ― . [ ] ^ $ * + ? {n,m} ( ) | \1、基本正規表現と拡張正規表現、grep・egrep・fgrep・sed・regex(7)、vi のモード・h j k l・i a o・dd yy p・/ ?・ZZ :w! :q!・EDITOR</p>
+  <div class="refs-legend">根拠にした LPI の資料・man ページなどは、最後の「出典」のページにまとめた（青い文字を押すと開く）</div>
+</section>
+
+<section class="slide">
+  <h1>全体像<small>103.7（重み 3）＋ 103.8（重み 3）。「探す・置き換える」と「直す」</small></h1>
+  <div class="cols">
+    <div class="stack">
+      <div class="box b1">1 正規表現の部品<span>文字（. [ ] [[:digit:]]）・位置（^ $ \&lt; \&gt;）・回数（* + ? {n,m}）・まとめ（( ) | \1）</span></div>
+      <div class="box b2">2 BRE と ERE<span>基本正規表現（BRE：grep・sed・vi）と拡張正規表現（ERE：grep -E・sed -E）</span></div>
+      <div class="box b3">3 grep：行を選ぶ<span>-i -v -c -n -l -r -w -o、egrep（-E）・fgrep（-F）、終了ステータス</span></div>
+      <div class="box b4">4 sed：行を直す<span>s/前/後/g、/re/d、-n と p、アドレス、-i.bak、-E</span></div>
+      <div class="box b5">5 vi：ファイルを直す<span>モード、h j k l、i a o、x dd yy p、u .、/ ?、:%s、ZZ :wq :q! :w!、EDITOR</span></div>
+    </div>
+    <div>
+      <div class="cap">正規表現は 3 つのテーマをつなぐ</div>
+      <table class="mx">
+        <tr><th>　</th><th>grep</th><th>sed</th><th>vi</th></tr>
+        <tr><td class="t">すること</td><td>合う行を出す</td><td>合う所を置き換える</td><td>対話で編集</td></tr>
+        <tr><td class="t">標準の書き方</td><td>BRE</td><td>BRE</td><td>BRE に近い</td></tr>
+        <tr><td class="t">ERE にする</td><td><b>-E</b>（egrep）</td><td><b>-E</b>（-r）</td><td>\v（発展）</td></tr>
+        <tr><td class="t">置き換え</td><td>―</td><td><b>s/前/後/g</b></td><td><b>:%s/前/後/g</b></td></tr>
+        <tr><td class="t">探す</td><td>grep 're'</td><td>/re/p</td><td><b>/re</b>・<b>?re</b></td></tr>
+      </table>
+      <div class="point"><b>芯：</b>sed の s コマンドと vi の :s は<b>同じ書き方</b>。正規表現を 1 回覚えれば、grep・sed・vi・less・find で使い回せる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>出題範囲 103.7・103.8 で問われること<small>Key Knowledge Areas と、出てくるファイル・コマンド</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:62%">Key Knowledge Areas（原文の意味）</th><th>この資料の章</th></tr>
+        <tr><td style="text-align:left"><b>103.7</b> いくつかの記号を組み合わせた簡単な正規表現を作る</td><td>1〜3</td></tr>
+        <tr><td style="text-align:left"><b>103.7</b> 基本正規表現と拡張正規表現の違い</td><td>4</td></tr>
+        <tr><td style="text-align:left"><b>103.7</b> 特殊文字・文字クラス・量指定子・アンカー</td><td>2・3</td></tr>
+        <tr><td style="text-align:left"><b>103.7</b> 正規表現の道具でファイルシステムや中身を探す</td><td>5・7</td></tr>
+        <tr><td style="text-align:left"><b>103.7</b> 正規表現で消す・変える・置き換える</td><td>6・10</td></tr>
+        <tr><td style="text-align:left"><b>103.8</b> vi で動き回る・モード</td><td>8・9</td></tr>
+        <tr><td style="text-align:left"><b>103.8</b> vi で入力・編集・削除・コピー・検索</td><td>9・10</td></tr>
+        <tr><td style="text-align:left"><b>103.8</b> Emacs・nano・vim を知っている（Awareness）</td><td>8・11</td></tr>
+        <tr><td style="text-align:left"><b>103.8</b> 標準のエディタを設定する</td><td>11</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">used files, terms and utilities</div>
+      <table class="mx">
+        <tr><td class="t">grep</td><td class="t">egrep</td><td class="t">fgrep</td><td class="t">sed</td><td class="t">regex(7)</td></tr>
+        <tr><td class="t">vi</td><td class="t">/, ?</td><td class="t">h,j,k,l</td><td class="t">i, o, a</td><td class="t">EDITOR</td></tr>
+        <tr><td class="t" colspan="3">d, p, y, dd, yy</td><td class="t" colspan="2">ZZ, :w!, :q!</td></tr>
+      </table>
+      <div class="point"><b>説明文：</b>103.7 は『manipulate files and text data using regular expressions』、103.8 は『edit text files using vi』。</div>
+      <div class="point warn"><b>注意：</b>2 つとも重み 3。正規表現は<b>出力を読ませる問題</b>（どの行が出るか）、vi は<b>キーの意味</b>（o と O、p と P、:q! と :w!）が狙われる。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>この資料の進め方<small>12 の章と、1 つの話題の並び</small></h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:12%">章</th><th>中身</th></tr>
+        <tr><td class="t">1</td><td style="text-align:left">正規表現の考え方：グロブとの違い、メタ文字、クォート</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">文字と位置：<b>.</b>・<b>[ ]</b>・[[:digit:]]・<b>^ $</b>・\&lt; \&gt;</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">繰り返しとグループ：<b>* + ?</b>・{n,m}・最長一致・( ) |・\1</td></tr>
+        <tr><td class="t">4</td><td style="text-align:left"><b>BRE と ERE</b>、regex(7)</td></tr>
+        <tr><td class="t">5</td><td style="text-align:left"><b>grep</b>・egrep・fgrep</td></tr>
+        <tr><td class="t">6</td><td style="text-align:left"><b>sed</b>：s・d・p・アドレス・-i</td></tr>
+        <tr><td class="t">7</td><td style="text-align:left">ほかの道具：find -regex・less</td></tr>
+        <tr><td class="t">8</td><td style="text-align:left"><b>vi</b> と vim、3 つのモード</td></tr>
+        <tr><td class="t">9</td><td style="text-align:left">移動と編集：h j k l・i a o・x dd yy p・u .</td></tr>
+        <tr><td class="t">10</td><td style="text-align:left">検索・置換・保存：/ ?・:%s・ZZ :q! :w!</td></tr>
+        <tr><td class="t">11</td><td style="text-align:left">nano・Emacs と <b>EDITOR</b></td></tr>
+        <tr><td class="t">12</td><td style="text-align:left">まとめ：早見表、トラブル表、狙われやすい 10</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="cap">1 つの話題の並び</div>
+      <ol class="steps">
+        <li><b>しくみ</b>：どこに合うのかを図で</li>
+        <li><b>表</b>：似た記号・オプションを並べてくらべる</li>
+        <li><b>コマンドと出力</b>：Ubuntu 24.04（GNU grep 3.11・GNU sed 4.9・Vim 9.1）で実際に出した出力</li>
+        <li><b>例題</b>：本番の形に近い問い（「例題」の枠）</li>
+        <li><b>トラブル</b>：症状 → 原因 → 直し方</li>
+        <li><b>発展</b>：範囲の外だが役に立つ話（表題に「発展」）</li>
+      </ol>
+      <div class="point"><b>出力について：</b>練習用のファイル fruits.txt などを作って試した。vi の画面は端末の中の vim をそのまま写した。正規表現はシェルに解釈させないよう、いつも<b>シングルクォート</b>で囲む。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第1章</div>
+  <h1>正規表現の考え方</h1>
+  <p>文字列の「形」を記号で書いて、合う行を探す・置き換える。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>正規表現は「文字列の形」を書く記法</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="250" viewBox="0 0 420 250">
+        <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="400" height="40" rx="6" fill="#1f3a68"/><text x="210" y="35" fill="#fff" font-weight="700">パターン：^a　（a で始まる行）</text>
+          <g font-family="DejaVu Sans Mono" font-size="12" text-anchor="start">
+            <rect x="10" y="70" width="190" height="170" rx="6" fill="#f5f5f7" stroke="#d2d2d7"/>
+            <text x="22" y="92" fill="#1f3a68" font-weight="700">apple 120</text>
+            <text x="22" y="110" fill="#999">Banana 80</text>
+            <text x="22" y="128" fill="#999">cherry 300</text>
+            <text x="22" y="146" fill="#999">grape 450</text>
+            <text x="22" y="164" fill="#999"># comment line</text>
+            <text x="22" y="182" fill="#1f3a68" font-weight="700">apricot 200</text>
+            <text x="22" y="200" fill="#999">（空の行）</text>
+            <text x="22" y="218" fill="#999">melon 1200</text>
+            <text x="22" y="236" fill="#1f3a68" font-weight="700">a.b test</text>
+          </g>
+          <line x1="205" y1="160" x2="250" y2="160" stroke="#1f3a68" stroke-width="2" marker-end="url(#a1)"/>
+          <text x="228" y="150" fill="#1f3a68" font-size="11">1 行ずつ</text>
+          <rect x="255" y="110" width="155" height="100" rx="6" fill="#5b80bf"/>
+          <text x="332" y="134" fill="#fff" font-weight="700">合った行だけ出す</text>
+          <text x="332" y="156" fill="#fff" font-family="DejaVu Sans Mono">apple 120</text>
+          <text x="332" y="174" fill="#fff" font-family="DejaVu Sans Mono">apricot 200</text>
+          <text x="332" y="192" fill="#fff" font-family="DejaVu Sans Mono">a.b test</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>正規表現（regular expression、regex、RE）</dt><dd>「a で始まる」「数字が 3 つ続く」のような文字列の形を、ふつうの文字と<b>メタ文字</b>を組み合わせて書いたもの。</dd>
+        <dt>使う道具</dt><dd><b>grep</b>（合う行を出す）・<b>sed</b>（置き換える）・<b>vi</b>（検索・置換）・less（検索）・find -regex（パスを選ぶ）。</dd>
+        <dt>行ごとに調べる</dt><dd>grep は 1 行ずつ調べ、行の<b>どこか</b>に合えばその行を出す。行全体に合う必要はない（必要なら ^ と $ で囲む）。</dd>
+      </dl>
+<pre class="cli small">$ <b>grep '^a' fruits.txt</b>
+apple 120
+apricot 200
+a.b test</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>練習用のファイル fruits.txt<small>この資料の grep・sed の出力はこのファイルで出した</small></h1>
+  <div class="cols">
+    <div>
+<pre class="cli">$ <b>cat -n fruits.txt</b>
+     1	apple 120
+     2	Banana 80
+     3	cherry 300
+     4	grape 450
+     5	# comment line
+     6	apricot 200
+     7	
+     8	melon 1200
+     9	a.b test</pre>
+      <div class="mini">ほかに c.txt（color・colour・colouur・colr）、w.txt（cat・catalog・the cat sat・bobcat）、dot.txt（abc・a-c・ac・abbc・Axc）も使う。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:44%">仕掛け</th><th>試せること</th></tr>
+        <tr><td class="t">Banana（大文字 B）</td><td style="text-align:left">大文字小文字の区別、grep -i</td></tr>
+        <tr><td class="t"># comment line</td><td style="text-align:left">コメント行：^#、grep -v</td></tr>
+        <tr><td class="t">7 行目が空</td><td style="text-align:left">空の行：^$</td></tr>
+        <tr><td class="t">melon 1200</td><td style="text-align:left">数字 4 つ：[0-9]{4}</td></tr>
+        <tr><td class="t">a.b test</td><td style="text-align:left">ドットそのもの：\. と fgrep</td></tr>
+        <tr><td class="t">a が何個もある行</td><td style="text-align:left">-c（行の数）と -o（合った数）の違い</td></tr>
+      </table>
+      <div class="point"><b>注意：</b>この環境の grep は、確かめるときに<b>/usr/bin/grep（GNU grep 3.11）</b>を直接動かした。出力の色は省いた。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>グロブ（ワイルドカード）と正規表現はちがう</h1>
+  <table class="vs">
+    <tr><th style="width:20%"></th><th style="width:40%">グロブ（ファイル名の展開、#08）</th><th>正規表現</th></tr>
+    <tr><td class="t">だれが解釈</td><td><b>シェル</b>がファイル名に展開する</td><td><b>grep・sed・vi</b> などのコマンド</td></tr>
+    <tr><td class="t">何に合わせる</td><td>ファイル名</td><td>テキストの行（find -regex ならパス）</td></tr>
+    <tr><td class="t">*</td><td>何文字でも（0 文字も）</td><td><b>直前の 1 文字</b>の 0 回以上（何文字でも は <b>.*</b>）</td></tr>
+    <tr><td class="t">?</td><td>任意の 1 文字</td><td>直前の 0 回か 1 回（ERE）。任意の 1 文字は <b>.</b></td></tr>
+    <tr><td class="t">[abc]・[!abc]</td><td>どれか 1 文字・以外の 1 文字（!）</td><td>どれか 1 文字・以外の 1 文字は <b>[^abc]</b></td></tr>
+    <tr><td class="t">全体か部分か</td><td>名前<b>全体</b>に合う</td><td>行の<b>一部</b>に合えばよい</td></tr>
+  </table>
+  <div class="point warn"><b>ひっかけ：</b>「.txt で終わるファイル名」はグロブなら *.txt、正規表現なら <b>\.txt$</b>。正規表現の *.txt は「先頭の * はふつうの文字」として扱われ、意味が全然ちがう。</div>
+</section>
+
+<section class="slide">
+  <h1>メタ文字：特別な意味を持つ記号の全体図</h1>
+  <table class="mx">
+    <tr><th style="width:15%">種類</th><th style="width:18%">記号</th><th style="width:37%">意味</th><th>例 → 合うもの</th></tr>
+    <tr><td class="t" rowspan="3">文字</td><td><b>.</b></td><td style="text-align:left">改行以外の任意の 1 文字</td><td style="text-align:left">a.c → abc・a-c</td></tr>
+    <tr><td><b>[ ]</b>・<b>[^ ]</b></td><td style="text-align:left">中のどれか 1 文字・それ以外の 1 文字</td><td style="text-align:left">[0-9] → 数字 1 つ</td></tr>
+    <tr><td><b>[[:digit:]]</b></td><td style="text-align:left">POSIX 文字クラス</td><td style="text-align:left">[[:upper:]] → 大文字</td></tr>
+    <tr><td class="t" rowspan="2">位置</td><td><b>^</b>・<b>$</b></td><td style="text-align:left">行頭・行末（アンカー）</td><td style="text-align:left">^# → # で始まる行</td></tr>
+    <tr><td><b>\&lt;</b>・<b>\&gt;</b></td><td style="text-align:left">単語の先頭・終わり（GNU）</td><td style="text-align:left">\&lt;cat\&gt; → cat だけ</td></tr>
+    <tr><td class="t" rowspan="2">回数</td><td><b>*</b>・<b>+</b>・<b>?</b></td><td style="text-align:left">0 回以上・1 回以上・0 か 1 回</td><td style="text-align:left">colou?r → color・colour</td></tr>
+    <tr><td><b>{n,m}</b></td><td style="text-align:left">n 回以上 m 回以下</td><td style="text-align:left">[0-9]{4} → 数字 4 つ</td></tr>
+    <tr><td class="t" rowspan="3">まとめ</td><td><b>( )</b></td><td style="text-align:left">グループ（1 つのアトムに）</td><td style="text-align:left">(ab){2} → abab</td></tr>
+    <tr><td><b>|</b></td><td style="text-align:left">どちらか（選択）</td><td style="text-align:left">ssh|http</td></tr>
+    <tr><td><b>\1</b></td><td style="text-align:left">後方参照（グループと同じ文字列）</td><td style="text-align:left">(.)\1 → aa・bb</td></tr>
+    <tr><td class="t">打ち消し</td><td><b>\</b></td><td style="text-align:left">次の 1 文字の特別な意味を消す</td><td style="text-align:left">a\.b → a.b だけ</td></tr>
+  </table>
+  <div class="point"><b>表の書き方は ERE（grep -E）。</b>BRE では + ? { } ( ) | の前に \ が要る（第4章）。</div>
+</section>
+
+<section class="slide">
+  <h1>エスケープとクォート：\ と ' ' の役目</h1>
+  <div class="cols">
+    <div>
+<pre class="cli">$ <b>grep 'a.b' fruits.txt</b>     <i># . は任意の1文字</i>
+a.b test
+$ <b>grep 'a\.b' fruits.txt</b>    <i># \. はドットそのもの</i>
+a.b test
+$ <b>printf 'axb\na.b\n' | grep 'a.b'</b>
+axb
+a.b
+$ <b>printf 'axb\na.b\n' | grep 'a\.b'</b>
+a.b
+
+$ <b>echo 'C:\temp' | sed 's/\\/\//g'</b>
+C:/temp</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>エスケープ（\ バックスラッシュ）</dt><dd>メタ文字の前に \ を付けると、その文字そのものになる：\. \* \[ \^ \$ \\。</dd>
+        <dt>BRE では逆の使い方もある</dt><dd>BRE では \+ \? \{ \} \( \) \| が<b>特別な意味</b>になる（第4章）。</dd>
+        <dt>[ ] の中</dt><dd>\ を含むほとんどのメタ文字はふつうの文字になる。[.] はドットそのもの。</dd>
+        <dt>シングルクォート ' '</dt><dd>シェルが * をファイル名に展開したり、\ を消したりする前に、そのまま grep に渡すために囲む。</dd>
+      </dl>
+      <div class="point warn"><b>見た目の注意：</b>日本語のフォントでは \ が <b>¥</b> に見えることがある。同じ文字（U+005C）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第2章</div>
+  <h1>文字と位置を表す</h1>
+  <p>. は 1 文字、[ ] はどれか 1 文字、^ $ は文字ではなく「位置」。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>. （ドット）はちょうど 1 文字</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="200" viewBox="0 0 420 200">
+        <g font-size="13" font-family="DejaVu Sans Mono" text-anchor="middle">
+          <text x="60" y="24" fill="#1f3a68" font-weight="700" font-family="IPAPGothic">パターン a.c</text>
+          <g>
+            <rect x="20" y="40" width="30" height="30" fill="#c9daf2"/><text x="35" y="60">a</text>
+            <rect x="50" y="40" width="30" height="30" fill="#fde7cf"/><text x="65" y="60">b</text>
+            <rect x="80" y="40" width="30" height="30" fill="#c9daf2"/><text x="95" y="60">c</text>
+            <text x="200" y="60" fill="#1f3a68" font-family="IPAPGothic" font-size="12" text-anchor="start">abc … 合う（b が . に）</text>
+          </g>
+          <g>
+            <rect x="20" y="80" width="30" height="30" fill="#c9daf2"/><text x="35" y="100">a</text>
+            <rect x="50" y="80" width="30" height="30" fill="#fde7cf"/><text x="65" y="100">-</text>
+            <rect x="80" y="80" width="30" height="30" fill="#c9daf2"/><text x="95" y="100">c</text>
+            <text x="200" y="100" fill="#1f3a68" font-family="IPAPGothic" font-size="12" text-anchor="start">a-c … 合う（記号も 1 文字）</text>
+          </g>
+          <g>
+            <rect x="20" y="120" width="30" height="30" fill="#eee"/><text x="35" y="140">a</text>
+            <rect x="50" y="120" width="30" height="30" fill="#eee"/><text x="65" y="140">c</text>
+            <text x="200" y="140" fill="#b25000" font-family="IPAPGothic" font-size="12" text-anchor="start">ac … 合わない（間が 0 文字）</text>
+          </g>
+          <g>
+            <rect x="20" y="160" width="30" height="30" fill="#eee"/><text x="35" y="180">a</text>
+            <rect x="50" y="160" width="30" height="30" fill="#eee"/><text x="65" y="180">b</text>
+            <rect x="80" y="160" width="30" height="30" fill="#eee"/><text x="95" y="180">b</text>
+            <rect x="110" y="160" width="30" height="30" fill="#eee"/><text x="125" y="180">c</text>
+            <text x="200" y="180" fill="#b25000" font-family="IPAPGothic" font-size="12" text-anchor="start">abbc … 合わない（2 文字）</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli">$ <b>cat dot.txt</b>
+abc
+a-c
+ac
+abbc
+Axc
+$ <b>grep 'a.c' dot.txt</b>
+abc
+a-c
+$ <b>grep -i 'a.c' dot.txt</b>
+abc
+a-c
+Axc</pre>
+      <div class="point"><b>まとめ：</b>. は改行以外の<b>任意の 1 文字</b>。「何文字でもよい」は <b>.*</b>、大文字の A も合わせるなら -i。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>[ ] ブラケット表現：どれか 1 文字・以外の 1 文字</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:38%">書き方</th><th>合うもの</th></tr>
+        <tr><td class="t">[abc]</td><td style="text-align:left">a か b か c の <b>1 文字</b>（abc の並びではない）</td></tr>
+        <tr><td class="t">[0-9]</td><td style="text-align:left">0〜9 の数字 1 文字（- で範囲）</td></tr>
+        <tr><td class="t">[a-zA-Z]</td><td style="text-align:left">英字 1 文字（範囲は並べられる）</td></tr>
+        <tr><td class="t">[^0-9]</td><td style="text-align:left">数字<b>以外</b>の 1 文字（[ の直後の ^ は否定）</td></tr>
+        <tr><td class="t">^[0-9]</td><td style="text-align:left">数字で<b>始まる</b>（外の ^ は行頭）</td></tr>
+        <tr><td class="t">[.]・[*]</td><td style="text-align:left">ドット・アスタリスクそのもの</td></tr>
+        <tr><td class="t">[]a]・[a-]</td><td style="text-align:left">] は先頭、- は先頭か最後に置く</td></tr>
+      </table>
+      <div class="point warn"><b>ひっかけ：</b>[^ ] の ^ と、行頭の ^ は<b>別物</b>。[ の直後にあるときだけ否定。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep '^[ab]' fruits.txt</b>      <i># a か b で始まる</i>
+apple 120
+apricot 200
+a.b test
+$ <b>grep '^[A-Z]' fruits.txt</b>     <i># 大文字で始まる</i>
+Banana 80
+$ <b>grep '[^a-z ]' fruits.txt</b>    <i># 小文字・空白以外を含む</i>
+apple 120
+Banana 80
+cherry 300
+grape 450
+# comment line
+apricot 200
+melon 1200
+a.b test</pre>
+      <div class="mini">最後の例は、数字・B・#・. を含む行が全部出た（空の行だけ出ない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>POSIX 文字クラス：[[:digit:]] と [ ] を 2 重に</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:34%">クラス</th><th>意味</th><th style="width:28%">ほぼ同じ</th></tr>
+        <tr><td class="t">[:digit:]</td><td style="text-align:left">数字</td><td>0-9</td></tr>
+        <tr><td class="t">[:alpha:]</td><td style="text-align:left">英字</td><td>a-zA-Z</td></tr>
+        <tr><td class="t">[:alnum:]</td><td style="text-align:left">英字と数字</td><td>a-zA-Z0-9</td></tr>
+        <tr><td class="t">[:upper:]・[:lower:]</td><td style="text-align:left">大文字・小文字</td><td>A-Z・a-z</td></tr>
+        <tr><td class="t">[:space:]</td><td style="text-align:left">空白・タブ・改行など</td><td>\s（GNU）</td></tr>
+        <tr><td class="t">[:blank:]</td><td style="text-align:left">スペースとタブだけ</td><td></td></tr>
+        <tr><td class="t">[:punct:]</td><td style="text-align:left">記号（! # . など）</td><td></td></tr>
+        <tr><td class="t">[:xdigit:]</td><td style="text-align:left">16 進数の数字</td><td>0-9A-Fa-f</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep '[[:upper:]]' fruits.txt</b>
+Banana 80
+$ <b>echo a1 | grep '[:digit:]'</b>
+grep: character class syntax is [[:space:]],
+ not [:space:]
+$ <b>echo $?</b>
+2</pre>
+      <div class="point"><b>書き方：</b>[:digit:] は<b>ブラケットの中に書く部品</b>。だから 1 つだけでも [[:digit:]]。[[:digit:]a-f] のように混ぜられる。</div>
+      <div class="point warn"><b>なぜ使う？</b>[a-z] の範囲はロケール（言語の設定）で変わることがある。クラス名はロケールが変わっても意味が変わらない。昔からのふるまいにするなら LC_ALL=C。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>^ と $：文字ではなく「位置」に合うアンカー</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="120" viewBox="0 0 420 120">
+        <g font-size="12" text-anchor="middle">
+          <rect x="60" y="30" width="300" height="36" rx="4" fill="#f5f5f7" stroke="#d2d2d7"/>
+          <text x="210" y="53" font-family="DejaVu Sans Mono" font-size="14">apple 120</text>
+          <line x1="60" y1="18" x2="60" y2="78" stroke="#b25000" stroke-width="3"/>
+          <line x1="360" y1="18" x2="360" y2="78" stroke="#b25000" stroke-width="3"/>
+          <text x="60" y="100" fill="#b25000" font-weight="700">^ 行頭</text>
+          <text x="360" y="100" fill="#b25000" font-weight="700">$ 行末</text>
+          <text x="210" y="100" fill="#6e6e73" font-size="11">どちらも幅 0（文字は消費しない）</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:36%">パターン</th><th>意味</th></tr>
+        <tr><td class="t">^#</td><td style="text-align:left"># で始まる行（コメント行）</td></tr>
+        <tr><td class="t">\.conf$</td><td style="text-align:left">.conf で終わる行</td></tr>
+        <tr><td class="t">^$</td><td style="text-align:left"><b>空の行</b>（行頭のすぐあとが行末）</td></tr>
+        <tr><td class="t">^abc$</td><td style="text-align:left">abc だけの行（grep -x abc）</td></tr>
+        <tr><td class="t">^[[:space:]]*$</td><td style="text-align:left">空白だけ、または空の行</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep -n 'e$' fruits.txt</b>
+5:# comment line
+$ <b>grep -c '^$' fruits.txt</b>
+1
+$ <b>ls /etc | grep '\.conf$' | head -3</b>
+adduser.conf
+ca-certificates.conf
+debconf.conf
+$ <b>grep -c '^#' /etc/services</b>
+37</pre>
+      <div class="point warn"><b>BRE のきまり：</b>^ は<b>先頭</b>、$ は<b>最後</b>にあるときだけアンカー。a^b や $^ の ^ $ はふつうの文字。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>単語の境界：\&lt; \&gt; \b と grep -w</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cat w.txt</b>
+cat
+catalog
+the cat sat
+bobcat
+$ <b>grep 'cat' w.txt | wc -l</b>
+4
+$ <b>grep '\&lt;cat\&gt;' w.txt</b>
+cat
+the cat sat
+$ <b>grep -w cat w.txt</b>
+cat
+the cat sat
+$ <b>grep 'cat\b' w.txt</b>
+cat
+the cat sat
+bobcat</pre>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">書き方</th><th>合う位置</th></tr>
+        <tr><td class="t">\&lt;</td><td style="text-align:left">単語の<b>先頭</b></td></tr>
+        <tr><td class="t">\&gt;</td><td style="text-align:left">単語の<b>終わり</b></td></tr>
+        <tr><td class="t">\b</td><td style="text-align:left">単語の境目（先頭か終わり）</td></tr>
+        <tr><td class="t">\w・\W</td><td style="text-align:left">単語の文字 [_[:alnum:]]・それ以外</td></tr>
+        <tr><td class="t">grep -w</td><td style="text-align:left">単語として合う行だけ（オプション）</td></tr>
+      </table>
+      <div class="point"><b>単語の文字：</b>英字・数字・_（アンダースコア）。cat の前後がこれ以外（空白・行頭・行末・記号）なら単語。</div>
+      <div class="point warn"><b>注意：</b>\&lt; \&gt; \b \w は GNU の拡張（POSIX の regex(7) にはない）。cat\b は終わりだけ見るので bobcat も合う。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：文字と位置</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>[^#] で始まる行を出すつもりで grep '[^#]' を使った。これで「コメントでない行」が出る？<br>⇒ <b>出ない</b>。[^#] は「# 以外の 1 文字を含む行」なので、# comment line（# 以外の文字も含む）も出る。正しくは <b>grep -v '^#'</b> か grep '^[^#]'。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>拡張子 .sh で終わるファイル名を ls の出力から選ぶ正規表現は？<br>⇒ <b>'\.sh$'</b>。'.sh' だと bash・fish などの途中にも合い、. も任意の 1 文字になる。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>16 進数の数字だけでできた行（例：1f3a）は？<br>⇒ <b>'^[[:xdigit:]]*$'</b>（空の行も合う。1 文字以上なら grep -E '^[[:xdigit:]]+$'）。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep '[^#]' fruits.txt | head -5</b>
+apple 120
+Banana 80
+cherry 300
+grape 450
+# comment line
+$ <b>grep '^[^#]' fruits.txt | wc -l</b>
+7
+$ <b>grep -v '^#' fruits.txt | wc -l</b>
+8</pre>
+      <div class="point"><b>差の 1 行：</b>空の行。'^[^#]' は「1 文字目が # 以外」なので、文字のない空の行は出ない。grep -v '^#' は空の行も残す。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第3章</div>
+  <h1>繰り返しとグループ</h1>
+  <p>* + ? {n,m} は「直前の 1 つ」の回数。( ) でまとめ、| で選び、\1 で同じものを指す。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>量指定子 * + ?：直前の 1 つが何回続くか</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:16%">記号</th><th style="width:30%">回数</th><th>BRE で</th></tr>
+        <tr><td class="t">*</td><td><b>0 回以上</b></td><td>*（POSIX の BRE で使える唯一の量指定子）</td></tr>
+        <tr><td class="t">+</td><td><b>1 回以上</b></td><td>\+（GNU の拡張）</td></tr>
+        <tr><td class="t">?</td><td><b>0 回か 1 回</b></td><td>\?（GNU の拡張）</td></tr>
+      </table>
+      <svg width="420" height="110" viewBox="0 0 420 110">
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="190" height="40" rx="6" fill="#eef2f8" stroke="#5b80bf"/>
+          <text x="105" y="35" font-family="DejaVu Sans Mono" fill="#1f3a68">ab*</text>
+          <text x="105" y="70" fill="#1f3a68" font-size="11">a のあとに b が 0 個以上</text>
+          <text x="105" y="88" fill="#6e6e73" font-size="11">a・ab・abbb に合う</text>
+          <rect x="220" y="10" width="190" height="40" rx="6" fill="#fdf3ea" stroke="#b25000"/>
+          <text x="315" y="35" font-family="DejaVu Sans Mono" fill="#b25000">(ab)*</text>
+          <text x="315" y="70" fill="#b25000" font-size="11">ab のかたまりが 0 回以上</text>
+          <text x="315" y="88" fill="#6e6e73" font-size="11">（空）・ab・abab に合う</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+<pre class="cli small">$ <b>cat c.txt</b>
+color
+colour
+colouur
+colr
+$ <b>grep -E 'colou?r' c.txt</b>
+color
+colour
+$ <b>grep -E 'colou+r' c.txt</b>
+colour
+colouur
+$ <b>grep 'colou*r' c.txt</b>
+color
+colour
+colouur</pre>
+      <div class="point warn"><b>ひっかけ：</b>* は 0 回を含むので colou*r は color にも合う。. と組んだ <b>.*</b> は「何でも何文字でも（0 文字も）」。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>{n,m}：回数をはっきり決める</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">ERE</th><th style="width:26%">BRE</th><th>意味</th></tr>
+        <tr><td class="t">{3}</td><td>\{3\}</td><td style="text-align:left">ちょうど 3 回</td></tr>
+        <tr><td class="t">{2,}</td><td>\{2,\}</td><td style="text-align:left">2 回以上</td></tr>
+        <tr><td class="t">{2,4}</td><td>\{2,4\}</td><td style="text-align:left">2 回以上 4 回以下</td></tr>
+        <tr><td class="t">{,2}</td><td>\{,2\}</td><td style="text-align:left">2 回以下（GNU の拡張）</td></tr>
+      </table>
+      <div class="point"><b>関係：</b>* ＝ {0,}、+ ＝ {1,}、? ＝ {0,1}。回数の上限は RE_DUP_MAX（255）まで。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>郵便番号（123-4567）だけの行は？<br>⇒ grep -E <b>'^[0-9]{3}-[0-9]{4}$'</b>。^ $ がないと 123-45678 の一部にも合う。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep -E -n '[0-9]{4}' fruits.txt</b>
+8:melon 1200
+$ <b>grep -n '[0-9]\{4\}' fruits.txt</b>
+8:melon 1200
+$ <b>grep -n '[0-9]{4}' fruits.txt; echo $?</b>
+1
+$ <b>cat zip.txt</b>
+123-4567
+1234-567
+123-45678
+$ <b>grep -E '^[0-9]{3}-[0-9]{4}$' zip.txt</b>
+123-4567
+$ <b>echo xyzzz | grep -oE 'xyz{2,4}'</b>
+xyzzz</pre>
+      <div class="mini">3 つ目：BRE で \ のない {4} は「{4} という文字」なので何も合わず、終了ステータス 1。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>最長一致：一番左から、一番長く</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <g font-size="12">
+          <text x="10" y="20" fill="#1f3a68" font-weight="700">s/&lt;.*&gt;// を当てると</text>
+          <rect x="10" y="32" width="400" height="30" fill="#f5f5f7" stroke="#d2d2d7"/>
+          <rect x="10" y="32" width="400" height="30" fill="#fde7cf" opacity=".8"/>
+          <text x="18" y="52" font-family="DejaVu Sans Mono" font-size="12.5">&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;it&lt;/i&gt;</text>
+          <text x="10" y="80" fill="#b25000" font-size="11.5">最初の &lt; から最後の &gt; まで全部に合う → 行が空になる</text>
+          <text x="10" y="112" fill="#1f3a68" font-weight="700">s/&lt;[^&gt;]*&gt;//g を当てると</text>
+          <rect x="10" y="124" width="400" height="30" fill="#f5f5f7" stroke="#d2d2d7"/>
+          <rect x="10" y="124" width="23" height="30" fill="#c9daf2"/><rect x="63" y="124" width="31" height="30" fill="#c9daf2"/>
+          <rect x="139" y="124" width="23" height="30" fill="#c9daf2"/><rect x="177" y="124" width="31" height="30" fill="#c9daf2"/>
+          <text x="18" y="144" font-family="DejaVu Sans Mono" font-size="12.5">&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;it&lt;/i&gt;</text>
+        </g>
+      </svg>
+<pre class="cli small">$ <b>echo '&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;it&lt;/i&gt;' | sed 's/&lt;.*&gt;//'</b>
+
+$ <b>echo '&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;it&lt;/i&gt;' | sed 's/&lt;[^&gt;]*&gt;//g'</b>
+bold and it</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>きまり（regex(7)）</dt><dd>合う部分が何通りもあるときは、<b>いちばん左</b>から始まるものを選び、そこから<b>いちばん長い</b>ものを選ぶ。</dd>
+        <dt>.* は欲ばり</dt><dd>&lt;.*&gt; の .* は &gt; も飲み込んで、行の最後の &gt; まで伸びる。</dd>
+        <dt>短く止める書き方</dt><dd>「区切りの文字以外」の繰り返しにする：<b>&lt;[^&gt;]*&gt;</b>、"[^"]*"。</dd>
+        <dt>0 回に合う * の罠</dt><dd>echo abcabc | sed 's/b*/X/' → <b>Xabcabc</b>。一番左（行頭）で b が 0 個に合うので、行頭に X が入る。</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>( ) と |：まとめて 1 つに、どちらかに</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">ERE</th><th style="width:30%">BRE（GNU）</th><th>意味</th></tr>
+        <tr><td class="t">(AB){3}</td><td>\(AB\)\{3\}</td><td style="text-align:left">ABABAB</td></tr>
+        <tr><td class="t">apple|grape</td><td>apple\|grape</td><td style="text-align:left">どちらか</td></tr>
+        <tr><td class="t">^(ssh|http) </td><td>^\(ssh\|http\) </td><td style="text-align:left">ssh か http で始まる</td></tr>
+        <tr><td class="t">3d (modeling|printing)</td><td>3d \(modeling\|printing\)</td><td style="text-align:left">選択の範囲を ( ) で区切る</td></tr>
+      </table>
+      <div class="point"><b>regex(7) の言い方：</b>ERE は | で区切った<b>枝（branch）</b>の集まり、枝は<b>ピース（piece）</b>の並び、ピースは<b>アトム（atom）</b>＋量指定子。( ) で囲んだ正規表現も 1 つのアトム。</div>
+      <div class="point warn"><b>優先順位：</b>| は一番弱い。^ssh|http は「^ssh」または「http（どこでも）」。行頭を両方にかけるなら ^(ssh|http)。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep -E 'apple|grape' fruits.txt</b>
+apple 120
+grape 450
+$ <b>grep 'apple|grape' fruits.txt; echo $?</b>
+1
+$ <b>grep 'apple\|grape' fruits.txt</b>
+apple 120
+grape 450
+$ <b>echo ABABAB | grep -oE '(AB){3}'</b>
+ABABAB
+$ <b>grep -E '^(ssh|http)[[:space:]]' /etc/services</b>
+ssh		22/tcp			# SSH Remote Login Protocol
+http		80/tcp		www	# WorldWideWeb HTTP</pre>
+      <div class="mini">2 つ目：-E がないと | はふつうの文字。「apple|grape」という文字列はないので何も出ない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>後方参照 \1：前のグループと「同じ文字列」</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="130" viewBox="0 0 420 130">
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="13" font-family="DejaVu Sans Mono" text-anchor="middle">
+          <text x="210" y="22" fill="#1f3a68" font-size="14">([[:digit:]]{3})ABCD\1</text>
+          <rect x="40" y="50" width="90" height="34" rx="4" fill="#c9daf2"/><text x="85" y="72">351</text>
+          <rect x="140" y="50" width="120" height="34" rx="4" fill="#f5f5f7" stroke="#d2d2d7"/><text x="200" y="72">ABCD</text>
+          <rect x="270" y="50" width="90" height="34" rx="4" fill="#fde7cf"/><text x="315" y="72">351</text>
+          <path d="M85,88 C85,120 315,120 315,90" fill="none" stroke="#b25000" stroke-width="2" marker-end="url(#a3)"/>
+          <text x="200" y="125" fill="#b25000" font-size="11" font-family="IPAPGothic">\1 ＝ 1 番目の ( ) に合った「351」と同じ</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:44%">パターン</th><th>合うもの</th></tr>
+        <tr><td class="t">\([a-z]\)\1</td><td style="text-align:left">同じ小文字が 2 つ（oo・bb）</td></tr>
+        <tr><td class="t">(.)(.)\2\1</td><td style="text-align:left">abba のような折り返し</td></tr>
+        <tr><td class="t">\([bc]\)\1</td><td style="text-align:left">bb・cc（bc は合わない）</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>cat dbl.txt</b>
+book
+book keeper
+abba
+abc
+$ <b>grep '\([a-z]\)\1' dbl.txt</b>
+book
+book keeper
+abba
+$ <b>grep -E '(.)(.)\2\1' dbl.txt</b>
+abba
+$ <b>echo 351ABCD351 | grep -E '([[:digit:]]{3})ABCD\1'</b>
+351ABCD351</pre>
+      <div class="point"><b>番号：</b>開きかっこ ( の順に左から 1・2・3…。BRE では \( \) で囲む。sed の置き換えの側でも \1 が使える（第6章）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：IPv4 アドレスとメールアドレスの形</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>cat ip.txt</b>
+192.168.1.10
+10.0.0.256
+1.2.3
+host 172.16.0.1 up
+$ <b>grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' ip.txt</b>
+192.168.1.10
+10.0.0.256
+$ <b>grep -oE '[0-9]{1,3}(\.[0-9]{1,3}){3}' ip.txt</b>
+192.168.1.10
+10.0.0.256
+172.16.0.1</pre>
+      <div class="mini">10.0.0.256 も通る。正規表現は「形」だけを調べ、数の大きさ（0〜255）は調べない。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>(\.[0-9]{1,3}){3} の意味は？<br>⇒ 「ドットのあとに数字 1〜3 けた」が<b>3 回</b>。( ) がないと {3} は直前の ] だけにかかる。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>-o を付けた 2 つ目の結果で 172.16.0.1 も出たのはなぜ？<br>⇒ ^ $ がないので、行の<b>一部</b>に合えばよい。-o は合った部分だけを出す。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>LPI 教材のメールアドレスの例 egrep -i "[a-z][a-z0-9_+\.\-]+@([a-z0-9][a-z0-9\-]*[a-z0-9]*\.)+[a-z]{2,}" の [a-z]{2,} は？<br>⇒ 最後の「com・org」などの部分。英字 <b>2 文字以上</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第4章</div>
+  <h1>基本正規表現と拡張正規表現</h1>
+  <p>違いは「\ を付けるかどうか」だけ。どのコマンドがどちらを使うかを押さえる。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>BRE と ERE：\ が付くのはどちらか</h1>
+  <table class="vs">
+    <tr><th style="width:22%">したいこと</th><th style="width:26%">BRE（基本）</th><th style="width:26%">ERE（拡張）</th><th>メモ</th></tr>
+    <tr><td class="t">0 回以上</td><td><b>*</b></td><td><b>*</b></td><td>同じ</td></tr>
+    <tr><td class="t">1 回以上</td><td><b>\+</b></td><td><b>+</b></td><td>BRE の \+ は GNU の拡張</td></tr>
+    <tr><td class="t">0 か 1 回</td><td><b>\?</b></td><td><b>?</b></td><td>BRE の \? は GNU の拡張</td></tr>
+    <tr><td class="t">回数</td><td><b>\{n,m\}</b></td><td><b>{n,m}</b></td><td>POSIX の BRE にもある</td></tr>
+    <tr><td class="t">グループ</td><td><b>\( \)</b></td><td><b>( )</b></td><td></td></tr>
+    <tr><td class="t">選択</td><td><b>\|</b></td><td><b>|</b></td><td>BRE の \| は GNU の拡張</td></tr>
+    <tr><td class="t">後方参照</td><td><b>\1</b></td><td><b>\1</b></td><td>ERE の \1 は GNU の拡張</td></tr>
+    <tr><td class="t">. [ ] ^ $</td><td>\ なし</td><td>\ なし</td><td>同じ</td></tr>
+  </table>
+  <div class="point"><b>Ubuntu の man grep：</b>『In basic regular expressions the meta-characters ?, +, {, |, (, and ) lose their special meaning; instead use the backslashed versions \?, \+, \{, \|, \(, and \).』GNU では BRE と ERE は書き方がちがうだけで、できることは同じ。</div>
+</section>
+
+<section class="slide">
+  <h1>どのコマンドが BRE で、どう ERE に切り替えるか</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">コマンド</th><th style="width:22%">標準</th><th>ERE にするには</th></tr>
+        <tr><td class="t">grep</td><td>BRE</td><td style="text-align:left"><b>grep -E</b>（＝egrep）</td></tr>
+        <tr><td class="t">egrep</td><td><b>ERE</b></td><td style="text-align:left">（はじめから ERE）</td></tr>
+        <tr><td class="t">fgrep（grep -F）</td><td>正規表現なし</td><td style="text-align:left">固定の文字列で探す</td></tr>
+        <tr><td class="t">sed</td><td>BRE</td><td style="text-align:left"><b>sed -E</b>（-r も同じ）</td></tr>
+        <tr><td class="t">vi（vim）</td><td>BRE に近い</td><td style="text-align:left">パターンの先頭に \v（発展）</td></tr>
+        <tr><td class="t">find -regex</td><td>emacs 形式</td><td style="text-align:left">-regextype posix-extended</td></tr>
+      </table>
+      <div class="point"><b>覚え方：</b>名前が <b>e</b> で始まる egrep は <b>e</b>xtended（拡張）。fgrep の f は <b>f</b>ixed（固定）。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>cat plus.txt</b>
+ab+c
+abbc
+abc
+$ <b>grep 'ab+c' plus.txt</b>       <i># BRE：+ は文字</i>
+ab+c
+$ <b>grep -E 'ab+c' plus.txt</b>    <i># ERE：+ は1回以上</i>
+abbc
+abc
+$ <b>grep 'ab\+c' plus.txt</b>      <i># BRE の \+</i>
+abbc
+abc
+$ <b>grep -E 'ab\+c' plus.txt</b>   <i># ERE の \+ は文字</i>
+ab+c
+$ <b>grep -F 'ab+c' plus.txt</b>    <i># 固定文字列</i>
+ab+c</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>regex(7)：POSIX の正規表現の決まりを書いた man ページ</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>man 7 regex</b>
+regex(7)   Miscellaneous Information Manual
+NAME
+       regex - POSIX.2 regular expressions
+DESCRIPTION
+       Regular expressions ("RE"s), as defined in
+       POSIX.2, come in two forms: modern REs
+       (roughly those of egrep(1); POSIX.2 calls
+       these "extended" REs) and obsolete REs
+       (roughly those of ed(1); POSIX.2 "basic" REs).</pre>
+      <div class="mini">man7.org の regex(7)（man-pages 6.20）から。このコンテナは man ページを省いた最小構成なので、man 7 regex の画面は man7.org の本文で示した。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">regex(7) の言葉</th><th>この資料での言い方</th></tr>
+        <tr><td class="t">modern / extended RE</td><td style="text-align:left">拡張正規表現（ERE）</td></tr>
+        <tr><td class="t">obsolete / basic RE</td><td style="text-align:left">基本正規表現（BRE）</td></tr>
+        <tr><td class="t">branch</td><td style="text-align:left">| で区切った枝（選択）</td></tr>
+        <tr><td class="t">piece・atom</td><td style="text-align:left">ピース＝アトム＋量指定子</td></tr>
+        <tr><td class="t">bound</td><td style="text-align:left">{n,m}</td></tr>
+        <tr><td class="t">bracket expression</td><td style="text-align:left">[ ]</td></tr>
+        <tr><td class="t">back reference</td><td style="text-align:left">後方参照 \1（BRE の章で説明）</td></tr>
+      </table>
+      <div class="point warn"><b>セクション番号：</b>man regex だけだと C の関数の <b>regex(3)</b> が開く。規格の説明はセクション <b>7</b>。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>BRE のこまかいきまりと例題</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">BRE で</th><th>ふるまい</th></tr>
+        <tr><td class="t">| + ?</td><td style="text-align:left">ふつうの文字（regex(7)）。GNU では \| \+ \? で特別</td></tr>
+        <tr><td class="t">{ }・( )</td><td style="text-align:left">ふつうの文字。\{ \}・\( \) で特別</td></tr>
+        <tr><td class="t">先頭の *</td><td style="text-align:left">ふつうの文字（'*abc' は * という文字）</td></tr>
+        <tr><td class="t">^</td><td style="text-align:left">先頭（と \( の直後）だけアンカー</td></tr>
+        <tr><td class="t">$</td><td style="text-align:left">最後（と \) の直前）だけアンカー</td></tr>
+        <tr><td class="t">\1〜\9</td><td style="text-align:left">後方参照</td></tr>
+      </table>
+      <div class="point"><b>ERE で文字そのもの：</b>( は \(、+ は \+、{ は \{、| は \|。BRE と<b>逆</b>になる。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>grep で「(x)」というかっこ付きの文字列を探す。BRE と ERE でそれぞれ？<br>⇒ BRE：<b>grep '(x)'</b>（( ) はふつうの文字）。ERE：<b>grep -E '\(x\)'</b>。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>grep 'a{1}' は何に合う？<br>⇒ 「a{1}」という 4 文字。BRE の { } はふつうの文字（試すと a{1} の行だけ出た）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>sed で ERE を使うオプションは？<br>⇒ <b>-E</b>（-r も同じ）。man sed の説明は『use extended regular expressions in the script (for portability use POSIX -E)』。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第5章</div>
+  <h1>grep・egrep・fgrep</h1>
+  <p>パターンに合う行を選ぶ。オプションで「選び方」と「出し方」を変える。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>grep の書式：パターンとファイル</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:16px">grep ［オプション］ パターン ［ファイル…］</div>
+      <table class="mx">
+        <tr><th style="width:38%">書き方</th><th>意味</th></tr>
+        <tr><td class="t">grep 're' f1 f2</td><td style="text-align:left">ファイルが 2 つ以上 → 行の前に「ファイル名:」</td></tr>
+        <tr><td class="t">cmd | grep 're'</td><td style="text-align:left">ファイルなし → 標準入力を読む（フィルタ）</td></tr>
+        <tr><td class="t">grep -e A -e B</td><td style="text-align:left">パターンを複数（どれかに合う行）</td></tr>
+        <tr><td class="t">grep -f pat.txt</td><td style="text-align:left">ファイルに 1 行 1 つ書いたパターン</td></tr>
+        <tr><td class="t">grep -H ／ -h</td><td style="text-align:left">ファイル名を必ず付ける／付けない</td></tr>
+        <tr><td class="t">grep -- '-x' f</td><td style="text-align:left">- で始まるパターン（-e '-x' でも）</td></tr>
+      </table>
+      <div class="point"><b>フィルタとして：</b>ps aux | grep sshd のように、ほかのコマンドの出力から行を選ぶのがいちばん多い使い方。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep apple fruits.txt pat.txt</b>
+fruits.txt:apple 120
+pat.txt:apple
+$ <b>grep -h apple fruits.txt pat.txt</b>
+apple 120
+apple
+$ <b>grep -H melon fruits.txt</b>
+fruits.txt:melon 1200
+$ <b>grep -e apple -e melon fruits.txt</b>
+apple 120
+melon 1200
+$ <b>cat pat.txt</b>
+apple
+melon
+$ <b>grep -f pat.txt fruits.txt</b>
+apple 120
+melon 1200</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「選び方」を変える：-i -v -w -x</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:16%">オプション</th><th style="width:30%">長い形</th><th>意味</th></tr>
+        <tr><td class="t">-i</td><td>--ignore-case</td><td style="text-align:left">大文字小文字を<b>区別しない</b></td></tr>
+        <tr><td class="t">-v</td><td>--invert-match</td><td style="text-align:left">合わない行を選ぶ（<b>反転</b>）</td></tr>
+        <tr><td class="t">-w</td><td>--word-regexp</td><td style="text-align:left">単語として合う行</td></tr>
+        <tr><td class="t">-x</td><td>--line-regexp</td><td style="text-align:left">行<b>全体</b>が合う行（^…$）</td></tr>
+        <tr><td class="t">-E</td><td>--extended-regexp</td><td style="text-align:left">ERE（egrep）</td></tr>
+        <tr><td class="t">-F</td><td>--fixed-strings</td><td style="text-align:left">固定文字列（fgrep）</td></tr>
+        <tr><td class="t">-G</td><td>--basic-regexp</td><td style="text-align:left">BRE（標準）</td></tr>
+      </table>
+      <div class="point warn"><b>取りちがえ：</b>-v は verbose（くわしく）ではなく <b>invert</b>。-i は「区別しない」。-x と -w は「全体」と「単語」。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep -i 'banana' fruits.txt</b>
+Banana 80
+$ <b>grep -ic BANANA fruits.txt</b>
+1
+$ <b>grep -v '^#' sshd.txt</b>
+
+  # indented
+Port 22
+PermitRootLogin no
+$ <b>grep -Ev '^[[:space:]]*(#|$)' sshd.txt</b>
+Port 22
+PermitRootLogin no
+$ <b>grep -x 'grape 450' fruits.txt</b>
+grape 450
+$ <b>grep -x 'apple' fruits.txt; echo $?</b>
+1</pre>
+      <div class="mini">sshd.txt＝「# comment」・空の行・「  # indented」・Port 22・#Port 2222・PermitRootLogin no。-v '^#' では空の行と字下げしたコメントが残る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>「出し方」を変える：-c -n -l -o -q</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:16%">オプション</th><th style="width:34%">長い形</th><th>出すもの</th></tr>
+        <tr><td class="t">-c</td><td>--count</td><td style="text-align:left">合った<b>行の数</b></td></tr>
+        <tr><td class="t">-n</td><td>--line-number</td><td style="text-align:left">行番号:行</td></tr>
+        <tr><td class="t">-l</td><td>--files-with-matches</td><td style="text-align:left">合った<b>ファイルの名前</b>だけ</td></tr>
+        <tr><td class="t">-L</td><td>--files-without-match</td><td style="text-align:left">合わなかったファイルの名前</td></tr>
+        <tr><td class="t">-o</td><td>--only-matching</td><td style="text-align:left">合った<b>部分</b>だけ（1 つ 1 行）</td></tr>
+        <tr><td class="t">-q</td><td>--quiet</td><td style="text-align:left">何も出さない（終了ステータスだけ）</td></tr>
+      </table>
+      <div class="point warn"><b>-c は「行」の数：</b>Banana は a が 3 つでも 1 行。a の<b>個数</b>は grep -o a | wc -l。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep -c a fruits.txt</b>
+5
+$ <b>grep -o a fruits.txt | wc -l</b>
+7
+$ <b>grep -n 'e$' fruits.txt</b>
+5:# comment line
+$ <b>grep -o '[0-9]\+' fruits.txt | head -3</b>
+120
+80
+300
+$ <b>grep -l apple *.txt</b>
+fruits.txt
+$ <b>grep -L error d/*.log</b>
+d/a.log
+d/b.log
+$ <b>if grep -q '^melon' fruits.txt; then echo found; fi</b>
+found</pre>
+      <div class="mini">-L の例：d/a.log の中身は「ERROR disk」（大文字）なので、-i がないと error に合わない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>ディレクトリの下を全部探す：grep -r と -l</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="170" viewBox="0 0 420 170">
+        <g font-size="12" font-family="DejaVu Sans Mono">
+          <text x="10" y="20" fill="#1f3a68" font-weight="700">d/</text>
+          <line x1="20" y1="26" x2="20" y2="128" stroke="#5b80bf"/>
+          <line x1="20" y1="44" x2="36" y2="44" stroke="#5b80bf"/><text x="40" y="48">a.log</text><text x="140" y="48" fill="#6e6e73">ERROR disk</text>
+          <line x1="20" y1="72" x2="36" y2="72" stroke="#5b80bf"/><text x="40" y="76">b.log</text><text x="140" y="76" fill="#6e6e73">ok</text>
+          <line x1="20" y1="100" x2="36" y2="100" stroke="#5b80bf"/><text x="40" y="104" fill="#1f3a68" font-weight="700">sub/</text>
+          <line x1="50" y1="110" x2="50" y2="128" stroke="#5b80bf"/>
+          <line x1="50" y1="128" x2="66" y2="128" stroke="#5b80bf"/><text x="70" y="132">c.log</text><text x="140" y="132" fill="#6e6e73">error net</text>
+          <text x="10" y="160" fill="#b25000" font-family="IPAPGothic">-r はサブディレクトリの中まで入る</text>
+        </g>
+      </svg>
+      <table class="mx">
+        <tr><th style="width:34%">組み合わせ</th><th>結果</th></tr>
+        <tr><td class="t">grep -r</td><td style="text-align:left">パス:行</td></tr>
+        <tr><td class="t">grep -rn</td><td style="text-align:left">パス:行番号:行</td></tr>
+        <tr><td class="t">grep -rl</td><td style="text-align:left">ファイルの名前だけ</td></tr>
+        <tr><td class="t">grep -R</td><td style="text-align:left">シンボリックリンクもたどる</td></tr>
+      </table>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep -r ERROR d</b>
+d/a.log:ERROR disk
+$ <b>grep -ri error d</b>
+d/a.log:ERROR disk
+d/sub/c.log:error net
+$ <b>grep -rl -i error d</b>
+d/a.log
+d/sub/c.log
+$ <b>grep -rn error d</b>
+d/sub/c.log:1:error net
+$ <b>grep -c PermitRootLogin /etc</b>
+grep: /etc: Is a directory
+0</pre>
+      <div class="point"><b>find と組む書き方：</b>find /usr/share/doc -type f -exec grep -i -H '3d modeling' {} \; も同じことができる（LPI 教材の例）。-H がないとファイルが 1 つずつ渡されるので名前が出ない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>前後の行も見る：-A -B -C（コンテキスト）</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-A 数</td><td style="text-align:left">合った行の<b>後</b>（After）も数行</td></tr>
+        <tr><td class="t">-B 数</td><td style="text-align:left">合った行の<b>前</b>（Before）も数行</td></tr>
+        <tr><td class="t">-C 数</td><td style="text-align:left"><b>前後</b>（Context）。-数 と書いてもよい</td></tr>
+      </table>
+      <div class="point"><b>区切りの記号：</b>-n と組むと、合った行は「番号<b>:</b>行」、前後の行は「番号<b>-</b>行」。離れたかたまりの間には「--」が入る。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>ログで「Failed」の行と、その<b>あと 2 行</b>を見たい。<br>⇒ grep <b>-A 2</b> Failed /var/log/auth.log</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>grep -A1 cherry fruits.txt</b>
+cherry 300
+grape 450
+$ <b>grep -B1 cherry fruits.txt</b>
+Banana 80
+cherry 300
+$ <b>grep -C1 cherry fruits.txt</b>
+Banana 80
+cherry 300
+grape 450
+$ <b>grep -n -C1 grape fruits.txt</b>
+3-cherry 300
+4:grape 450
+5-# comment line</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>egrep と fgrep：grep -E と grep -F の別名</h1>
+  <div class="cols">
+    <div>
+      <table class="vs">
+        <tr><th style="width:22%"></th><th style="width:39%">egrep</th><th>fgrep</th></tr>
+        <tr><td class="t">同じもの</td><td><b>grep -E</b></td><td><b>grep -F</b></td></tr>
+        <tr><td class="t">パターン</td><td>拡張正規表現（ERE）</td><td>ただの文字列（固定）</td></tr>
+        <tr><td class="t">. $ * の意味</td><td>メタ文字</td><td><b>文字そのもの</b></td></tr>
+        <tr><td class="t">名前の e・f</td><td>extended</td><td>fixed</td></tr>
+        <tr><td class="t">使いどころ</td><td>| や + を \ なしで</td><td>記号の多い文字列、たくさんの語</td></tr>
+      </table>
+      <div class="point warn"><b>今の扱い：</b>上流（GNU）では非推奨。Debian・Ubuntu は互換のため残している。新しく書くなら grep -E・grep -F。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>cat /usr/bin/egrep</b>
+#!/bin/sh
+cmd=${0##*/}
+exec grep -E "$@"
+$ <b>egrep 'ap+le' fruits.txt</b>
+apple 120
+$ <b>fgrep '.' fruits.txt</b>
+a.b test
+$ <b>grep '.' fruits.txt | wc -l</b>
+8</pre>
+      <div class="mini">grep '.' は「何か 1 文字ある行」＝空でない 8 行。fgrep '.' はドットを含む 1 行だけ。</div>
+      <div class="point"><b>Ubuntu の man grep：</b>『Debian also includes the variant programs egrep, fgrep and rgrep. These programs are the same as grep -E, grep -F, and grep -r, respectively.』</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>grep の終了ステータスと例題</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:20%">値</th><th>意味</th><th style="width:36%">例</th></tr>
+        <tr><td class="t">0</td><td style="text-align:left">合う行があった</td><td>grep -q '^melon'</td></tr>
+        <tr><td class="t">1</td><td style="text-align:left">合う行がなかった</td><td>grep -c y → 0 と出て 1</td></tr>
+        <tr><td class="t">2</td><td style="text-align:left">エラー</td><td>ファイルがない、[:digit:]</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:8px">$ <b>echo x | grep -c y; echo $?</b>
+0
+1
+$ <b>grep pattern /nonexistent; echo $?</b>
+grep: /nonexistent: No such file or directory
+2</pre>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>grep -c '^#\|^$' fruits.txt の出力は？<br>⇒ <b>2</b>（コメント行 1 と空の行 1。GNU の BRE の \| で「どちらか」）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>/etc/passwd に taro がいるかをスクリプトで調べ、画面には何も出したくない。<br>⇒ <b>grep -q '^taro:' /etc/passwd</b> の終了ステータス（0 ならいる）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>ps aux | grep sshd で grep 自身の行も出てしまう。避けるには？<br>⇒ grep '[s]shd'（パターンの文字列「[s]shd」は [s]shd 自身に合わない）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第6章</div>
+  <h1>sed：ストリームエディタ</h1>
+  <p>1 行ずつ読んで、スクリプトどおりに直して出す。s で置き換え、d で消し、p で出す。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>sed のしくみ：1 行ずつパターンスペースで処理する</h1>
+  <svg width="856" height="200" viewBox="0 0 856 200">
+    <defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="60" width="140" height="60" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="80" y="86" fill="#1f3a68" font-weight="700">入力</text><text x="80" y="104" fill="#1f3a68" font-size="11">ファイル／標準入力</text>
+      <rect x="200" y="60" width="160" height="60" rx="6" fill="#5b80bf"/><text x="280" y="86" fill="#fff" font-weight="700">パターンスペース</text><text x="280" y="104" fill="#fff" font-size="11">今の 1 行を入れる場所</text>
+      <rect x="410" y="40" width="200" height="100" rx="6" fill="#1f3a68"/><text x="510" y="64" fill="#fff" font-weight="700">スクリプト</text>
+      <text x="510" y="86" fill="#fff" font-size="11" font-family="DejaVu Sans Mono">アドレス＋コマンド</text>
+      <text x="510" y="104" fill="#fff" font-size="11" font-family="DejaVu Sans Mono">/^#/d ; s/a/A/g</text>
+      <text x="510" y="122" fill="#fff" font-size="10.5">合う行だけにコマンドを使う</text>
+      <rect x="660" y="60" width="186" height="60" rx="6" fill="#2f5596"/><text x="753" y="86" fill="#fff" font-weight="700">標準出力に出す</text><text x="753" y="104" fill="#fff" font-size="11">（-n なら p のときだけ）</text>
+      <line x1="150" y1="90" x2="198" y2="90" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+      <line x1="360" y1="90" x2="408" y2="90" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+      <line x1="610" y1="90" x2="658" y2="90" stroke="#1f3a68" stroke-width="2" marker-end="url(#a6)"/>
+      <path d="M753,122 C753,180 280,180 280,124" fill="none" stroke="#b25000" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a6)"/>
+      <text x="516" y="172" fill="#b25000" font-size="11.5">次の行を読んでくり返す（最後の行まで）</text>
+      <text x="753" y="148" fill="#6e6e73" font-size="11">-i なら出力をファイルに書き戻す</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>非対話：</b>vi のように画面で直すのではなく、決めておいた指示（スクリプト）で直す。パイプの途中に置ける。<b>もとのファイルは変わらない</b>（-i を除く）。</div>
+    <div class="point"><b>書式：</b>sed ［オプション］ 'スクリプト' ［ファイル］。-e スクリプト（いくつでも）、-f スクリプトのファイル。-e も -f もなければ最初の引数がスクリプト。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>s コマンド：s/正規表現/置き換える文字列/フラグ</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:17px">s / <span style="color:#b25000">探す正規表現</span> / <span style="color:#2f5596">置き換える文字列</span> / フラグ</div>
+      <table class="mx">
+        <tr><th style="width:22%">フラグ</th><th>意味</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">各行の<b>最初の 1 か所</b>だけ</td></tr>
+        <tr><td class="t">g</td><td style="text-align:left">行の中の<b>全部</b>（global）</td></tr>
+        <tr><td class="t">2（数）</td><td style="text-align:left">2 番目に合った所だけ</td></tr>
+        <tr><td class="t">p</td><td style="text-align:left">置き換えた行を出す（-n と組む）</td></tr>
+        <tr><td class="t">I（i）</td><td style="text-align:left">大文字小文字を区別しない（GNU）</td></tr>
+        <tr><td class="t">w ファイル</td><td style="text-align:left">置き換えた行をファイルに書く</td></tr>
+      </table>
+      <div class="point"><b>区切り文字：</b>/ 以外も使える。パスを扱うなら <b>s#/usr/local#/opt#</b> と書けば \/ と書かずに済む。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>sed 's/a/A/' fruits.txt | head -3</b>
+Apple 120
+BAnana 80
+cherry 300
+$ <b>sed 's/a/A/g' fruits.txt | head -3</b>
+Apple 120
+BAnAnA 80
+cherry 300
+$ <b>sed 's/a/X/2' fruits.txt | head -2</b>
+apple 120
+BanXna 80
+$ <b>echo 'Hello hello' | sed 's/hello/X/Ig'</b>
+X X
+$ <b>echo /usr/local/bin | sed 's#/usr/local#/opt#'</b>
+/opt/bin</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>置き換えの側で使う & と \1</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">書き方</th><th>置き換えの側での意味</th></tr>
+        <tr><td class="t">&amp;</td><td style="text-align:left">合った部分<b>全体</b></td></tr>
+        <tr><td class="t">\1〜\9</td><td style="text-align:left">1〜9 番目のグループ（\( \)／ERE は ( )）に合った部分</td></tr>
+        <tr><td class="t">\&amp;・\/</td><td style="text-align:left">&amp; や / そのもの</td></tr>
+        <tr><td class="t">\n</td><td style="text-align:left">改行（GNU）</td></tr>
+      </table>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題</span>日付 2026-12-27 を 27/12/2026 にする。<br>⇒ sed -E 's/([0-9]{4})-([0-9]{2})-([0-9]{2})/<b>\3\/\2\/\1</b>/'</div>
+      <div class="point warn"><b>出力の読み取り：</b>Banana は先頭の B が [a-z] に合わず、合う所（anana 80）だけが入れかわって <b>B80 anana</b> になる。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>sed 's/[0-9]\+/&lt;&amp;&gt;/' fruits.txt | head -2</b>
+apple &lt;120&gt;
+Banana &lt;80&gt;
+$ <b>sed 's/\([a-z]*\) \([0-9]*\)/\2 \1/' fruits.txt | head -3</b>
+120 apple
+B80 anana
+300 cherry
+$ <b>sed -E 's/([a-z]+) ([0-9]+)/\2:\1/' fruits.txt | head -2</b>
+120:apple
+B80:anana
+$ <b>echo 2026-12-27 | sed -E 's/([0-9]{4})-([0-9]{2})-([0-9]{2})/\3\/\2\/\1/'</b>
+27/12/2026
+$ <b>echo 'hello world' | sed -E 's/(\w+) (\w+)/\2 \1/'</b>
+world hello</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>アドレス：どの行にコマンドを使うか</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:32%">アドレス</th><th>選ぶ行</th></tr>
+        <tr><td class="t">（なし）</td><td style="text-align:left">全部の行</td></tr>
+        <tr><td class="t">3</td><td style="text-align:left">3 行目</td></tr>
+        <tr><td class="t">$</td><td style="text-align:left">最後の行</td></tr>
+        <tr><td class="t">2,4</td><td style="text-align:left">2〜4 行目（範囲はカンマ）</td></tr>
+        <tr><td class="t">/^#/</td><td style="text-align:left">正規表現に合う行</td></tr>
+        <tr><td class="t">/^Port/,/^Permit/</td><td style="text-align:left">合う行から合う行まで</td></tr>
+        <tr><td class="t">/^#/!</td><td style="text-align:left">合わない行（! で反転）</td></tr>
+      </table>
+      <div class="point"><b>ほかのコマンド：</b>a 文字＝後ろに行を足す、i 文字＝前に足す、c 文字＝行を置き換える、q＝終わる、=＝行番号を出す、y/abc/ABC/＝1 文字ずつ変換。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>factor `seq 12` | sed "1,7d;11d"</b>
+8: 2 2 2
+9: 3 3
+10: 2 5
+12: 2 2 3
+$ <b>factor `seq 12` | sed "1d;/:.*2.*/d"</b>
+3: 3
+5: 5
+7: 7
+9: 3 3
+11: 11
+$ <b>sed -n '2,4p' fruits.txt</b>
+Banana 80
+cherry 300
+grape 450
+$ <b>sed '/^#/!d' sshd.txt</b>
+# comment
+#Port 2222
+$ <b>sed -n '$=' fruits.txt</b>
+9</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>d・p と -n：消す・出す・自動で出さない</h1>
+  <table class="vs">
+    <tr><th style="width:30%">コマンド</th><th style="width:30%">出るもの</th><th>同じ結果の grep</th></tr>
+    <tr><td class="t">sed '/^a/d'</td><td>a で始まる行<b>以外</b></td><td>grep -v '^a'</td></tr>
+    <tr><td class="t">sed -n '/^a/p'</td><td>a で始まる行<b>だけ</b></td><td>grep '^a'</td></tr>
+    <tr><td class="t">sed '/^a/p'</td><td>全部の行＋a で始まる行が<b>もう 1 回</b></td><td>―</td></tr>
+    <tr><td class="t">sed -n '/^a/d'</td><td><b>何も出ない</b></td><td>―</td></tr>
+    <tr><td class="t">sed '/^#/d;/^$/d'</td><td>コメントと空の行を除く</td><td>grep -Ev '^#|^$'</td></tr>
+  </table>
+  <div class="cols" style="margin-top:10px">
+<pre class="cli small">$ <b>sed '/^a/p' fruits.txt | head -4</b>
+apple 120
+apple 120
+Banana 80
+cherry 300</pre>
+<pre class="cli small">$ <b>sed -n 's/^Port \(.*\)/\1/p' sshd.txt</b>
+22
+$ <b>sed '3q' fruits.txt | wc -l</b>
+3</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sed -i・-e・-f・-E：書き換え方と書き方のオプション</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:26%">オプション</th><th>意味</th></tr>
+        <tr><td class="t">-i</td><td style="text-align:left">ファイルを<b>直接書き換える</b>（もとは残らない）</td></tr>
+        <tr><td class="t">-i.bak</td><td style="text-align:left">書き換えて、もとを <b>ファイル.bak</b> に残す</td></tr>
+        <tr><td class="t">-n</td><td style="text-align:left">自動で出さない（p のときだけ）</td></tr>
+        <tr><td class="t">-e</td><td style="text-align:left">スクリプトを足す（何回でも）</td></tr>
+        <tr><td class="t">-f ファイル</td><td style="text-align:left">スクリプトをファイルから読む</td></tr>
+        <tr><td class="t">-E（-r）</td><td style="text-align:left">拡張正規表現（ERE）</td></tr>
+      </table>
+      <div class="point warn"><b>-i の注意：</b>-i と .bak の間に空白を入れない。sed … f &gt; f のように同じファイルにリダイレクトすると、シェルが先に f を<b>空</b>にする（試すと 0 バイトになった）。</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>sed -i.bak 's/apple/APPLE/' f2.txt</b>
+$ <b>head -1 f2.txt f2.txt.bak</b>
+==&gt; f2.txt &lt;==
+APPLE 120
+
+==&gt; f2.txt.bak &lt;==
+apple 120
+$ <b>sed -e 's/no/yes/' -e '/^#/d' sshd.txt</b>
+
+  # indented
+Port 22
+PermitRootLogin yes
+$ <b>cat edit.sed</b>
+s/Port 22/Port 10022/
+/^$/d
+$ <b>sed -f edit.sed sshd.txt</b>
+# comment
+  # indented
+Port 10022
+#Port 1002222
+PermitRootLogin no</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>sed のトラブル表と例題</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:40%">症状</th><th>原因と直し方</th></tr>
+        <tr><td style="text-align:left">unterminated `s' command</td><td style="text-align:left">s/a/b の閉じの / がない、パスの / を \/ にしていない → s#…#…#</td></tr>
+        <tr><td style="text-align:left">unknown command: `u'</td><td style="text-align:left">'unterminated' のように、コマンドでない文字で始めた</td></tr>
+        <tr><td style="text-align:left">#Port 2222 まで変わった</td><td style="text-align:left">正規表現が広すぎる → s/^Port 22$/…/</td></tr>
+        <tr><td style="text-align:left">合う行が 2 回出る</td><td style="text-align:left">p を -n なしで使った</td></tr>
+        <tr><td style="text-align:left">ファイルが空になった</td><td style="text-align:left">sed … f &gt; f → -i を使う</td></tr>
+        <tr><td style="text-align:left">ファイルが変わらない</td><td style="text-align:left">-i を付けていない（標準出力に出ただけ）</td></tr>
+      </table>
+<pre class="cli small" style="margin-top:6px">$ <b>sed 's/a/b' fruits.txt</b>
+sed: -e expression #1, char 5: unterminated `s' command</pre>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>/etc/services の各行の行頭に「# 」を付けた結果を見たい（ファイルは変えない）。<br>⇒ <b>sed 's/^/# /' /etc/services</b>。^ は位置なので、行頭に挿入する形になる。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>echo aaa | sed 's/a/b/' の出力は？<br>⇒ <b>baa</b>（g がないので最初の 1 つだけ）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>Windows の改行（CR）を消したい。<br>⇒ sed -i 's/\r$//' file（GNU sed は \r を CR として扱う）。tr -d '\r' でもよい（#07）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第7章</div>
+  <h1>正規表現を使うほかの道具</h1>
+  <p>find -regex でファイルシステムを、less・man の / で長いテキストを探す。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7</span></div>
+</section>
+
+<section class="slide">
+  <h1>find -regex：パス「全体」に合わせる</h1>
+  <div class="cols">
+    <div>
+<pre class="cli small">$ <b>find d -regex '.*\.log'</b>
+d/a.log
+d/b.log
+d/sub/c.log
+$ <b>find d -regex 'c\.log'</b>          <i># 何も出ない</i>
+$ <b>find d -regextype posix-extended \
+       -regex '.*/(a|c)\.log'</b>
+d/a.log
+d/sub/c.log
+$ <b>find d -iregex '.*/A\.LOG'</b>
+d/a.log
+$ <b>find fx -type f -regextype egrep \
+       -not -regex '.*\.[[:alnum:]]{1,}$'</b>
+fx/Makefile
+fx/README</pre>
+      <div class="mini">最後の例は LPI 教材の発展演習：拡張子のないファイル（fx には README・a.txt・b.c・Makefile）。</div>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">テスト</th><th>合わせ方</th></tr>
+        <tr><td class="t">-name '*.log'</td><td style="text-align:left">グロブ、<b>名前</b>だけ</td></tr>
+        <tr><td class="t">-regex '.*\.log'</td><td style="text-align:left">正規表現、<b>パス全体</b></td></tr>
+        <tr><td class="t">-iregex</td><td style="text-align:left">-regex で大文字小文字を区別しない</td></tr>
+        <tr><td class="t">-regextype 型</td><td style="text-align:left">posix-extended・egrep などに切り替え（-regex より前に書く）</td></tr>
+      </table>
+      <div class="point"><b>man find：</b>『This is a match on the whole path, not a search.』./fubar3 には '.*bar.' は合うが 'f.*r3' は合わない。</div>
+      <div class="point warn"><b>標準の型：</b>man は emacs 形式、LPI 教材は findutils-default と呼ぶ。どちらも BRE に近く、( ) | を使うなら -regextype posix-extended。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>less と man の中で正規表現で探す</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:30%">キー</th><th>動き</th></tr>
+        <tr><td class="t">/パターン</td><td style="text-align:left">下（後ろ）へ探す</td></tr>
+        <tr><td class="t">?パターン</td><td style="text-align:left">上（前）へ探す</td></tr>
+        <tr><td class="t">n ／ N</td><td style="text-align:left">同じ向きの次 ／ 逆向きの次</td></tr>
+        <tr><td class="t">&amp;パターン</td><td style="text-align:left">合う行だけを表示（フィルタ）</td></tr>
+        <tr><td class="t">/ のあと Ctrl+K</td><td style="text-align:left">移動せずにハイライトだけ</td></tr>
+      </table>
+      <div class="point"><b>vi と同じキー：</b>/ ? n N は vi でも同じ意味（第10章）。man や journalctl のページャは less なので、そのまま使える。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題</span>man ページで -o オプションの<b>説明の行</b>に一発で飛びたい。/-o だと本文の中の -o にも次々止まる。<br>⇒ <b>/^ *-o</b> か <b>/^[[:blank:]]*-o</b>。オプションの説明は「行頭から空白のあとにオプション」なので、行頭のアンカーで絞る。</div>
+      <svg width="420" height="130" viewBox="0 0 420 130" style="margin-top:10px">
+        <g font-size="12" font-family="DejaVu Sans Mono">
+          <rect x="0" y="0" width="420" height="130" rx="6" fill="#1d1d1f"/>
+          <text x="12" y="22" fill="#ccc">   ... use the -o flag to write ...</text>
+          <rect x="34" y="34" width="22" height="18" fill="#fde7cf"/>
+          <text x="12" y="48" fill="#fff">   -o, --only-matching</text>
+          <text x="12" y="70" fill="#ccc">          Print only the matched</text>
+          <text x="12" y="92" fill="#ccc">          parts of a matching line</text>
+          <text x="12" y="120" fill="#9fd">/^ *-o</text>
+        </g>
+      </svg>
+      <div class="mini">画面は説明のための図。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第8章</div>
+  <h1>vi と 3 つのモード</h1>
+  <p>起動するとノーマルモード。i で入力、Esc で戻る、: でコマンド。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.8</span></div>
+</section>
+
+<section class="slide">
+  <h1>vi と vim：どこにでもある端末のエディタ</h1>
+  <div class="cols">
+    <div>
+      <dl class="def">
+        <dt>vi（visual）</dt><dd>ほとんどの Linux・UNIX に最初から入っている、端末で動く全画面エディタ。最小構成やレスキュー環境でも使えるので、管理者には必須。</dd>
+        <dt>vim（Vi IMproved）</dt><dd>vi と上位互換の改良版。多段の取り消し、構文の色分け、ウィンドウ分割、ビジュアルモード。今の Linux の vi はたいてい vim。</dd>
+        <dt>設定ファイル</dt><dd>~/.vimrc（利用者ごと）。練習用の vimtutor もある。</dd>
+      </dl>
+      <div class="point"><b>man vim：</b>『Vim is a text editor that is upwards compatible to Vi.』</div>
+    </div>
+    <div>
+<pre class="cli small">$ <b>ls -l /usr/bin/vi /etc/alternatives/vi</b>
+/usr/bin/vi -&gt; /etc/alternatives/vi
+/etc/alternatives/vi -&gt; /usr/bin/vim.basic
+$ <b>vim --version | head -1</b>
+VIM - Vi IMproved 9.1 (2024 Jan 02, ...)</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:44%">起動のしかた</th><th>意味</th></tr>
+        <tr><td class="t">vi ファイル</td><td style="text-align:left">開く（なければ新しく作る）</td></tr>
+        <tr><td class="t">vi +9 ファイル</td><td style="text-align:left">9 行目にカーソル</td></tr>
+        <tr><td class="t">vi + ファイル</td><td style="text-align:left">最後の行にカーソル</td></tr>
+        <tr><td class="t">vi +/Port ファイル</td><td style="text-align:left">Port が最初に出る行</td></tr>
+        <tr><td class="t">vi -R ／ view</td><td style="text-align:left">読み取り専用</td></tr>
+        <tr><td class="t">vim -r ファイル</td><td style="text-align:left">スワップファイル（.swp）から回復</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>3 つのモードと切り替えのキー</h1>
+  <svg width="856" height="270" viewBox="0 0 856 270">
+    <defs><marker id="a8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker>
+    <marker id="a8w" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <text x="428" y="20" fill="#6e6e73" font-size="12">vi ファイル名 で起動</text>
+      <line x1="428" y1="26" x2="428" y2="58" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+      <rect x="318" y="60" width="220" height="80" rx="10" fill="#1f3a68"/>
+      <text x="428" y="92" fill="#fff" font-weight="700" font-size="15">ノーマルモード</text>
+      <text x="428" y="114" fill="#fff" font-size="11.5">（コマンドモード）移動・削除・コピー</text>
+      <rect x="20" y="170" width="230" height="80" rx="10" fill="#5b80bf"/>
+      <text x="135" y="202" fill="#fff" font-weight="700" font-size="15">挿入モード</text>
+      <text x="135" y="224" fill="#fff" font-size="11.5">打った文字が入る　-- INSERT --</text>
+      <rect x="606" y="170" width="230" height="80" rx="10" fill="#2f5596"/>
+      <text x="721" y="202" fill="#fff" font-weight="700" font-size="15">コマンドラインモード</text>
+      <text x="721" y="224" fill="#fff" font-size="11.5">一番下に :wq　/検索　?検索</text>
+      <path d="M318,110 C250,120 180,140 150,168" fill="none" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+      <text x="190" y="120" fill="#1f3a68" font-weight="700">i a o I A O</text>
+      <path d="M200,170 C240,150 290,140 318,130" fill="none" stroke="#b25000" stroke-width="2" marker-end="url(#a8w)"/>
+      <text x="290" y="168" fill="#b25000" font-weight="700">Esc</text>
+      <path d="M538,110 C610,120 680,140 706,168" fill="none" stroke="#1f3a68" stroke-width="2" marker-end="url(#a8)"/>
+      <text x="668" y="120" fill="#1f3a68" font-weight="700">:　/　?</text>
+      <path d="M656,170 C620,150 570,140 538,130" fill="none" stroke="#b25000" stroke-width="2" marker-end="url(#a8w)"/>
+      <text x="572" y="168" fill="#b25000" font-weight="700">Enter（実行）・Esc</text>
+    </g>
+  </svg>
+  <div class="cols">
+    <div class="point"><b>迷ったら Esc：</b>何回押してもノーマルモードに戻るだけ。ノーマルモードからしか i や : に行けない。</div>
+    <div class="point warn"><b>言葉の注意：</b>LPI 教材はノーマルモードを「<b>コマンドモード</b>」とも呼ぶ。: で入る「コマンド<b>ライン</b>モード」（ex モード）と取りちがえない。</div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>実際の画面：モードをまちがえるとどうなるか</h1>
+  <div class="cols3">
+    <div>
+      <div class="cap">開いた直後（ノーマル）</div>
+<pre class="cli small">Port 22
+#PermitRootLogin yes
+PasswordAuthentication no
+~
+~
+~
+"sshd_config" 3L, 55B</pre>
+      <div class="mini">~ はファイルの外（行がない所）。一番下はファイル名・行数・バイト数。</div>
+    </div>
+    <div>
+      <div class="cap">o のあと「:set number」</div>
+<pre class="cli small">Port 22
+:set number
+#PermitRootLogin yes
+PasswordAuthentication no
+~
+~
+-- INSERT --</pre>
+      <div class="mini">o で挿入モードに入ったまま :set number と打ったので、<b>文字として入ってしまった</b>。</div>
+    </div>
+    <div>
+      <div class="cap">Esc のあと :q</div>
+<pre class="cli small">Port 22
+:set number
+#PermitRootLogin yes
+PasswordAuthentication no
+~
+~
+E37: No write since last
+change (add ! to override)</pre>
+      <div class="mini">変更があるので :q では終われない。捨てるなら <b>:q!</b>。</div>
+    </div>
+  </div>
+  <table class="mx" style="margin-top:10px">
+    <tr><th style="width:24%">一番下の表示</th><th style="width:26%">今のモード</th><th>打った文字は</th></tr>
+    <tr><td class="t">（何もない／ファイル名）</td><td>ノーマル</td><td style="text-align:left">コマンドとして働く（o・d・x など）</td></tr>
+    <tr><td class="t">-- INSERT --</td><td>挿入</td><td style="text-align:left">そのまま文書に入る</td></tr>
+    <tr><td class="t">: ／ / ／ ?</td><td>コマンドライン</td><td style="text-align:left">一番下の行に入り、Enter で実行</td></tr>
+  </table>
+  <div class="point"><b>この 3 枚は、端末（tmux）の中で動かした Vim 9.1 の画面をそのまま写したもの</b>（幅の都合で最後の行だけ折り返した）。最後に :q! で終わり、ファイルは変わっていないことを cat で確かめた。</div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第9章</div>
+  <h1>移動と編集</h1>
+  <p>h j k l で動き、i a o で入り、x dd で消し、yy p で写し、u . で戻す・くり返す。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.8</span></div>
+</section>
+
+<section class="slide">
+  <h1>h・j・k・l：ホームポジションのままカーソルを動かす</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="240" viewBox="0 0 420 240">
+        <defs><marker id="a9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="22" font-weight="700" text-anchor="middle">
+          <rect x="40" y="90" width="70" height="60" rx="8" fill="#5b80bf"/><text x="75" y="130" fill="#fff">h</text>
+          <rect x="130" y="90" width="70" height="60" rx="8" fill="#1f3a68"/><text x="165" y="130" fill="#fff">j</text>
+          <rect x="220" y="90" width="70" height="60" rx="8" fill="#1f3a68"/><text x="255" y="130" fill="#fff">k</text>
+          <rect x="310" y="90" width="70" height="60" rx="8" fill="#5b80bf"/><text x="345" y="130" fill="#fff">l</text>
+          <line x1="70" y1="60" x2="40" y2="60" stroke="#b25000" stroke-width="3" marker-end="url(#a9)"/>
+          <line x1="165" y1="160" x2="165" y2="200" stroke="#b25000" stroke-width="3" marker-end="url(#a9)"/>
+          <line x1="255" y1="80" x2="255" y2="40" stroke="#b25000" stroke-width="3" marker-end="url(#a9)"/>
+          <line x1="350" y1="60" x2="380" y2="60" stroke="#b25000" stroke-width="3" marker-end="url(#a9)"/>
+          <g font-size="13" font-weight="400" fill="#1f3a68">
+            <text x="75" y="175">左</text><text x="165" y="225">下</text><text x="255" y="30">上</text><text x="345" y="175">右</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">キー</th><th style="width:22%">向き</th><th>覚え方・使い方</th></tr>
+        <tr><td class="t">h</td><td>左</td><td style="text-align:left">一番左のキー</td></tr>
+        <tr><td class="t">j</td><td><b>下</b></td><td style="text-align:left">j の形が下にのびている</td></tr>
+        <tr><td class="t">k</td><td><b>上</b></td><td style="text-align:left">j のとなり、逆の向き</td></tr>
+        <tr><td class="t">l</td><td>右</td><td style="text-align:left">一番右のキー</td></tr>
+        <tr><td class="t">5j・10l</td><td colspan="2" style="text-align:left">前に数を付けると、その回数だけ動く</td></tr>
+      </table>
+      <div class="point"><b>なぜ矢印でないのか：</b>昔の端末には矢印キーがないものがあった。今の vim は矢印キーでも動くが、出題範囲の used files は <b>h,j,k,l</b>。</div>
+      <div class="point warn"><b>よく出る：</b>「1 行下に動くキー」＝ <b>j</b>。k と取りちがえない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>大きく動く：行頭・行末・単語・ファイルの先頭と最後</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:24%">キー</th><th>動く先</th></tr>
+        <tr><td class="t">0 ／ $</td><td style="text-align:left">行頭 ／ 行末（正規表現の ^ $ と同じ発想）</td></tr>
+        <tr><td class="t">^</td><td style="text-align:left">行の最初の空白でない文字</td></tr>
+        <tr><td class="t">w ／ b</td><td style="text-align:left">次の単語の先頭 ／ 前の単語の先頭</td></tr>
+        <tr><td class="t">e</td><td style="text-align:left">単語の終わり（W・B・E は記号も単語に含める）</td></tr>
+        <tr><td class="t">gg（1G）</td><td style="text-align:left">ファイルの最初の行</td></tr>
+        <tr><td class="t">G</td><td style="text-align:left">ファイルの<b>最後</b>の行</td></tr>
+        <tr><td class="t">5G ／ :5</td><td style="text-align:left">5 行目</td></tr>
+        <tr><td class="t">Ctrl-F ／ Ctrl-B</td><td style="text-align:left">1 画面進む ／ 戻る</td></tr>
+        <tr><td class="t">( ) ／ { }</td><td style="text-align:left">文 ／ 段落（空行の区切り）の先頭・末尾</td></tr>
+      </table>
+    </div>
+    <div>
+      <svg width="420" height="120" viewBox="0 0 420 120">
+        <defs><marker id="a9b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="13" text-anchor="middle">
+          <text x="210" y="62" font-family="DejaVu Sans Mono" font-size="16">PermitRootLogin no</text>
+          <path d="M210,72 C150,100 60,100 44,74" fill="none" stroke="#1f3a68" stroke-width="2" marker-end="url(#a9b)"/>
+          <text x="110" y="112" fill="#1f3a68" font-weight="700">0</text>
+          <path d="M210,40 C260,14 360,14 372,40" fill="none" stroke="#1f3a68" stroke-width="2" marker-end="url(#a9b)"/>
+          <text x="300" y="16" fill="#1f3a68" font-weight="700">$</text>
+          <rect x="206" y="44" width="10" height="22" fill="#fde7cf" opacity=".9"/>
+          <text x="210" y="112" fill="#b25000" font-size="11">■ ＝ 今のカーソル</text>
+        </g>
+      </svg>
+      <div class="point"><b>移動は「範囲」にもなる：</b>d・y・c のあとに移動キーを書くと、カーソルからそこまでが対象になる（d$＝行末まで消す、dG＝最後の行まで消す、yw＝1 単語コピー）。</div>
+      <div class="point warn"><b>ひっかけ：</b>G は単独なら<b>最後</b>の行。先頭は gg か 1G。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>挿入モードに入る：i a o と I A O</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="230" viewBox="0 0 420 230">
+        <g font-size="14" font-family="DejaVu Sans Mono" text-anchor="middle">
+          <text x="210" y="40" fill="#6e6e73" font-size="12" font-family="IPAPGothic">カーソルが 2 文字目 i にあるとき</text>
+          <rect x="150" y="80" width="120" height="30" fill="#f5f5f7" stroke="#d2d2d7"/>
+          <text x="210" y="101">l<tspan fill="#b25000" font-weight="700">i</tspan>ne1</text>
+          <line x1="175" y1="70" x2="175" y2="120" stroke="#2f5596" stroke-width="2"/><text x="170" y="64" fill="#2f5596" font-weight="700">i</text>
+          <line x1="189" y1="70" x2="189" y2="120" stroke="#2f5596" stroke-width="2"/><text x="196" y="64" fill="#2f5596" font-weight="700">a</text>
+          <line x1="150" y1="126" x2="150" y2="136" stroke="#1f3a68" stroke-width="2"/><text x="150" y="152" fill="#1f3a68" font-weight="700">I</text>
+          <line x1="270" y1="126" x2="270" y2="136" stroke="#1f3a68" stroke-width="2"/><text x="270" y="152" fill="#1f3a68" font-weight="700">A</text>
+          <rect x="150" y="40" width="120" height="0" fill="none"/>
+          <rect x="300" y="48" width="110" height="24" rx="4" fill="#c9daf2"/><text x="355" y="65" font-size="12" font-family="IPAPGothic" fill="#1f3a68">O：上に新しい行</text>
+          <rect x="300" y="160" width="110" height="24" rx="4" fill="#c9daf2"/><text x="355" y="177" font-size="12" font-family="IPAPGothic" fill="#1f3a68">o：下に新しい行</text>
+          <text x="210" y="205" fill="#6e6e73" font-size="11" font-family="IPAPGothic">i＝前　a＝後ろ　I＝行頭　A＝行末　o＝下の行　O＝上の行</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:18%">キー</th><th>どこから入力</th><th style="width:34%">試した結果（line1 の i で）</th></tr>
+        <tr><td class="t">i</td><td style="text-align:left">カーソルの<b>前</b></td><td>iX → lXine1</td></tr>
+        <tr><td class="t">a</td><td style="text-align:left">カーソルの<b>後ろ</b></td><td>aX → liXne1</td></tr>
+        <tr><td class="t">I</td><td style="text-align:left">行頭</td><td>IHEAD → HEADline1</td></tr>
+        <tr><td class="t">A</td><td style="text-align:left">行末</td><td>Aend → line1end</td></tr>
+        <tr><td class="t">o</td><td style="text-align:left">下に空の行を作って</td><td>line1 の下に NEW</td></tr>
+        <tr><td class="t">O</td><td style="text-align:left">上に空の行を作って</td><td>line1 の上に NEW</td></tr>
+      </table>
+      <div class="point"><b>ほかに：</b>s＝1 文字消して入力、S（cc）＝行を消して入力、cw＝単語の終わりまで変える、R＝上書きの置換モード。終わったら <b>Esc</b>。</div>
+      <div class="mini">結果は vim -es の :normal で 5 行のファイル（line1〜line5）に打ち込んで確かめた。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>消す：x・dd・d＋移動</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">キー</th><th>消すもの</th></tr>
+        <tr><td class="t">x</td><td style="text-align:left">カーソルの 1 文字（3x で 3 文字）</td></tr>
+        <tr><td class="t">dd</td><td style="text-align:left">カーソルの<b>行</b>（3dd で 3 行）</td></tr>
+        <tr><td class="t">dw</td><td style="text-align:left">単語の終わりまで</td></tr>
+        <tr><td class="t">d$ ／ D</td><td style="text-align:left">行末まで</td></tr>
+        <tr><td class="t">dG ／ dgg</td><td style="text-align:left">最後の行まで ／ 最初の行まで</td></tr>
+        <tr><td class="t">dj ／ dk</td><td style="text-align:left">今の行と下の行 ／ 上の行（2 行）</td></tr>
+        <tr><td class="t">r 文字</td><td style="text-align:left">1 文字を置き換え（消すのではない）</td></tr>
+        <tr><td class="t">J</td><td style="text-align:left">次の行をつなげる</td></tr>
+      </table>
+      <div class="point"><b>消したものは貼れる：</b>d と x で消したものはレジスタに入るので、p で貼れる。vi の d は「切り取り」に近い。</div>
+    </div>
+    <div>
+<pre class="cli small"><i>line1〜line5 の 1 行目で打ったときの結果</i>
+dd   =&gt; line2 line3 line4 line5
+2dd  =&gt; line3 line4 line5
+x    =&gt; ine1 line2 ...
+3x   =&gt; e1 line2 ...
+D    =&gt; （1 行目が空） line2 ...
+jdG  =&gt; line1
+dj   =&gt; line3 line4 line5
+ddp  =&gt; line2 line1 line3 ...
+xp   =&gt; ilne1 line2 ...
+rX   =&gt; Xine1 line2 ...</pre>
+      <div class="point warn"><b>ddp と xp：</b>消して、次の位置に貼る ＝ <b>入れかえ</b>の決まった形（行の入れかえ・2 文字の入れかえ）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>写す：yy・y＋移動 と、貼る：p・P</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">キー</th><th>意味</th></tr>
+        <tr><td class="t">yy</td><td style="text-align:left">今の<b>行</b>をコピー（ヤンク）。2yy で 2 行</td></tr>
+        <tr><td class="t">yw ／ y$</td><td style="text-align:left">単語の終わりまで ／ 行末まで</td></tr>
+        <tr><td class="t">p</td><td style="text-align:left">カーソルの<b>後ろ</b>に貼る（行なら<b>下の行</b>）</td></tr>
+        <tr><td class="t">P</td><td style="text-align:left">カーソルの<b>前</b>に貼る（行なら<b>上の行</b>）</td></tr>
+        <tr><td class="t">3p</td><td style="text-align:left">3 回貼る</td></tr>
+        <tr><td class="t">"ayy ／ "ap</td><td style="text-align:left">名前つきレジスタ a にしまう ／ a から貼る</td></tr>
+      </table>
+      <div class="point"><b>言葉：</b>vi では コピー＝<b>ヤンク（yank）</b>、貼り付け＝<b>プット（put）</b>。行単位のヤンクは、p で「今の行の下」に新しい行として入る。</div>
+    </div>
+    <div>
+<pre class="cli small"><i>line1〜line5 の 1 行目で打ったときの結果</i>
+yyp     =&gt; line1 line1 line2 line3 ...
+yyP     =&gt; line1 line1 line2 line3 ...
+yyGp    =&gt; line1 ... line5 line1
+2yyGp   =&gt; line1 ... line5 line1 line2
+yy3p    =&gt; line1 line1 line1 line1 line2 ...
+yyjp    =&gt; line1 line2 line1 line3 ...
+2jyyggP =&gt; line3 line1 line2 line3 ...
+ywP     =&gt; line1line1 line2 ...</pre>
+      <div class="mini">yyp と yyP は 1 行目では同じに見えるが、p は下、P は上に入っている。最後の例は単語のヤンクなので、行ではなく文字として前に入る。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>vi の文法：［数］＋ 操作 ＋ 移動</h1>
+  <div class="cols">
+    <div>
+      <div class="formula">［回数］ ＋ <span style="color:#b25000">d・y・c</span> ＋ <span style="color:#2f5596">w・$・G・j・gg</span></div>
+      <table class="mx">
+        <tr><th style="width:18%"></th><th>w（単語）</th><th>$（行末）</th><th>G（最後の行）</th><th>同じ文字を 2 つ</th></tr>
+        <tr><td class="t">d 消す</td><td>dw</td><td>d$（D）</td><td>dG</td><td><b>dd</b>（1 行）</td></tr>
+        <tr><td class="t">y 写す</td><td>yw</td><td>y$</td><td>yG</td><td><b>yy</b>（1 行）</td></tr>
+        <tr><td class="t">c 変える</td><td>cw</td><td>c$（C）</td><td>cG</td><td><b>cc</b>（1 行）</td></tr>
+      </table>
+      <div class="point"><b>数の位置：</b>3dd も d3d も「3 行消す」。d5w と 5dw も同じ（LPI 教材の例）。</div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>カーソルの行から 3 行を写して、ファイルの最後に貼る。<br>⇒ <b>3yy G p</b></div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>カーソルの位置から次の . （ピリオド）の手前まで消す。<br>⇒ <b>dt.</b>（t＝その文字の手前まで動く。LPI 教材の演習）</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>「one two three」の two の先頭で cw のあと NEW、Esc。<br>⇒ one NEW three（cw は単語を消して挿入モード）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>u・Ctrl-R・.：取り消し・やり直し・くり返し</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:22%">キー</th><th>意味</th></tr>
+        <tr><td class="t">u</td><td style="text-align:left">直前の変更を<b>取り消す</b>（アンドゥ）。vim は何回でも</td></tr>
+        <tr><td class="t">Ctrl-R</td><td style="text-align:left">取り消しを<b>やり直す</b>（リドゥ）</td></tr>
+        <tr><td class="t">U</td><td style="text-align:left">今の行の変更をまとめて戻す</td></tr>
+        <tr><td class="t">.</td><td style="text-align:left">直前の変更を<b>くり返す</b></td></tr>
+        <tr><td class="t">:e!</td><td style="text-align:left">最後に保存した状態から読み直す</td></tr>
+      </table>
+      <div class="point warn"><b>vi と vim の差：</b>もとの vi の u は 1 段だけ（2 回目の u は「取り消しの取り消し」）。vim は多段の u と Ctrl-R。</div>
+    </div>
+    <div>
+<pre class="cli small"><i>line1〜line5 の 1 行目で打ったときの結果</i>
+ddu        =&gt; line1 line2 line3 line4 line5
+ddu Ctrl-R =&gt; line2 line3 line4 line5
+jdd.       =&gt; line1 line4 line5
+A; Esc j.  =&gt; line1; line2; line3 ...</pre>
+      <div class="point"><b>. の単位：</b>挿入モードに入ってから Esc までが 1 つの変更。A; Esc のあと j. で、次の行の行末にも ; が付いた。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第10章</div>
+  <h1>検索・置換・保存と終了</h1>
+  <p>/ と ? で探し、:%s で置き換え、ZZ・:wq で保存、:q! で捨てる。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.8</span></div>
+</section>
+
+<section class="slide">
+  <h1>/ と ?：下へ探す・上へ探す</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="230" viewBox="0 0 420 230">
+        <defs><marker id="a10" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker>
+        <marker id="a10w" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#b25000"/></marker></defs>
+        <g font-size="12" font-family="DejaVu Sans Mono">
+          <rect x="10" y="10" width="250" height="210" rx="6" fill="#f5f5f7" stroke="#d2d2d7"/>
+          <text x="22" y="34">error: disk full</text>
+          <text x="22" y="62">ok</text>
+          <text x="22" y="90">warning: temp</text>
+          <rect x="18" y="104" width="230" height="22" fill="#fde7cf"/>
+          <text x="22" y="120">ok  ← カーソル</text>
+          <text x="22" y="150">error: net down</text>
+          <text x="22" y="178">ok</text>
+          <text x="22" y="206">error: retry</text>
+          <path d="M268,115 C300,130 300,140 268,146" fill="none" stroke="#1f3a68" stroke-width="2" marker-end="url(#a10)"/>
+          <text x="300" y="140" fill="#1f3a68" font-family="IPAPGothic" font-weight="700">/error → 下へ</text>
+          <path d="M268,112 C310,80 310,40 268,30" fill="none" stroke="#b25000" stroke-width="2" marker-end="url(#a10w)"/>
+          <text x="300" y="64" fill="#b25000" font-family="IPAPGothic" font-weight="700">?error → 上へ</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">キー</th><th>動き</th></tr>
+        <tr><td class="t">/パターン Enter</td><td style="text-align:left">カーソルより<b>下（後ろ）</b>へ探す</td></tr>
+        <tr><td class="t">?パターン Enter</td><td style="text-align:left">カーソルより<b>上（前）</b>へ探す</td></tr>
+        <tr><td class="t">n</td><td style="text-align:left">最後に探したのと<b>同じ向き</b>に次へ</td></tr>
+        <tr><td class="t">N</td><td style="text-align:left"><b>逆の向き</b>に次へ</td></tr>
+        <tr><td class="t">/ Enter</td><td style="text-align:left">前のパターンでもう一度</td></tr>
+      </table>
+      <div class="point"><b>パターンは正規表現：</b>/^# でコメント行、/\&lt;root\&gt; で単語の root、/[0-9]\{4\} で 4 けたの数（vim は BRE に近い書き方）。端まで行くと反対の端から続ける。</div>
+      <div class="point warn"><b>n の向き：</b>? で探したあとの n は<b>上</b>へ進む。「n＝下」ではない。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>:s で置き換える：範囲を付けて :%s/前/後/g</h1>
+  <div class="cols">
+    <div>
+      <div class="formula" style="font-size:17px">:［範囲］s/パターン/文字列/［フラグ］</div>
+      <table class="mx">
+        <tr><th style="width:38%">書き方</th><th>置き換える所</th></tr>
+        <tr><td class="t">:s/foo/bar/</td><td style="text-align:left">今の行の最初の 1 つ</td></tr>
+        <tr><td class="t">:s/foo/bar/g</td><td style="text-align:left">今の行の全部</td></tr>
+        <tr><td class="t">:%s/foo/bar/</td><td style="text-align:left">全部の行の、各行の最初の 1 つ</td></tr>
+        <tr><td class="t">:%s/foo/bar/g</td><td style="text-align:left"><b>全部の行の全部</b></td></tr>
+        <tr><td class="t">:1,10s/foo/bar/g</td><td style="text-align:left">1〜10 行目</td></tr>
+        <tr><td class="t">:%s/foo/bar/gc</td><td style="text-align:left">1 つずつ確認（y／n）</td></tr>
+      </table>
+      <div class="point"><b>% ＝ 1,$：</b>全部の行。$ は最後の行、. は今の行（:.,$s で今の行から最後まで）。</div>
+    </div>
+    <div>
+<pre class="cli small"><i>line1〜line5 で ex コマンドを実行した結果</i>
+:%s/line/L/  =&gt; L1 L2 L3 L4 L5
+:2,3d        =&gt; line1 line4 line5
+:g/[24]/d    =&gt; line1 line3 line5</pre>
+      <div class="point"><b>sed と同じ：</b>s の書き方・g フラグ・&amp;・\1 は sed と同じ。LPI 教材も『sed コマンドと同じ書き方です』と書いている。</div>
+      <div class="point warn"><b>ひっかけ：</b>:%s/a/b/ と :s/a/b/g は別物。全部の行の全部を変えるには % と g の<b>両方</b>。</div>
+      <div class="mini">:g/パターン/d は「パターンを含む行を全部消す」（g＝global コマンド。s の g フラグとは別）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>コマンドラインモードのよく使うコマンド</h1>
+  <table class="mx">
+    <tr><th style="width:24%">コマンド</th><th style="width:40%">意味</th><th>補足</th></tr>
+    <tr><td class="t">:10</td><td style="text-align:left">10 行目へ移動</td><td style="text-align:left">10G と同じ。:$ は最後の行</td></tr>
+    <tr><td class="t">:set number</td><td style="text-align:left">行番号を出す</td><td style="text-align:left">:set nonumber で消す。:set nu と略せる</td></tr>
+    <tr><td class="t">:!ls</td><td style="text-align:left">シェルのコマンドを実行</td><td style="text-align:left">Enter で vi に戻る</td></tr>
+    <tr><td class="t">:r ファイル</td><td style="text-align:left">ファイルの中身を今の行の下に読み込む</td><td style="text-align:left">:r !date でコマンドの出力も</td></tr>
+    <tr><td class="t">:e ファイル</td><td style="text-align:left">別のファイルを開く</td><td style="text-align:left">:e! で今のファイルを読み直す</td></tr>
+    <tr><td class="t">:1,3d</td><td style="text-align:left">1〜3 行目を消す</td><td style="text-align:left">範囲＋d・y なども書ける</td></tr>
+    <tr><td class="t">:w ファイル</td><td style="text-align:left">別の名前で保存</td><td style="text-align:left">:w だけなら同じファイルに保存</td></tr>
+    <tr><td class="t">:help</td><td style="text-align:left">ヘルプを開く</td><td style="text-align:left">vimtutor で練習もできる</td></tr>
+  </table>
+  <div class="point"><b>ex コマンド：</b>: のあとのコマンドは、Vim のヘルプで Ex コマンド（Ex commands）と呼ばれる行単位のコマンド。範囲（1,3・%・.,$）を付けられるのが特徴。</div>
+</section>
+
+<section class="slide">
+  <h1>保存と終了：:w・:q・:wq・:x・ZZ</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:20%">コマンド</th><th>意味</th></tr>
+        <tr><td class="t">:w</td><td style="text-align:left">保存（終わらない）</td></tr>
+        <tr><td class="t">:q</td><td style="text-align:left">終了（変更が残っていると E37 で止まる）</td></tr>
+        <tr><td class="t">:wq</td><td style="text-align:left">保存して終了（変更がなくても書く）</td></tr>
+        <tr><td class="t">:x</td><td style="text-align:left">変更があれば保存して終了</td></tr>
+        <tr><td class="t">ZZ</td><td style="text-align:left">:x と同じ。<b>: は付けない</b>（Z を 2 回）</td></tr>
+      </table>
+      <div class="point"><b>Vim のヘルプ：</b>『ZZ Write current file, if modified, and close the current window』。</div>
+    </div>
+    <div>
+<pre class="cli small"><i># 変更せずに終わったとき、更新日時は変わるか</i>
+$ <b>touch -d 2020-01-01 m.txt</b>
+$ <b>vim -es -c 'wq' m.txt; stat -c %y m.txt</b>
+2026-12-27 05:53:36 ...      <i># :wq は書く</i>
+$ <b>touch -d 2020-01-01 m.txt</b>
+$ <b>vim -es -c 'x' m.txt; stat -c %y m.txt</b>
+2020-01-01 00:00:00 ...      <i># :x は書かない</i>
+$ <b>touch -d 2020-01-01 m.txt</b>
+$ <b>vim -es -c 'normal! ZZ' m.txt; stat -c %y m.txt</b>
+2020-01-01 00:00:00 ...      <i># ZZ も書かない</i></pre>
+      <div class="mini">実際は vim -u NONE -N -n -es で実行した（設定を読まない形）。日時の秒より下は省いた。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>! で強制する：:q!・:w!・ZQ と出るエラー</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:20%">コマンド</th><th>意味</th></tr>
+        <tr><td class="t">:q!</td><td style="text-align:left">変更を<b>捨てて</b>終了</td></tr>
+        <tr><td class="t">ZQ</td><td style="text-align:left">:q! と同じ（確認しないで終了）</td></tr>
+        <tr><td class="t">:w!</td><td style="text-align:left">読み取り専用などでも<b>強制して保存</b></td></tr>
+        <tr><td class="t">:wq!</td><td style="text-align:left">強制して保存して終了</td></tr>
+        <tr><td class="t">:e!</td><td style="text-align:left">変更を捨てて読み直す（終わらない）</td></tr>
+      </table>
+      <div class="point warn"><b>:w! でも書けないとき：</b>ファイルの権限がない一般の利用者は、! を付けても書けない。! は vi の「確認」を飛ばすだけ。</div>
+    </div>
+    <div>
+<pre class="cli small"><i># 変更してから :q</i>
+E37: No write since last change (add ! to override)
+<i># 読み取り専用で :w</i>
+E45: 'readonly' option is set (add ! to override)</pre>
+      <table class="mx" style="margin-top:8px">
+        <tr><th style="width:44%">したいこと</th><th>答え</th></tr>
+        <tr><td class="t">変更を保存せずに終わる</td><td><b>:q!</b>（ZQ）</td></tr>
+        <tr><td class="t">保存して終わる</td><td><b>:wq</b>・:x・<b>ZZ</b></td></tr>
+        <tr><td class="t">読み取り専用だが保存</td><td><b>:w!</b></td></tr>
+      </table>
+      <div class="mini">メッセージは Vim 9.1 で実際に出たもの（E45 は chmod 444 したファイルで確かめた）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>例題：vi の操作</h1>
+  <div class="cols">
+    <div>
+      <div class="ex"><span class="lbl">例題1</span>/etc/hosts を開き、最後の行のあとに 1 行足して保存して終わる。キーの順は？<br>⇒ <b>G</b>（最後の行）→ <b>o</b>（下に行を作る）→ 文字を打つ → <b>Esc</b> → <b>ZZ</b>（または :wq）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題2</span>vi で設定を壊してしまった。保存していなければ、どうやってやり直す？<br>⇒ <b>:q!</b> で捨てて終わる。または <b>:e!</b> で保存した状態を読み直す。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題3</span>ファイル全体の「http:」を「https:」に変える。<br>⇒ <b>:%s/http:/https:/g</b></div>
+    </div>
+    <div>
+      <div class="ex"><span class="lbl">例題4</span>カーソルの行を、ファイルの先頭に動かしたい（切り取って貼る）。<br>⇒ <b>dd gg P</b>（dd で切り取り、gg で先頭へ、P で上に貼る）。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題5</span>「-- INSERT --」と出ているときに :wq と打ったら？<br>⇒ 文字として入るだけ。先に <b>Esc</b>。</div>
+      <div class="ex" style="margin-top:10px"><span class="lbl">例題6</span>vim が異常終了し、次に開いたらスワップファイルの警告が出た。回復しないで捨てるには？<br>⇒ 警告の画面で <b>d</b>（Delete it）。回復するなら vim -r ファイル（LPI 教材の発展演習）。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第11章</div>
+  <h1>ほかのエディタと標準のエディタ</h1>
+  <p>nano と Emacs は「知っている」でよい。ほかのコマンドが呼ぶエディタは EDITOR で決める。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.8</span></div>
+</section>
+
+<section class="slide">
+  <h1>nano：画面の下にキーの一覧が出るエディタ</h1>
+  <div class="cols wide-r">
+    <div>
+      <table class="mx">
+        <tr><th style="width:28%">キー</th><th>意味</th></tr>
+        <tr><td class="t">^O</td><td style="text-align:left">保存（Write Out）</td></tr>
+        <tr><td class="t">^X</td><td style="text-align:left">終了（変更があれば保存を聞く）</td></tr>
+        <tr><td class="t">^W</td><td style="text-align:left">検索（Where Is）</td></tr>
+        <tr><td class="t">^\</td><td style="text-align:left">置換（Replace）</td></tr>
+        <tr><td class="t">^K ／ ^U</td><td style="text-align:left">1 行切り取り ／ 貼り付け</td></tr>
+        <tr><td class="t">^G</td><td style="text-align:left">ヘルプ</td></tr>
+      </table>
+      <div class="point"><b>^ は Ctrl：</b>^O は Ctrl を押しながら O。M- は Meta（Alt）。モードがないので、打った文字はそのまま入る。</div>
+    </div>
+    <div>
+<pre class="cli small">  GNU nano 7.2              sshd_config
+Port 22
+#PermitRootLogin yes
+PasswordAuthentication no
+
+
+                   [ Read 3 lines ]
+^G Help      ^O Write Out ^W Where Is  ^K Cut
+^X Exit      ^R Read File ^\ Replace   ^U Paste</pre>
+      <div class="mini">端末（tmux）の中で動かした nano 7.2 の画面。幅に合わせて下のキーの一覧を 4 つずつにした。</div>
+      <div class="point"><b>Debian・Ubuntu の標準：</b>/etc/alternatives/editor → <b>/bin/nano</b>（Ubuntu 24.04）。editor コマンドで nano が開く。</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>vi・vim・nano・Emacs をくらべる</h1>
+  <table class="vs">
+    <tr><th style="width:16%"></th><th style="width:21%">vi</th><th style="width:21%">vim</th><th style="width:21%">nano</th><th>Emacs</th></tr>
+    <tr><td class="t">モード</td><td><b>ある</b></td><td><b>ある</b></td><td>ない</td><td>ない</td></tr>
+    <tr><td class="t">保存</td><td>:w</td><td>:w</td><td>^O</td><td>C-x C-s</td></tr>
+    <tr><td class="t">終了</td><td>:q・ZZ</td><td>:q・ZZ</td><td>^X</td><td>C-x C-c</td></tr>
+    <tr><td class="t">特徴</td><td>どこにでもある</td><td>vi の改良版（色分け・多段 undo）</td><td>初心者向け、画面にヘルプ</td><td>Lisp で拡張、IDE に近い</td></tr>
+    <tr><td class="t">設定</td><td>~/.exrc</td><td>~/.vimrc</td><td>~/.nanorc</td><td>~/.emacs</td></tr>
+  </table>
+  <div class="point"><b>Emacs：</b>GNU のエディタ。『its editing commands are written in Lisp』（man emacs）。メールやファイル管理までできるので、LPI 教材は「IDE（統合開発環境）と捉えたほうがよい」と書く。保存と終了のキーは Emacs 29.3 で確かめた。</div>
+  <div class="point warn"><b>出題範囲：</b>「Emacs・nano・vim を<b>知っている</b>（Awareness）」。くわしい操作は vi だけ。</div>
+</section>
+
+<section class="slide">
+  <h1>EDITOR と VISUAL：ほかのコマンドが呼ぶエディタ</h1>
+  <div class="cols">
+    <div>
+      <svg width="420" height="180" viewBox="0 0 420 180">
+        <defs><marker id="a11" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f3a68"/></marker></defs>
+        <g font-size="12" text-anchor="middle">
+          <rect x="10" y="10" width="120" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="32" fill="#1f3a68">crontab -e</text>
+          <rect x="10" y="54" width="120" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="76" fill="#1f3a68" font-size="11">sensible-editor</text>
+          <rect x="10" y="98" width="120" height="34" rx="6" fill="#eef2f8" stroke="#5b80bf"/><text x="70" y="120" fill="#1f3a68">ほかのコマンド</text>
+          <line x1="130" y1="27" x2="178" y2="70" stroke="#1f3a68" stroke-width="2" marker-end="url(#a11)"/>
+          <line x1="130" y1="71" x2="178" y2="71" stroke="#1f3a68" stroke-width="2" marker-end="url(#a11)"/>
+          <line x1="130" y1="115" x2="178" y2="72" stroke="#1f3a68" stroke-width="2" marker-end="url(#a11)"/>
+          <rect x="180" y="40" width="110" height="62" rx="6" fill="#1f3a68"/><text x="235" y="66" fill="#fff" font-weight="700">VISUAL</text><text x="235" y="86" fill="#fff" font-weight="700">→ EDITOR</text>
+          <line x1="290" y1="71" x2="318" y2="71" stroke="#1f3a68" stroke-width="2" marker-end="url(#a11)"/>
+          <rect x="320" y="48" width="90" height="46" rx="6" fill="#5b80bf"/><text x="365" y="76" fill="#fff" font-weight="700">nano・vim</text>
+          <text x="210" y="160" fill="#6e6e73" font-size="11">変数がなければ editor（alternatives）・vi など</text>
+        </g>
+      </svg>
+<pre class="cli small">$ <b>export EDITOR=nano</b>          <i># このシェルと子だけ</i>
+$ <b>echo 'export EDITOR=nano' &gt;&gt; ~/.bash_profile</b>
+$ <b>EDITOR=cat sensible-editor e.txt</b>
+hello
+$ <b>VISUAL=tac EDITOR=cat sensible-editor e2.txt</b>
+b
+a</pre>
+    </div>
+    <div>
+      <dl class="def">
+        <dt>EDITOR・VISUAL</dt><dd>ほかのコマンドがファイルを編集させたいときに呼ぶエディタを入れる<b>環境変数</b>。ふつう VISUAL（全画面のエディタ）が先に見られる。</dd>
+        <dt>export が必要</dt><dd>crontab などは子のプロセスなので、export しない変数は届かない（#06）。</dd>
+        <dt>ずっと使う</dt><dd>~/.bash_profile や ~/.bashrc に export EDITOR=… を書く。</dd>
+        <dt>Debian の仕組み</dt><dd>sensible-editor は VISUAL → EDITOR → ~/.selected_editor（select-editor で作る）→ editor の順に探す。試すと VISUAL の tac が使われた（e2.txt＝a・b の 2 行が逆順に出た）。</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="slide chapter">
+  <div class="k">第12章</div>
+  <h1>まとめ</h1>
+  <p>正規表現と vi の早見表、トラブル表、狙われやすい 10。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>103.7・103.8</span></div>
+</section>
+
+<section class="slide">
+  <h1>早見表：正規表現と grep・sed</h1>
+  <div class="cols">
+    <div>
+      <table class="mx">
+        <tr><th style="width:36%">したいこと</th><th>書き方</th></tr>
+        <tr><td style="text-align:left">コメント以外</td><td class="t">grep -v '^#'</td></tr>
+        <tr><td style="text-align:left">コメントと空行以外</td><td class="t">grep -Ev '^#|^$'</td></tr>
+        <tr><td style="text-align:left">空の行</td><td class="t">^$</td></tr>
+        <tr><td style="text-align:left">.conf で終わる</td><td class="t">\.conf$</td></tr>
+        <tr><td style="text-align:left">数字 4 つ（BRE／ERE）</td><td class="t">[0-9]\{4\} ／ [0-9]{4}</td></tr>
+        <tr><td style="text-align:left">どちらか（BRE／ERE）</td><td class="t">a\|b ／ a|b</td></tr>
+        <tr><td style="text-align:left">単語として</td><td class="t">\&lt;cat\&gt; ／ grep -w</td></tr>
+        <tr><td style="text-align:left">大文字</td><td class="t">[[:upper:]]</td></tr>
+        <tr><td style="text-align:left">文字そのまま</td><td class="t">grep -F（fgrep）</td></tr>
+      </table>
+    </div>
+    <div>
+      <table class="mx">
+        <tr><th style="width:40%">したいこと</th><th>書き方</th></tr>
+        <tr><td style="text-align:left">合う行の数</td><td class="t">grep -c</td></tr>
+        <tr><td style="text-align:left">含むファイル名（下まで）</td><td class="t">grep -rl</td></tr>
+        <tr><td style="text-align:left">全部置き換え</td><td class="t">sed 's/a/b/g'</td></tr>
+        <tr><td style="text-align:left">合う行を消す</td><td class="t">sed '/re/d'</td></tr>
+        <tr><td style="text-align:left">合う行だけ出す</td><td class="t">sed -n '/re/p'</td></tr>
+        <tr><td style="text-align:left">2〜4 行目</td><td class="t">sed -n '2,4p'</td></tr>
+        <tr><td style="text-align:left">直接書き換え（控え付き）</td><td class="t">sed -i.bak</td></tr>
+        <tr><td style="text-align:left">入れかえ</td><td class="t">s/\(a\) \(b\)/\2 \1/</td></tr>
+        <tr><td style="text-align:left">パスを正規表現で</td><td class="t">find -regex '.*/x\.log'</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h1>早見表：vi のキー</h1>
+  <table class="mx">
+    <tr><th style="width:15%">分類</th><th>キー</th></tr>
+    <tr><td class="t">モード</td><td style="text-align:left">起動はノーマル、<b>i a o I A O</b> で挿入、<b>Esc</b> で戻る、<b>: / ?</b> でコマンドライン</td></tr>
+    <tr><td class="t">移動</td><td style="text-align:left"><b>h</b> 左・<b>j</b> 下・<b>k</b> 上・<b>l</b> 右、0 行頭・$ 行末、w b e 単語、<b>gg</b>（1G）先頭・<b>G</b> 最後・5G</td></tr>
+    <tr><td class="t">消す</td><td style="text-align:left"><b>x</b> 1 文字、<b>dd</b> 1 行、3dd、dw、D（d$）、dG</td></tr>
+    <tr><td class="t">写す・貼る</td><td style="text-align:left"><b>yy</b> 1 行、yw、y$、<b>p</b> 後ろ（下）・<b>P</b> 前（上）</td></tr>
+    <tr><td class="t">変える</td><td style="text-align:left">r 1 文字、cw 単語、cc 行、J つなぐ</td></tr>
+    <tr><td class="t">戻す</td><td style="text-align:left"><b>u</b> 取り消し、Ctrl-R やり直し、<b>.</b> くり返し、:e! 読み直し</td></tr>
+    <tr><td class="t">探す</td><td style="text-align:left"><b>/re</b> 下へ・<b>?re</b> 上へ、<b>n</b> 同じ向き・<b>N</b> 逆向き</td></tr>
+    <tr><td class="t">置き換え</td><td style="text-align:left">:s/a/b/（今の行）、<b>:%s/a/b/g</b>（全部）、:1,10s</td></tr>
+    <tr><td class="t">保存・終了</td><td style="text-align:left">:w、:q、<b>:wq</b>、:x、<b>ZZ</b>、<b>:q!</b>（捨てる）、ZQ、<b>:w!</b>（強制保存）</td></tr>
+    <tr><td class="t">そのほか</td><td style="text-align:left">:set number、:!コマンド、:r ファイル、vi +9 file、vi -R、export EDITOR=vim</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>トラブル表：思ったとおりにならないとき</h1>
+  <table class="mx">
+    <tr><th style="width:34%">症状</th><th style="width:33%">原因</th><th>直し方</th></tr>
+    <tr><td style="text-align:left">grep 'a|b' で何も出ない</td><td style="text-align:left">BRE では | はふつうの文字</td><td style="text-align:left">grep -E 'a|b'、grep 'a\|b'</td></tr>
+    <tr><td style="text-align:left">grep '[0-9]{3}' で何も出ない</td><td style="text-align:left">BRE では { } はふつうの文字</td><td style="text-align:left">-E を付ける、\{3\}</td></tr>
+    <tr><td style="text-align:left">a.b が axb にも合う</td><td style="text-align:left">. は任意の 1 文字</td><td style="text-align:left">a\.b、grep -F</td></tr>
+    <tr><td style="text-align:left">character class syntax is …</td><td style="text-align:left">[:digit:] の外側の [ ] がない</td><td style="text-align:left">[[:digit:]]</td></tr>
+    <tr><td style="text-align:left">.* が長く取りすぎる</td><td style="text-align:left">最長一致</td><td style="text-align:left">[^&gt;]* のように区切り以外にする</td></tr>
+    <tr><td style="text-align:left">grep -v '^#' で空行が残る</td><td style="text-align:left">空行は # で始まらない</td><td style="text-align:left">grep -Ev '^#|^$'</td></tr>
+    <tr><td style="text-align:left">find -regex で何も出ない</td><td style="text-align:left">パス全体に合っていない</td><td style="text-align:left">'.*/名前' と書く</td></tr>
+    <tr><td style="text-align:left">vi で文字が入らず変な動き</td><td style="text-align:left">ノーマルモードのまま</td><td style="text-align:left">i・a・o で挿入モードへ</td></tr>
+    <tr><td style="text-align:left">:wq が文書に入った</td><td style="text-align:left">挿入モードのまま</td><td style="text-align:left">Esc を押してから</td></tr>
+    <tr><td style="text-align:left">E37: No write since last change</td><td style="text-align:left">変更を保存していない</td><td style="text-align:left">:wq で保存、:q! で捨てる</td></tr>
+    <tr><td style="text-align:left">E45: 'readonly' option is set</td><td style="text-align:left">読み取り専用で開いた</td><td style="text-align:left">:w!</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h1>狙われやすい 10</h1>
+  <table class="mx">
+    <tr><th style="width:6%">#</th><th style="width:34%">ポイント</th><th>なぜ狙われるか・どう答えるか</th></tr>
+    <tr><td class="t">1</td><td style="text-align:left"><b>. と *</b> の意味</td><td style="text-align:left">. は 1 文字、* は直前の 0 回以上。何でも何文字でも は .*（グロブとちがう）</td></tr>
+    <tr><td class="t">2</td><td style="text-align:left"><b>[^ ]</b> と <b>^</b></td><td style="text-align:left">[ の直後の ^ は否定、外の ^ は行頭。^$ は空行</td></tr>
+    <tr><td class="t">3</td><td style="text-align:left"><b>BRE と ERE</b></td><td style="text-align:left">? + { } | ( ) は BRE では \ が要る。grep -E・sed -E で ERE</td></tr>
+    <tr><td class="t">4</td><td style="text-align:left"><b>egrep・fgrep</b></td><td style="text-align:left">egrep＝grep -E、fgrep＝grep -F（文字そのまま）</td></tr>
+    <tr><td class="t">5</td><td style="text-align:left">grep の <b>-v -c -i -l -r -n</b></td><td style="text-align:left">-c は行の数、-l はファイル名、-v は反転</td></tr>
+    <tr><td class="t">6</td><td style="text-align:left">sed の <b>s///g</b> と <b>-n p</b>・<b>d</b></td><td style="text-align:left">g がないと最初の 1 つ。-n なしの p は 2 回出る</td></tr>
+    <tr><td class="t">7</td><td style="text-align:left"><b>\( \) と \1</b>、sed -i</td><td style="text-align:left">後方参照で入れかえ。-i.bak で控えを残す</td></tr>
+    <tr><td class="t">8</td><td style="text-align:left">vi の<b>モード</b>と <b>i a o</b></td><td style="text-align:left">起動はノーマル、Esc で戻る。o は下・O は上、a は後ろ・A は行末</td></tr>
+    <tr><td class="t">9</td><td style="text-align:left"><b>dd yy p</b>・<b>h j k l</b>・<b>/ ?</b></td><td style="text-align:left">p は後ろ（下）・P は前（上）。j は下。/ は下へ・? は上へ</td></tr>
+    <tr><td class="t">10</td><td style="text-align:left"><b>ZZ :wq :q! :w!</b>・<b>EDITOR</b></td><td style="text-align:left">:q! は捨てる、:w! は強制保存。export EDITOR=nano</td></tr>
+  </table>
+  <div class="cap" style="margin-top:4px;padding:3px">記号の早見表</div>
+  <table class="mx">
+    <tr><th>任意の 1 文字</th><th>0 回以上</th><th>1 回以上（ERE）</th><th>0 か 1（ERE）</th><th>行頭・行末</th><th>否定</th><th>全部の行</th></tr>
+    <tr><td><b>.</b></td><td><b>*</b></td><td><b>+</b></td><td><b>?</b></td><td><b>^ $</b></td><td><b>[^ ]</b></td><td><b>%</b>（vi）</td></tr>
+  </table>
+</section>
+
+<section class="slide chapter" data-gen="sources">
+  <div class="k">付録</div>
+  <h1>出典</h1>
+  <p>このスライドで根拠にした資料の一覧。右の数字は、その資料を使ったページ。</p>
+  <div class="foot"><span>LPIC-1 #10 正規表現とvi</span><span>出典</span></div>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（1/2）</h1>
+  <ol class="srcs" start="1">
+    <li><a class="src" href="https://www.lpi.org/our-certifications/exam-101-objectives/">LPI「Exam 101 Objectives（v5.0）」103.7・103.8</a><span class="pg" data-pages="2,3,28,54">p.2・3・28・54</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/103/103.8/103.8_01/">LPI 学習教材「103.8 レッスン 1」</a><span class="pg" data-pages="2,50,51,52,54,55,56,57,58,59,60,62,63,64,65,67,69,70,71">p.2・50・51・52・54・55・56・57・58・59・60・62・63・64・65・67・69・70・71</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/103/103.7/103.7_01/">LPI 学習教材「103.7 レッスン 1」</a><span class="pg" data-pages="6,8,10,12,13,14,15,17,19,20,21,22,23,24,47,48">p.6・8・10・12・13・14・15・17・19・20・21・22・23・24・47・48</span></li>
+    <li><a class="src" href="https://learning.lpi.org/ja/learning-materials/101-500/103/103.7/103.7_02/">LPI 学習教材「103.7 レッスン 2」</a><span class="pg" data-pages="6,22,27,31,32,33,34,35,36,39,40,41,42,43,44">p.6・22・27・31・32・33・34・35・36・39・40・41・42・43・44</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man7/regex.7.html">man regex(7)</a><span class="pg" data-pages="8,9,10,12,13,15,17,19,20,21,22,23,26,28,29">p.8・9・10・12・13・15・17・19・20・21・22・23・26・28・29</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/grep.1.html">Ubuntu man grep(1)（grep 3.11）</a><span class="pg" data-pages="9,14,15,16,20,26,36,75">p.9・14・15・16・20・26・36・75</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/grep.1.html">man grep(1)</a><span class="pg" data-pages="26,31,32,33,34,35,37">p.26・31・32・33・34・35・37</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/sed.1.html">man sed(1)</a><span class="pg" data-pages="27,29,39,40,41,42,43,44,45">p.27・29・39・40・41・42・43・44・45</span></li>
+    <li><a class="src" href="https://man7.org/linux/man-pages/man1/find.1.html">man find(1)</a><span class="pg" data-pages="27,47">p.27・47</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/en/man1/vim.1.html">Ubuntu man vim(1)</a><span class="pg" data-pages="50,66,67">p.50・66・67</span></li>
+    <li><a class="src" href="https://vimhelp.org/intro.txt.html">Vim のヘルプ intro.txt</a><span class="pg" data-pages="51,64">p.51・64</span></li>
+    <li><a class="src" href="https://vimhelp.org/editing.txt.html">Vim のヘルプ editing.txt</a><span class="pg" data-pages="52,64,65,66,75">p.52・64・65・66・75</span></li>
+    <li><a class="src" href="https://vimhelp.org/motion.txt.html">Vim のヘルプ motion.txt</a><span class="pg" data-pages="55">p.55</span></li>
+    <li><a class="src" href="https://vimhelp.org/insert.txt.html">Vim のヘルプ insert.txt</a><span class="pg" data-pages="56">p.56</span></li>
+    <li><a class="src" href="https://vimhelp.org/change.txt.html">Vim のヘルプ change.txt</a><span class="pg" data-pages="57,58,59,63">p.57・58・59・63</span></li>
+    <li><a class="src" href="https://vimhelp.org/undo.txt.html">Vim のヘルプ undo.txt</a><span class="pg" data-pages="60">p.60</span></li>
+    <li><a class="src" href="https://vimhelp.org/pattern.txt.html">Vim のヘルプ pattern.txt</a><span class="pg" data-pages="62">p.62</span></li>
+  </ol>
+</section>
+
+<section class="slide" data-gen="sources">
+  <h1>出典（2/2）</h1>
+  <ol class="srcs" start="18">
+    <li><a class="src" href="https://www.nano-editor.org/dist/latest/nano.html">GNU nano のマニュアル</a><span class="pg" data-pages="69,70">p.69・70</span></li>
+    <li><a class="src" href="https://manpages.ubuntu.com/manpages/noble/man1/emacs.emacs.1.html">Ubuntu man emacs(1)</a><span class="pg" data-pages="70">p.70</span></li>
+    <li><a class="src" href="https://manpages.debian.org/bookworm/sensible-utils/sensible-editor.1.en.html">Debian man sensible-editor(1)</a><span class="pg" data-pages="71">p.71</span></li>
+    <li><a class="src" href="https://vimhelp.org/starting.txt.html">Vim のヘルプ starting.txt</a><span class="pg" data-pages="70">p.70</span></li>
+  </ol>
+</section>
+
+</body>
+</html>
